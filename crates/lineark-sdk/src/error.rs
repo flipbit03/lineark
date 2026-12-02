@@ -82,6 +82,9 @@ impl fmt::Display for LinearError {
             }
             Self::MissingData(path) => write!(f, "Missing data at path: {}", path),
             Self::AuthConfig(msg) => write!(f, "Auth configuration error: {}", msg),
+            // Retries report a final network error through `Internal` (a new variant
+            // would break the API); it reads as a network error, not a lineark bug.
+            Self::Internal(msg) if msg.starts_with("Network error") => f.write_str(msg),
             Self::Internal(msg) => write!(f, "Internal error: {}", msg),
         }
     }

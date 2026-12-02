@@ -28,9 +28,21 @@ pub struct Client {
     base_url: String,
     timeout: Duration,
     max_retries: u32,
-    /// Waits between attempts, recorded instead of slept in tests.
+    /// When set (tests only), waits between attempts are recorded instead of slept.
     #[cfg(test)]
-    waits: std::sync::Arc<std::sync::Mutex<Vec<Duration>>>,
+    recorded_waits: Option<std::sync::Arc<std::sync::Mutex<Vec<Duration>>>>,
+}
+
+/// HTTP client with a connect timeout, and a read timeout so a stalled transfer
+/// (GraphQL, upload or download) can't hang forever. The overall limit is set per
+/// GraphQL request, so a large upload or download that keeps making progress isn't
+/// cut off.
+fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
+    reqwest::Client::builder()
+        .connect_timeout(DEFAULT_CONNECT_TIMEOUT)
+        .read_timeout(read_timeout)
+        .build()
+        .map_err(|e| LinearError::Internal(format!("Failed to build HTTP client: {e}")))
 }
 
 /// Raw GraphQL response shape.
@@ -47,28 +59,26 @@ impl Client {
         if token.is_empty() {
             return Err(LinearError::AuthConfig("Token cannot be empty".to_string()));
         }
-        // The connect timeout applies to every request; the overall timeout is set per
-        // GraphQL request, so file uploads and downloads aren't cut off.
-        let http = reqwest::Client::builder()
-            .connect_timeout(DEFAULT_CONNECT_TIMEOUT)
-            .build()
-            .map_err(|e| LinearError::Internal(format!("Failed to build HTTP client: {e}")))?;
         Ok(Self {
-            http,
+            http: build_http(DEFAULT_TIMEOUT)?,
             token,
             base_url: LINEAR_API_URL.to_string(),
             timeout: DEFAULT_TIMEOUT,
             max_retries: 0,
             #[cfg(test)]
-            waits: Default::default(),
+            recorded_waits: None,
         })
     }
 
     /// Set the time limit for a whole GraphQL request (default: 60 s).
     ///
-    /// File uploads and downloads are not limited by it.
+    /// File uploads and downloads aren't limited in total, only when no data
+    /// arrives for this long.
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
         self.timeout = timeout;
+        if let Ok(http) = build_http(timeout) {
+            self.http = http;
+        }
         self
     }
 
@@ -125,19 +135,28 @@ impl Client {
         }
     }
 
-    #[cfg(not(test))]
     async fn wait(&self, d: Duration) {
+        #[cfg(test)]
+        if let Some(waits) = &self.recorded_waits {
+            waits.lock().unwrap().push(d);
+            return;
+        }
         tokio::time::sleep(d).await;
     }
 
+    /// Record waits between attempts instead of sleeping (tests only).
     #[cfg(test)]
-    async fn wait(&self, d: Duration) {
-        self.waits.lock().unwrap().push(d);
+    pub(crate) fn recording_waits(mut self) -> Self {
+        self.recorded_waits = Some(Default::default());
+        self
     }
 
     #[cfg(test)]
     pub(crate) fn recorded_waits(&self) -> Vec<Duration> {
-        self.waits.lock().unwrap().clone()
+        self.recorded_waits
+            .as_ref()
+            .map(|w| w.lock().unwrap().clone())
+            .unwrap_or_default()
     }
 
     /// Send one GraphQL request, without retries.

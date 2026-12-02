@@ -257,7 +257,7 @@ All methods return `Result<T, LinearError>`. Error variants:
 
 ### Timeouts and retries
 
-Every GraphQL request has a 10 s connect timeout and a 60 s overall timeout; change the latter with `.with_timeout(Duration)`. File uploads and downloads have only the connect timeout.
+Every GraphQL request has a 10 s connect timeout and a 60 s overall timeout; change the latter with `.with_timeout(Duration)`. File uploads and downloads aren't limited in total, but fail when no data arrives for that long.
 
 Retries are off by default. `.with_max_retries(n)` retries transient failures up to `n` times, waiting 1, 3, 9, … s:
 
@@ -269,7 +269,7 @@ let client = Client::from_env()?.with_max_retries(3);
 - HTTP 429 is retried after its `retry-after` (capped at 60 s).
 - Timeouts and HTTP 502/503/504 are retried for queries only. **A mutation is never retried after a timeout or 5xx**, since the write may already have been applied.
 
-With retries on, the final error says how many attempts were made (`Network error after 4 attempts: …`), and a mutation that failed with a timeout or 5xx adds `the write may or may not have been applied; check before retrying`. Variants are kept, except that an annotated network error comes back as `Internal`, since `reqwest::Error` can't carry the note.
+With retries on, the final error says how many attempts were made (`Network error after 4 attempts: …`), and a mutation that failed with a timeout or 5xx adds `the write may or may not have been applied; check before retrying`. Variants are kept, except that an annotated network error comes back as `Internal` (displayed as `Network error …`), since `reqwest::Error` can't carry the note.
 
 ## Codegen
 

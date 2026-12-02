@@ -76,7 +76,13 @@ pub(crate) fn annotate(err: LinearError, attempts: u32, is_mutation: bool) -> Li
         }
         LinearError::HttpError { status, body } => LinearError::HttpError {
             status,
-            body: format!("{body}{count}{note}"),
+            body: if body.is_empty() {
+                format!("{count}{note}")
+                    .trim_start_matches([' ', ';'])
+                    .to_string()
+            } else {
+                format!("{body}{count}{note}")
+            },
         },
         LinearError::RateLimited {
             retry_after,
@@ -149,6 +155,7 @@ mod tests {
             .unwrap()
             .with_base_url(url)
             .with_max_retries(retries)
+            .recording_waits()
     }
 
     async fn requests(server: &MockServer) -> usize {
@@ -319,6 +326,44 @@ mod tests {
         run(&c, MUTATION).await.unwrap();
         assert_eq!(requests(&s).await, 2);
         assert_eq!(c.recorded_waits(), vec![Duration::from_secs(2)]);
+    }
+
+    #[tokio::test]
+    async fn real_wait_sleeps_for_retry_after() {
+        let s = server(vec![
+            ResponseTemplate::new(429).append_header("retry-after", "0.3"),
+            ok(),
+        ])
+        .await;
+        // No recording: this runs the real sleep.
+        let c = Client::from_token("token")
+            .unwrap()
+            .with_base_url(s.uri())
+            .with_max_retries(1);
+        let start = std::time::Instant::now();
+        run(&c, QUERY).await.unwrap();
+        assert!(start.elapsed() >= Duration::from_millis(300));
+        assert_eq!(requests(&s).await, 2);
+    }
+
+    #[tokio::test]
+    async fn empty_body_note_reads_cleanly() {
+        let s = server(vec![ResponseTemplate::new(503)]).await;
+        let err = run(&client(s.uri(), 3), MUTATION).await.unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "HTTP error 503: the write may or may not have been applied; check before retrying"
+        );
+    }
+
+    #[tokio::test]
+    async fn exhausted_network_error_is_not_labelled_internal() {
+        let err = run(&client(closed_port_url(), 1), QUERY).await.unwrap_err();
+        assert!(
+            err.to_string()
+                .starts_with("Network error after 2 attempts: "),
+            "{err}"
+        );
     }
 
     #[tokio::test]
