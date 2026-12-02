@@ -1942,3 +1942,62 @@ fn zero_timeout_env_is_rejected() {
             "LINEARK_TIMEOUT_SECS must be at least 1",
         ));
 }
+
+// ── Text flags from stdin ───────────────────────────────────────────────────
+
+#[test]
+fn usage_mentions_stdin_text_flags() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("-d - / --body -"))
+        .stdout(predicate::str::contains("Read the text from stdin"));
+}
+
+#[test]
+fn text_flag_help_mentions_stdin() {
+    for args in [
+        &["issues", "create", "--help"][..],
+        &["issues", "update", "--help"],
+        &["comments", "create", "--help"],
+        &["comments", "update", "--help"],
+        &["documents", "create", "--help"],
+        &["documents", "update", "--help"],
+        &["projects", "create", "--help"],
+        &["projects", "update", "--help"],
+        &["project-milestones", "create", "--help"],
+        &["project-milestones", "update", "--help"],
+        &["labels", "create", "--help"],
+        &["labels", "update", "--help"],
+        &["teams", "create", "--help"],
+        &["teams", "update", "--help"],
+    ] {
+        lineark()
+            .args(args)
+            .assert()
+            .success()
+            .stdout(predicate::str::contains("Use - to read from stdin"));
+    }
+}
+
+#[test]
+fn two_stdin_flags_fail_before_any_api_call() {
+    // A fake token: the command must fail on the flags, not on auth.
+    lineark()
+        .args([
+            "--api-token",
+            "lin_api_fake",
+            "projects",
+            "update",
+            "00000000-0000-0000-0000-000000000000",
+            "--description",
+            "-",
+            "--content",
+            "-",
+        ])
+        .write_stdin("x")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("only one flag can read stdin"));
+}

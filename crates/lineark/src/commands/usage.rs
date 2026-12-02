@@ -126,6 +126,7 @@ GLOBAL OPTIONS:
   --api-token <TOKEN>   Override API token
   --profile <NAME>      Use API token from ~/.linear_api_token_<NAME>
   --format human|json   Force output format (auto-detected by default)
+  -d - / --body -       Read the text from stdin (no shell expansion)
 
 AUTH (in precedence order):
   1. --api-token flag

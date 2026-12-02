@@ -8,7 +8,7 @@ use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::resolve_project_id;
+use super::helpers::{read_text_arg, resolve_project_id};
 use crate::output::{self, Format};
 
 /// Manage project milestones.
@@ -62,7 +62,7 @@ pub enum MilestonesAction {
         /// Target date (YYYY-MM-DD).
         #[arg(long)]
         target_date: Option<String>,
-        /// Description in markdown.
+        /// Description in markdown. Use - to read from stdin.
         #[arg(long)]
         description: Option<String>,
     },
@@ -84,7 +84,7 @@ pub enum MilestonesAction {
         /// New target date (YYYY-MM-DD).
         #[arg(long)]
         target_date: Option<String>,
-        /// New description in markdown.
+        /// New description in markdown. Use - to read from stdin.
         #[arg(long)]
         description: Option<String>,
     },
@@ -202,6 +202,7 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
             target_date,
             description,
         } => {
+            let description = read_text_arg(description)?;
             let project_id = resolve_project_id(client, &project).await?;
 
             let target_date = target_date
@@ -231,6 +232,7 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
             target_date,
             description,
         } => {
+            let description = read_text_arg(description)?;
             if name.is_none() && target_date.is_none() && description.is_none() {
                 return Err(anyhow::anyhow!(
                     "No update fields provided. Use --name, --target-date, or --description."

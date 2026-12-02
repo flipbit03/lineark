@@ -43,6 +43,22 @@ fn lineark() -> Command {
 /// name **must** use this value, not their original `unique_name`, or
 /// they'll drift from server state.
 fn run_lineark_with_retry(args: &[&str]) -> (std::process::Output, String) {
+    run_lineark_with_retry_stdin(args, None)
+}
+
+/// [`run_lineark_with_retry`], feeding `stdin` to every attempt (for `-` text flags).
+fn run_lineark_with_retry_stdin(
+    args: &[&str],
+    stdin: Option<&str>,
+) -> (std::process::Output, String) {
+    let run = |args: &[&str]| {
+        let mut cmd = lineark();
+        cmd.args(args);
+        if let Some(text) = stdin {
+            cmd.write_stdin(text);
+        }
+        cmd.output().expect("failed to execute lineark")
+    };
     // Decide whether we can safely mutate the request body between retries.
     //
     // Most `<resource> create <name>` subcommands take a text name positional
@@ -65,10 +81,7 @@ fn run_lineark_with_retry(args: &[&str]) -> (std::process::Output, String) {
 
     const BACKOFFS: &[u64] = &[0, 2, 5, 10, 20, 30, 60, 60, 60, 60, 60, 60, 60, 60, 60];
 
-    let mut last_output = lineark()
-        .args(args)
-        .output()
-        .expect("failed to execute lineark");
+    let mut last_output = run(args);
 
     for &wait in BACKOFFS.iter().skip(1) {
         if last_output.status.success() {
@@ -95,10 +108,7 @@ fn run_lineark_with_retry(args: &[&str]) -> (std::process::Output, String) {
         }
 
         let refs: Vec<&str> = owned.iter().map(String::as_str).collect();
-        last_output = lineark()
-            .args(&refs)
-            .output()
-            .expect("failed to execute lineark");
+        last_output = run(&refs);
     }
 
     (last_output, current_name)
@@ -3588,6 +3598,101 @@ mod online {
 
         // Clean up.
         delete_issue(&issue_id);
+    }
+
+    // ── Text flags from stdin ────────────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn stdin_text_flags_store_text_byte_for_byte() {
+        let token = test_token();
+        let text = "a `b` $HOME\n";
+        let unique_name = format!(
+            "[test] CLI stdin_text {}",
+            &uuid::Uuid::new_v4().to_string()[..8]
+        );
+        let team = create_test_team();
+
+        let (output, _) = run_lineark_with_retry_stdin(
+            &[
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "create",
+                &unique_name,
+                "--team",
+                &team.key,
+                "-d",
+                "-",
+            ],
+            Some(text),
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issue create with -d - should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let created: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let issue_id = created["id"].as_str().unwrap().to_string();
+        let _issue_guard = IssueGuard {
+            token: token.clone(),
+            id: issue_id.clone(),
+        };
+
+        let (output, _) = run_lineark_with_retry_stdin(
+            &[
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "comments",
+                "create",
+                &issue_id,
+                "--body",
+                "-",
+            ],
+            Some(text),
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "comment create with --body - should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "read",
+                &issue_id,
+            ])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues read should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let issue: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(
+            issue["description"].as_str(),
+            Some(text),
+            "description bytes"
+        );
+        let bodies: Vec<&str> = issue["comments"]["nodes"]
+            .as_array()
+            .expect("comments.nodes array")
+            .iter()
+            .filter_map(|c| c["body"].as_str())
+            .collect();
+        assert_eq!(bodies, vec![text], "comment body bytes");
     }
 
     // ── Comments create ──────────────────────────────────────────────────────

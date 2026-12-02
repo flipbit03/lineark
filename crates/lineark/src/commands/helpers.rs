@@ -637,3 +637,88 @@ pub fn parse_priority(s: &str) -> Result<i64, String> {
         )),
     }
 }
+
+/// Resolve a text flag value: `-` reads the text from stdin until EOF, byte for
+/// byte (no trimming), so markdown never goes through shell expansion. Any other
+/// value is returned as-is.
+pub fn read_text_arg(value: Option<String>) -> anyhow::Result<Option<String>> {
+    use std::io::IsTerminal;
+    if value.as_deref() != Some("-") {
+        return Ok(value);
+    }
+    let stdin = std::io::stdin();
+    let is_terminal = stdin.is_terminal();
+    read_text_arg_from(value, stdin.lock(), is_terminal)
+}
+
+/// [`read_text_arg`] with an explicit reader, for tests.
+pub fn read_text_arg_from(
+    value: Option<String>,
+    mut reader: impl std::io::Read,
+    is_terminal: bool,
+) -> anyhow::Result<Option<String>> {
+    if value.as_deref() != Some("-") {
+        return Ok(value);
+    }
+    if is_terminal {
+        anyhow::bail!(
+            "`-` reads stdin, but stdin is a terminal. Pipe the text in, e.g. \
+             `lineark comments create ENG-1 --body - <<'EOF'`"
+        );
+    }
+    let mut text = String::new();
+    reader
+        .read_to_string(&mut text)
+        .map_err(|e| anyhow::anyhow!("Failed to read text from stdin: {e}"))?;
+    Ok(Some(text))
+}
+
+/// Fail when more than one text flag is `-`: stdin can only be read once.
+pub fn ensure_single_stdin(values: &[Option<&str>]) -> anyhow::Result<()> {
+    if values.iter().filter(|v| **v == Some("-")).count() > 1 {
+        anyhow::bail!("only one flag can read stdin (`-`)");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod text_arg_tests {
+    use super::*;
+
+    #[test]
+    fn dash_reads_reader_byte_for_byte() {
+        let text = "a `b` $HOME\n\n  trailing  \n";
+        let got = read_text_arg_from(Some("-".into()), text.as_bytes(), false).unwrap();
+        assert_eq!(got.as_deref(), Some(text));
+    }
+
+    #[test]
+    fn dash_with_terminal_fails() {
+        let err = read_text_arg_from(Some("-".into()), "x".as_bytes(), true).unwrap_err();
+        assert!(err.to_string().contains("stdin is a terminal"), "{err}");
+    }
+
+    #[test]
+    fn normal_value_passes_through() {
+        let got = read_text_arg_from(Some("hello".into()), "ignored".as_bytes(), true).unwrap();
+        assert_eq!(got.as_deref(), Some("hello"));
+        assert_eq!(
+            read_text_arg_from(None, "x".as_bytes(), true).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn empty_stdin_gives_empty_string() {
+        let got = read_text_arg_from(Some("-".into()), "".as_bytes(), false).unwrap();
+        assert_eq!(got.as_deref(), Some(""));
+    }
+
+    #[test]
+    fn two_stdin_flags_fail() {
+        assert!(ensure_single_stdin(&[Some("-"), Some("text")]).is_ok());
+        assert!(ensure_single_stdin(&[Some("-"), None]).is_ok());
+        let err = ensure_single_stdin(&[Some("-"), Some("-")]).unwrap_err();
+        assert!(err.to_string().contains("only one flag can read stdin"));
+    }
+}

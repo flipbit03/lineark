@@ -7,7 +7,7 @@ use lineark_sdk::{Client, GraphQLFields, MaybeUndefined};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::resolve_team_id;
+use super::helpers::{read_text_arg, resolve_team_id};
 use crate::output::{self, Format};
 
 /// Manage issue labels.
@@ -43,7 +43,7 @@ pub enum LabelsAction {
         /// Label color (hex string, e.g. "#eb5757").
         #[arg(long)]
         color: Option<String>,
-        /// Label description.
+        /// Label description. Use - to read from stdin.
         #[arg(long)]
         description: Option<String>,
         /// Parent label group UUID (makes this a sub-label; parent must be a group).
@@ -70,7 +70,7 @@ pub enum LabelsAction {
         /// New label color (hex string).
         #[arg(long)]
         color: Option<String>,
-        /// New label description.
+        /// New label description. Use - to read from stdin.
         #[arg(long)]
         description: Option<String>,
         /// New parent label group UUID (parent must be a group).
@@ -243,6 +243,7 @@ pub async fn run(cmd: LabelsCmd, client: &Client, format: Format) -> anyhow::Res
             parent_label_group,
             make_label_group,
         } => {
+            let description = read_text_arg(description)?;
             let team_id = match team {
                 Some(ref t) => Some(resolve_team_id(client, t).await?),
                 None => None,
@@ -279,6 +280,7 @@ pub async fn run(cmd: LabelsCmd, client: &Client, format: Format) -> anyhow::Res
             make_label_group,
             clear_label_group,
         } => {
+            let description = read_text_arg(description)?;
             if name.is_none()
                 && color.is_none()
                 && description.is_none()

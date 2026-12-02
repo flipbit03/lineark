@@ -149,6 +149,7 @@ lineark embeds upload <FILE> [--public]          Upload file, get asset URL
 lineark embeds download <URL> [--output PATH]    Download a file by URL
 lineark self update                              Update to latest release
 lineark usage                                    Compact command reference
+-d - / --body - / --content -                    Read the text from stdin (no shell expansion)
 ```
 
 Every command supports `--help` for full details.
@@ -184,6 +185,14 @@ to call the `lineark` executable. Run `lineark usage` to see usage information.
 ```
 
 `lineark usage` gives your agent a complete command reference in under 2,000 tokens.
+
+Long markdown (descriptions, comments, documents) should be piped in rather than passed inline, where the shell expands backticks and `$VARS`. Every multi-line text flag (`-d/--description`, `--body`, `--content`) accepts `-` to read stdin until EOF, byte for byte. A quoted heredoc delimiter (`<<'EOF'`) keeps the shell from touching the text:
+
+```sh
+lineark comments create ENG-123 --body - <<'EOF'
+Fixed in `parser.rs`; `$HOME` is no longer expanded.
+EOF
+```
 
 ## License
 

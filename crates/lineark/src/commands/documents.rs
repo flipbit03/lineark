@@ -5,7 +5,7 @@ use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{resolve_issue_id, resolve_project_id};
+use super::helpers::{read_text_arg, resolve_issue_id, resolve_project_id};
 use crate::output::{self, Format};
 
 /// Manage documents.
@@ -50,7 +50,7 @@ pub enum DocumentsAction {
         /// Document title.
         #[arg(long)]
         title: String,
-        /// Document content in markdown format.
+        /// Document content in markdown format. Use - to read from stdin.
         #[arg(long)]
         content: Option<String>,
         /// Related project name or UUID.
@@ -72,7 +72,7 @@ pub enum DocumentsAction {
         /// New title.
         #[arg(long)]
         title: Option<String>,
-        /// New content in markdown format.
+        /// New content in markdown format. Use - to read from stdin.
         #[arg(long)]
         content: Option<String>,
     },
@@ -192,6 +192,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
             project,
             issue,
         } => {
+            let content = read_text_arg(content)?;
             let project_id = match project {
                 Some(ref name) => Some(resolve_project_id(client, name).await?),
                 None => None,
@@ -217,6 +218,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
             output::print_one(&doc, format);
         }
         DocumentsAction::Update { id, title, content } => {
+            let content = read_text_arg(content)?;
             if title.is_none() && content.is_none() {
                 return Err(anyhow::anyhow!(
                     "No update fields provided. Use --title or --content to specify changes."

@@ -4,7 +4,7 @@ use lineark_sdk::generated::types::Comment;
 use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 
-use super::helpers::resolve_issue_id;
+use super::helpers::{read_text_arg, resolve_issue_id};
 use crate::output::{self, Format};
 
 /// Manage comments.
@@ -25,7 +25,7 @@ pub enum CommentsAction {
     Create {
         /// Issue identifier (e.g., ENG-123) or UUID.
         issue: String,
-        /// Comment body in markdown format.
+        /// Comment body in markdown format. Use - to read from stdin.
         #[arg(long)]
         body: String,
     },
@@ -37,7 +37,7 @@ pub enum CommentsAction {
     Update {
         /// Comment UUID.
         id: String,
-        /// New comment body in markdown format.
+        /// New comment body in markdown format. Use - to read from stdin.
         #[arg(long)]
         body: Option<String>,
     },
@@ -87,6 +87,7 @@ struct CommentRef {
 pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::Result<()> {
     match cmd.action {
         CommentsAction::Create { issue, body } => {
+            let body = read_text_arg(Some(body))?.unwrap_or_default();
             // Resolve the issue identifier to a UUID if needed.
             let issue_id = resolve_issue_id(client, &issue).await?;
 
@@ -104,6 +105,7 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             output::print_one(&comment, format);
         }
         CommentsAction::Update { id, body } => {
+            let body = read_text_arg(body)?;
             if body.is_none() {
                 anyhow::bail!("No update fields provided. Use --body to set the new comment body.");
             }

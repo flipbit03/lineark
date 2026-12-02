@@ -11,9 +11,9 @@ use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{
-    parse_priority, resolve_cycle_id, resolve_issue_id, resolve_label_ids, resolve_project_id,
-    resolve_team_id, resolve_user_id_or_me, viewer_id, CycleRef, IssueSearchLookup, ProjectRef,
-    StateRef, TeamRef,
+    parse_priority, read_text_arg, resolve_cycle_id, resolve_issue_id, resolve_label_ids,
+    resolve_project_id, resolve_team_id, resolve_user_id_or_me, viewer_id, CycleRef,
+    IssueSearchLookup, ProjectRef, StateRef, TeamRef,
 };
 use crate::output::{self, Format};
 
@@ -98,7 +98,7 @@ pub enum IssuesAction {
         /// Estimate points (valid values depend on the team's estimation scale).
         #[arg(short = 'e', long)]
         estimate: Option<i64>,
-        /// Issue description (markdown).
+        /// Issue description (markdown). Use - to read from stdin.
         #[arg(short = 'd', long)]
         description: Option<String>,
         /// Parent issue identifier (e.g., ENG-123) or UUID.
@@ -247,7 +247,7 @@ pub enum IssuesAction {
         /// New title.
         #[arg(short = 't', long)]
         title: Option<String>,
-        /// New description (markdown).
+        /// New description (markdown). Use - to read from stdin.
         #[arg(short = 'd', long)]
         description: Option<String>,
         /// Project name or UUID.
@@ -881,6 +881,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             priority_sort_order,
             sub_issue_sort_order,
         } => {
+            let description = read_text_arg(description)?;
             let team_id = resolve_team_id(client, &team).await?;
 
             let assignee_id = match assignee {
@@ -1104,6 +1105,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             priority_sort_order,
             sub_issue_sort_order,
         } => {
+            let description = read_text_arg(description)?;
             if status.is_none()
                 && priority.is_none()
                 && estimate.is_none()
