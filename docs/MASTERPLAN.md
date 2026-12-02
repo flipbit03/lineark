@@ -235,7 +235,7 @@ lineark cycles list [--team KEY] [--active] [--around-active N] [--limit N]
 lineark cycles read <ID-OR-NAME> [--team KEY]
 
 lineark whoami                          # Who am I? (authenticated user)
-lineark usage                           # Compact command reference (LLM-optimized, <1000 tokens)
+lineark usage                           # Compact command reference (LLM-optimized, under 2,000 tokens)
 ```
 
 Every command supports `--help` with full descriptions, argument docs, and examples. This is the LLM's entry point — it reads `lineark usage` or `lineark issues --help` and knows exactly what to do.
@@ -515,7 +515,7 @@ and ensure all tests pass."
 - [x] Implement `commands/issues.rs`: `lineark issues read <IDENTIFIER>` (supports ABC-123 smart identifier resolution) (#12)
 - [x] Implement `commands/issues.rs`: `lineark issues search <QUERY> [--limit N] [--show-done]` (#12)
 - [x] Implement viewer command: `lineark whoami` (who am I) (#13)
-- [x] Implement `commands/usage.rs`: compact LLM-friendly command reference (<1000 tokens) (#14)
+- [x] Implement `commands/usage.rs`: compact LLM-friendly command reference (under 2,000 tokens) (#14)
 - [x] Ensure every command and subcommand has comprehensive `--help` text via clap doc comments (#15)
 
 **Testing (#16):**

@@ -12,7 +12,7 @@ Unofficial [Linear](https://linear.app/) CLI and Rust SDK, for humans and coding
 
 I was using the Linear MCP server for agentic coding and found it ate ~13,000 tokens just to describe its tools, before doing anything useful.
 
-So I built a CLI for Linear. The agent calls it via its shell tool, and when it needs to know what commands exist, it runs `lineark usage` and gets the full command reference in **under 1,000 tokens**.
+So I built a CLI for Linear. The agent calls it via its shell tool, and when it needs to know what commands exist, it runs `lineark usage` and gets the full command reference in **under 2,000 tokens**.
 
 A nice side effect is that I now have a proper Linear CLI for personal scripts and quick lookups.
 
@@ -67,7 +67,7 @@ That's it! Your agent is ready to use lineark.
 | **Comments** | `create`, `update`, `resolve`, `unresolve`, `delete` |
 | **Relations** | `create` (blocks, blocked-by, related, duplicate, similar), `delete` |
 | **Labels** | `list`, `create`, `update`, `delete` (groups, parent labels, team-scoped) |
-| **Projects** | `list`, `read`, `create` |
+| **Projects** | `list`, `read`, `create`, `update` |
 | **Milestones** | `list`, `read`, `create`, `update`, `delete` |
 | **Cycles** | `list`, `read` |
 | **Documents** | `list`, `read`, `create`, `update`, `delete` |

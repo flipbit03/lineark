@@ -48,6 +48,25 @@ fn usage_prints_command_reference() {
         .stdout(predicate::str::contains("AUTH"));
 }
 
+/// `usage` is the agent's entry point, and the docs promise it fits in under
+/// 2,000 tokens (~4 bytes/token). New features fit by shortening or merging
+/// rows, not by raising this number; if it ever must go up, say why in the PR.
+const USAGE_BYTE_BUDGET: usize = 8_000;
+
+#[test]
+fn usage_stays_within_budget() {
+    // Empty HOME and no env token keep the AUTH lines stable (no profile list).
+    let (_home, mut cmd) = lineark_with_profiles(&[]);
+    let output = cmd.arg("usage").output().unwrap();
+    assert!(output.status.success());
+    let size = output.stdout.len();
+    assert!(
+        size <= USAGE_BYTE_BUDGET,
+        "`lineark usage` is {size} bytes, over the {USAGE_BYTE_BUDGET}-byte budget. \
+         Shorten or merge rows and move details to --help instead of raising the budget."
+    );
+}
+
 #[test]
 fn usage_mentions_global_options() {
     lineark()
@@ -863,8 +882,10 @@ fn usage_mentions_issues_reorder() {
         .assert()
         .success()
         .stdout(predicate::str::contains("issues reorder"))
-        .stdout(predicate::str::contains("prioritySortOrder"))
-        .stdout(predicate::str::contains("--field all"));
+        .stdout(predicate::str::contains(
+            "--field all|manual|priority|sub-issue",
+        ))
+        .stdout(predicate::str::contains("--set-priority"));
 }
 
 #[test]

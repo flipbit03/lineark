@@ -1,7 +1,9 @@
 use crate::profile;
 use crate::version_check;
 
-/// Print a compact LLM-friendly command reference (<1000 tokens).
+/// Print a compact LLM-friendly command reference (under 2,000 tokens).
+///
+/// Its size is enforced by the `usage_stays_within_budget` offline test.
 pub async fn run(active_profile: Option<&str>) {
     let env_hint = if std::env::var("LINEAR_API_TOKEN").is_ok() {
         " (set)"
@@ -105,16 +107,9 @@ COMMANDS:
     [--sort-order N] [--priority-sort-order N]     Raw order values (also on create;
     [--sub-issue-sort-order N]                     prefer `issues reorder`)
   lineark issues batch-update ID [ID ...]          Batch update (--help for flags)
-  lineark issues reorder ID ID [ID ...]            Put issues in this order (top first). Linear has
-    [--field all|manual|priority|sub-issue]        3 order fields: sortOrder (Manual view),
-                                                   prioritySortOrder (Priority view), subIssueSortOrder
-                                                   (sub-issue list). Default: --field all
-                                                   Without --parent: relative order only (--help)
-    [--parent ID]                                  Move them to the top of that parent's
-                                                   sub-issue list (sub-issue + priority order)
-    [--set-priority LEVEL]                         Priority views group by priority first:
-                                                   warns if the order fights it; this flag
-                                                   gives all listed issues one priority
+  lineark issues reorder ID ID [ID ...]            Put issues in this order, top first (--help)
+    [--field all|manual|priority|sub-issue]        Order fields to set (default: all)
+    [--parent ID] [--set-priority LEVEL]           Top of the parent's sub-issues; one priority
   lineark issues archive|unarchive|delete ...      Lifecycle ops (--help for flags)
   lineark comments create <ISSUE-ID> --body TEXT   Comment on an issue
   lineark comments update|resolve|unresolve|delete Manage comments (--help for flags)

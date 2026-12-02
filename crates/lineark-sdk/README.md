@@ -84,6 +84,8 @@ let results = client.search_issues::<IssueSearchResult>("bug")
 | `project_milestones()` | `Connection<ProjectMilestone>` | List project milestones |
 | `project_milestone(id)` | `ProjectMilestone` | Get project milestone by ID |
 | `workflow_states()` | `Connection<WorkflowState>` | List workflow states |
+| `project_statuses()` | `Connection<ProjectStatus>` | List project statuses |
+| `project_labels()` | `Connection<ProjectLabel>` | List project labels |
 
 All collection queries support `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)`, and `.include_archived(bool)`.
 
