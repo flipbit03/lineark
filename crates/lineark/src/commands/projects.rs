@@ -9,7 +9,7 @@ use tabled::Tabled;
 
 use super::helpers::{
     parse_priority, resolve_project_id, resolve_project_label_ids, resolve_project_status_id,
-    resolve_team_ids, resolve_user_id_or_me, resolve_user_ids_or_me,
+    resolve_team_ids, resolve_user_id_or_me, resolve_user_ids_or_me, viewer_id,
 };
 use crate::output::{self, Format};
 
@@ -263,13 +263,7 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
             let mut builder = client.projects::<ProjectListRef>().first(250);
 
             if led_by_me {
-                let viewer = client
-                    .whoami::<User>()
-                    .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
-                let viewer_id = viewer
-                    .id
-                    .ok_or_else(|| anyhow::anyhow!("Could not determine authenticated user ID"))?;
+                let viewer_id = viewer_id(client).await?;
                 let filter: ProjectFilter = serde_json::from_value(
                     serde_json::json!({ "lead": { "id": { "eq": viewer_id } } }),
                 )

@@ -105,7 +105,7 @@ All query/mutation methods are generic over `T: DeserializeOwned + GraphQLFields
 
 ## How the CLI Plugs In
 
-The CLI is a pure consumer of the SDK. It has **zero GraphQL strings** and uses custom lean types with `#[derive(GraphQLFields)]` to fetch only the fields it needs:
+The CLI is a pure consumer of the SDK. It has **zero GraphQL strings** and uses custom lean types with `#[derive(GraphQLFields)]` to fetch only the fields it needs. Name resolution (`--team`, `--labels`, `me`, …) never selects a full generated type, so a field Linear removes can only break the command that prints it. Display commands that print a whole entity (`cycles list/read`, `users list`, `teams list`, `documents read`, `project-milestones read`) deliberately keep their full types so nothing is hidden. The `no_full_types_outside_display` test in [`crates/lineark/tests/offline.rs`](../crates/lineark/tests/offline.rs) enforces this with an explicit allowlist:
 
 ```mermaid
 sequenceDiagram
@@ -118,7 +118,7 @@ sequenceDiagram
     CLI->>CLI: Parse args (clap)
     CLI->>SDK: resolve_team_id("ENG")
     SDK->>API: teams(first: 250)
-    API-->>SDK: Connection<Team>
+    API-->>SDK: Connection<TeamRef>
     SDK-->>CLI: team UUID
 
     CLI->>CLI: Build IssueFilter via serde_json

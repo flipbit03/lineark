@@ -1757,3 +1757,162 @@ fn profile_whitespace_only_token_file_shows_error() {
         .failure()
         .stderr(predicate::str::contains("Error"));
 }
+
+// ── Full generated types guard ──────────────────────────────────────────────
+
+/// Files allowed to mention a full generated type, with how many times. These are
+/// display commands that print a whole entity, so nothing Linear offers is hidden
+/// from the user. Everything else (notably name resolution) must use a lean
+/// `#[derive(GraphQLFields)]` type, so a field Linear removes breaks at most the
+/// command that prints it. Entries are `(file under crates/lineark/src, type, count)`.
+const FULL_TYPE_ALLOWLIST: &[(&str, &str, usize)] = &[
+    ("commands/cycles.rs", "Cycle", 7),
+    ("commands/users.rs", "User", 1),
+    ("commands/teams.rs", "Team", 1),
+    ("commands/documents.rs", "Document", 1),
+    ("commands/milestones.rs", "ProjectMilestone", 1),
+];
+
+/// Names of the structs generated into `lineark-sdk/src/generated/types.rs`.
+fn generated_type_names() -> std::collections::HashSet<String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../lineark-sdk/src/generated/types.rs");
+    let src = std::fs::read_to_string(&path).unwrap();
+    src.lines()
+        .filter_map(|l| l.strip_prefix("pub struct "))
+        .map(|rest| {
+            rest.chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect()
+        })
+        .collect()
+}
+
+/// Counts every path in code whose last segment names a generated type: turbofish
+/// arguments (also inside `Option<..>`/`Vec<..>`), type annotations, field types of
+/// lean structs, signatures. `use` items, attributes such as `#[graphql(full_type
+/// = X)]`, strings and comments are not paths, so they don't count.
+struct FullTypeUses<'a> {
+    generated: &'a std::collections::HashSet<String>,
+    found: std::collections::BTreeMap<String, usize>,
+}
+
+impl<'ast> syn::visit::Visit<'ast> for FullTypeUses<'_> {
+    fn visit_path(&mut self, path: &'ast syn::Path) {
+        if let Some(last) = path.segments.last() {
+            let name = last.ident.to_string();
+            if self.generated.contains(&name) {
+                *self.found.entry(name).or_default() += 1;
+            }
+        }
+        syn::visit::visit_path(self, path);
+    }
+}
+
+fn full_type_uses(
+    src: &str,
+    generated: &std::collections::HashSet<String>,
+) -> std::collections::BTreeMap<String, usize> {
+    let file = syn::parse_file(src).unwrap();
+    let mut v = FullTypeUses {
+        generated,
+        found: Default::default(),
+    };
+    syn::visit::Visit::visit_file(&mut v, &file);
+    v.found
+}
+
+fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn no_full_types_outside_display() {
+    let generated = generated_type_names();
+    assert!(
+        generated.contains("Team"),
+        "failed to parse generated types"
+    );
+
+    let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = Vec::new();
+    rust_files(&src_dir, &mut files);
+
+    let mut found: std::collections::BTreeMap<(String, String), usize> = Default::default();
+    for file in &files {
+        let rel = file
+            .strip_prefix(&src_dir)
+            .unwrap()
+            .to_string_lossy()
+            .replace('\\', "/");
+        let src = std::fs::read_to_string(file).unwrap();
+        for (ty, n) in full_type_uses(&src, &generated) {
+            found.insert((rel.clone(), ty), n);
+        }
+    }
+
+    let allowed: std::collections::BTreeMap<(String, String), usize> = FULL_TYPE_ALLOWLIST
+        .iter()
+        .map(|(f, t, n)| ((f.to_string(), t.to_string()), *n))
+        .collect();
+
+    let mut problems = Vec::new();
+    for ((file, ty), count) in &found {
+        match allowed.get(&(file.clone(), ty.clone())) {
+            Some(n) if n == count => {}
+            Some(n) => problems.push(format!(
+                "{file}: uses full type `{ty}` {count} time(s), allowlist says {n}"
+            )),
+            None => problems.push(format!(
+                "{file}: uses full generated type `{ty}` {count} time(s); define a lean \
+                 #[derive(GraphQLFields)] type instead"
+            )),
+        }
+    }
+    for (file, ty) in allowed.keys() {
+        if !found.contains_key(&(file.clone(), ty.clone())) {
+            problems.push(format!(
+                "{file}: allowlist entry for `{ty}` is stale; remove it"
+            ));
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn full_type_guard_sees_every_form() {
+    let generated: std::collections::HashSet<String> = ["Team", "User", "Cycle"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let src = r#"
+        use lineark_sdk::generated::types::{Team, User};
+        #[derive(GraphQLFields)]
+        #[graphql(full_type = Team)]
+        struct Lean {
+            #[graphql(nested)]
+            lead: Option<User>,
+        }
+        async fn f(client: &Client) {
+            // client.teams::<Team>() in a comment does not count
+            let _ = "Team in a string does not count";
+            client.teams::<Team>();
+            client.whoami::<Option<User>>();
+            let c: Connection<lineark_sdk::generated::types::Cycle> = client.cycles().send();
+        }
+    "#;
+    let found = full_type_uses(src, &generated);
+    let expected: std::collections::BTreeMap<String, usize> =
+        [("Team", 1), ("User", 2), ("Cycle", 1)]
+            .iter()
+            .map(|(k, v)| (k.to_string(), *v))
+            .collect();
+    assert_eq!(found, expected);
+}

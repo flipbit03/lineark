@@ -4,7 +4,7 @@ use lineark_sdk::generated::inputs::{
 };
 use lineark_sdk::generated::types::{
     Comment, CommentConnection, Issue, IssueConnection, IssueLabel, IssueLabelConnection,
-    IssueRelation, IssueRelationConnection, IssueSearchResult, PageInfo, User, WorkflowState,
+    IssueRelation, IssueRelationConnection, IssueSearchResult, PageInfo, User,
 };
 use lineark_sdk::{Client, GraphQLFields, MaybeUndefined};
 use serde::{Deserialize, Serialize};
@@ -12,7 +12,8 @@ use tabled::Tabled;
 
 use super::helpers::{
     parse_priority, resolve_cycle_id, resolve_issue_id, resolve_label_ids, resolve_project_id,
-    resolve_team_id, resolve_user_id_or_me,
+    resolve_team_id, resolve_user_id_or_me, viewer_id, CycleRef, IssueSearchLookup, ProjectRef,
+    StateRef, TeamRef,
 };
 use crate::output::{self, Format};
 
@@ -579,14 +580,6 @@ pub struct IssueDetail {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = WorkflowState)]
-#[serde(rename_all = "camelCase", default)]
-pub struct StateRef {
-    pub id: Option<String>,
-    pub name: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = User)]
 #[serde(rename_all = "camelCase", default)]
 pub struct UserRef {
@@ -596,37 +589,11 @@ pub struct UserRef {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::Team)]
-#[serde(rename_all = "camelCase", default)]
-pub struct TeamRef {
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub key: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::Project)]
-#[serde(rename_all = "camelCase", default)]
-pub struct ProjectRef {
-    pub id: Option<String>,
-    pub name: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = lineark_sdk::generated::types::ProjectMilestone)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MilestoneRef {
     pub id: Option<String>,
     pub name: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::Cycle)]
-#[serde(rename_all = "camelCase", default)]
-pub struct CycleRef {
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub number: Option<f64>,
 }
 
 /// Wrapper around IssueLabelConnection that serializes as a flat list of names:
@@ -816,13 +783,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 );
             }
             if mine {
-                let viewer = client
-                    .whoami::<User>()
-                    .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
-                let viewer_id = viewer
-                    .id
-                    .ok_or_else(|| anyhow::anyhow!("Could not determine authenticated user ID"))?;
+                let viewer_id = viewer_id(client).await?;
                 filter_map.insert(
                     "assignee".into(),
                     serde_json::json!({ "id": { "eq": viewer_id } }),
@@ -1342,9 +1303,9 @@ async fn read_issue(client: &Client, identifier: &str) -> anyhow::Result<IssueDe
             .map_err(|e| anyhow::anyhow!("{}", e));
     }
     if identifier.contains('-') {
-        // searchIssues is fuzzy — search with full type, find the UUID, then fetch details.
+        // searchIssues is fuzzy — search, find the exact UUID, then fetch details.
         let conn = client
-            .search_issues::<IssueSearchResult>(identifier)
+            .search_issues::<IssueSearchLookup>(identifier)
             .first(5)
             .send()
             .await
@@ -1383,7 +1344,7 @@ async fn resolve_state_id(
             .expect("valid WorkflowStateFilter");
 
     let conn = client
-        .workflow_states::<WorkflowState>()
+        .workflow_states::<StateRef>()
         .filter(filter)
         .first(50)
         .send()

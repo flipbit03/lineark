@@ -107,6 +107,7 @@ There's a Claude Code command for the full workflow (fetch + codegen + fix break
 - **Output format:** auto-detect with `std::io::IsTerminal` — human tables when interactive, JSON when piped. Override with `--format human|json`.
 - **Async only.** The SDK uses tokio + reqwest async. Consumers who need sync access can wrap calls with `tokio::runtime::Runtime::block_on()`.
 - **Generic queries.** All query and mutation functions are generic over `T: DeserializeOwned + GraphQLFields`. Generated types have auto-generated `impl GraphQLFields` from codegen. Consumers can define custom lean types with `#[derive(GraphQLFields)]` to avoid overfetching.
+- **No full generated types in the CLI.** The CLI never selects a full generated type (e.g. `client.teams::<Team>()`); define a lean `#[derive(GraphQLFields)]` type. Exception: commands that print a whole entity may select its full type, so nothing is hidden from the user; they're on the allowlist of the `no_full_types_outside_display` guard test in `crates/lineark/tests/offline.rs`. Shared lookup types for name resolution live in `crates/lineark/src/commands/helpers.rs`.
 - **Minimal proc macros.** The only proc macro is `#[derive(GraphQLFields)]` in `lineark-derive` — it enables consumer-defined lean types for field selection. Codegen emits plain Rust structs and `impl GraphQLFields` blocks.
 
 ## CLI discoverability
