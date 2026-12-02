@@ -1757,3 +1757,122 @@ fn profile_whitespace_only_token_file_shows_error() {
         .failure()
         .stderr(predicate::str::contains("Error"));
 }
+
+// ── Full generated types guard ──────────────────────────────────────────────
+
+/// Call sites allowed to select a full generated type: display commands that print a
+/// whole entity, so nothing Linear offers is hidden from the user. Everything else
+/// (notably name resolution) must use a lean `#[derive(GraphQLFields)]` type, so a
+/// field Linear removes breaks at most the command that prints it. Entries are
+/// `(file under crates/lineark/src, type name, number of call sites)`.
+const FULL_TYPE_ALLOWLIST: &[(&str, &str, usize)] = &[
+    ("commands/cycles.rs", "Cycle", 4),
+    ("commands/users.rs", "User", 1),
+    ("commands/teams.rs", "Team", 1),
+    ("commands/documents.rs", "Document", 1),
+    ("commands/milestones.rs", "ProjectMilestone", 1),
+];
+
+/// Names of the structs generated into `lineark-sdk/src/generated/types.rs`.
+fn generated_type_names() -> std::collections::HashSet<String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../lineark-sdk/src/generated/types.rs");
+    let src = std::fs::read_to_string(&path).unwrap();
+    src.lines()
+        .filter_map(|l| l.strip_prefix("pub struct "))
+        .map(|rest| {
+            rest.chars()
+                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                .collect()
+        })
+        .collect()
+}
+
+/// Every turbofish type argument (`::<Name>` or `::<path::Name>`) in `src`.
+fn turbofish_types(src: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = src;
+    while let Some(pos) = rest.find("::<") {
+        rest = &rest[pos + 3..];
+        let arg: String = rest
+            .chars()
+            .take_while(|c| !c.is_whitespace() && *c != '>' && *c != ',' && *c != '<')
+            .collect();
+        if let Some(name) = arg.rsplit("::").next() {
+            out.push(name.to_string());
+        }
+    }
+    out
+}
+
+fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn no_full_types_outside_display() {
+    let generated = generated_type_names();
+    assert!(
+        generated.contains("Team"),
+        "failed to parse generated types"
+    );
+
+    let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = Vec::new();
+    rust_files(&src_dir, &mut files);
+
+    let mut found: std::collections::BTreeMap<(String, String), usize> = Default::default();
+    for file in &files {
+        let rel = file
+            .strip_prefix(&src_dir)
+            .unwrap()
+            .to_string_lossy()
+            .replace('\\', "/");
+        let src = std::fs::read_to_string(file).unwrap();
+        for name in turbofish_types(&src) {
+            if generated.contains(&name) {
+                *found.entry((rel.clone(), name)).or_default() += 1;
+            }
+        }
+    }
+
+    let allowed: std::collections::BTreeMap<(String, String), usize> = FULL_TYPE_ALLOWLIST
+        .iter()
+        .map(|(f, t, n)| ((f.to_string(), t.to_string()), *n))
+        .collect();
+
+    let mut problems = Vec::new();
+    for ((file, ty), count) in &found {
+        match allowed.get(&(file.clone(), ty.clone())) {
+            Some(n) if n == count => {}
+            Some(n) => problems.push(format!(
+                "{file}: {count} call site(s) select full type `{ty}`, allowlist says {n}"
+            )),
+            None => problems.push(format!(
+                "{file}: selects full generated type `{ty}`; define a lean \
+                 #[derive(GraphQLFields)] type instead"
+            )),
+        }
+    }
+    for ((file, ty), _) in &allowed {
+        if !found.contains_key(&(file.clone(), ty.clone())) {
+            problems.push(format!(
+                "{file}: allowlist entry for `{ty}` is stale; remove it"
+            ));
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn turbofish_parser_finds_paths_and_plain_names() {
+    let src = "client.teams::<Team>().x; a.parse::<f64>(); c.cycle::<lineark_sdk::generated::types::Cycle>(id)";
+    assert_eq!(turbofish_types(src), vec!["Team", "f64", "Cycle"]);
+}

@@ -1,7 +1,101 @@
 use lineark_sdk::generated::types::{
     Cycle, IssueLabel, IssueSearchResult, Project, ProjectLabel, ProjectStatus, Team, User,
+    WorkflowState,
 };
-use lineark_sdk::Client;
+use lineark_sdk::{Client, GraphQLFields};
+use serde::Deserialize;
+
+// ── Lean lookup types ───────────────────────────────────────────────────────
+//
+// Name resolution prints nothing, so it selects only the fields it reads. A full
+// generated type (e.g. `Team`) selects every scalar field, so a field Linear removes
+// would break every command that resolves a name. The `no_full_types_outside_display`
+// offline test enforces this.
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = Team)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TeamLookup {
+    pub id: Option<String>,
+    pub key: Option<String>,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueSearchResult)]
+#[serde(rename_all = "camelCase", default)]
+pub struct IssueSearchLookup {
+    pub id: Option<String>,
+    pub identifier: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = User)]
+#[serde(rename_all = "camelCase", default)]
+pub struct UserLookup {
+    pub id: Option<String>,
+    pub name: Option<String>,
+    pub display_name: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueLabel)]
+#[serde(rename_all = "camelCase", default)]
+pub struct IssueLabelLookup {
+    pub id: Option<String>,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = Project)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProjectLookup {
+    pub id: Option<String>,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = Cycle)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CycleLookup {
+    pub id: Option<String>,
+    pub name: Option<String>,
+    pub number: Option<f64>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = ProjectStatus)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProjectStatusLookup {
+    pub id: Option<String>,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = ProjectLabel)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProjectLabelLookup {
+    pub id: Option<String>,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = WorkflowState)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WorkflowStateLookup {
+    pub id: Option<String>,
+    pub name: Option<String>,
+}
+
+/// The authenticated user's UUID (for `me` and `--mine`-style filters).
+pub async fn viewer_id(client: &Client) -> anyhow::Result<String> {
+    client
+        .whoami::<UserLookup>()
+        .await
+        .map_err(|e| anyhow::anyhow!("{}", e))?
+        .id
+        .ok_or_else(|| anyhow::anyhow!("Could not determine authenticated user ID"))
+}
 
 /// Resolve a team key or name (e.g., "ENG" or "Engineering") to a team UUID.
 /// If the input already looks like a UUID, return it as-is.
@@ -10,7 +104,7 @@ pub async fn resolve_team_id(client: &Client, team_key: &str) -> anyhow::Result<
         return Ok(team_key.to_string());
     }
     let conn = client
-        .teams::<Team>()
+        .teams::<TeamLookup>()
         .first(250)
         .send()
         .await
@@ -61,7 +155,7 @@ pub async fn resolve_team_ids(
 
     // Fetch teams once.
     let conn = client
-        .teams::<Team>()
+        .teams::<TeamLookup>()
         .first(250)
         .send()
         .await
@@ -111,7 +205,7 @@ pub async fn resolve_issue_id(client: &Client, identifier: &str) -> anyhow::Resu
         return Ok(identifier.to_string());
     }
     let conn = client
-        .search_issues::<IssueSearchResult>(identifier)
+        .search_issues::<IssueSearchLookup>(identifier)
         .first(5)
         .include_archived(true)
         .send()
@@ -135,7 +229,7 @@ pub async fn resolve_issue_id(client: &Client, identifier: &str) -> anyhow::Resu
 pub async fn resolve_user_id_or_me(client: &Client, name_or_id: &str) -> anyhow::Result<String> {
     if name_or_id.eq_ignore_ascii_case("me") {
         let viewer = client
-            .whoami::<User>()
+            .whoami::<UserLookup>()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to resolve 'me': {}", e))?;
         return viewer
@@ -155,7 +249,7 @@ pub async fn resolve_user_ids_or_me(
     let has_me = names_or_ids.iter().any(|s| s.eq_ignore_ascii_case("me"));
     let me_id = if has_me {
         let viewer = client
-            .whoami::<User>()
+            .whoami::<UserLookup>()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to resolve 'me': {}", e))?;
         Some(
@@ -186,13 +280,13 @@ pub async fn resolve_user_id(client: &Client, name_or_id: &str) -> anyhow::Resul
         return Ok(name_or_id.to_string());
     }
     let conn = client
-        .users::<User>()
+        .users::<UserLookup>()
         .last(250)
         .send()
         .await
         .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-    let matches: Vec<&User> = conn
+    let matches: Vec<&UserLookup> = conn
         .nodes
         .iter()
         .filter(|u| {
@@ -244,7 +338,7 @@ pub async fn resolve_label_ids(
 
     // Fetch labels. When a team is provided, fetch both team-scoped and
     // workspace-wide labels so that workspace labels can be used on any team's issues.
-    let mut all_labels: Vec<IssueLabel> = Vec::new();
+    let mut all_labels: Vec<IssueLabelLookup> = Vec::new();
 
     if let Some(tid) = team_id {
         // Team-scoped labels first.
@@ -252,7 +346,7 @@ pub async fn resolve_label_ids(
             serde_json::from_value(serde_json::json!({ "team": { "id": { "eq": tid } } }))
                 .expect("valid IssueLabelFilter");
         let conn = client
-            .issue_labels::<IssueLabel>()
+            .issue_labels::<IssueLabelLookup>()
             .first(250)
             .filter(filter)
             .send()
@@ -265,7 +359,7 @@ pub async fn resolve_label_ids(
             serde_json::from_value(serde_json::json!({ "team": { "null": true } }))
                 .expect("valid IssueLabelFilter");
         let ws_conn = client
-            .issue_labels::<IssueLabel>()
+            .issue_labels::<IssueLabelLookup>()
             .first(250)
             .filter(ws_filter)
             .send()
@@ -274,7 +368,7 @@ pub async fn resolve_label_ids(
         all_labels.extend(ws_conn.nodes);
     } else {
         let conn = client
-            .issue_labels::<IssueLabel>()
+            .issue_labels::<IssueLabelLookup>()
             .first(250)
             .send()
             .await
@@ -316,13 +410,13 @@ pub async fn resolve_project_id(client: &Client, name_or_id: &str) -> anyhow::Re
         return Ok(name_or_id.to_string());
     }
     let conn = client
-        .projects::<Project>()
+        .projects::<ProjectLookup>()
         .first(250)
         .send()
         .await
         .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-    let matches: Vec<&Project> = conn
+    let matches: Vec<&ProjectLookup> = conn
         .nodes
         .iter()
         .filter(|p| {
@@ -370,7 +464,7 @@ pub async fn resolve_cycle_id(
             .expect("valid CycleFilter");
 
     let conn = client
-        .cycles::<Cycle>()
+        .cycles::<CycleLookup>()
         .filter(filter)
         .first(250)
         .send()
@@ -423,13 +517,13 @@ pub async fn resolve_project_status_id(
         return Ok(name_or_id.to_string());
     }
     let conn = client
-        .project_statuses::<ProjectStatus>()
+        .project_statuses::<ProjectStatusLookup>()
         .first(250)
         .send()
         .await
         .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-    let matches: Vec<&ProjectStatus> = conn
+    let matches: Vec<&ProjectStatusLookup> = conn
         .nodes
         .iter()
         .filter(|s| {
@@ -474,7 +568,7 @@ pub async fn resolve_project_label_ids(
     }
 
     let conn = client
-        .project_labels::<ProjectLabel>()
+        .project_labels::<ProjectLabelLookup>()
         .first(250)
         .send()
         .await

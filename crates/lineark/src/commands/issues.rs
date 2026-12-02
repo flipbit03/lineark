@@ -12,7 +12,7 @@ use tabled::Tabled;
 
 use super::helpers::{
     parse_priority, resolve_cycle_id, resolve_issue_id, resolve_label_ids, resolve_project_id,
-    resolve_team_id, resolve_user_id_or_me,
+    resolve_team_id, resolve_user_id_or_me, viewer_id, IssueSearchLookup, WorkflowStateLookup,
 };
 use crate::output::{self, Format};
 
@@ -816,13 +816,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 );
             }
             if mine {
-                let viewer = client
-                    .whoami::<User>()
-                    .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
-                let viewer_id = viewer
-                    .id
-                    .ok_or_else(|| anyhow::anyhow!("Could not determine authenticated user ID"))?;
+                let viewer_id = viewer_id(client).await?;
                 filter_map.insert(
                     "assignee".into(),
                     serde_json::json!({ "id": { "eq": viewer_id } }),
@@ -1342,9 +1336,9 @@ async fn read_issue(client: &Client, identifier: &str) -> anyhow::Result<IssueDe
             .map_err(|e| anyhow::anyhow!("{}", e));
     }
     if identifier.contains('-') {
-        // searchIssues is fuzzy — search with full type, find the UUID, then fetch details.
+        // searchIssues is fuzzy — search, find the exact UUID, then fetch details.
         let conn = client
-            .search_issues::<IssueSearchResult>(identifier)
+            .search_issues::<IssueSearchLookup>(identifier)
             .first(5)
             .send()
             .await
@@ -1383,7 +1377,7 @@ async fn resolve_state_id(
             .expect("valid WorkflowStateFilter");
 
     let conn = client
-        .workflow_states::<WorkflowState>()
+        .workflow_states::<WorkflowStateLookup>()
         .filter(filter)
         .first(50)
         .send()
