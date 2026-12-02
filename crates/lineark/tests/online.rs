@@ -4083,6 +4083,12 @@ mod online {
             .args(["--api-token", &token, "--format", "json", "whoami"])
             .output()
             .unwrap();
+        assert!(
+            output.status.success(),
+            "whoami should succeed\nstdout: {}\nstderr: {}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
         let whoami: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
         let my_id = whoami["id"].as_str().unwrap().to_string();
 
