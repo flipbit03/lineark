@@ -3,7 +3,7 @@ use lineark_sdk::generated::types::{
     WorkflowState,
 };
 use lineark_sdk::{Client, GraphQLFields};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 // ── Lean lookup types ───────────────────────────────────────────────────────
 //
@@ -12,12 +12,37 @@ use serde::Deserialize;
 // would break every command that resolves a name. The `no_full_types_outside_display`
 // offline test enforces this.
 
-#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = Team)]
 #[serde(rename_all = "camelCase", default)]
-pub struct TeamLookup {
+pub struct TeamRef {
     pub id: Option<String>,
+    pub name: Option<String>,
     pub key: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = Project)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProjectRef {
+    pub id: Option<String>,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = Cycle)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CycleRef {
+    pub id: Option<String>,
+    pub name: Option<String>,
+    pub number: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = WorkflowState)]
+#[serde(rename_all = "camelCase", default)]
+pub struct StateRef {
+    pub id: Option<String>,
     pub name: Option<String>,
 }
 
@@ -47,23 +72,6 @@ pub struct IssueLabelLookup {
 }
 
 #[derive(Debug, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = Project)]
-#[serde(rename_all = "camelCase", default)]
-pub struct ProjectLookup {
-    pub id: Option<String>,
-    pub name: Option<String>,
-}
-
-#[derive(Debug, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = Cycle)]
-#[serde(rename_all = "camelCase", default)]
-pub struct CycleLookup {
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub number: Option<f64>,
-}
-
-#[derive(Debug, Default, Deserialize, GraphQLFields)]
 #[graphql(full_type = ProjectStatus)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ProjectStatusLookup {
@@ -75,14 +83,6 @@ pub struct ProjectStatusLookup {
 #[graphql(full_type = ProjectLabel)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ProjectLabelLookup {
-    pub id: Option<String>,
-    pub name: Option<String>,
-}
-
-#[derive(Debug, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = WorkflowState)]
-#[serde(rename_all = "camelCase", default)]
-pub struct WorkflowStateLookup {
     pub id: Option<String>,
     pub name: Option<String>,
 }
@@ -104,7 +104,7 @@ pub async fn resolve_team_id(client: &Client, team_key: &str) -> anyhow::Result<
         return Ok(team_key.to_string());
     }
     let conn = client
-        .teams::<TeamLookup>()
+        .teams::<TeamRef>()
         .first(250)
         .send()
         .await
@@ -155,7 +155,7 @@ pub async fn resolve_team_ids(
 
     // Fetch teams once.
     let conn = client
-        .teams::<TeamLookup>()
+        .teams::<TeamRef>()
         .first(250)
         .send()
         .await
@@ -410,13 +410,13 @@ pub async fn resolve_project_id(client: &Client, name_or_id: &str) -> anyhow::Re
         return Ok(name_or_id.to_string());
     }
     let conn = client
-        .projects::<ProjectLookup>()
+        .projects::<ProjectRef>()
         .first(250)
         .send()
         .await
         .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-    let matches: Vec<&ProjectLookup> = conn
+    let matches: Vec<&ProjectRef> = conn
         .nodes
         .iter()
         .filter(|p| {
@@ -464,7 +464,7 @@ pub async fn resolve_cycle_id(
             .expect("valid CycleFilter");
 
     let conn = client
-        .cycles::<CycleLookup>()
+        .cycles::<CycleRef>()
         .filter(filter)
         .first(250)
         .send()

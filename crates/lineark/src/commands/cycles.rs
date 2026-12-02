@@ -5,7 +5,7 @@ use lineark_sdk::Client;
 use serde::Serialize;
 use tabled::Tabled;
 
-use super::helpers::resolve_team_id;
+use super::helpers::{resolve_team_id, CycleRef};
 use crate::output::{self, Format};
 
 /// Manage cycles.
@@ -178,7 +178,7 @@ pub async fn run(cmd: CyclesCmd, client: &Client, format: Format) -> anyhow::Res
                 .expect("valid CycleFilter");
 
             let conn = client
-                .cycles::<Cycle>()
+                .cycles::<CycleRef>()
                 .filter(filter)
                 .first(1)
                 .send()

@@ -1760,13 +1760,13 @@ fn profile_whitespace_only_token_file_shows_error() {
 
 // ── Full generated types guard ──────────────────────────────────────────────
 
-/// Call sites allowed to select a full generated type: display commands that print a
-/// whole entity, so nothing Linear offers is hidden from the user. Everything else
-/// (notably name resolution) must use a lean `#[derive(GraphQLFields)]` type, so a
-/// field Linear removes breaks at most the command that prints it. Entries are
-/// `(file under crates/lineark/src, type name, number of call sites)`.
+/// Files allowed to mention a full generated type, with how many times. These are
+/// display commands that print a whole entity, so nothing Linear offers is hidden
+/// from the user. Everything else (notably name resolution) must use a lean
+/// `#[derive(GraphQLFields)]` type, so a field Linear removes breaks at most the
+/// command that prints it. Entries are `(file under crates/lineark/src, type, count)`.
 const FULL_TYPE_ALLOWLIST: &[(&str, &str, usize)] = &[
-    ("commands/cycles.rs", "Cycle", 4),
+    ("commands/cycles.rs", "Cycle", 7),
     ("commands/users.rs", "User", 1),
     ("commands/teams.rs", "Team", 1),
     ("commands/documents.rs", "Document", 1),
@@ -1788,21 +1788,38 @@ fn generated_type_names() -> std::collections::HashSet<String> {
         .collect()
 }
 
-/// Every turbofish type argument (`::<Name>` or `::<path::Name>`) in `src`.
-fn turbofish_types(src: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut rest = src;
-    while let Some(pos) = rest.find("::<") {
-        rest = &rest[pos + 3..];
-        let arg: String = rest
-            .chars()
-            .take_while(|c| !c.is_whitespace() && *c != '>' && *c != ',' && *c != '<')
-            .collect();
-        if let Some(name) = arg.rsplit("::").next() {
-            out.push(name.to_string());
+/// Counts every path in code whose last segment names a generated type: turbofish
+/// arguments (also inside `Option<..>`/`Vec<..>`), type annotations, field types of
+/// lean structs, signatures. `use` items, attributes such as `#[graphql(full_type
+/// = X)]`, strings and comments are not paths, so they don't count.
+struct FullTypeUses<'a> {
+    generated: &'a std::collections::HashSet<String>,
+    found: std::collections::BTreeMap<String, usize>,
+}
+
+impl<'ast> syn::visit::Visit<'ast> for FullTypeUses<'_> {
+    fn visit_path(&mut self, path: &'ast syn::Path) {
+        if let Some(last) = path.segments.last() {
+            let name = last.ident.to_string();
+            if self.generated.contains(&name) {
+                *self.found.entry(name).or_default() += 1;
+            }
         }
+        syn::visit::visit_path(self, path);
     }
-    out
+}
+
+fn full_type_uses(
+    src: &str,
+    generated: &std::collections::HashSet<String>,
+) -> std::collections::BTreeMap<String, usize> {
+    let file = syn::parse_file(src).unwrap();
+    let mut v = FullTypeUses {
+        generated,
+        found: Default::default(),
+    };
+    syn::visit::Visit::visit_file(&mut v, &file);
+    v.found
 }
 
 fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
@@ -1836,10 +1853,8 @@ fn no_full_types_outside_display() {
             .to_string_lossy()
             .replace('\\', "/");
         let src = std::fs::read_to_string(file).unwrap();
-        for name in turbofish_types(&src) {
-            if generated.contains(&name) {
-                *found.entry((rel.clone(), name)).or_default() += 1;
-            }
+        for (ty, n) in full_type_uses(&src, &generated) {
+            found.insert((rel.clone(), ty), n);
         }
     }
 
@@ -1853,15 +1868,15 @@ fn no_full_types_outside_display() {
         match allowed.get(&(file.clone(), ty.clone())) {
             Some(n) if n == count => {}
             Some(n) => problems.push(format!(
-                "{file}: {count} call site(s) select full type `{ty}`, allowlist says {n}"
+                "{file}: uses full type `{ty}` {count} time(s), allowlist says {n}"
             )),
             None => problems.push(format!(
-                "{file}: selects full generated type `{ty}`; define a lean \
+                "{file}: uses full generated type `{ty}` {count} time(s); define a lean \
                  #[derive(GraphQLFields)] type instead"
             )),
         }
     }
-    for ((file, ty), _) in &allowed {
+    for (file, ty) in allowed.keys() {
         if !found.contains_key(&(file.clone(), ty.clone())) {
             problems.push(format!(
                 "{file}: allowlist entry for `{ty}` is stale; remove it"
@@ -1872,7 +1887,32 @@ fn no_full_types_outside_display() {
 }
 
 #[test]
-fn turbofish_parser_finds_paths_and_plain_names() {
-    let src = "client.teams::<Team>().x; a.parse::<f64>(); c.cycle::<lineark_sdk::generated::types::Cycle>(id)";
-    assert_eq!(turbofish_types(src), vec!["Team", "f64", "Cycle"]);
+fn full_type_guard_sees_every_form() {
+    let generated: std::collections::HashSet<String> = ["Team", "User", "Cycle"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let src = r#"
+        use lineark_sdk::generated::types::{Team, User};
+        #[derive(GraphQLFields)]
+        #[graphql(full_type = Team)]
+        struct Lean {
+            #[graphql(nested)]
+            lead: Option<User>,
+        }
+        async fn f(client: &Client) {
+            // client.teams::<Team>() in a comment does not count
+            let _ = "Team in a string does not count";
+            client.teams::<Team>();
+            client.whoami::<Option<User>>();
+            let c: Connection<lineark_sdk::generated::types::Cycle> = client.cycles().send();
+        }
+    "#;
+    let found = full_type_uses(src, &generated);
+    let expected: std::collections::BTreeMap<String, usize> =
+        [("Team", 1), ("User", 2), ("Cycle", 1)]
+            .iter()
+            .map(|(k, v)| (k.to_string(), *v))
+            .collect();
+    assert_eq!(found, expected);
 }

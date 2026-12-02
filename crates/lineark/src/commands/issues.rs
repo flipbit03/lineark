@@ -4,7 +4,7 @@ use lineark_sdk::generated::inputs::{
 };
 use lineark_sdk::generated::types::{
     Comment, CommentConnection, Issue, IssueConnection, IssueLabel, IssueLabelConnection,
-    IssueRelation, IssueRelationConnection, IssueSearchResult, PageInfo, User, WorkflowState,
+    IssueRelation, IssueRelationConnection, IssueSearchResult, PageInfo, User,
 };
 use lineark_sdk::{Client, GraphQLFields, MaybeUndefined};
 use serde::{Deserialize, Serialize};
@@ -12,7 +12,8 @@ use tabled::Tabled;
 
 use super::helpers::{
     parse_priority, resolve_cycle_id, resolve_issue_id, resolve_label_ids, resolve_project_id,
-    resolve_team_id, resolve_user_id_or_me, viewer_id, IssueSearchLookup, WorkflowStateLookup,
+    resolve_team_id, resolve_user_id_or_me, viewer_id, CycleRef, IssueSearchLookup, ProjectRef,
+    StateRef, TeamRef,
 };
 use crate::output::{self, Format};
 
@@ -579,14 +580,6 @@ pub struct IssueDetail {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = WorkflowState)]
-#[serde(rename_all = "camelCase", default)]
-pub struct StateRef {
-    pub id: Option<String>,
-    pub name: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = User)]
 #[serde(rename_all = "camelCase", default)]
 pub struct UserRef {
@@ -596,37 +589,11 @@ pub struct UserRef {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::Team)]
-#[serde(rename_all = "camelCase", default)]
-pub struct TeamRef {
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub key: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::Project)]
-#[serde(rename_all = "camelCase", default)]
-pub struct ProjectRef {
-    pub id: Option<String>,
-    pub name: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = lineark_sdk::generated::types::ProjectMilestone)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MilestoneRef {
     pub id: Option<String>,
     pub name: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::Cycle)]
-#[serde(rename_all = "camelCase", default)]
-pub struct CycleRef {
-    pub id: Option<String>,
-    pub name: Option<String>,
-    pub number: Option<f64>,
 }
 
 /// Wrapper around IssueLabelConnection that serializes as a flat list of names:
@@ -1377,7 +1344,7 @@ async fn resolve_state_id(
             .expect("valid WorkflowStateFilter");
 
     let conn = client
-        .workflow_states::<WorkflowStateLookup>()
+        .workflow_states::<StateRef>()
         .filter(filter)
         .first(50)
         .send()

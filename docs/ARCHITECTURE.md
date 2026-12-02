@@ -118,7 +118,7 @@ sequenceDiagram
     CLI->>CLI: Parse args (clap)
     CLI->>SDK: resolve_team_id("ENG")
     SDK->>API: teams(first: 250)
-    API-->>SDK: Connection<TeamLookup>
+    API-->>SDK: Connection<TeamRef>
     SDK-->>CLI: team UUID
 
     CLI->>CLI: Build IssueFilter via serde_json
