@@ -149,7 +149,7 @@ lineark embeds upload <FILE> [--public]          Upload file, get asset URL
 lineark embeds download <URL> [--output PATH]    Download a file by URL
 lineark self update                              Update to latest release
 lineark usage                                    Compact command reference
--d - / --body - / --content -                    Read the text from stdin (no shell expansion)
+-d - / --body -                                  Read the text from stdin (no shell expansion)
 ```
 
 Every command supports `--help` for full details.
