@@ -103,7 +103,7 @@ lineark issues search <QUERY> [-l N]             Full-text search
 lineark issues create <TITLE> --team KEY         Create an issue
   [-p PRIORITY] [-e N] [--assignee NAME-OR-ID|me] Priority (0-4 or name), estimate
   [--labels NAME,...] [-s NAME] ...              Labels, status — see --help
-lineark issues update <IDENTIFIER>               Update an issue
+lineark issues update <IDENTIFIER>               Update an issue (old -d text is backed up)
   [-s NAME] [-p PRIORITY] [-e N]                 Status, priority, estimate
   [--assignee NAME-OR-ID|me] [--clear-assignee]  Assign or unassign
   [--project NAME-OR-ID] [--clear-project]       Set or remove project
@@ -164,6 +164,16 @@ lineark teams list                               # table in terminal
 lineark teams list | jq .                        # JSON when piped
 lineark teams list --format json                 # force JSON
 ```
+
+## Backups
+
+Linear's API no longer returns old versions of descriptions, so before an update replaces existing text, lineark saves the current version locally. This covers `issues update -d`, `comments update --body`, `documents update --content`, `projects update --description/--content` and `project-milestones update --description`.
+
+- Path: `~/.local/state/lineark/backups/<kind>/<key>/<UTC time>.md` (`$XDG_STATE_HOME/lineark/backups/...` when set). `<kind>` is `issue`, `comment`, `document`, `project`, `project-content` or `milestone`; `<key>` is the issue identifier or the UUID.
+- Directories are `0700` and files `0600`. The newest 50 backups per key are kept. Empty text isn't backed up.
+- The update's JSON output includes `"backup": "<path>"` (`"contentBackup"` for a project's content). If the backup can't be written, the update is refused.
+- `LINEARK_NO_BACKUP=1` (or `true`/`yes`) turns backups off; `LINEARK_BACKUP_DIR` overrides the directory.
+- Restore with the stdin form: `lineark issues update ENG-123 -d - < <backup file>`.
 
 ## Retries and timeouts
 

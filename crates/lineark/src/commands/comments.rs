@@ -57,6 +57,12 @@ pub enum CommentsAction {
     ///
     /// Examples:
     ///   lineark comments update COMMENT-UUID --body "Updated text"
+    ///
+    /// Backups: before replacing the body, lineark saves the current text to
+    /// ~/.local/state/lineark/backups/comment/COMMENT-UUID/UTC-TIME.md (or under
+    /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
+    /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
+    /// Restore: lineark comments update COMMENT-UUID --body - < BACKUP-FILE
     #[command(verbatim_doc_comment)]
     Update {
         /// Comment UUID.
@@ -106,6 +112,15 @@ struct CommentRef {
     id: Option<String>,
     body: Option<String>,
     resolved_at: Option<String>,
+}
+
+/// A comment's current body, read right before an update replaces it.
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = Comment)]
+#[serde(rename_all = "camelCase", default)]
+struct CommentText {
+    id: Option<String>,
+    body: Option<String>,
 }
 
 /// Lean comment type for `comments list`.
@@ -314,12 +329,27 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
                 ..Default::default()
             };
 
+            let backup = if crate::backup::disabled() {
+                None
+            } else {
+                let current = client
+                    .comment::<CommentText>()
+                    .id(id.clone())
+                    .send()
+                    .await
+                    .map_err(|e| {
+                        anyhow::anyhow!("Could not read the current body to back it up: {e}")
+                    })?;
+                let key = current.id.clone().unwrap_or_else(|| id.clone());
+                crate::backup::save("comment", &key, current.body.as_deref().unwrap_or(""))?
+            };
+
             let comment = client
                 .comment_update::<CommentRef>(None, input, id)
                 .await
                 .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-            output::print_one(&comment, format);
+            output::print_one_with_backups(&comment, &[("backup", backup)], format);
         }
         CommentsAction::Delete { id } => {
             client

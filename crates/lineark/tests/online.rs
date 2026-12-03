@@ -12,7 +12,14 @@ use predicates::prelude::*;
 
 fn lineark() -> Command {
     #[allow(deprecated)]
-    Command::cargo_bin("lineark").unwrap()
+    let mut cmd = Command::cargo_bin("lineark").unwrap();
+    // Keep backups on (so every text update exercises its backup read), but out of
+    // the real ~/.local/state.
+    cmd.env_remove("LINEARK_NO_BACKUP").env(
+        "LINEARK_BACKUP_DIR",
+        std::env::temp_dir().join(format!("lineark-online-backups-{}", std::process::id())),
+    );
+    cmd
 }
 
 /// Run a lineark CLI command with retry logic.
@@ -3698,6 +3705,129 @@ mod online {
             .filter_map(|c| c["body"].as_str())
             .collect();
         assert_eq!(bodies, vec![text], "comment body bytes");
+    }
+
+    // ── Backups ──────────────────────────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn issues_update_backs_up_and_restores_description() {
+        let token = test_token();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let team = create_test_team();
+        let backups = tempfile::tempdir().unwrap();
+        let text_a = format!("original `A` $HOME {suffix}\nsecond line");
+        let text_b = format!("replacement B {suffix}");
+
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "issues",
+            "create",
+            &format!("[test] CLI backup {suffix}"),
+            "--team",
+            &team.key,
+            "-d",
+            &text_a,
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issue create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let created: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let issue_id = created["id"].as_str().unwrap().to_string();
+        let _issue_guard = IssueGuard {
+            token: token.clone(),
+            id: issue_id.clone(),
+        };
+
+        let with_backups = || {
+            let mut cmd = lineark();
+            cmd.env("LINEARK_BACKUP_DIR", backups.path());
+            cmd
+        };
+
+        // Overwrite A with B: A is backed up and its path is printed.
+        let output = with_backups()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "update",
+                &issue_id,
+            ])
+            .args(["-d", &text_b])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issue update should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let updated: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let backup = std::path::PathBuf::from(
+            updated["backup"]
+                .as_str()
+                .expect("update output should include backup"),
+        );
+        assert!(
+            backup.starts_with(backups.path().join("issue")),
+            "{backup:?}"
+        );
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), text_a);
+
+        // Restore A from the backup through stdin; B gets backed up in turn.
+        let output = with_backups()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "update",
+                &issue_id,
+            ])
+            .args(["-d", "-"])
+            .pipe_stdin(&backup)
+            .unwrap()
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "restore should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let restored: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let second = restored["backup"].as_str().expect("second backup path");
+        assert_eq!(std::fs::read_to_string(second).unwrap(), text_b);
+
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "read",
+                &issue_id,
+            ])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues read should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let issue: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(issue["description"].as_str(), Some(text_a.as_str()));
     }
 
     // ── Comments list ────────────────────────────────────────────────────────

@@ -65,6 +65,12 @@ pub enum DocumentsAction {
     /// Examples:
     ///   lineark documents update DOC-UUID --title "New Title"
     ///   lineark documents update DOC-UUID --content "Updated content"
+    ///
+    /// Backups: before replacing the content, lineark saves the current text to
+    /// ~/.local/state/lineark/backups/document/DOC-UUID/UTC-TIME.md (or under
+    /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
+    /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
+    /// Restore: lineark documents update DOC-UUID --content - < BACKUP-FILE
     #[command(verbatim_doc_comment)]
     Update {
         /// Document UUID.
@@ -126,6 +132,15 @@ impl From<&DocumentSummary> for DocumentRow {
             updated_at: d.updated_at.clone().unwrap_or_default(),
         }
     }
+}
+
+/// A document's current content, read right before an update replaces it.
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = Document)]
+#[serde(rename_all = "camelCase", default)]
+struct DocumentText {
+    id: Option<String>,
+    content: Option<String>,
 }
 
 // ── Command dispatch ─────────────────────────────────────────────────────────
@@ -225,6 +240,20 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
                 ));
             }
 
+            let backup = if content.is_some() && !crate::backup::disabled() {
+                let current = client
+                    .document::<DocumentText>(id.clone())
+                    .await
+                    .map_err(|e| {
+                        anyhow::anyhow!("Could not read the current content to back it up: {e}")
+                    })?;
+                // Key by the UUID Linear returns, whatever form of id was given.
+                let key = current.id.clone().unwrap_or_else(|| id.clone());
+                crate::backup::save("document", &key, current.content.as_deref().unwrap_or(""))?
+            } else {
+                None
+            };
+
             let input = DocumentUpdateInput {
                 title: title.into(),
                 content: content.into(),
@@ -236,7 +265,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
                 .await
                 .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-            output::print_one(&doc, format);
+            output::print_one_with_backups(&doc, &[("backup", backup)], format);
         }
         DocumentsAction::Delete { id } => {
             let doc = client
