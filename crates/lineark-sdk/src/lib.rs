@@ -8,6 +8,7 @@ pub mod field_update;
 pub mod generated;
 pub mod helpers;
 pub mod pagination;
+mod retry;
 
 // Re-export key types at crate root for convenience.
 pub use client::Client;

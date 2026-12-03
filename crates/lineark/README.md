@@ -163,6 +163,17 @@ lineark teams list | jq .                        # JSON when piped
 lineark teams list --format json                 # force JSON
 ```
 
+## Retries and timeouts
+
+lineark retries transient failures automatically: connect errors and HTTP 429 for every command, and timeouts and HTTP 502/503/504 for reads. Writes are never re-sent after a timeout or 5xx, since they may already have been applied; the error then says `the write may or may not have been applied; check before retrying`. Up to 3 retries wait 1, 3 and 9 s, so reads ride out a network blip of up to ~13 s.
+
+Each request times out after 60 s (connecting: 10 s).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LINEARK_MAX_RETRIES` | `3` | Retries per request; `0` turns them off |
+| `LINEARK_TIMEOUT_SECS` | `60` | Overall timeout per API request, in seconds |
+
 ## LLM / AI agent setup
 
 Add this to your LLM's context (e.g. `CLAUDE.md`, `.cursorrules`, system prompt):

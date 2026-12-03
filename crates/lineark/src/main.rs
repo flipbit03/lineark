@@ -125,7 +125,10 @@ async fn main() {
         (None, None) => Client::from_env()
             .or_else(|_| Client::from_token_file(&profile::token_path(&home, "default"))),
     };
-    let client = match client {
+    let client = match client
+        .map_err(anyhow::Error::from)
+        .and_then(configure_client)
+    {
         Ok(c) => c,
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -152,5 +155,32 @@ async fn main() {
     if let Err(e) = result {
         eprintln!("Error: {}", e);
         std::process::exit(1);
+    }
+}
+
+/// Retries reads and connect failures (3 by default) and applies the request timeout.
+/// `LINEARK_MAX_RETRIES` (0 turns retries off) and `LINEARK_TIMEOUT_SECS` override.
+fn configure_client(client: Client) -> anyhow::Result<Client> {
+    let retries = env_number("LINEARK_MAX_RETRIES")?.unwrap_or(DEFAULT_MAX_RETRIES);
+    let mut client = client.with_max_retries(retries);
+    if let Some(secs) = env_number("LINEARK_TIMEOUT_SECS")? {
+        if secs == 0 {
+            anyhow::bail!("LINEARK_TIMEOUT_SECS must be at least 1");
+        }
+        client = client.with_timeout(std::time::Duration::from_secs(secs.into()));
+    }
+    Ok(client)
+}
+
+const DEFAULT_MAX_RETRIES: u32 = 3;
+
+fn env_number(name: &str) -> anyhow::Result<Option<u32>> {
+    match std::env::var(name) {
+        Ok(v) if !v.trim().is_empty() => v
+            .trim()
+            .parse::<u32>()
+            .map(Some)
+            .map_err(|_| anyhow::anyhow!("{name} must be a whole number, got '{v}'")),
+        _ => Ok(None),
     }
 }

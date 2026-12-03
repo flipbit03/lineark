@@ -1,0 +1,408 @@
+//! Retries for transient failures, opt-in via [`Client::with_max_retries`](crate::Client::with_max_retries).
+//!
+//! | Failure                               | Query | Mutation |
+//! |---------------------------------------|-------|----------|
+//! | connect error (nothing was sent)      | retry | retry    |
+//! | HTTP 429                              | retry after `retry-after` (≤ 60 s) | same |
+//! | timeout, HTTP 502/503/504             | retry | no retry: the write may have happened |
+//! | anything else                         | no retry | no retry |
+
+use crate::error::LinearError;
+use std::time::Duration;
+
+/// Longest single wait between attempts.
+const MAX_WAIT: Duration = Duration::from_secs(60);
+
+/// Whether `query` is a mutation (a write that must not be sent twice).
+pub(crate) fn is_mutation(query: &str) -> bool {
+    query.trim_start().starts_with("mutation")
+}
+
+/// How long to wait before retrying after `err`, or `None` when it must not be
+/// retried. `attempt` is the number of retries already made (0 after the first
+/// failure), giving waits of 1, 3, 9, … seconds.
+pub(crate) fn retry_decision(
+    err: &LinearError,
+    is_mutation: bool,
+    attempt: u32,
+) -> Option<Duration> {
+    let backoff = Duration::from_secs(3u64.saturating_pow(attempt)).min(MAX_WAIT);
+    match err {
+        LinearError::Network(e) if e.is_connect() => Some(backoff),
+        LinearError::RateLimited { retry_after, .. } => Some(
+            retry_after
+                .filter(|s| s.is_finite() && *s >= 0.0)
+                .map(|s| Duration::from_secs_f64(s.min(MAX_WAIT.as_secs_f64())))
+                .unwrap_or(backoff),
+        ),
+        LinearError::Network(e) if e.is_timeout() && !is_mutation => Some(backoff),
+        LinearError::HttpError {
+            status: 502..=504, ..
+        } if !is_mutation => Some(backoff),
+        _ => None,
+    }
+}
+
+/// Add what the caller needs to know to a final error: how many attempts were
+/// made, and whether a failed write may still have been applied. Variants are
+/// kept where they carry text; a network error becomes [`LinearError::Internal`]
+/// because `reqwest::Error` can't carry a note.
+pub(crate) fn annotate(err: LinearError, attempts: u32, is_mutation: bool) -> LinearError {
+    let may_have_applied = is_mutation
+        && match &err {
+            LinearError::Network(e) => e.is_timeout() && !e.is_connect(),
+            LinearError::HttpError { status, .. } => *status >= 500,
+            _ => false,
+        };
+    let note = if may_have_applied {
+        "; the write may or may not have been applied; check before retrying"
+    } else {
+        ""
+    };
+    if attempts <= 1 && !may_have_applied {
+        return err;
+    }
+    let (after, count) = if attempts > 1 {
+        (
+            format!(" after {attempts} attempts"),
+            format!(" (after {attempts} attempts)"),
+        )
+    } else {
+        (String::new(), String::new())
+    };
+    match err {
+        LinearError::Network(e) => {
+            LinearError::Internal(format!("Network error{after}: {}{note}", error_chain(&e)))
+        }
+        LinearError::HttpError { status, body } => LinearError::HttpError {
+            status,
+            body: if body.is_empty() {
+                format!("{count}{note}")
+                    .trim_start_matches([' ', ';'])
+                    .to_string()
+            } else {
+                format!("{body}{count}{note}")
+            },
+        },
+        LinearError::RateLimited {
+            retry_after,
+            message,
+        } => LinearError::RateLimited {
+            retry_after,
+            message: format!("{message}{count}"),
+        },
+        other => other,
+    }
+}
+
+/// `e` followed by its sources, e.g. "error sending request …: tcp connect error: …".
+fn error_chain(e: &(dyn std::error::Error + 'static)) -> String {
+    let mut out = e.to_string();
+    let mut source = e.source();
+    while let Some(s) = source {
+        let text = s.to_string();
+        if !out.contains(&text) {
+            out.push_str(": ");
+            out.push_str(&text);
+        }
+        source = s.source();
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Client;
+    use std::time::Duration;
+    use wiremock::matchers::method;
+    use wiremock::{Mock, MockServer, Respond, ResponseTemplate};
+
+    const QUERY: &str = "query Viewer { viewer { id } }";
+    const MUTATION: &str = "mutation IssueCreate { issueCreate { success } }";
+
+    /// Responds with each template in turn, repeating the last one.
+    struct Sequence(std::sync::Mutex<Vec<ResponseTemplate>>);
+
+    impl Respond for Sequence {
+        fn respond(&self, _: &wiremock::Request) -> ResponseTemplate {
+            let mut v = self.0.lock().unwrap();
+            if v.len() > 1 {
+                v.remove(0)
+            } else {
+                v[0].clone()
+            }
+        }
+    }
+
+    fn ok() -> ResponseTemplate {
+        ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "data": { "viewer": { "id": "1" }, "issueCreate": { "success": true } }
+        }))
+    }
+
+    async fn server(responses: Vec<ResponseTemplate>) -> MockServer {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(Sequence(std::sync::Mutex::new(responses)))
+            .mount(&server)
+            .await;
+        server
+    }
+
+    fn client(url: String, retries: u32) -> Client {
+        Client::from_token("token")
+            .unwrap()
+            .with_base_url(url)
+            .with_max_retries(retries)
+            .recording_waits()
+    }
+
+    async fn requests(server: &MockServer) -> usize {
+        server.received_requests().await.unwrap().len()
+    }
+
+    async fn run(c: &Client, query: &str) -> Result<serde_json::Value, LinearError> {
+        let path = if is_mutation(query) {
+            "issueCreate"
+        } else {
+            "viewer"
+        };
+        c.execute::<serde_json::Value>(query, serde_json::json!({}), path)
+            .await
+    }
+
+    /// A real connect error: a port that was just bound and released.
+    async fn connect_error() -> LinearError {
+        let url = closed_port_url();
+        let c = client(url, 0);
+        run(&c, QUERY).await.unwrap_err()
+    }
+
+    fn closed_port_url() -> String {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+        format!("http://127.0.0.1:{port}")
+    }
+
+    async fn timeout_error() -> LinearError {
+        let s = server(vec![ok().set_delay(Duration::from_secs(5))]).await;
+        let c = client(s.uri(), 0).with_timeout(Duration::from_millis(100));
+        run(&c, QUERY).await.unwrap_err()
+    }
+
+    fn http(status: u16) -> LinearError {
+        LinearError::HttpError {
+            status,
+            body: String::new(),
+        }
+    }
+
+    fn rate_limited(retry_after: Option<f64>) -> LinearError {
+        LinearError::RateLimited {
+            retry_after,
+            message: String::new(),
+        }
+    }
+
+    // ── retry_decision: every row of the table ──────────────────────────────
+
+    #[tokio::test]
+    async fn decision_connect_error_retries_both() {
+        let e = connect_error().await;
+        assert!(matches!(&e, LinearError::Network(n) if n.is_connect()));
+        assert_eq!(retry_decision(&e, false, 0), Some(Duration::from_secs(1)));
+        assert_eq!(retry_decision(&e, true, 1), Some(Duration::from_secs(3)));
+    }
+
+    #[tokio::test]
+    async fn decision_timeout_retries_query_only() {
+        let e = timeout_error().await;
+        assert!(matches!(&e, LinearError::Network(n) if n.is_timeout()));
+        assert_eq!(retry_decision(&e, false, 2), Some(Duration::from_secs(9)));
+        assert_eq!(retry_decision(&e, true, 0), None);
+    }
+
+    #[test]
+    fn decision_429_uses_retry_after_capped() {
+        let two = Some(Duration::from_secs(2));
+        assert_eq!(retry_decision(&rate_limited(Some(2.0)), false, 0), two);
+        assert_eq!(retry_decision(&rate_limited(Some(2.0)), true, 0), two);
+        let capped = Some(Duration::from_secs(60));
+        assert_eq!(retry_decision(&rate_limited(Some(600.0)), false, 0), capped);
+        // No (or a nonsense) retry-after falls back to the backoff.
+        let one = Some(Duration::from_secs(1));
+        assert_eq!(retry_decision(&rate_limited(None), false, 0), one);
+        assert_eq!(retry_decision(&rate_limited(Some(-1.0)), true, 0), one);
+    }
+
+    #[test]
+    fn decision_gateway_errors_retry_query_only() {
+        for status in [502, 503, 504] {
+            assert_eq!(
+                retry_decision(&http(status), false, 0),
+                Some(Duration::from_secs(1))
+            );
+            assert_eq!(retry_decision(&http(status), true, 0), None);
+        }
+    }
+
+    #[test]
+    fn decision_everything_else_is_final() {
+        for e in [
+            http(500),
+            http(400),
+            LinearError::Authentication(String::new()),
+            LinearError::Forbidden(String::new()),
+            LinearError::MissingData(String::new()),
+            LinearError::GraphQL {
+                errors: vec![],
+                query_name: None,
+            },
+        ] {
+            assert_eq!(retry_decision(&e, false, 0), None, "{e:?}");
+            assert_eq!(retry_decision(&e, true, 0), None, "{e:?}");
+        }
+    }
+
+    #[test]
+    fn backoff_grows_and_caps() {
+        let e = http(503);
+        let waits: Vec<_> = (0..5)
+            .map(|a| retry_decision(&e, false, a).unwrap().as_secs())
+            .collect();
+        assert_eq!(waits, vec![1, 3, 9, 27, 60]);
+    }
+
+    #[test]
+    fn detects_mutations() {
+        assert!(is_mutation("  mutation X { y }"));
+        assert!(!is_mutation("query X { y }"));
+    }
+
+    // ── execute with retries (no test really sleeps: waits are recorded) ────
+
+    #[tokio::test]
+    async fn query_survives_two_503s() {
+        let s = server(vec![
+            ResponseTemplate::new(503),
+            ResponseTemplate::new(503),
+            ok(),
+        ])
+        .await;
+        let c = client(s.uri(), 3);
+        let v = run(&c, QUERY).await.unwrap();
+        assert_eq!(v["id"], "1");
+        assert_eq!(requests(&s).await, 3);
+        assert_eq!(
+            c.recorded_waits(),
+            vec![Duration::from_secs(1), Duration::from_secs(3)]
+        );
+    }
+
+    #[tokio::test]
+    async fn mutation_503_is_not_retried() {
+        let s = server(vec![ResponseTemplate::new(503), ok()]).await;
+        let c = client(s.uri(), 3);
+        let err = run(&c, MUTATION).await.unwrap_err();
+        assert_eq!(requests(&s).await, 1);
+        assert!(matches!(err, LinearError::HttpError { status: 503, .. }));
+        assert!(
+            err.to_string()
+                .contains("the write may or may not have been applied; check before retrying"),
+            "{err}"
+        );
+    }
+
+    #[tokio::test]
+    async fn rate_limit_waits_retry_after() {
+        let s = server(vec![
+            ResponseTemplate::new(429).append_header("retry-after", "2"),
+            ok(),
+        ])
+        .await;
+        let c = client(s.uri(), 3);
+        run(&c, MUTATION).await.unwrap();
+        assert_eq!(requests(&s).await, 2);
+        assert_eq!(c.recorded_waits(), vec![Duration::from_secs(2)]);
+    }
+
+    #[tokio::test]
+    async fn real_wait_sleeps_for_retry_after() {
+        let s = server(vec![
+            ResponseTemplate::new(429).append_header("retry-after", "0.3"),
+            ok(),
+        ])
+        .await;
+        // No recording: this runs the real sleep.
+        let c = Client::from_token("token")
+            .unwrap()
+            .with_base_url(s.uri())
+            .with_max_retries(1);
+        let start = std::time::Instant::now();
+        run(&c, QUERY).await.unwrap();
+        assert!(start.elapsed() >= Duration::from_millis(300));
+        assert_eq!(requests(&s).await, 2);
+    }
+
+    #[tokio::test]
+    async fn empty_body_note_reads_cleanly() {
+        let s = server(vec![ResponseTemplate::new(503)]).await;
+        let err = run(&client(s.uri(), 3), MUTATION).await.unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "HTTP error 503: the write may or may not have been applied; check before retrying"
+        );
+    }
+
+    #[tokio::test]
+    async fn exhausted_network_error_is_not_labelled_internal() {
+        let err = run(&client(closed_port_url(), 1), QUERY).await.unwrap_err();
+        assert!(
+            err.to_string()
+                .starts_with("Network error after 2 attempts: "),
+            "{err}"
+        );
+    }
+
+    #[tokio::test]
+    async fn closed_port_retries_then_reports_attempts() {
+        let c = client(closed_port_url(), 3);
+        let err = run(&c, QUERY).await.unwrap_err();
+        assert_eq!(c.recorded_waits().len(), 3);
+        let msg = err.to_string();
+        assert!(msg.contains("Network error after 4 attempts: "), "{msg}");
+        assert!(!msg.contains("may or may not"), "{msg}");
+    }
+
+    #[tokio::test]
+    async fn timeout_retries_query_not_mutation() {
+        let slow = || ok().set_delay(Duration::from_secs(5));
+
+        let s = server(vec![slow()]).await;
+        let c = client(s.uri(), 1).with_timeout(Duration::from_millis(100));
+        let err = run(&c, QUERY).await.unwrap_err();
+        assert_eq!(requests(&s).await, 2);
+        assert!(err.to_string().contains("after 2 attempts"), "{err}");
+
+        let s = server(vec![slow()]).await;
+        let c = client(s.uri(), 1).with_timeout(Duration::from_millis(100));
+        let err = run(&c, MUTATION).await.unwrap_err();
+        assert_eq!(requests(&s).await, 1);
+        assert!(err.to_string().contains("may or may not"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn zero_retries_keeps_todays_errors() {
+        let s = server(vec![ResponseTemplate::new(503).set_body_string("down")]).await;
+        let c = client(s.uri(), 0);
+        let err = run(&c, MUTATION).await.unwrap_err();
+        assert_eq!(requests(&s).await, 1);
+        assert_eq!(err.to_string(), "HTTP error 503: down");
+
+        let c = client(closed_port_url(), 0);
+        let err = run(&c, QUERY).await.unwrap_err();
+        assert!(matches!(err, LinearError::Network(_)));
+    }
+}

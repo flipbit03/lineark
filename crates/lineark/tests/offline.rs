@@ -1916,3 +1916,29 @@ fn full_type_guard_sees_every_form() {
             .collect();
     assert_eq!(found, expected);
 }
+
+// ── Retries and timeouts ────────────────────────────────────────────────────
+
+#[test]
+fn invalid_retry_env_is_rejected() {
+    lineark()
+        .args(["--api-token", "lin_api_fake", "whoami"])
+        .env("LINEARK_MAX_RETRIES", "lots")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "LINEARK_MAX_RETRIES must be a whole number, got 'lots'",
+        ));
+}
+
+#[test]
+fn zero_timeout_env_is_rejected() {
+    lineark()
+        .args(["--api-token", "lin_api_fake", "whoami"])
+        .env("LINEARK_TIMEOUT_SECS", "0")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "LINEARK_TIMEOUT_SECS must be at least 1",
+        ));
+}

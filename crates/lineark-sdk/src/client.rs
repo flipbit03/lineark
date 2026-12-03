@@ -8,10 +8,17 @@
 use crate::auth;
 use crate::error::{GraphQLError, LinearError};
 use crate::pagination::Connection;
+use crate::retry;
 use serde::de::DeserializeOwned;
 use std::path::Path;
+use std::time::Duration;
 
 const LINEAR_API_URL: &str = "https://api.linear.app/graphql";
+
+/// Default time limit for establishing a connection.
+pub const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// Default time limit for a whole GraphQL request, response included.
+pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// The Linear API client.
 #[derive(Debug, Clone)]
@@ -19,6 +26,23 @@ pub struct Client {
     http: reqwest::Client,
     token: String,
     base_url: String,
+    timeout: Duration,
+    max_retries: u32,
+    /// When set (tests only), waits between attempts are recorded instead of slept.
+    #[cfg(test)]
+    recorded_waits: Option<std::sync::Arc<std::sync::Mutex<Vec<Duration>>>>,
+}
+
+/// HTTP client with a connect timeout, and a read timeout so a stalled transfer
+/// (GraphQL, upload or download) can't hang forever. The overall limit is set per
+/// GraphQL request, so a large upload or download that keeps making progress isn't
+/// cut off.
+fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
+    reqwest::Client::builder()
+        .connect_timeout(DEFAULT_CONNECT_TIMEOUT)
+        .read_timeout(read_timeout)
+        .build()
+        .map_err(|e| LinearError::Internal(format!("Failed to build HTTP client: {e}")))
 }
 
 /// Raw GraphQL response shape.
@@ -36,10 +60,40 @@ impl Client {
             return Err(LinearError::AuthConfig("Token cannot be empty".to_string()));
         }
         Ok(Self {
-            http: reqwest::Client::new(),
+            http: build_http(DEFAULT_TIMEOUT)?,
             token,
             base_url: LINEAR_API_URL.to_string(),
+            timeout: DEFAULT_TIMEOUT,
+            max_retries: 0,
+            #[cfg(test)]
+            recorded_waits: None,
         })
+    }
+
+    /// Set the time limit for a whole GraphQL request (default: 60 s).
+    ///
+    /// File uploads and downloads aren't limited in total, only when no data
+    /// arrives for this long.
+    pub fn with_timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = timeout;
+        if let Ok(http) = build_http(timeout) {
+            self.http = http;
+        }
+        self
+    }
+
+    /// Retry transient failures up to `n` times, waiting 1, 3, 9, … seconds
+    /// (default: 0, no retries).
+    ///
+    /// Connect errors are retried for every request, since nothing was sent, and
+    /// HTTP 429 after its `retry-after` (capped at 60 s). Timeouts and HTTP
+    /// 502/503/504 are retried for queries only: a mutation may already have been
+    /// applied, so it is never sent twice. A final error after retries says how
+    /// many attempts were made, and a mutation that failed with a timeout or 5xx
+    /// says the write may or may not have been applied.
+    pub fn with_max_retries(mut self, n: u32) -> Self {
+        self.max_retries = n;
+        self
     }
 
     /// Create a client from the `LINEAR_API_TOKEN` environment variable.
@@ -53,10 +107,63 @@ impl Client {
     }
 
     /// Execute a GraphQL query and extract a single object from the response.
+    ///
+    /// Transient failures are retried as configured by [`with_max_retries`](Self::with_max_retries).
     pub async fn execute<T: DeserializeOwned>(
         &self,
         query: &str,
         variables: serde_json::Value,
+        data_path: &str,
+    ) -> Result<T, LinearError> {
+        let is_mutation = retry::is_mutation(query);
+        let mut attempt = 0;
+        loop {
+            let err = match self.execute_once(query, &variables, data_path).await {
+                Ok(v) => return Ok(v),
+                Err(e) => e,
+            };
+            let wait = retry::retry_decision(&err, is_mutation, attempt)
+                .filter(|_| attempt < self.max_retries);
+            match wait {
+                Some(wait) => {
+                    self.wait(wait).await;
+                    attempt += 1;
+                }
+                None if self.max_retries == 0 => return Err(err),
+                None => return Err(retry::annotate(err, attempt + 1, is_mutation)),
+            }
+        }
+    }
+
+    async fn wait(&self, d: Duration) {
+        #[cfg(test)]
+        if let Some(waits) = &self.recorded_waits {
+            waits.lock().unwrap().push(d);
+            return;
+        }
+        tokio::time::sleep(d).await;
+    }
+
+    /// Record waits between attempts instead of sleeping (tests only).
+    #[cfg(test)]
+    pub(crate) fn recording_waits(mut self) -> Self {
+        self.recorded_waits = Some(Default::default());
+        self
+    }
+
+    #[cfg(test)]
+    pub(crate) fn recorded_waits(&self) -> Vec<Duration> {
+        self.recorded_waits
+            .as_ref()
+            .map(|w| w.lock().unwrap().clone())
+            .unwrap_or_default()
+    }
+
+    /// Send one GraphQL request, without retries.
+    async fn execute_once<T: DeserializeOwned>(
+        &self,
+        query: &str,
+        variables: &serde_json::Value,
         data_path: &str,
     ) -> Result<T, LinearError> {
         let body = serde_json::json!({
@@ -73,6 +180,7 @@ impl Client {
                 "User-Agent",
                 format!("lineark-sdk/{}", env!("CARGO_PKG_VERSION")),
             )
+            .timeout(self.timeout)
             .json(&body)
             .send()
             .await?;
