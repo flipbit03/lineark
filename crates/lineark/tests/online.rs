@@ -2077,10 +2077,7 @@ mod online {
                 return Err(format!("issues read failed: {stdout}"));
             }
             let detail: serde_json::Value = serde_json::from_str(&stdout).unwrap();
-            let relations = detail
-                .get("relations")
-                .and_then(|r| r.get("nodes"))
-                .and_then(|n| n.as_array());
+            let relations = detail.get("relations").and_then(|n| n.as_array());
             let Some(relations) = relations else {
                 return Err("relations field missing".to_string());
             };
@@ -2202,10 +2199,7 @@ mod online {
             }
             let detail: serde_json::Value = serde_json::from_str(&stdout).unwrap();
 
-            let children = detail
-                .get("children")
-                .and_then(|c| c.get("nodes"))
-                .and_then(|n| n.as_array());
+            let children = detail.get("children").and_then(|n| n.as_array());
             let Some(children) = children else {
                 return Err("children field missing".to_string());
             };
@@ -2213,10 +2207,7 @@ mod online {
                 return Err("children is empty".to_string());
             }
 
-            let comments = detail
-                .get("comments")
-                .and_then(|c| c.get("nodes"))
-                .and_then(|n| n.as_array());
+            let comments = detail.get("comments").and_then(|n| n.as_array());
             let Some(comments) = comments else {
                 return Err("comments field missing".to_string());
             };
@@ -2418,7 +2409,7 @@ mod online {
             .unwrap();
         assert!(output.status.success());
         let detail: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-        let children = detail["children"]["nodes"].as_array().unwrap();
+        let children = detail["children"].as_array().unwrap();
         assert!(
             children.is_empty(),
             "after --clear-parent, parent should have no children"
@@ -3233,9 +3224,9 @@ mod online {
         );
 
         // Members should include me.
-        let members = detail["members"]["nodes"]
+        let members = detail["members"]
             .as_array()
-            .expect("members.nodes should be an array");
+            .expect("members should be an array");
         assert!(
             members.iter().any(|m| m["id"].as_str() == Some(my_id)),
             "members should include the authenticated user"
@@ -3698,9 +3689,9 @@ mod online {
             Some(trimmed_by_linear),
             "description bytes"
         );
-        let bodies: Vec<&str> = issue["comments"]["nodes"]
+        let bodies: Vec<&str> = issue["comments"]
             .as_array()
-            .expect("comments.nodes array")
+            .expect("comments array")
             .iter()
             .filter_map(|c| c["body"].as_str())
             .collect();
@@ -4539,10 +4530,7 @@ mod online {
                 return Err(format!("issues read failed: {stdout}"));
             }
             let detail: serde_json::Value = serde_json::from_str(&stdout).unwrap();
-            let comments = detail
-                .get("comments")
-                .and_then(|c| c.get("nodes"))
-                .and_then(|n| n.as_array());
+            let comments = detail.get("comments").and_then(|n| n.as_array());
             let Some(comments) = comments else {
                 return Err("comments field missing".to_string());
             };
@@ -4929,9 +4917,7 @@ mod online {
                 return Err(format!("teams read failed: {stdout}"));
             }
             let detail: serde_json::Value = serde_json::from_str(&stdout).unwrap();
-            let members = detail["members"]["nodes"]
-                .as_array()
-                .ok_or("members.nodes missing")?;
+            let members = detail["members"].as_array().ok_or("members missing")?;
             if members
                 .iter()
                 .any(|m| m["id"].as_str() == Some(&other_user_id))

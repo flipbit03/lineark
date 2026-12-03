@@ -121,3 +121,18 @@ fn print_value_human(value: &serde_json::Value, indent: usize) {
         other => println!("{}{}", pad, other),
     }
 }
+
+/// Serialize connection wrappers (`{ nodes: [...] }` from the API) as their plain
+/// `nodes` array, so every list lineark prints is a JSON array (`.comments[]`).
+macro_rules! serialize_as_nodes {
+    ($($t:ty),+ $(,)?) => {
+        $(
+            impl ::serde::Serialize for $t {
+                fn serialize<S: ::serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                    ::serde::Serialize::serialize(&self.nodes, serializer)
+                }
+            }
+        )+
+    };
+}
+pub(crate) use serialize_as_nodes;

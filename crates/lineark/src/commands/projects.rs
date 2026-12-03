@@ -219,7 +219,7 @@ struct LeadRef {
     display_name: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
+#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
 #[graphql(full_type = UserConnection)]
 #[serde(rename_all = "camelCase", default)]
 struct MembersConnection {
@@ -236,7 +236,7 @@ struct MemberRef {
     display_name: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
+#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
 #[graphql(full_type = TeamConnection)]
 #[serde(rename_all = "camelCase", default)]
 struct TeamsConnection {
@@ -528,3 +528,5 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
     }
     Ok(())
 }
+
+crate::output::serialize_as_nodes!(MembersConnection, TeamsConnection);
