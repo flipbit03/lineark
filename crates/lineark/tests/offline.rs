@@ -2156,3 +2156,29 @@ fn issues_edit_accepts_values_starting_with_a_dash() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(!stderr.contains("unexpected argument"), "{stderr}");
 }
+
+// ── Issues history ──────────────────────────────────────────────────────────
+
+#[test]
+fn usage_includes_issues_history() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "lineark issues history <ID> [--states-only]",
+        ))
+        .stdout(predicate::str::contains("PR links"));
+}
+
+#[test]
+fn issues_history_help_lists_changes_and_limit() {
+    lineark()
+        .args(["issues", "history", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("{at, actor, change, from, to}"))
+        .stdout(predicate::str::contains("description"))
+        .stdout(predicate::str::contains("archived"))
+        .stdout(predicate::str::contains("newest 50"));
+}

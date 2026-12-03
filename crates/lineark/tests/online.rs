@@ -3707,6 +3707,95 @@ mod online {
         assert_eq!(bodies, vec![text], "comment body bytes");
     }
 
+    // ── Issues history ───────────────────────────────────────────────────────
+
+    // The free test workspaces return an empty `history` for every issue (checked
+    // against the raw API: two status changes, polled for 9+ minutes, with and
+    // without the team's groupIssueHistory). So this checks the command and its
+    // output shape; `history_rows` has unit tests for the content, and the output
+    // was checked by hand against a real workspace's history.
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn issues_history_returns_state_rows() {
+        let token = test_token();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let team = create_test_team();
+
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "issues",
+            "create",
+            &format!("[test] CLI issues_history {suffix}"),
+            "--team",
+            &team.key,
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issue create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let created: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let issue_id = created["id"].as_str().unwrap().to_string();
+        let _issue_guard = IssueGuard {
+            token: token.clone(),
+            id: issue_id.clone(),
+        };
+
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "history",
+                &issue_id,
+            ])
+            .arg("--states-only")
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues history should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let rows: Vec<serde_json::Value> = serde_json::from_str(&stdout).unwrap();
+        for r in &rows {
+            assert_eq!(r["change"], "state", "{stdout}");
+            for key in ["at", "actor", "from", "to"] {
+                assert!(r.get(key).is_some(), "row missing {key}: {r}");
+            }
+        }
+
+        // `issues read` gains creator, botActor and attachments (a flat array).
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "read",
+                &issue_id,
+            ])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues read should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let issue: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        assert!(issue["creator"]["name"].is_string(), "creator: {stdout}");
+        assert!(issue.get("botActor").is_some(), "botActor key: {stdout}");
+        assert!(issue["attachments"].is_array(), "attachments: {stdout}");
+    }
+
     // ── Issues edit ──────────────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]
