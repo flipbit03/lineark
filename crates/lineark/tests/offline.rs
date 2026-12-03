@@ -2301,3 +2301,76 @@ fn teams_read_mentions_states() {
         .stdout(predicate::str::contains("triage, backlog, unstarted"))
         .stdout(predicate::str::contains("defaultIssueState"));
 }
+
+// ── Several IDs in one argument; team name prefixes ─────────────────────────
+
+#[test]
+fn several_ids_in_one_argument_get_a_zsh_hint() {
+    lineark()
+        .args(["--api-token", "x", "issues", "read", "ENG-1 ENG-2"])
+        .env("LINEARK_MAX_RETRIES", "0")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "looks like several values in one argument",
+        ))
+        .stderr(predicate::str::contains("${=VAR}"));
+}
+
+#[test]
+fn usage_mentions_team_prefix() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("(or a unique prefix of it)"));
+}
+
+#[test]
+fn reorder_and_batch_update_help_mention_one_argument_ids() {
+    for cmd in ["reorder", "batch-update"] {
+        lineark()
+            .args(["issues", cmd, "--help"])
+            .assert()
+            .success()
+            .stdout(predicate::str::contains("separated by spaces or commas"));
+    }
+}
+
+#[test]
+fn empty_id_arguments_fail_cleanly() {
+    lineark()
+        .args([
+            "--api-token",
+            "x",
+            "issues",
+            "batch-update",
+            ",",
+            "--status",
+            "Done",
+        ])
+        .env("LINEARK_MAX_RETRIES", "0")
+        .assert()
+        .failure()
+        .code(1)
+        .stderr(predicate::str::contains("No issue IDs given"));
+}
+
+#[test]
+fn parent_with_several_values_gets_the_hint() {
+    lineark()
+        .args([
+            "--api-token",
+            "x",
+            "issues",
+            "list",
+            "--parent",
+            "ENG-3 ENG-4",
+        ])
+        .env("LINEARK_MAX_RETRIES", "0")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "looks like several values in one argument",
+        ));
+}

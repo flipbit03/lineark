@@ -37,7 +37,7 @@ pub enum LabelsAction {
     Create {
         /// Label name.
         name: String,
-        /// Team key, name, or UUID. Omit for a workspace-wide label.
+        /// Team key, name (or a unique name prefix), or UUID. Omit for a workspace-wide label.
         #[arg(long)]
         team: Option<String>,
         /// Label color (hex string, e.g. "#eb5757").

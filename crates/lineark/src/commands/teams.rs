@@ -5,7 +5,9 @@ use lineark_sdk::{Client, GraphQLFields, LinearError};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{read_text_arg, resolve_team_id, resolve_user_id_or_me, StateRef};
+use super::helpers::{
+    read_text_arg, resolve_team_id, resolve_team_id_exact, resolve_user_id_or_me, StateRef,
+};
 use crate::output::{self, Format};
 
 /// Manage teams.
@@ -33,7 +35,7 @@ pub enum TeamsAction {
     ///   lineark teams read TEAM-UUID
     #[command(verbatim_doc_comment)]
     Read {
-        /// Team key, name, or UUID.
+        /// Team key, name (or a unique name prefix), or UUID.
         id: String,
     },
     /// Create a new team
@@ -78,7 +80,7 @@ pub enum TeamsAction {
     ///   lineark teams update "Backend" --name "Backend Services"
     #[command(verbatim_doc_comment)]
     Update {
-        /// Team key, name, or UUID.
+        /// Team key, name (or a unique name prefix), or UUID.
         id: String,
         /// New team name.
         #[arg(long)]
@@ -115,7 +117,7 @@ pub enum TeamsAction {
     ///   lineark teams delete TEAM-UUID
     #[command(verbatim_doc_comment)]
     Delete {
-        /// Team key, name, or UUID.
+        /// Team key, name (or a unique name prefix), or UUID (exact: no prefix matching when deleting).
         id: String,
     },
     /// Manage team members.
@@ -134,7 +136,7 @@ pub enum MembersAction {
     ///   lineark teams members add "Backend" --user "alice"
     #[command(verbatim_doc_comment)]
     Add {
-        /// Team key, name, or UUID.
+        /// Team key, name (or a unique name prefix), or UUID.
         team: String,
         /// User name, display name, UUID, or `me`.
         #[arg(long)]
@@ -147,7 +149,7 @@ pub enum MembersAction {
     ///   lineark teams members remove "Backend" --user "alice"
     #[command(verbatim_doc_comment)]
     Remove {
-        /// Team key, name, or UUID.
+        /// Team key, name (or a unique name prefix), or UUID.
         team: String,
         /// User name, display name, UUID, or `me`.
         #[arg(long)]
@@ -473,7 +475,8 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             output::print_one(&team, format);
         }
         TeamsAction::Delete { id } => {
-            let team_id = resolve_team_id(client, &id).await?;
+            // No prefix matching: a prefix shouldn't pick what gets deleted.
+            let team_id = resolve_team_id_exact(client, &id).await?;
 
             let result = client
                 .team_delete(team_id)

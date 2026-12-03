@@ -11,9 +11,9 @@ use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{
-    parse_priority, read_text_arg, resolve_cycle_id, resolve_issue_id, resolve_label_ids,
-    resolve_project_id, resolve_team_id, resolve_user_id_or_me, viewer_id, CycleRef,
-    IssueSearchLookup, ProjectRef, StateRef, TeamRef,
+    ensure_single_id, parse_priority, read_text_arg, resolve_cycle_id, resolve_issue_id,
+    resolve_label_ids, resolve_project_id, resolve_team_id, resolve_user_id_or_me, split_ids,
+    viewer_id, CycleRef, IssueSearchLookup, ProjectRef, StateRef, TeamRef,
 };
 use super::issue_edit::{apply_edits, parse_edits_file, Edit};
 use crate::output::{self, Format};
@@ -103,7 +103,7 @@ pub enum IssuesAction {
         /// Only issues updated on or after this date (YYYY-MM-DD or RFC 3339).
         #[arg(long, value_name = "DATE", value_parser = parse_date_arg)]
         updated_after: Option<String>,
-        /// Filter by team key, name, or UUID.
+        /// Filter by team key, name (or a unique name prefix), or UUID.
         #[arg(long)]
         team: Option<String>,
         /// Filter by project name or UUID.
@@ -159,7 +159,7 @@ pub enum IssuesAction {
         /// Include done and canceled issues (hidden by default).
         #[arg(long, default_value = "false")]
         show_done: bool,
-        /// Filter by team key, name, or UUID.
+        /// Filter by team key, name (or a unique name prefix), or UUID.
         #[arg(long)]
         team: Option<String>,
         /// Filter by assignee: user name, display name, UUID, or `me`.
@@ -180,7 +180,7 @@ pub enum IssuesAction {
     Create {
         /// Issue title.
         title: String,
-        /// Team key, name, or UUID. Required.
+        /// Team key, name (or a unique name prefix), or UUID. Required.
         #[arg(long)]
         team: String,
         /// Assignee: user name, display name, UUID, or `me`.
@@ -262,6 +262,8 @@ pub enum IssuesAction {
     ///   lineark issues batch-update ENG-1 ENG-2 --priority high
     ///   lineark issues batch-update ENG-1 ENG-2 ENG-3 --status "In Progress"
     ///   lineark issues batch-update ENG-1 ENG-2 --assignee me --labels Bug --label-by adding
+    ///
+    /// IDs can also be given in one argument, separated by spaces or commas.
     #[command(verbatim_doc_comment)]
     BatchUpdate {
         /// Issue identifiers (e.g., ENG-123) or UUIDs. At least one required.
@@ -448,6 +450,8 @@ pub enum IssuesAction {
     ///   lineark issues reorder ENG-101 ENG-102 --field priority
     ///   lineark issues reorder ENG-101 ENG-102 --set-priority medium
     ///   lineark issues reorder --parent ENG-100 ENG-103 ENG-101 ENG-102
+    ///
+    /// IDs can also be given in one argument, separated by spaces or commas.
     #[command(verbatim_doc_comment)]
     Reorder {
         /// Issue identifiers (e.g., ENG-123) or UUIDs, in the wanted order (top first).
@@ -1257,6 +1261,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 );
             }
             if let Some(ref parent_val) = parent {
+                ensure_single_id(parent_val)?;
                 // issue(id:) accepts identifiers as well as UUIDs, with no search lag.
                 let parent_id = client
                     .issue::<IssueIdRef>(parent_val.clone())
@@ -1304,6 +1309,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             identifier,
             states_only,
         } => {
+            ensure_single_id(&identifier)?;
             let view = client
                 .issue::<IssueHistoryView>(identifier.clone())
                 .await
@@ -1506,6 +1512,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             cycle,
             clear_cycle,
         } => {
+            let identifiers = split_ids(identifiers)?;
             if status.is_none()
                 && priority.is_none()
                 && labels.is_none()
@@ -1753,6 +1760,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             edits_file,
             dry_run,
         } => {
+            ensure_single_id(&identifier)?;
             let mut edits = match edits_file.as_deref() {
                 Some("-") => {
                     let json = read_text_arg(Some("-".to_string()))?.unwrap_or_default();
@@ -1846,6 +1854,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             field,
             set_priority,
         } => {
+            let identifiers = split_ids(identifiers)?;
             // --parent --field manual has its own error in reorder_sub_issues.
             if set_priority.is_some()
                 && (field == Some(OrderField::SubIssue)
@@ -1919,6 +1928,7 @@ fn print_search_list(items: &[&SearchSummary], format: Format) {
 /// Read a single issue by identifier (e.g. E-929) or UUID, with full nested details.
 /// Uses [`IssueDetail`] — a custom type with exactly the nested fields we display.
 async fn read_issue(client: &Client, identifier: &str) -> anyhow::Result<IssueDetail> {
+    ensure_single_id(identifier)?;
     if uuid::Uuid::parse_str(identifier).is_ok() {
         return client
             .issue::<IssueDetail>(identifier.to_string())
@@ -2882,6 +2892,7 @@ async fn reorder_sub_issues(
     field: Option<OrderField>,
     set_priority: Option<i64>,
 ) -> anyhow::Result<Vec<IssueOrder>> {
+    ensure_single_id(parent)?;
     let keys: &[OrderKey] = match field {
         None | Some(OrderField::All) => &[OrderKey::SubIssue, OrderKey::Priority],
         Some(OrderField::SubIssue) => &[OrderKey::SubIssue],
