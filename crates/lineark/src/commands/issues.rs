@@ -80,10 +80,35 @@ pub enum IssuesAction {
         #[arg(long, default_value = "false")]
         show_done: bool,
     },
-    /// Show full details for a single issue, including assignee, state, project, cycle, parent, labels, description, sub-issues, and comments.
+    /// Show full details for a single issue, including assignee, state, project, cycle, parent, labels, description, creator, botActor, attachments (e.g. linked PRs), sub-issues, and comments.
     Read {
         /// Issue identifier (e.g., E-929) or UUID.
         identifier: String,
+    },
+    /// Who changed what on an issue, oldest first
+    ///
+    /// JSON: an array of {at, actor, change, from, to}. actor is the user's name,
+    /// else the bot's (e.g. "GitHub" or an app), else null. One history entry can
+    /// give several rows, one per change. change is one of:
+    ///   state, assignee, title, parent, project, cycle, priority, estimate,
+    ///   labels       (to = labels added, from = labels removed)
+    ///   description  (no from/to: Linear only records that it changed)
+    ///   archived     (to = true when archived, false when unarchived)
+    ///
+    /// Limit: Linear returns one page of 50 history entries; with exactly 50, a
+    /// note on stderr says the history may be truncated. Linear may also group
+    /// changes made close together into one entry.
+    ///
+    /// Examples:
+    ///   lineark issues history ENG-123
+    ///   lineark issues history ENG-123 --states-only
+    #[command(verbatim_doc_comment)]
+    History {
+        /// Issue identifier (e.g., ENG-123) or UUID.
+        identifier: String,
+        /// Only status (workflow state) changes.
+        #[arg(long)]
+        states_only: bool,
     },
     /// Full-text search across issue titles and descriptions. Done/canceled issues are hidden by default.
     Search {
@@ -630,6 +655,12 @@ pub struct IssueDetail {
     #[graphql(nested)]
     pub parent: Option<RelatedIssueRef>,
     #[graphql(nested)]
+    pub creator: Option<CreatorRef>,
+    #[graphql(nested)]
+    pub bot_actor: Option<BotRef>,
+    #[graphql(nested)]
+    pub attachments: Option<AttachmentList>,
+    #[graphql(nested)]
     pub labels: Option<LabelConnection>,
     #[graphql(nested)]
     pub relations: Option<RelationConnection>,
@@ -713,6 +744,323 @@ pub struct RelatedIssueRef {
     pub id: Option<String>,
     pub identifier: Option<String>,
     pub title: Option<String>,
+}
+
+/// Who filed an issue: `{id, name}` (a person or an app user).
+#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = User)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CreatorRef {
+    pub id: Option<String>,
+    pub name: Option<String>,
+}
+
+/// The bot or app credited with an action (`ActorBot`).
+#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = lineark_sdk::generated::types::ActorBot)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BotRef {
+    pub name: Option<String>,
+    pub r#type: Option<String>,
+}
+
+/// An issue's attachments (where Linear keeps linked PRs), serialized as a flat
+/// list: `[{title, url, sourceType}]`.
+#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = lineark_sdk::generated::types::AttachmentConnection)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AttachmentList {
+    #[graphql(nested)]
+    pub nodes: Vec<AttachmentRef>,
+}
+
+impl Serialize for AttachmentList {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.nodes.serialize(serializer)
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = lineark_sdk::generated::types::Attachment)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AttachmentRef {
+    pub title: Option<String>,
+    pub url: Option<String>,
+    pub source_type: Option<String>,
+}
+
+// ── History ─────────────────────────────────────────────────────────────────
+
+/// Linear's default page size for a nested connection, which `history` gets.
+const HISTORY_PAGE: usize = 50;
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[serde(rename_all = "camelCase", default)]
+struct IssueHistoryView {
+    identifier: Option<String>,
+    #[graphql(nested)]
+    history: Option<HistoryConnection>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = lineark_sdk::generated::types::IssueHistoryConnection)]
+#[serde(rename_all = "camelCase", default)]
+struct HistoryConnection {
+    #[graphql(nested)]
+    nodes: Vec<HistoryEntry>,
+}
+
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = lineark_sdk::generated::types::IssueHistory)]
+#[serde(rename_all = "camelCase", default)]
+struct HistoryEntry {
+    created_at: Option<String>,
+    #[graphql(nested)]
+    actor: Option<UserRef>,
+    #[graphql(nested)]
+    bot_actor: Option<BotRef>,
+    #[graphql(nested)]
+    from_state: Option<StateRef>,
+    #[graphql(nested)]
+    to_state: Option<StateRef>,
+    #[graphql(nested)]
+    from_assignee: Option<UserRef>,
+    #[graphql(nested)]
+    to_assignee: Option<UserRef>,
+    from_title: Option<String>,
+    to_title: Option<String>,
+    #[graphql(nested)]
+    from_parent: Option<RelatedIssueRef>,
+    #[graphql(nested)]
+    to_parent: Option<RelatedIssueRef>,
+    #[graphql(nested)]
+    from_project: Option<ProjectRef>,
+    #[graphql(nested)]
+    to_project: Option<ProjectRef>,
+    #[graphql(nested)]
+    from_cycle: Option<CycleRef>,
+    #[graphql(nested)]
+    to_cycle: Option<CycleRef>,
+    from_priority: Option<f64>,
+    to_priority: Option<f64>,
+    from_estimate: Option<f64>,
+    to_estimate: Option<f64>,
+    #[graphql(nested)]
+    added_labels: Option<Vec<LabelNameRef>>,
+    #[graphql(nested)]
+    removed_labels: Option<Vec<LabelNameRef>>,
+    updated_description: Option<bool>,
+    archived: Option<bool>,
+    // Plain ids: a linked record is null when it's no longer available (e.g. a
+    // deleted project), but the id still says a change happened.
+    from_state_id: Option<String>,
+    to_state_id: Option<String>,
+    from_assignee_id: Option<String>,
+    to_assignee_id: Option<String>,
+    from_parent_id: Option<String>,
+    to_parent_id: Option<String>,
+    from_project_id: Option<String>,
+    to_project_id: Option<String>,
+    from_cycle_id: Option<String>,
+    to_cycle_id: Option<String>,
+    added_label_ids: Option<Vec<String>>,
+    removed_label_ids: Option<Vec<String>>,
+}
+
+/// One change in `issues history` output.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+struct HistoryRow {
+    at: Option<String>,
+    actor: Option<String>,
+    change: &'static str,
+    from: serde_json::Value,
+    to: serde_json::Value,
+}
+
+/// Flatten history entries into one row per change, oldest first.
+fn history_rows(entries: Vec<HistoryEntry>) -> Vec<HistoryRow> {
+    use serde_json::{json, Value};
+    // A side's value: the record's display name, else its id (the record may no
+    // longer be available), else null.
+    fn side(name: Option<String>, id: &Option<String>) -> Value {
+        name.or_else(|| id.clone()).map_or(Value::Null, Value::from)
+    }
+    fn changed(a: bool, b: bool, ida: &Option<String>, idb: &Option<String>) -> bool {
+        a || b || ida.is_some() || idb.is_some()
+    }
+    fn priority(p: Option<f64>) -> Value {
+        match p.map(|p| p as i64) {
+            None => Value::Null,
+            Some(0) => json!("No priority"),
+            Some(1) => json!("Urgent"),
+            Some(2) => json!("High"),
+            Some(3) => json!("Medium"),
+            Some(4) => json!("Low"),
+            Some(n) => json!(n),
+        }
+    }
+    let mut rows = Vec::new();
+    for e in entries {
+        let actor = e
+            .actor
+            .as_ref()
+            .and_then(|u| u.name.clone())
+            .or_else(|| e.bot_actor.as_ref().and_then(|b| b.name.clone()));
+        let mut push = |change: &'static str, from: Value, to: Value| {
+            rows.push(HistoryRow {
+                at: e.created_at.clone(),
+                actor: actor.clone(),
+                change,
+                from,
+                to,
+            })
+        };
+        let state = |s: &Option<StateRef>| s.as_ref().and_then(|s| s.name.clone());
+        if changed(
+            e.from_state.is_some(),
+            e.to_state.is_some(),
+            &e.from_state_id,
+            &e.to_state_id,
+        ) {
+            push(
+                "state",
+                side(state(&e.from_state), &e.from_state_id),
+                side(state(&e.to_state), &e.to_state_id),
+            );
+        }
+        let user = |u: &Option<UserRef>| u.as_ref().and_then(|u| u.name.clone());
+        if changed(
+            e.from_assignee.is_some(),
+            e.to_assignee.is_some(),
+            &e.from_assignee_id,
+            &e.to_assignee_id,
+        ) {
+            push(
+                "assignee",
+                side(user(&e.from_assignee), &e.from_assignee_id),
+                side(user(&e.to_assignee), &e.to_assignee_id),
+            );
+        }
+        if e.from_title.is_some() || e.to_title.is_some() {
+            push("title", json!(e.from_title), json!(e.to_title));
+        }
+        let issue = |p: &Option<RelatedIssueRef>| p.as_ref().and_then(|p| p.identifier.clone());
+        if changed(
+            e.from_parent.is_some(),
+            e.to_parent.is_some(),
+            &e.from_parent_id,
+            &e.to_parent_id,
+        ) {
+            push(
+                "parent",
+                side(issue(&e.from_parent), &e.from_parent_id),
+                side(issue(&e.to_parent), &e.to_parent_id),
+            );
+        }
+        let project = |p: &Option<ProjectRef>| p.as_ref().and_then(|p| p.name.clone());
+        if changed(
+            e.from_project.is_some(),
+            e.to_project.is_some(),
+            &e.from_project_id,
+            &e.to_project_id,
+        ) {
+            push(
+                "project",
+                side(project(&e.from_project), &e.from_project_id),
+                side(project(&e.to_project), &e.to_project_id),
+            );
+        }
+        let cycle = |c: &Option<CycleRef>| {
+            c.as_ref().and_then(|c| {
+                c.name
+                    .clone()
+                    .or_else(|| c.number.map(|n| format!("Cycle {n}")))
+            })
+        };
+        if changed(
+            e.from_cycle.is_some(),
+            e.to_cycle.is_some(),
+            &e.from_cycle_id,
+            &e.to_cycle_id,
+        ) {
+            push(
+                "cycle",
+                side(cycle(&e.from_cycle), &e.from_cycle_id),
+                side(cycle(&e.to_cycle), &e.to_cycle_id),
+            );
+        }
+        if e.from_priority.is_some() || e.to_priority.is_some() {
+            push(
+                "priority",
+                priority(e.from_priority),
+                priority(e.to_priority),
+            );
+        }
+        if e.from_estimate.is_some() || e.to_estimate.is_some() {
+            push("estimate", json!(e.from_estimate), json!(e.to_estimate));
+        }
+        // Label names where available; the ids of labels that are gone.
+        let labels = |l: &Option<Vec<LabelNameRef>>, ids: &Option<Vec<String>>| -> Vec<String> {
+            let names: Vec<String> = l.iter().flatten().filter_map(|l| l.name.clone()).collect();
+            let missing = ids
+                .as_ref()
+                .map_or(0, |ids| ids.len())
+                .saturating_sub(names.len());
+            if missing > 0 {
+                // Some labels couldn't be resolved: show every id instead.
+                ids.clone().unwrap_or_default()
+            } else {
+                names
+            }
+        };
+        let added = labels(&e.added_labels, &e.added_label_ids);
+        let removed = labels(&e.removed_labels, &e.removed_label_ids);
+        if !added.is_empty() || !removed.is_empty() {
+            push("labels", json!(removed), json!(added));
+        }
+        if e.updated_description == Some(true) {
+            push("description", Value::Null, Value::Null);
+        }
+        if let Some(archived) = e.archived {
+            push("archived", Value::Null, json!(archived));
+        }
+    }
+    // Stable: changes from one entry keep their order.
+    rows.sort_by(|a, b| a.at.cmp(&b.at));
+    rows
+}
+
+/// Human table row for `issues history`.
+#[derive(Debug, Serialize, Tabled)]
+struct HistoryTableRow {
+    at: String,
+    actor: String,
+    change: String,
+    from: String,
+    to: String,
+}
+
+impl From<&HistoryRow> for HistoryTableRow {
+    fn from(r: &HistoryRow) -> Self {
+        let text = |v: &serde_json::Value| match v {
+            serde_json::Value::Null => String::new(),
+            serde_json::Value::String(s) => s.clone(),
+            serde_json::Value::Array(a) => a
+                .iter()
+                .map(|x| x.as_str().map_or_else(|| x.to_string(), str::to_string))
+                .collect::<Vec<_>>()
+                .join(", "),
+            other => other.to_string(),
+        };
+        Self {
+            at: r.at.clone().unwrap_or_default(),
+            actor: r.actor.clone().unwrap_or_default(),
+            change: r.change.to_string(),
+            from: text(&r.from),
+            to: text(&r.to),
+        }
+    }
 }
 
 // ── Sub-issues (children) and comments for `issues read` ─────────────────
@@ -869,6 +1217,33 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
         IssuesAction::Read { identifier } => {
             let issue = read_issue(client, &identifier).await?;
             output::print_one(&issue, format);
+        }
+        IssuesAction::History {
+            identifier,
+            states_only,
+        } => {
+            let view = client
+                .issue::<IssueHistoryView>(identifier.clone())
+                .await
+                .map_err(|e| anyhow::anyhow!("{}", e))?;
+            let entries = view.history.map(|h| h.nodes).unwrap_or_default();
+            if entries.len() >= HISTORY_PAGE {
+                eprintln!(
+                    "Note: history may be truncated at {HISTORY_PAGE} entries (Linear's page size)."
+                );
+            }
+            let mut rows = history_rows(entries);
+            if states_only {
+                rows.retain(|r| r.change == "state");
+            }
+            match format {
+                Format::Json => println!("{}", serde_json::to_string_pretty(&rows).unwrap()),
+                Format::Human => {
+                    let table: Vec<HistoryTableRow> =
+                        rows.iter().map(HistoryTableRow::from).collect();
+                    output::print_table(&table, format);
+                }
+            }
         }
         IssuesAction::Search {
             query,
@@ -2734,6 +3109,164 @@ async fn apply_reorder(client: &Client, plan: ReorderPlan) -> anyhow::Result<Vec
 
 #[cfg(test)]
 mod tests {
+    mod history {
+        use super::super::*;
+        use serde_json::json;
+
+        fn user(n: &str) -> Option<UserRef> {
+            Some(UserRef {
+                name: Some(n.into()),
+                ..Default::default()
+            })
+        }
+        fn state(n: &str) -> Option<StateRef> {
+            Some(StateRef {
+                id: None,
+                name: Some(n.into()),
+            })
+        }
+        fn labels(names: &[&str]) -> Option<Vec<LabelNameRef>> {
+            Some(
+                names
+                    .iter()
+                    .map(|n| LabelNameRef {
+                        name: Some(n.to_string()),
+                    })
+                    .collect(),
+            )
+        }
+        fn at(t: &str) -> Option<String> {
+            Some(format!("2026-12-03T10:00:{t}.000Z"))
+        }
+
+        #[test]
+        fn state_change_by_a_user() {
+            let rows = history_rows(vec![HistoryEntry {
+                created_at: at("01"),
+                actor: user("Ada"),
+                from_state: state("Todo"),
+                to_state: state("In Progress"),
+                ..Default::default()
+            }]);
+            assert_eq!(
+                rows,
+                vec![HistoryRow {
+                    at: at("01"),
+                    actor: Some("Ada".into()),
+                    change: "state",
+                    from: json!("Todo"),
+                    to: json!("In Progress"),
+                }]
+            );
+        }
+
+        #[test]
+        fn bot_actor_when_no_user() {
+            let rows = history_rows(vec![HistoryEntry {
+                created_at: at("01"),
+                bot_actor: Some(BotRef {
+                    name: Some("GitHub".into()),
+                    r#type: Some("github".into()),
+                }),
+                to_state: state("Done"),
+                ..Default::default()
+            }]);
+            assert_eq!(rows[0].actor.as_deref(), Some("GitHub"));
+            assert_eq!(rows[0].from, json!(null));
+        }
+
+        #[test]
+        fn labels_added_and_removed_in_one_entry() {
+            let rows = history_rows(vec![HistoryEntry {
+                created_at: at("01"),
+                added_labels: labels(&["Bug", "P0"]),
+                removed_labels: labels(&["Feature"]),
+                ..Default::default()
+            }]);
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].change, "labels");
+            assert_eq!(rows[0].to, json!(["Bug", "P0"]));
+            assert_eq!(rows[0].from, json!(["Feature"]));
+        }
+
+        #[test]
+        fn several_changes_and_oldest_first() {
+            let rows = history_rows(vec![
+                HistoryEntry {
+                    created_at: at("09"),
+                    actor: user("Ada"),
+                    from_priority: Some(0.0),
+                    to_priority: Some(2.0),
+                    from_assignee: None,
+                    to_assignee: user("Bob"),
+                    updated_description: Some(true),
+                    archived: Some(true),
+                    ..Default::default()
+                },
+                HistoryEntry {
+                    created_at: at("01"),
+                    from_title: Some("old".into()),
+                    to_title: Some("new".into()),
+                    ..Default::default()
+                },
+            ]);
+            let changes: Vec<&str> = rows.iter().map(|r| r.change).collect();
+            assert_eq!(
+                changes,
+                vec!["title", "assignee", "priority", "description", "archived"]
+            );
+            assert_eq!(rows[1].to, json!("Bob"));
+            assert_eq!(rows[2].from, json!("No priority"));
+            assert_eq!(rows[2].to, json!("High"));
+            assert_eq!(rows[3].from, json!(null));
+            assert_eq!(rows[4].to, json!(true));
+        }
+
+        #[test]
+        fn unassign_and_removed_project() {
+            let rows = history_rows(vec![HistoryEntry {
+                created_at: at("01"),
+                from_assignee: user("Ada"),
+                from_assignee_id: Some("u1".into()),
+                to_assignee: None,
+                from_project: Some(ProjectRef {
+                    id: Some("p1".into()),
+                    name: Some("Alpha".into()),
+                }),
+                from_project_id: Some("p1".into()),
+                ..Default::default()
+            }]);
+            assert_eq!(rows.len(), 2);
+            assert_eq!((rows[0].change, &rows[0].to), ("assignee", &json!(null)));
+            assert_eq!(rows[0].from, json!("Ada"));
+            assert_eq!(
+                (rows[1].change, &rows[1].from),
+                ("project", &json!("Alpha"))
+            );
+            assert_eq!(rows[1].to, json!(null));
+        }
+
+        #[test]
+        fn records_no_longer_available_fall_back_to_ids() {
+            let rows = history_rows(vec![HistoryEntry {
+                created_at: at("01"),
+                from_project_id: Some("p-gone".into()),
+                to_project_id: None,
+                removed_label_ids: Some(vec!["l-gone".into()]),
+                removed_labels: Some(vec![]),
+                ..Default::default()
+            }]);
+            assert_eq!(rows.len(), 2, "{rows:?}");
+            assert_eq!(rows[0].from, json!("p-gone"));
+            assert_eq!(rows[1].from, json!(["l-gone"]));
+        }
+
+        #[test]
+        fn empty_entry_gives_no_rows() {
+            assert!(history_rows(vec![HistoryEntry::default()]).is_empty());
+        }
+    }
+
     use super::*;
 
     #[test]

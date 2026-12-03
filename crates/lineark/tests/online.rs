@@ -3707,6 +3707,106 @@ mod online {
         assert_eq!(bodies, vec![text], "comment body bytes");
     }
 
+    // ── Issues history ───────────────────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn issues_history_lists_state_changes_oldest_first() {
+        let token = test_token();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let team = create_test_team();
+
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "issues",
+            "create",
+            &format!("[test] CLI issues_history {suffix}"),
+            "--team",
+            &team.key,
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issue create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let created: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let issue_id = created["id"].as_str().unwrap().to_string();
+        let _issue_guard = IssueGuard {
+            token: token.clone(),
+            id: issue_id.clone(),
+        };
+
+        for status in ["In Progress", "Done"] {
+            let output = lineark()
+                .args([
+                    "--api-token",
+                    &token,
+                    "--format",
+                    "json",
+                    "issues",
+                    "update",
+                    &issue_id,
+                ])
+                .args(["--status", status])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                output.status.success(),
+                "status update to {status} should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+            );
+            // Distinct createdAt values, so the order is unambiguous.
+            std::thread::sleep(std::time::Duration::from_secs(2));
+        }
+
+        let rows = retry_with_backoff(8, || {
+            let output = lineark()
+                .args([
+                    "--api-token",
+                    &token,
+                    "--format",
+                    "json",
+                    "issues",
+                    "history",
+                    &issue_id,
+                    "--states-only",
+                ])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if !output.status.success() {
+                return Err(format!(
+                    "history failed\nstdout: {stdout}\nstderr: {stderr}"
+                ));
+            }
+            let rows: Vec<serde_json::Value> =
+                serde_json::from_str(&stdout).map_err(|e| format!("{e}: {stdout}"))?;
+            let tos: Vec<&str> = rows.iter().filter_map(|r| r["to"].as_str()).collect();
+            if tos.ends_with(&["In Progress", "Done"]) {
+                Ok(rows)
+            } else {
+                Err(format!("state changes not there yet: {stdout}"))
+            }
+        })
+        .expect("history --states-only should show both status changes");
+
+        assert!(rows.iter().all(|r| r["change"] == "state"));
+        let n = rows.len();
+        assert_eq!(rows[n - 1]["from"], "In Progress");
+        assert!(
+            rows[n - 1]["actor"].is_string(),
+            "actor should be the token's user"
+        );
+        for key in ["at", "actor", "change", "from", "to"] {
+            assert!(rows[0].get(key).is_some(), "missing {key}");
+        }
+    }
+
     // ── Issues edit ──────────────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]

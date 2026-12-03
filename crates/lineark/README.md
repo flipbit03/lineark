@@ -95,7 +95,8 @@ lineark cycles read <ID> [--team KEY]            Read cycle (UUID, name, number)
 lineark issues list [-l N] [--team KEY]          Active issues, newest first
   [--mine] [--show-done]                         Filter by assignee / state
   [--parent ID]                                  Only sub-issues of ID
-lineark issues read <IDENTIFIER>                 Full issue detail incl. sub-issues & comments
+lineark issues read <IDENTIFIER>                 Full detail: project, sub-issues, comments, relations, PR links
+lineark issues history <ID> [--states-only]      Who changed what (status, assignee...), oldest first
 lineark issues find-branch <BRANCH>              Find issue by Git branch name
 lineark issues search <QUERY> [-l N]             Full-text search
   [--team KEY] [--assignee NAME-OR-ID|me]        Filter by team, assignee, status
