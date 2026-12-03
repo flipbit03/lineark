@@ -163,7 +163,7 @@ Every command supports `--help` for full details.
 
 ## Output format
 
-Output auto-detects: human-readable tables in a terminal, JSON when piped. Override with `--format {human,json}`.
+Output auto-detects: human-readable tables in a terminal, JSON when piped. Override with `--format {human,json}`. Lists are plain JSON arrays, e.g. `.comments[]`, `.labels[]`.
 
 ```sh
 lineark teams list                               # table in terminal

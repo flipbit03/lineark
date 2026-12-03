@@ -212,11 +212,7 @@ struct StatesList {
     nodes: Vec<StateDetail>,
 }
 
-impl Serialize for StatesList {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.nodes.serialize(serializer)
-    }
-}
+crate::output::serialize_as_nodes!(StatesList);
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields, Tabled)]
 #[graphql(full_type = lineark_sdk::generated::types::WorkflowState)]
@@ -262,7 +258,7 @@ fn sort_states(states: &mut [StateDetail]) {
     });
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
+#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
 #[graphql(full_type = UserConnection)]
 #[serde(rename_all = "camelCase", default)]
 struct TeamMembersConnection {
@@ -665,3 +661,5 @@ mod state_tests {
         );
     }
 }
+
+crate::output::serialize_as_nodes!(TeamMembersConnection);

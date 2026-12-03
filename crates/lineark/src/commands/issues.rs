@@ -760,7 +760,7 @@ pub struct LabelNameRef {
     pub name: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = IssueRelationConnection)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RelationConnection {
@@ -817,11 +817,7 @@ pub struct AttachmentList {
     pub nodes: Vec<AttachmentRef>,
 }
 
-impl Serialize for AttachmentList {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.nodes.serialize(serializer)
-    }
-}
+crate::output::serialize_as_nodes!(AttachmentList);
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = lineark_sdk::generated::types::Attachment)]
@@ -1108,7 +1104,7 @@ impl From<&HistoryRow> for HistoryTableRow {
 
 // ── Sub-issues (children) and comments for `issues read` ─────────────────
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = IssueConnection)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ChildrenConnection {
@@ -1129,7 +1125,7 @@ pub struct ChildIssueRef {
     pub state: Option<StateRef>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = CommentConnection)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CommentsConnection {
@@ -3255,6 +3251,34 @@ async fn apply_reorder(client: &Client, plan: ReorderPlan) -> anyhow::Result<Vec
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn issue_detail_lists_are_plain_arrays() {
+        let detail: IssueDetail = serde_json::from_value(serde_json::json!({
+            "identifier": "ENG-1",
+            "labels": { "nodes": [{ "name": "Bug" }] },
+            "comments": { "nodes": [{ "id": "c1", "body": "hi" }] },
+            "children": { "nodes": [{ "identifier": "ENG-2" }] },
+            "relations": { "nodes": [] },
+            "inverseRelations": { "nodes": [] },
+            "attachments": { "nodes": [{ "title": "PR", "url": "https://x" }] }
+        }))
+        .unwrap();
+        let v = serde_json::to_value(&detail).unwrap();
+        for key in [
+            "comments",
+            "children",
+            "relations",
+            "inverseRelations",
+            "attachments",
+        ] {
+            assert!(v[key].is_array(), "{key} should be an array: {v}");
+        }
+        assert_eq!(v["comments"][0]["body"], "hi");
+        assert_eq!(v["children"][0]["identifier"], "ENG-2");
+        // labels keep their existing shape: a list of names.
+        assert_eq!(v["labels"], serde_json::json!(["Bug"]));
+    }
+
     mod history {
         use super::super::*;
         use serde_json::json;
@@ -3963,3 +3987,5 @@ mod tests {
         assert!(plan.values[1].is_empty() && plan.values[2].is_empty());
     }
 }
+
+crate::output::serialize_as_nodes!(RelationConnection, ChildrenConnection, CommentsConnection);
