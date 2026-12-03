@@ -3743,6 +3743,33 @@ mod online {
             id: issue_id.clone(),
         };
 
+        // Linear normalizes markdown when storing it (e.g. a blank line before a
+        // list), so compare against the live description, not the text sent.
+        let read_description = || {
+            let output = lineark()
+                .args([
+                    "--api-token",
+                    &token,
+                    "--format",
+                    "json",
+                    "issues",
+                    "read",
+                    &issue_id,
+                ])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                output.status.success(),
+                "issues read should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+            );
+            let issue: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+            issue["description"].as_str().unwrap().to_string()
+        };
+        let before = read_description();
+        assert!(before.contains("- [ ] second item"), "{before:?}");
+
         // A failing edit writes nothing.
         let output = lineark()
             .args([
@@ -3786,27 +3813,10 @@ mod online {
         let edited: serde_json::Value = serde_json::from_str(&stdout).unwrap();
         assert_eq!(edited["edits"], 1);
 
-        let output = lineark()
-            .args([
-                "--api-token",
-                &token,
-                "--format",
-                "json",
-                "issues",
-                "read",
-                &issue_id,
-            ])
-            .output()
-            .unwrap();
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            output.status.success(),
-            "issues read should succeed.\nstdout: {stdout}\nstderr: {stderr}"
-        );
-        let issue: serde_json::Value = serde_json::from_str(&stdout).unwrap();
-        let expected = text.replace("- [ ] second item", "- [x] second item");
-        assert_eq!(issue["description"].as_str(), Some(expected.as_str()));
+        // Only the box changed. Linear stores a checked box as `[X]`.
+        let after = read_description();
+        let expected = before.replace("- [ ] second item", "- [x] second item");
+        assert_eq!(after.replace("- [X] ", "- [x] "), expected);
     }
 
     // ── Backups ──────────────────────────────────────────────────────────────
