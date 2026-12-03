@@ -34,10 +34,19 @@ cargo run -p lineark-codegen             # regenerate SDK types from schema
 cargo run -p lineark -- <args>           # run the CLI
 make check                               # lint + doc + build (no tests)
 make test                                # offline tests (unit + integration, fast, no API token)
-make test-online                         # online tests (live API, serial, needs token)
+make test-online                         # FULL online suite (live API, serial, needs token) — use sparingly
 ```
 
-`make check && make test` is the canonical local pre-push check. Add `make test-online` when you have a test API token and need full coverage.
+`make check && make test` is the canonical local pre-push check. Online tests are opt-in; see "When to run online tests" below before running any.
+
+### When to run online tests
+
+The test workspaces are **FREE Linear plans and severely rate limited**, and local runs and CI share them. Every online test spends that budget, so:
+
+- **Prefer local, targeted runs.** Run only the online tests that cover what you changed, e.g. `cargo test -p lineark --test online -- --test-threads=1 --exact issues_reorder_sets_all_three_order_fields` (or a name substring). The CLI online binary filters by name; **the SDK online binary (`crates/lineark-sdk/tests/online.rs`) ignores every argument, including `--list` and `--exact`, and always runs all of its tests.** To find SDK test names, grep `fn ` in that file; run the SDK suite only when you changed SDK request behavior.
+- **Skip online tests entirely** for changes the offline suite fully covers: docs, `usage`/`--help` text, output formatting, arg parsing and validation that fails before any API call, refactors the compiler checks (e.g. lean field-selection types), and CI/config changes.
+- **Run the full suite very sparingly**, i.e. once on a PR's final, reviewed commit, and only when the PR changes how lineark talks to the API in ways targeted tests can't cover: new or changed queries/mutations, SDK client or retry behavior, schema/codegen updates, or test helpers/guards shared by many tests. Never re-run it to "check again"; never run it while another online run (local or CI) is going.
+- **CI never runs them automatically.** `ci.yml` runs lint, builds and offline tests only. To run the full online suite in CI, add the `run-online` label to the PR (it runs once on the current head, then the label is removed; re-add it to run again), or `gh workflow run ci-online.yml --ref <branch>`. Fork PRs use the `safe-to-test` label. A PR that needs the online suite isn't ready to merge until that run is green; say in the PR's test plan which online tests ran (locally or via the label) or why none were needed.
 
 **Online tests must run serially.** They hit the live Linear API, which has plan-level limits (e.g. max teams). Running them in parallel causes spurious failures from resource exhaustion. `make test-online` handles this automatically.
 
@@ -62,7 +71,7 @@ Linear's API has permanent, structural consistency issues — not "temporary fla
 - **Creates** (`retry_create` in `lineark-test-utils`): **15 attempts** with backoffs `[0, 2, 5, 10, 20, 30, 60×9]`s (~9 min worst case), retries on "conflict on insert" / "already exists". Use for any SDK `*_create` call. The CLI-shell variant is `run_lineark_with_retry` in `crates/lineark/tests/online.rs` — same 15-attempt budget, plus body mutation (appends a fresh `retry-<uuid6>` suffix to the positional after `"create"`, gated on `[test]` prefix so UUID positionals like `comments create <uuid>` aren't corrupted).
 - **Reads after a recent create** (`retry_search` / `retry_with_backoff`): Linear's search/filter indexes are eventually consistent — a freshly-created resource may not be queryable by name for several seconds. Use `retry_search` with a predicate, or `retry_with_backoff` for arbitrary checks that need time to propagate.
 - **`settle()` (5s sleep)** between a create and the subsequent assertion, when retry-with-predicate isn't applicable.
-- **No suite-level retry.** CI runs the online suite single-shot. Per-call persistence inside the helpers above is the line of defense — if a test fails, it's a real regression, not a flake worth retrying. Earlier iterations had a 3x suite wrapper + `continue-on-error: true`; both removed once per-call retries became persistent enough to stand on their own.
+- **No suite-level retry.** The online suite runs single-shot (locally and in `ci-online.yml`). Per-call persistence inside the helpers above is the line of defense — if a test fails, it's a real regression, not a flake worth retrying. Earlier iterations had a 3x suite wrapper + `continue-on-error: true`; both removed once per-call retries became persistent enough to stand on their own.
 
 ### Other online-test rules
 
@@ -120,7 +129,7 @@ There's a Claude Code command for the full workflow (fetch + codegen + fix break
 
 ## PR guidelines
 
-Every PR must pass CI before merge. Locally: `make check && make test` covers lint, doc, build, and offline tests. Add `make test-online` for full coverage (requires `~/.linear_api_token_test`).
+Every PR must pass CI before merge. Locally: `make check && make test` covers lint, doc, build, and offline tests. Online tests are on demand (targeted local runs, or the `run-online` label for the full suite); see "When to run online tests".
 
 These run on five targets: `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-gnu`, `aarch64-unknown-linux-musl`, `aarch64-apple-darwin`.
 

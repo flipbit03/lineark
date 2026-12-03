@@ -71,57 +71,8 @@ jobs:
       - name: Run offline integration tests
         run: cargo test --workspace --test offline
 
-  test-online:
-    name: Tests (Online)
-    # PRs only: online tests hit the live Linear API and flake on its errors and
-    # rate limits, so pushes to main skip them. Fork PRs have no secrets; they
-    # use the safe-to-test label (ci-online-fork.yml) instead.
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-    # Online tests share a single Linear workspace — never run two at the same time.
-    # cancel-in-progress: false queues new runs and waits for the current one to finish,
-    # so we don't kill a run mid-flight and leak resources.
-    concurrency:
-      group: linear-online-tests
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo registry & build
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: test-online-cargo-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: test-online-cargo-
-
-      - name: Set up test API token
-        run: echo "$LINEAR_TEST_TOKEN" > ~/.linear_api_token_test
-        env:
-          LINEAR_TEST_TOKEN: ${{ secrets.LINEAR_TEST_TOKEN }}
-
-      - name: Clean test workspace
-        run: cargo run -p lineark-test-utils --bin cleanup-test-workspace
-
-      - name: Run online tests
-        # Linear's API has a known transient failure mode on `*Create`
-        # mutations (returns "conflict on insert" with a phantom UUID — see
-        # the `run_lineark_with_retry` helper docs in
-        # `crates/lineark/tests/online.rs`). That per-call helper retries up
-        # to 15 times with body mutation, persistent enough to ride out the
-        # cold-start window without needing a suite-level wrapper that would
-        # waste cycles re-running the 60+ tests that already passed.
-        run: cargo test --workspace --test online -- --test-threads=1
-
-      - name: Clean test workspace (post)
-        if: always()
-        run: cargo run -p lineark-test-utils --bin cleanup-test-workspace
-
+  # Online tests don't run here: they hit a rate-limited live workspace, so they're
+  # triggered on demand (ci-online.yml, `run-online` label or workflow_dispatch).
 
   build:
     name: Build (${{ matrix.name }})

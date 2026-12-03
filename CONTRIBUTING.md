@@ -23,6 +23,6 @@ Consider a change non-trivial if it:
 4. Update docs and examples when behavior changes.
 5. Respond to review feedback and iterate on the PR.
 
-Online tests may require maintainer credentials. For fork PRs, a maintainer can label the PR `safe-to-test` to run the online test workflow.
+Online tests need maintainer credentials and hit a rate-limited live workspace, so CI doesn't run them automatically. A maintainer triggers them when a change needs it: the `run-online` label on same-repo PRs, or `safe-to-test` on fork PRs.
 
 Thanks for contributing!
