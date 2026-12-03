@@ -2336,3 +2336,41 @@ fn reorder_and_batch_update_help_mention_one_argument_ids() {
             .stdout(predicate::str::contains("separated by spaces or commas"));
     }
 }
+
+#[test]
+fn empty_id_arguments_fail_cleanly() {
+    lineark()
+        .args([
+            "--api-token",
+            "x",
+            "issues",
+            "batch-update",
+            ",",
+            "--status",
+            "Done",
+        ])
+        .env("LINEARK_MAX_RETRIES", "0")
+        .assert()
+        .failure()
+        .code(1)
+        .stderr(predicate::str::contains("No issue IDs given"));
+}
+
+#[test]
+fn parent_with_several_values_gets_the_hint() {
+    lineark()
+        .args([
+            "--api-token",
+            "x",
+            "issues",
+            "list",
+            "--parent",
+            "ENG-3 ENG-4",
+        ])
+        .env("LINEARK_MAX_RETRIES", "0")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "looks like several values in one argument",
+        ));
+}

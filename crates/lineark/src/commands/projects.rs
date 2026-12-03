@@ -55,7 +55,7 @@ pub enum ProjectsAction {
     Create {
         /// Project name.
         name: String,
-        /// Team(s) to associate with (key, name, or UUID). Required. Comma-separated for multiple.
+        /// Team(s) to associate with (key, name (or a unique name prefix), or UUID). Required. Comma-separated for multiple.
         #[arg(long, required = true, value_delimiter = ',')]
         team: Vec<String>,
         /// Project description (markdown). Use - to read from stdin.
@@ -123,7 +123,7 @@ pub enum ProjectsAction {
         /// Project members: comma-separated user names, display names, UUIDs, or `me`. Replaces the existing set.
         #[arg(long, value_delimiter = ',')]
         members: Option<Vec<String>>,
-        /// Team(s) to associate with (key, name, or UUID). Comma-separated. Replaces the existing set.
+        /// Team(s) to associate with (key, name (or a unique name prefix), or UUID). Comma-separated. Replaces the existing set.
         #[arg(long, value_delimiter = ',')]
         team: Option<Vec<String>>,
         /// Planned start date (YYYY-MM-DD).

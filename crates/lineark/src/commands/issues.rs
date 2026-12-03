@@ -103,7 +103,7 @@ pub enum IssuesAction {
         /// Only issues updated on or after this date (YYYY-MM-DD or RFC 3339).
         #[arg(long, value_name = "DATE", value_parser = parse_date_arg)]
         updated_after: Option<String>,
-        /// Filter by team key, name, or UUID.
+        /// Filter by team key, name (or a unique name prefix), or UUID.
         #[arg(long)]
         team: Option<String>,
         /// Filter by project name or UUID.
@@ -159,7 +159,7 @@ pub enum IssuesAction {
         /// Include done and canceled issues (hidden by default).
         #[arg(long, default_value = "false")]
         show_done: bool,
-        /// Filter by team key, name, or UUID.
+        /// Filter by team key, name (or a unique name prefix), or UUID.
         #[arg(long)]
         team: Option<String>,
         /// Filter by assignee: user name, display name, UUID, or `me`.
@@ -180,7 +180,7 @@ pub enum IssuesAction {
     Create {
         /// Issue title.
         title: String,
-        /// Team key, name, or UUID. Required.
+        /// Team key, name (or a unique name prefix), or UUID. Required.
         #[arg(long)]
         team: String,
         /// Assignee: user name, display name, UUID, or `me`.
@@ -1261,6 +1261,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 );
             }
             if let Some(ref parent_val) = parent {
+                ensure_single_id(parent_val)?;
                 // issue(id:) accepts identifiers as well as UUIDs, with no search lag.
                 let parent_id = client
                     .issue::<IssueIdRef>(parent_val.clone())
@@ -1511,7 +1512,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             cycle,
             clear_cycle,
         } => {
-            let identifiers = split_ids(identifiers);
+            let identifiers = split_ids(identifiers)?;
             if status.is_none()
                 && priority.is_none()
                 && labels.is_none()
@@ -1853,7 +1854,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             field,
             set_priority,
         } => {
-            let identifiers = split_ids(identifiers);
+            let identifiers = split_ids(identifiers)?;
             // --parent --field manual has its own error in reorder_sub_issues.
             if set_priority.is_some()
                 && (field == Some(OrderField::SubIssue)
@@ -2891,6 +2892,7 @@ async fn reorder_sub_issues(
     field: Option<OrderField>,
     set_priority: Option<i64>,
 ) -> anyhow::Result<Vec<IssueOrder>> {
+    ensure_single_id(parent)?;
     let keys: &[OrderKey] = match field {
         None | Some(OrderField::All) => &[OrderKey::SubIssue, OrderKey::Priority],
         Some(OrderField::SubIssue) => &[OrderKey::SubIssue],

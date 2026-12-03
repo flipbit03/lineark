@@ -670,12 +670,17 @@ mod text_arg_tests {
 
 /// Split ID arguments on whitespace and commas, so `"ENG-1 ENG-2,ENG-3"` (e.g. an
 /// unsplit `$VAR` in zsh) gives three IDs. Empty pieces are dropped.
-pub fn split_ids(args: Vec<String>) -> Vec<String> {
-    args.iter()
+pub fn split_ids(args: Vec<String>) -> anyhow::Result<Vec<String>> {
+    let ids: Vec<String> = args
+        .iter()
         .flat_map(|a| a.split(|c: char| c.is_whitespace() || c == ','))
         .filter(|p| !p.is_empty())
         .map(str::to_string)
-        .collect()
+        .collect();
+    if ids.is_empty() {
+        anyhow::bail!("No issue IDs given (the arguments were empty).");
+    }
+    Ok(ids)
 }
 
 /// Fail with a hint when a single-ID argument holds several values.
@@ -692,10 +697,7 @@ pub fn ensure_single_id(value: &str) -> anyhow::Result<()> {
 /// (case-insensitive), else the one team whose name starts with it. `Err` holds
 /// the indices of every prefix match when there are several (empty when none).
 pub fn match_team(teams: &[(&str, &str)], query: &str) -> Result<usize, Vec<usize>> {
-    if let Some(i) = teams
-        .iter()
-        .position(|(key, name)| key.eq_ignore_ascii_case(query) || name.eq_ignore_ascii_case(query))
-    {
+    if let Some(i) = match_team_exact(teams, query) {
         return Ok(i);
     }
     let q = query.to_lowercase();
@@ -708,6 +710,50 @@ pub fn match_team(teams: &[(&str, &str)], query: &str) -> Result<usize, Vec<usiz
     match prefixed.as_slice() {
         [one] => Ok(*one),
         _ => Err(prefixed),
+    }
+}
+
+/// An exact key or name (case-insensitive, Unicode-aware), no prefixes.
+pub fn match_team_exact(teams: &[(&str, &str)], query: &str) -> Option<usize> {
+    let q = query.to_lowercase();
+    teams
+        .iter()
+        .position(|(key, name)| key.to_lowercase() == q || name.to_lowercase() == q)
+}
+
+/// Like [`resolve_team_id`], but only an exact key, name or UUID: for destructive
+/// commands, where a prefix shouldn't pick the target.
+pub async fn resolve_team_id_exact(client: &Client, team_key: &str) -> anyhow::Result<String> {
+    if uuid::Uuid::parse_str(team_key).is_ok() {
+        return Ok(team_key.to_string());
+    }
+    let conn = client
+        .teams::<TeamRef>()
+        .first(250)
+        .send()
+        .await
+        .map_err(|e| anyhow::anyhow!("{}", e))?;
+    let pairs: Vec<(&str, &str)> = conn
+        .nodes
+        .iter()
+        .map(|t| {
+            (
+                t.key.as_deref().unwrap_or(""),
+                t.name.as_deref().unwrap_or(""),
+            )
+        })
+        .collect();
+    match match_team_exact(&pairs, team_key) {
+        Some(i) => Ok(conn.nodes[i].id.clone().unwrap_or_default()),
+        None => Err(anyhow::anyhow!(
+            "Team '{}' not found (deleting needs the exact key, name or UUID). Available: {}",
+            team_key,
+            pairs
+                .iter()
+                .map(|(k, n)| format!("{k} ({n})"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
     }
 }
 
@@ -751,12 +797,14 @@ mod id_and_team_tests {
             "ENG-1 ENG-2,ENG-3".into(),
             " ENG-4 ,, ".into(),
             "ENG-5".into(),
-        ]);
+        ])
+        .unwrap();
         assert_eq!(got, vec!["ENG-1", "ENG-2", "ENG-3", "ENG-4", "ENG-5"]);
         assert_eq!(
-            split_ids(vec!["ENG-1\tENG-2\nENG-3".into()]),
+            split_ids(vec!["ENG-1\tENG-2\nENG-3".into()]).unwrap(),
             vec!["ENG-1", "ENG-2", "ENG-3"]
         );
+        assert!(split_ids(vec![",".into(), " ".into(), "".into()]).is_err());
     }
 
     #[test]
@@ -784,6 +832,21 @@ mod id_and_team_tests {
     fn team_unique_name_prefix() {
         assert_eq!(match_team(TEAMS, "Platform"), Ok(1));
         assert_eq!(match_team(TEAMS, "plat"), Ok(1));
+    }
+
+    #[test]
+    fn exact_name_beats_an_ambiguous_prefix() {
+        let teams = [("DS", "Design"), ("DSS", "Design Systems")];
+        assert_eq!(match_team(&teams, "design"), Ok(0));
+        assert_eq!(match_team(&teams, "Design S"), Ok(1));
+        let teams = [("EQ", "Équipe"), ("EQM", "Équipe Mobile")];
+        assert_eq!(match_team(&teams, "équipe"), Ok(0));
+    }
+
+    #[test]
+    fn exact_only_ignores_prefixes() {
+        assert_eq!(match_team_exact(TEAMS, "plt"), Some(1));
+        assert_eq!(match_team_exact(TEAMS, "Platform"), None);
     }
 
     #[test]
