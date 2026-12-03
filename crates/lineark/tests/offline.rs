@@ -2182,3 +2182,103 @@ fn issues_history_help_lists_changes_and_limit() {
         .stdout(predicate::str::contains("archived"))
         .stdout(predicate::str::contains("newest 50"));
 }
+
+// ── Issues list filters ─────────────────────────────────────────────────────
+
+#[test]
+fn usage_includes_issues_list_filters() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "[--status NAME,...] [--label NAME,...]",
+        ))
+        .stdout(predicate::str::contains("[-l N|--all]"))
+        .stdout(predicate::str::contains("--include-disabled"));
+}
+
+#[test]
+fn issues_list_help_shows_filters() {
+    let out = lineark()
+        .args(["issues", "list", "--help"])
+        .output()
+        .unwrap();
+    let help = String::from_utf8_lossy(&out.stdout);
+    for flag in [
+        "--all",
+        "--status",
+        "--label",
+        "--assignee",
+        "--creator",
+        "--cycle",
+        "--created-after",
+        "--updated-after",
+        "5,000",
+        "needs --team",
+    ] {
+        assert!(help.contains(flag), "missing {flag} in:\n{help}");
+    }
+    assert!(
+        !help.contains("--page-size"),
+        "--page-size must stay hidden"
+    );
+}
+
+#[test]
+fn issues_list_all_conflicts_with_limit() {
+    lineark()
+        .args([
+            "--api-token",
+            "lin_api_fake",
+            "issues",
+            "list",
+            "--all",
+            "-l",
+            "5",
+        ])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("cannot be used with"));
+}
+
+#[test]
+fn issues_list_rejects_bad_dates() {
+    lineark()
+        .args([
+            "--api-token",
+            "lin_api_fake",
+            "issues",
+            "list",
+            "--created-after",
+            "last week",
+        ])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("use YYYY-MM-DD or RFC 3339"));
+}
+
+#[test]
+fn issues_list_cycle_requires_team() {
+    lineark()
+        .args([
+            "--api-token",
+            "lin_api_fake",
+            "issues",
+            "list",
+            "--cycle",
+            "3",
+        ])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("--team"));
+}
+
+#[test]
+fn users_list_help_shows_include_disabled() {
+    lineark()
+        .args(["users", "list", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--include-disabled"));
+}

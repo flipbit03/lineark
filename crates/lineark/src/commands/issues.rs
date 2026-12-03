@@ -59,11 +59,49 @@ pub struct IssuesCmd {
 
 #[derive(Debug, clap::Subcommand)]
 pub enum IssuesAction {
-    /// List all issues across the workspace (all teams, statuses, and assignees), newest first. Use --mine to show only your issues. Done/canceled issues are hidden by default.
+    /// List issues across the workspace, newest first. Filters combine (AND).
+    ///
+    /// Done/canceled issues are hidden by default; --status (an explicit list of status
+    /// names) or --show-done turns that off. Dates are YYYY-MM-DD (UTC midnight) or
+    /// RFC 3339. --cycle resolves within --team, so it needs --team. --all pages through
+    /// every match, up to 5,000 (a note on stderr says when it stops there).
+    ///
+    /// Examples:
+    ///   lineark issues list --team ENG --status "Todo,In Progress" --label Bug
+    ///   lineark issues list --team ENG --creator me --created-after 2026-09-01 --all
+    ///   lineark issues list --team ENG --cycle 12 --assignee "Jane Doe"
+    #[command(verbatim_doc_comment)]
     List {
         /// Maximum number of issues to return (max 250).
-        #[arg(short = 'l', long, default_value = "50", value_parser = clap::value_parser!(i64).range(1..=250))]
+        #[arg(short = 'l', long, default_value = "50", value_parser = clap::value_parser!(i64).range(1..=250), conflicts_with = "all")]
         limit: i64,
+        /// Return every matching issue (pages through all of them, up to 5,000).
+        #[arg(long)]
+        all: bool,
+        /// Issues fetched per request with --all (for tests of the paging path).
+        #[arg(long, hide = true, default_value_t = 250, value_parser = clap::value_parser!(i64).range(1..=250))]
+        page_size: i64,
+        /// Filter by status names (comma-separated). Shows done/canceled issues too.
+        #[arg(long, visible_alias = "state", value_delimiter = ',')]
+        status: Option<Vec<String>>,
+        /// Filter by label names (comma-separated): issues with any of them.
+        #[arg(long, value_delimiter = ',')]
+        label: Option<Vec<String>>,
+        /// Filter by assignee: user name, display name, UUID, or `me`.
+        #[arg(long, conflicts_with = "mine")]
+        assignee: Option<String>,
+        /// Filter by creator: user name, display name, UUID, or `me`.
+        #[arg(long)]
+        creator: Option<String>,
+        /// Filter by cycle name, number, or UUID (resolved within --team).
+        #[arg(long, requires = "team")]
+        cycle: Option<String>,
+        /// Only issues created on or after this date (YYYY-MM-DD or RFC 3339).
+        #[arg(long, value_name = "DATE", value_parser = parse_date_arg)]
+        created_after: Option<String>,
+        /// Only issues updated on or after this date (YYYY-MM-DD or RFC 3339).
+        #[arg(long, value_name = "DATE", value_parser = parse_date_arg)]
+        updated_after: Option<String>,
         /// Filter by team key, name, or UUID.
         #[arg(long)]
         team: Option<String>,
@@ -1152,6 +1190,15 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
     match cmd.action {
         IssuesAction::List {
             limit,
+            all,
+            page_size,
+            status,
+            label,
+            assignee,
+            creator,
+            cycle,
+            created_after,
+            updated_after,
             team,
             project,
             parent,
@@ -1159,18 +1206,47 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             show_done,
         } => {
             let mut filter_map = serde_json::Map::new();
-            if !show_done {
+            if let Some(ref names) = status {
+                // An explicit status list replaces the default hiding of done/canceled.
+                filter_map.insert(
+                    "state".into(),
+                    serde_json::json!({ "name": { "in": names } }),
+                );
+            } else if !show_done {
                 filter_map.insert(
                     "state".into(),
                     serde_json::json!({ "type": { "nin": ["completed", "canceled"] } }),
                 );
             }
+            let mut team_id = None;
             if let Some(ref team_key) = team {
-                let team_id = resolve_team_id(client, team_key).await?;
+                let id = resolve_team_id(client, team_key).await?;
+                filter_map.insert("team".into(), serde_json::json!({ "id": { "eq": id } }));
+                team_id = Some(id);
+            }
+            if let Some(ref names) = label {
                 filter_map.insert(
-                    "team".into(),
-                    serde_json::json!({ "id": { "eq": team_id } }),
+                    "labels".into(),
+                    serde_json::json!({ "some": { "name": { "in": names } } }),
                 );
+            }
+            if let Some(ref who) = assignee {
+                let id = resolve_user_id_or_me(client, who).await?;
+                filter_map.insert("assignee".into(), serde_json::json!({ "id": { "eq": id } }));
+            }
+            if let Some(ref who) = creator {
+                let id = resolve_user_id_or_me(client, who).await?;
+                filter_map.insert("creator".into(), serde_json::json!({ "id": { "eq": id } }));
+            }
+            if let (Some(ref cycle_val), Some(ref tid)) = (cycle, team_id.as_ref()) {
+                let id = resolve_cycle_id(client, cycle_val, tid).await?;
+                filter_map.insert("cycle".into(), serde_json::json!({ "id": { "eq": id } }));
+            }
+            if let Some(ref date) = created_after {
+                filter_map.insert("createdAt".into(), serde_json::json!({ "gte": date }));
+            }
+            if let Some(ref date) = updated_after {
+                filter_map.insert("updatedAt".into(), serde_json::json!({ "gte": date }));
             }
             if let Some(ref project_val) = project {
                 let project_id = resolve_project_id(client, project_val).await?;
@@ -1203,15 +1279,20 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let filter: IssueFilter = serde_json::from_value(serde_json::Value::Object(filter_map))
                 .expect("valid IssueFilter");
 
-            let conn = client
-                .issues::<IssueSummary>()
-                .filter(filter)
-                .first(limit)
-                .send()
-                .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+            let issues = if all {
+                fetch_all_issues(client, &filter, page_size).await?
+            } else {
+                client
+                    .issues::<IssueSummary>()
+                    .filter(filter)
+                    .first(limit)
+                    .send()
+                    .await
+                    .map_err(|e| anyhow::anyhow!("{}", e))?
+                    .nodes
+            };
 
-            let items: Vec<&IssueSummary> = conn.nodes.iter().collect();
+            let items: Vec<&IssueSummary> = issues.iter().collect();
             print_issue_list(&items, format);
         }
         IssuesAction::Read { identifier } => {
@@ -1905,6 +1986,59 @@ pub(crate) async fn backup_issue_description(
         .or(current.id)
         .unwrap_or_else(|| issue_id.to_string());
     crate::backup::save("issue", &key, current.description.as_deref().unwrap_or(""))
+}
+
+/// Most issues `issues list --all` returns.
+const LIST_ALL_CAP: usize = 5_000;
+
+/// Every issue matching `filter`, page by page, up to [`LIST_ALL_CAP`].
+async fn fetch_all_issues(
+    client: &Client,
+    filter: &IssueFilter,
+    page_size: i64,
+) -> anyhow::Result<Vec<IssueSummary>> {
+    let mut issues = Vec::new();
+    let mut after: Option<String> = None;
+    loop {
+        let mut query = client
+            .issues::<IssueSummary>()
+            .filter(filter.clone())
+            .first(page_size);
+        if let Some(cursor) = after.take() {
+            query = query.after(cursor);
+        }
+        let conn = query.send().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+        issues.extend(conn.nodes);
+        if issues.len() >= LIST_ALL_CAP {
+            if conn.page_info.has_next_page || issues.len() > LIST_ALL_CAP {
+                eprintln!(
+                    "Note: stopped at {LIST_ALL_CAP} issues; narrow the filters to see the rest."
+                );
+            }
+            issues.truncate(LIST_ALL_CAP);
+            return Ok(issues);
+        }
+        match conn.page_info.end_cursor {
+            Some(cursor) if conn.page_info.has_next_page => after = Some(cursor),
+            _ => return Ok(issues),
+        }
+    }
+}
+
+/// `--created-after` / `--updated-after`: `YYYY-MM-DD` (UTC midnight) or RFC 3339,
+/// normalized to RFC 3339 for Linear's `DateComparator`.
+fn parse_date_arg(s: &str) -> Result<String, String> {
+    if let Ok(d) = chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d") {
+        return Ok(format!("{d}T00:00:00.000Z"));
+    }
+    chrono::DateTime::parse_from_rfc3339(s)
+        .map(|dt| {
+            dt.with_timezone(&chrono::Utc)
+                .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+        })
+        .map_err(|_| {
+            format!("invalid date '{s}': use YYYY-MM-DD or RFC 3339 (e.g. 2026-09-01T12:00:00Z)")
+        })
 }
 
 /// Resolve a workflow state name to its UUID for a given team.

@@ -15,11 +15,15 @@ pub struct UsersCmd {
 
 #[derive(Debug, clap::Subcommand)]
 pub enum UsersAction {
-    /// List all users in the organization.
+    /// List all users in the organization. Disabled (deactivated) users are left out
+    /// unless --include-disabled is given.
     List {
         /// Only show active users.
         #[arg(long)]
         active: bool,
+        /// Also list disabled (deactivated) users.
+        #[arg(long, conflicts_with = "active")]
+        include_disabled: bool,
     },
 }
 
@@ -35,9 +39,13 @@ pub struct UserRow {
 
 pub async fn run(cmd: UsersCmd, client: &Client, format: Format) -> anyhow::Result<()> {
     match cmd.action {
-        UsersAction::List { active } => {
+        UsersAction::List {
+            active,
+            include_disabled,
+        } => {
             let conn = client
                 .users::<User>()
+                .include_disabled(include_disabled)
                 .last(250)
                 .send()
                 .await
