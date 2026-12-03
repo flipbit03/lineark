@@ -2001,3 +2001,48 @@ fn two_stdin_flags_fail_before_any_api_call() {
         .failure()
         .stderr(predicate::str::contains("only one flag can read stdin"));
 }
+
+// ── Comments list ───────────────────────────────────────────────────────────
+
+#[test]
+fn usage_includes_comments_list() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "lineark comments list <ISSUE-ID> [--all]",
+        ));
+}
+
+#[test]
+fn comments_list_help() {
+    lineark()
+        .args(["comments", "list", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("oldest first"))
+        .stdout(predicate::str::contains("parentId"))
+        .stdout(predicate::str::contains("--all"))
+        .stdout(predicate::str::contains("--limit"))
+        // Test-only flag stays hidden.
+        .stdout(predicate::str::contains("--page-size").not());
+}
+
+#[test]
+fn comments_list_limit_conflicts_with_all() {
+    lineark()
+        .args([
+            "--api-token",
+            "lin_api_fake",
+            "comments",
+            "list",
+            "ENG-1",
+            "-l",
+            "5",
+            "--all",
+        ])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("cannot be used with"));
+}

@@ -3700,6 +3700,106 @@ mod online {
         assert_eq!(bodies, vec![text], "comment body bytes");
     }
 
+    // ── Comments list ────────────────────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn comments_list_flat_oldest_first_with_thread_parent() {
+        use lineark_sdk::generated::inputs::{CommentCreateInput, IssueCreateInput};
+
+        let token = test_token();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let team = create_test_team();
+        let client = Client::from_token(token.clone()).unwrap();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+
+        // An issue with 3 root comments and one reply to the first, created in order.
+        let issue: Issue = rt.block_on(async {
+            let input = IssueCreateInput {
+                title: Some(format!("[test] CLI comments_list {suffix}")).into(),
+                team_id: team.id.clone().into(),
+                ..Default::default()
+            };
+            retry_create(|| {
+                let input = input.clone();
+                async { client.issue_create::<Issue>(input).await }
+            })
+            .await
+        });
+        let issue_id = issue.id.clone().unwrap();
+        let _issue_guard = IssueGuard {
+            token: token.clone(),
+            id: issue_id.clone(),
+        };
+
+        let mut comment_ids: Vec<String> = Vec::new();
+        for (i, parent) in [(1, None), (2, None), (3, None), (4, Some(0usize))] {
+            let input = CommentCreateInput {
+                body: Some(format!("comment {i} {suffix}")).into(),
+                issue_id: Some(issue_id.clone()).into(),
+                parent_id: parent.map(|p: usize| comment_ids[p].clone()).into(),
+                ..Default::default()
+            };
+            let comment: Comment = rt.block_on(retry_create(|| {
+                let input = input.clone();
+                async { client.comment_create::<Comment>(input).await }
+            }));
+            comment_ids.push(comment.id.clone().unwrap());
+        }
+
+        let list = |extra: &[&str]| -> Result<Vec<serde_json::Value>, String> {
+            let mut args = vec![
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "comments",
+                "list",
+                &issue_id,
+            ];
+            args.extend_from_slice(extra);
+            let output = lineark().args(&args).output().unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if !output.status.success() {
+                return Err(format!(
+                    "comments list failed\nstdout: {stdout}\nstderr: {stderr}"
+                ));
+            }
+            let items: Vec<serde_json::Value> =
+                serde_json::from_str(&stdout).map_err(|e| format!("{e}: {stdout}"))?;
+            if items.len() != 4 {
+                return Err(format!(
+                    "expected 4 comments, got {}: {stdout}",
+                    items.len()
+                ));
+            }
+            Ok(items)
+        };
+
+        let check = |items: &[serde_json::Value]| {
+            let ids: Vec<&str> = items.iter().map(|c| c["id"].as_str().unwrap()).collect();
+            assert_eq!(ids, comment_ids, "comments should be oldest first");
+            assert!(items[..3].iter().all(|c| c["parentId"].is_null()));
+            assert_eq!(items[3]["parentId"].as_str(), Some(comment_ids[0].as_str()));
+            assert_eq!(
+                items[0]["body"].as_str(),
+                Some(format!("comment 1 {suffix}").as_str())
+            );
+            assert!(items[0]["user"]["name"].is_string(), "user should be set");
+            for key in ["createdAt", "updatedAt", "resolvedAt", "botActor"] {
+                assert!(items[0].get(key).is_some(), "missing {key}");
+            }
+        };
+
+        let items = retry_with_backoff(8, || list(&[])).expect("comments list should return 4");
+        check(&items);
+
+        // Paging path: 2 per request still returns all 4, in order.
+        let items = retry_with_backoff(8, || list(&["--all", "--page-size", "2"]))
+            .expect("comments list --all --page-size 2 should return 4");
+        check(&items);
+    }
+
     // ── Comments create ──────────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]

@@ -111,6 +111,7 @@ COMMANDS:
     [--field all|manual|priority|sub-issue]        Order fields to set (default: all)
     [--parent ID] [--set-priority LEVEL]           Top of the parent's sub-issues; one priority
   lineark issues archive|unarchive|delete ...      Lifecycle ops (--help for flags)
+  lineark comments list <ISSUE-ID> [--all]         All comments, flat, with thread parent
   lineark comments create <ISSUE-ID> --body TEXT   Comment on an issue
   lineark comments update|resolve|unresolve|delete Manage comments (--help for flags)
   lineark relations create|delete ...              Issue relations (--help for flags)
