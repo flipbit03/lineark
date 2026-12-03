@@ -1238,7 +1238,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 let id = resolve_user_id_or_me(client, who).await?;
                 filter_map.insert("creator".into(), serde_json::json!({ "id": { "eq": id } }));
             }
-            if let (Some(ref cycle_val), Some(ref tid)) = (cycle, team_id.as_ref()) {
+            if let (Some(cycle_val), Some(tid)) = (cycle.as_deref(), team_id.as_deref()) {
                 let id = resolve_cycle_id(client, cycle_val, tid).await?;
                 filter_map.insert("cycle".into(), serde_json::json!({ "id": { "eq": id } }));
             }
