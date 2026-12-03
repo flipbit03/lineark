@@ -13,7 +13,7 @@ use tabled::Tabled;
 use super::helpers::{
     ensure_single_id, parse_priority, read_text_arg, resolve_cycle_id, resolve_issue_id,
     resolve_label_ids, resolve_project_id, resolve_team_id, resolve_user_id_or_me, split_ids,
-    viewer_id, CycleRef, IssueSearchLookup, ProjectRef, StateRef, TeamRef,
+    viewer_id, with_mention_hint, CycleRef, IssueSearchLookup, ProjectRef, StateRef, TeamRef,
 };
 use super::issue_edit::{apply_edits, parse_edits_file, Edit};
 use crate::output::{self, Format};
@@ -1460,7 +1460,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue = client
                 .issue_create::<IssueWriteResult>(input)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
 
             output::print_one(&issue, format);
         }
@@ -1748,7 +1748,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue = client
                 .issue_update::<IssueWriteResult>(input, issue_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
 
             output::print_one_with_backups(&issue, &[("backup", backup)], format);
         }
@@ -1841,7 +1841,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue = client
                 .issue_update::<IssueWriteResult>(input, issue_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
             let mut value = serde_json::to_value(&issue)?;
             if let Some(obj) = value.as_object_mut() {
                 obj.insert("edits".into(), changes.len().into());

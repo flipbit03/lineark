@@ -856,3 +856,52 @@ mod id_and_team_tests {
         assert_eq!(match_team(TEAMS, ""), Err(vec![]));
     }
 }
+
+/// Linear's refusals when plain "@name" text matches an app user (a bot).
+const MENTION_REFUSALS: &[&str] = &["Cannot mention multiple app users", "App user not valid"];
+
+/// Explain Linear's app-user mention refusals: Linear reads "@name" in text as a
+/// mention of an app user and can refuse the whole write, without saying that
+/// the "@" text caused it. Other errors pass through unchanged.
+pub fn with_mention_hint(e: anyhow::Error) -> anyhow::Error {
+    let text = e.to_string();
+    let lower = text.to_lowercase();
+    if MENTION_REFUSALS
+        .iter()
+        .any(|m| lower.contains(&m.to_lowercase()))
+    {
+        anyhow::anyhow!(
+            "{text}\nhint: Linear reads \"@name\" as a mention of an app user (bot), and refused it.\n      Write the name without \"@\"."
+        )
+    } else {
+        e
+    }
+}
+
+#[cfg(test)]
+mod mention_hint_tests {
+    use super::*;
+
+    #[test]
+    fn both_refusals_get_the_hint() {
+        for msg in [
+            "GraphQL errors in CommentCreate: Cannot mention multiple app users at \"commentCreate\"",
+            "GraphQL errors in IssueUpdate: App user not valid at \"issueUpdate\"",
+            "GraphQL errors in CommentCreate: cannot MENTION multiple app users",
+        ] {
+            let out = with_mention_hint(anyhow::anyhow!("{msg}")).to_string();
+            assert_eq!(
+                out,
+                format!(
+                    "{msg}\nhint: Linear reads \"@name\" as a mention of an app user (bot), and refused it.\n      Write the name without \"@\"."
+                )
+            );
+        }
+    }
+
+    #[test]
+    fn other_errors_pass_through() {
+        let out = with_mention_hint(anyhow::anyhow!("HTTP error 503: down")).to_string();
+        assert_eq!(out, "HTTP error 503: down");
+    }
+}
