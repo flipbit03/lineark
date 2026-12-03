@@ -2180,5 +2180,5 @@ fn issues_history_help_lists_changes_and_limit() {
         .stdout(predicate::str::contains("{at, actor, change, from, to}"))
         .stdout(predicate::str::contains("description"))
         .stdout(predicate::str::contains("archived"))
-        .stdout(predicate::str::contains("page of 50"));
+        .stdout(predicate::str::contains("newest 50"));
 }

@@ -95,9 +95,9 @@ pub enum IssuesAction {
     ///   description  (no from/to: Linear only records that it changed)
     ///   archived     (to = true when archived, false when unarchived)
     ///
-    /// Limit: Linear returns one page of 50 history entries; with exactly 50, a
-    /// note on stderr says the history may be truncated. Linear may also group
-    /// changes made close together into one entry.
+    /// Limit: Linear returns the newest 50 history entries; with exactly 50, a note
+    /// on stderr says older ones may be missing. Linear may also group changes made
+    /// close together into one entry.
     ///
     /// Examples:
     ///   lineark issues history ENG-123
@@ -1229,7 +1229,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let entries = view.history.map(|h| h.nodes).unwrap_or_default();
             if entries.len() >= HISTORY_PAGE {
                 eprintln!(
-                    "Note: history may be truncated at {HISTORY_PAGE} entries (Linear's page size)."
+                    "Note: history may be truncated: Linear returns the newest {HISTORY_PAGE} entries."
                 );
             }
             let mut rows = history_rows(entries);
