@@ -3740,9 +3740,10 @@ mod online {
             "a fresh team has a completed state: {stdout}"
         );
         for s in states {
-            for key in ["id", "name", "type", "position"] {
-                assert!(s.get(key).is_some(), "state missing {key}: {s}");
-            }
+            assert!(s["id"].is_string(), "state id: {s}");
+            assert!(s["name"].is_string(), "state name: {s}");
+            assert!(s["type"].is_string(), "state type: {s}");
+            assert!(s["position"].is_number(), "state position: {s}");
         }
         // Sorted by type in workflow order.
         let order = [

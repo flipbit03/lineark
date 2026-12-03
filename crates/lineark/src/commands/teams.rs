@@ -224,7 +224,7 @@ struct StateDetail {
     id: Option<String>,
     #[tabled(display_with = "output::display_opt")]
     name: Option<String>,
-    #[tabled(display_with = "output::display_opt")]
+    #[tabled(rename = "type", display_with = "output::display_opt")]
     r#type: Option<String>,
     #[tabled(display_with = "output::display_opt")]
     position: Option<f64>,
@@ -248,11 +248,15 @@ fn sort_states(states: &mut [StateDetail]) {
             .unwrap_or(STATE_TYPE_ORDER.len())
     };
     states.sort_by(|a, b| {
-        rank(&a.r#type).cmp(&rank(&b.r#type)).then(
-            a.position
-                .unwrap_or(f64::MAX)
-                .total_cmp(&b.position.unwrap_or(f64::MAX)),
-        )
+        rank(&a.r#type)
+            .cmp(&rank(&b.r#type))
+            // Keeps each unknown type together.
+            .then_with(|| a.r#type.cmp(&b.r#type))
+            .then(
+                a.position
+                    .unwrap_or(f64::MAX)
+                    .total_cmp(&b.position.unwrap_or(f64::MAX)),
+            )
     });
 }
 
@@ -631,6 +635,30 @@ mod state_tests {
                 "Canceled",
                 "Weird"
             ]
+        );
+    }
+
+    #[test]
+    fn missing_type_or_position_sorts_last() {
+        let mut states = vec![
+            StateDetail {
+                name: Some("No position".into()),
+                r#type: Some("started".into()),
+                ..Default::default()
+            },
+            StateDetail {
+                name: Some("No type".into()),
+                ..Default::default()
+            },
+            st("Zeta", "zzz-new", 0.0),
+            st("Alpha", "aaa-new", 1.0),
+            st("Doing", "started", 3.0),
+        ];
+        sort_states(&mut states);
+        let names: Vec<&str> = states.iter().map(|s| s.name.as_deref().unwrap()).collect();
+        assert_eq!(
+            names,
+            vec!["Doing", "No position", "No type", "Alpha", "Zeta"]
         );
     }
 }
