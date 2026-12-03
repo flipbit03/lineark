@@ -210,6 +210,12 @@ pub enum IssuesAction {
     ///   lineark issues update ENG-123 --status "In Progress"
     ///   lineark issues update ENG-123 --priority urgent --assignee "John Doe"
     ///   lineark issues update ENG-123 --labels Bug,Frontend --label-by adding
+    ///
+    /// Backups: before replacing the description, lineark saves the current text to
+    /// ~/.local/state/lineark/backups/issue/<ENG-123>/<UTC time>.md (or under
+    /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
+    /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
+    /// Restore: lineark issues update ENG-123 -d - < <backup file>
     #[command(verbatim_doc_comment)]
     Update {
         /// Issue identifier (e.g., ENG-123) or UUID.
@@ -1212,12 +1218,19 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 ..Default::default()
             };
 
+            let backup = match input.description {
+                lineark_sdk::MaybeUndefined::Value(_) => {
+                    backup_issue_description(client, &issue_id).await?
+                }
+                _ => None,
+            };
+
             let issue = client
                 .issue_update::<IssueWriteResult>(input, issue_id)
                 .await
                 .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-            output::print_one(&issue, format);
+            output::print_one_with_backups(&issue, &[("backup", backup)], format);
         }
         IssuesAction::Reorder {
             identifiers,
@@ -1333,6 +1346,39 @@ async fn read_issue(client: &Client, identifier: &str) -> anyhow::Result<IssueDe
             .await
             .map_err(|e| anyhow::anyhow!("{}", e))
     }
+}
+
+/// An issue's current description, read right before an update replaces it.
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct IssueText {
+    pub id: Option<String>,
+    pub identifier: Option<String>,
+    pub description: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+/// Back up an issue's current description before it's replaced (see `backup`).
+/// One extra query, made only when backups are on.
+pub(crate) async fn backup_issue_description(
+    client: &Client,
+    issue_id: &str,
+) -> anyhow::Result<Option<std::path::PathBuf>> {
+    if crate::backup::disabled() {
+        return Ok(None);
+    }
+    let current = client
+        .issue::<IssueText>(issue_id.to_string())
+        .await
+        .map_err(|e| {
+            anyhow::anyhow!("Could not read the current description to back it up: {e}")
+        })?;
+    let key = current
+        .identifier
+        .or(current.id)
+        .unwrap_or_else(|| issue_id.to_string());
+    crate::backup::save("issue", &key, current.description.as_deref().unwrap_or(""))
 }
 
 /// Resolve a workflow state name to its UUID for a given team.

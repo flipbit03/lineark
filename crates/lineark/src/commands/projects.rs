@@ -93,6 +93,14 @@ pub enum ProjectsAction {
     ///   lineark projects update PROJECT-UUID --lead me --priority high
     ///   lineark projects update "Alpha" --status "In Progress" --target-date 2026-06-01
     ///   lineark projects update "Alpha" --clear-lead --clear-target-date
+    ///
+    /// Backups: before replacing the description or content, lineark saves the current text to
+    /// ~/.local/state/lineark/backups/project/<PROJECT-UUID>/<UTC time>.md (content goes to
+    /// .../backups/project-content/...) (or under
+    /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
+    /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
+    /// Restore: lineark projects update PROJECT-UUID --description - < <backup file>
+    /// (content backups are printed as "contentBackup"; restore them with --content -)
     #[command(verbatim_doc_comment)]
     Update {
         /// Project name or UUID.
@@ -254,6 +262,16 @@ struct ProjectRef {
     id: Option<String>,
     name: Option<String>,
     slug_id: Option<String>,
+}
+
+/// A project's current description and content, read right before an update
+/// replaces them.
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = Project)]
+#[serde(rename_all = "camelCase", default)]
+struct ProjectText {
+    description: Option<String>,
+    content: Option<String>,
 }
 
 // ── Command dispatch ────────────────────────────────────────────────────
@@ -456,6 +474,29 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
                 target_date.into()
             };
 
+            let (backup, content_backup) =
+                if (description.is_some() || content.is_some()) && !crate::backup::disabled() {
+                    let current = client
+                        .project::<ProjectText>(project_id.clone())
+                        .await
+                        .map_err(|e| {
+                            anyhow::anyhow!("Could not read the current text to back it up: {e}")
+                        })?;
+                    let save = |kind: &str, set: bool, text: &Option<String>| {
+                        if set {
+                            crate::backup::save(kind, &project_id, text.as_deref().unwrap_or(""))
+                        } else {
+                            Ok(None)
+                        }
+                    };
+                    (
+                        save("project", description.is_some(), &current.description)?,
+                        save("project-content", content.is_some(), &current.content)?,
+                    )
+                } else {
+                    (None, None)
+                };
+
             let input = ProjectUpdateInput {
                 name: name.into(),
                 description: description.into(),
@@ -478,7 +519,11 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
                 .await
                 .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-            output::print_one(&project, format);
+            output::print_one_with_backups(
+                &project,
+                &[("backup", backup), ("contentBackup", content_backup)],
+                format,
+            );
         }
     }
     Ok(())

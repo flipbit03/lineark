@@ -71,6 +71,12 @@ pub enum MilestonesAction {
     /// Examples:
     ///   lineark project-milestones update MILESTONE-UUID --name "GA Release"
     ///   lineark project-milestones update "Beta" --project "My Project" --target-date 2025-07-01
+    ///
+    /// Backups: before replacing the description, lineark saves the current text to
+    /// ~/.local/state/lineark/backups/milestone/<MILESTONE-UUID>/<UTC time>.md (or under
+    /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
+    /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
+    /// Restore: lineark project-milestones update MILESTONE-UUID --description - < <backup file>
     #[command(verbatim_doc_comment)]
     Update {
         /// Milestone UUID or name (with --project).
@@ -155,6 +161,14 @@ impl From<&MilestoneSummary> for MilestoneRow {
 }
 
 // ── Command dispatch ─────────────────────────────────────────────────────────
+
+/// A milestone's current description, read right before an update replaces it.
+#[derive(Debug, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = ProjectMilestone)]
+#[serde(rename_all = "camelCase", default)]
+struct MilestoneText {
+    description: Option<String>,
+}
 
 pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow::Result<()> {
     match cmd.action {
@@ -253,12 +267,28 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
                 ..Default::default()
             };
 
+            let backup = if !input.description.is_undefined() && !crate::backup::disabled() {
+                let current = client
+                    .project_milestone::<MilestoneText>(milestone_id.clone())
+                    .await
+                    .map_err(|e| {
+                        anyhow::anyhow!("Could not read the current description to back it up: {e}")
+                    })?;
+                crate::backup::save(
+                    "milestone",
+                    &milestone_id,
+                    current.description.as_deref().unwrap_or(""),
+                )?
+            } else {
+                None
+            };
+
             let milestone = client
                 .project_milestone_update::<MilestoneRef>(input, milestone_id)
                 .await
                 .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-            output::print_one(&milestone, format);
+            output::print_one_with_backups(&milestone, &[("backup", backup)], format);
         }
         MilestonesAction::Delete { id, project } => {
             let milestone_id = resolve_milestone_id(client, &id, project.as_deref()).await?;

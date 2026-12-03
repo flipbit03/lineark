@@ -96,7 +96,7 @@ COMMANDS:
     [--labels NAME,...] [-d TEXT] [-s NAME]        Label names, status name
     [--parent ID] [--project NAME-OR-ID]           Parent issue, project, cycle
     [--cycle NAME-OR-ID]
-  lineark issues update <IDENTIFIER>               Update an issue
+  lineark issues update <IDENTIFIER>               Update an issue (old -d text is backed up)
     [-s NAME] [-p PRIORITY] [-e N]                 Status, priority, estimate
     [--assignee NAME-OR-ID|me] [--clear-assignee]  Assign or unassign
     [--labels NAME,...] [--label-by adding|replacing|removing]

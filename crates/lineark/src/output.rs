@@ -45,6 +45,27 @@ pub fn print_table<T: Serialize + Tabled>(items: &[T], format: Format) {
     }
 }
 
+/// Print a single item, adding the paths of any backups written before the update
+/// (e.g. `"backup": "<path>"`) so the caller knows where the old text went.
+pub fn print_one_with_backups<T: Serialize>(
+    item: &T,
+    backups: &[(&str, Option<std::path::PathBuf>)],
+    format: Format,
+) {
+    let mut value = serde_json::to_value(item).unwrap();
+    if let Some(obj) = value.as_object_mut() {
+        for (key, path) in backups {
+            if let Some(path) = path {
+                obj.insert(
+                    (*key).to_string(),
+                    serde_json::Value::String(path.display().to_string()),
+                );
+            }
+        }
+    }
+    print_one(&value, format);
+}
+
 /// Print a single item in the resolved format.
 pub fn print_one<T: Serialize>(item: &T, format: Format) {
     match format {

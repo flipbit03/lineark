@@ -2046,3 +2046,35 @@ fn comments_list_limit_conflicts_with_all() {
         .failure()
         .stderr(predicate::str::contains("cannot be used with"));
 }
+
+// ── Backups ─────────────────────────────────────────────────────────────────
+
+#[test]
+fn update_help_explains_backups() {
+    for args in [
+        &["issues", "update", "--help"][..],
+        &["comments", "update", "--help"],
+        &["documents", "update", "--help"],
+        &["projects", "update", "--help"],
+        &["project-milestones", "update", "--help"],
+    ] {
+        lineark()
+            .args(args)
+            .assert()
+            .success()
+            .stdout(predicate::str::contains(".local/state/lineark/backups/"))
+            .stdout(predicate::str::contains("LINEARK_NO_BACKUP=1"))
+            .stdout(predicate::str::contains("Restore: lineark"));
+    }
+}
+
+#[test]
+fn usage_mentions_backups() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "Update an issue (old -d text is backed up)",
+        ));
+}

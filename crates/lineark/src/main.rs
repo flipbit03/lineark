@@ -1,3 +1,4 @@
+mod backup;
 mod commands;
 mod output;
 pub mod profile;
