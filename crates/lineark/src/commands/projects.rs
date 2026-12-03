@@ -8,8 +8,9 @@ use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{
-    parse_priority, resolve_project_id, resolve_project_label_ids, resolve_project_status_id,
-    resolve_team_ids, resolve_user_id_or_me, resolve_user_ids_or_me, viewer_id,
+    ensure_single_stdin, parse_priority, read_text_arg, resolve_project_id,
+    resolve_project_label_ids, resolve_project_status_id, resolve_team_ids, resolve_user_id_or_me,
+    resolve_user_ids_or_me, viewer_id,
 };
 use crate::output::{self, Format};
 
@@ -57,7 +58,7 @@ pub enum ProjectsAction {
         /// Team(s) to associate with (key, name, or UUID). Required. Comma-separated for multiple.
         #[arg(long, required = true, value_delimiter = ',')]
         team: Vec<String>,
-        /// Project description (markdown).
+        /// Project description (markdown). Use - to read from stdin.
         #[arg(short = 'd', long)]
         description: Option<String>,
         /// Project lead: user name, display name, UUID, or `me`.
@@ -75,7 +76,7 @@ pub enum ProjectsAction {
         /// Priority: 0-4 or none, urgent, high, medium, low.
         #[arg(short = 'p', long, value_parser = parse_priority)]
         priority: Option<i64>,
-        /// Markdown content for the project.
+        /// Markdown content for the project. Use - to read from stdin.
         #[arg(long)]
         content: Option<String>,
         /// Project icon: an emoji shortcode like ":repeat:" (NOT raw unicode 🔁) or a Linear named icon like "Computer". Linear's API rejects raw unicode emoji.
@@ -99,10 +100,10 @@ pub enum ProjectsAction {
         /// New project name.
         #[arg(long)]
         name: Option<String>,
-        /// Project description (markdown).
+        /// Project description (markdown). Use - to read from stdin.
         #[arg(short = 'd', long)]
         description: Option<String>,
-        /// Markdown content for the project.
+        /// Markdown content for the project. Use - to read from stdin.
         #[arg(long)]
         content: Option<String>,
         /// Project lead: user name, display name, UUID, or `me`.
@@ -311,6 +312,9 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
             icon,
             color,
         } => {
+            ensure_single_stdin(&[description.as_deref(), content.as_deref()])?;
+            let description = read_text_arg(description)?;
+            let content = read_text_arg(content)?;
             let team_ids = resolve_team_ids(client, &team).await?;
 
             let lead_id = match lead {
@@ -374,6 +378,9 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
             color,
             labels,
         } => {
+            ensure_single_stdin(&[description.as_deref(), content.as_deref()])?;
+            let description = read_text_arg(description)?;
+            let content = read_text_arg(content)?;
             if name.is_none()
                 && description.is_none()
                 && content.is_none()

@@ -5,7 +5,7 @@ use lineark_sdk::{Client, GraphQLFields, LinearError};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{resolve_team_id, resolve_user_id_or_me};
+use super::helpers::{read_text_arg, resolve_team_id, resolve_user_id_or_me};
 use crate::output::{self, Format};
 
 /// Manage teams.
@@ -44,7 +44,7 @@ pub enum TeamsAction {
         /// Team key (auto-generated from name if omitted).
         #[arg(long)]
         key: Option<String>,
-        /// Team description.
+        /// Team description. Use - to read from stdin.
         #[arg(long)]
         description: Option<String>,
         /// Team icon.
@@ -81,7 +81,7 @@ pub enum TeamsAction {
         /// New team key.
         #[arg(long)]
         key: Option<String>,
-        /// New team description.
+        /// New team description. Use - to read from stdin.
         #[arg(long)]
         description: Option<String>,
         /// New team icon.
@@ -258,6 +258,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             cycles_enabled,
             triage_enabled,
         } => {
+            let description = read_text_arg(description)?;
             let input = TeamCreateInput {
                 name,
                 key: key.into(),
@@ -352,6 +353,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             cycles_enabled,
             triage_enabled,
         } => {
+            let description = read_text_arg(description)?;
             if name.is_none()
                 && key.is_none()
                 && description.is_none()
