@@ -81,10 +81,11 @@ pub enum IssuesAction {
         /// Issues fetched per request with --all (for tests of the paging path).
         #[arg(long, hide = true, default_value_t = 250, value_parser = clap::value_parser!(i64).range(1..=250))]
         page_size: i64,
-        /// Filter by status names (comma-separated). Shows done/canceled issues too.
+        /// Filter by status names (comma-separated, case-sensitive). Shows done/canceled
+        /// issues too.
         #[arg(long, visible_alias = "state", value_delimiter = ',')]
         status: Option<Vec<String>>,
-        /// Filter by label names (comma-separated): issues with any of them.
+        /// Filter by label names (comma-separated, case-sensitive): issues with any of them.
         #[arg(long, value_delimiter = ',')]
         label: Option<Vec<String>>,
         /// Filter by assignee: user name, display name, UUID, or `me`.

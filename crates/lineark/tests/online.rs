@@ -3716,7 +3716,9 @@ mod online {
         let team = create_test_team();
 
         // Two team labels with unique names.
+        let started = chrono::Utc::now() - chrono::Duration::minutes(1);
         let mut label_names = Vec::new();
+        let mut label_ids = Vec::new();
         let mut _label_guards = Vec::new();
         for tag in ["a", "b"] {
             let (output, name) = run_lineark_with_retry(&[
@@ -3737,19 +3739,22 @@ mod online {
                 "labels create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
             );
             let created: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+            let id = created["id"].as_str().unwrap().to_string();
             _label_guards.push(LabelGuard {
                 token: token.clone(),
-                id: created["id"].as_str().unwrap().to_string(),
+                id: id.clone(),
             });
             label_names.push(name);
+            label_ids.push(id);
         }
 
         // Issue A: label a, In Progress. Issue B: label b, Todo. Issue C: no label, Backlog.
         let mut ids = Vec::new();
         let mut _issue_guards = Vec::new();
         for (tag, label, status) in [
-            ("A", Some(&label_names[0]), "In Progress"),
-            ("B", Some(&label_names[1]), "Todo"),
+            // By UUID: no name lookup right after the labels were created.
+            ("A", Some(&label_ids[0]), "In Progress"),
+            ("B", Some(&label_ids[1]), "Todo"),
             ("C", None, "Backlog"),
         ] {
             let title = format!("[test] CLI list filters {tag} {suffix}");
@@ -3834,15 +3839,46 @@ mod online {
             &[&ids[0], &ids[1]],
         );
         // Filters combine (AND).
+        let both = format!("{},{}", label_names[0], label_names[1]);
+        only(&["--label", &both, "--status", "Todo"], &[&ids[1]]);
+        only(&["--state", "In Progress"], &[&ids[0]]);
         only(
-            &["--label", label_names[0].as_str(), "--status", "Todo"],
-            &[],
+            &["--creator", "me", "--show-done"],
+            &[&ids[0], &ids[1], &ids[2]],
         );
+        only(&["--assignee", "me"], &[]);
+        let since = started.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+        only(&["--created-after", &since], &[&ids[0], &ids[1], &ids[2]]);
+        only(&["--updated-after", "2999-01-01"], &[]);
         // Paging: 2 per request still returns all 3.
         only(
             &["--all", "--page-size", "2", "--show-done"],
             &[&ids[0], &ids[1], &ids[2]],
         );
+
+        // users list --include-disabled works and lists at least everyone else.
+        let count = |extra: &[&str]| {
+            let mut args = vec![
+                "--api-token",
+                token.as_str(),
+                "--format",
+                "json",
+                "users",
+                "list",
+            ];
+            args.extend_from_slice(extra);
+            let output = lineark().args(&args).output().unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                output.status.success(),
+                "users list {extra:?} should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+            );
+            serde_json::from_str::<Vec<serde_json::Value>>(&stdout)
+                .unwrap()
+                .len()
+        };
+        assert!(count(&["--include-disabled"]) >= count(&[]));
     }
 
     // ── Issues history ───────────────────────────────────────────────────────
