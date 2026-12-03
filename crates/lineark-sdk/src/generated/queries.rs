@@ -12,6 +12,134 @@ use crate::error::LinearError;
 use crate::field_selection::GraphQLFields;
 use crate::pagination::Connection;
 use serde::de::DeserializeOwned;
+/// Query builder: All comments the user has access to in the workspace.
+///
+/// Full type: [`Comment`](super::types::Comment)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct CommentsQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<CommentFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
+    CommentsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: CommentFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let variables = serde_json::Value::Object(map);
+        let selection = T::selection();
+        let query = format!(
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
+            "Comments",
+            "$filter: CommentFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            "comments",
+            "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
+            selection
+        );
+        self.client
+            .execute_connection::<T>(&query, variables, "comments")
+            .await
+    }
+}
+/// Query builder: A comment by UUID or URL hash. Returns an error if no accessible comment matches.
+///
+/// Full type: [`Comment`](super::types::Comment)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct CommentQueryBuilder<'a, T> {
+    client: &'a Client,
+    id: Option<String>,
+    hash: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
+    CommentQueryBuilder<'a, T>
+{
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub fn hash(mut self, value: impl Into<String>) -> Self {
+        self.hash = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.hash {
+            map.insert("hash".to_string(), serde_json::json!(v));
+        }
+        let variables = serde_json::Value::Object(map);
+        let selection = T::selection();
+        let query = format!(
+            "query {}({}) {{ {}({}) {{ {} }} }}",
+            "Comment", "$id: String, $hash: String", "comment", "id: $id, hash: $hash", selection
+        );
+        self.client.execute::<T>(&query, variables, "comment").await
+    }
+}
 /// Query builder: Returns projects visible to you in the workspace. Use filter to narrow the results and the connection arguments to page or sort them.
 ///
 /// Full type: [`Project`](super::types::Project)
@@ -1183,6 +1311,33 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
         self.client
             .execute_connection::<T>(&query, variables, "workflowStates")
             .await
+    }
+}
+/// All comments the user has access to in the workspace.
+///
+/// Full type: [`Comment`](super::types::Comment)
+pub fn comments<'a, T>(client: &'a Client) -> CommentsQueryBuilder<'a, T> {
+    CommentsQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// A comment by UUID or URL hash. Returns an error if no accessible comment matches.
+///
+/// Full type: [`Comment`](super::types::Comment)
+pub fn comment<'a, T>(client: &'a Client) -> CommentQueryBuilder<'a, T> {
+    CommentQueryBuilder {
+        client,
+        id: None,
+        hash: None,
+        _marker: std::marker::PhantomData,
     }
 }
 /// Returns projects visible to you in the workspace. Use filter to narrow the results and the connection arguments to page or sort them.

@@ -13,6 +13,18 @@ use crate::error::LinearError;
 use crate::field_selection::GraphQLFields;
 use serde::de::DeserializeOwned;
 impl Client {
+    /// All comments the user has access to in the workspace.
+    ///
+    /// Full type: [`Comment`](super::types::Comment)
+    pub fn comments<T>(&self) -> CommentsQueryBuilder<'_, T> {
+        crate::generated::queries::comments(self)
+    }
+    /// A comment by UUID or URL hash. Returns an error if no accessible comment matches.
+    ///
+    /// Full type: [`Comment`](super::types::Comment)
+    pub fn comment<T>(&self) -> CommentQueryBuilder<'_, T> {
+        crate::generated::queries::comment(self)
+    }
     /// Returns projects visible to you in the workspace. Use filter to narrow the results and the connection arguments to page or sort them.
     ///
     /// Full type: [`Project`](super::types::Project)

@@ -121,6 +121,7 @@ lineark issues reorder ID ID [ID ...]            Put issues in this order, top f
 lineark issues archive <IDENTIFIER>              Archive an issue
 lineark issues unarchive <IDENTIFIER>            Unarchive an issue
 lineark issues delete <IDENTIFIER>               Delete (trash) an issue
+lineark comments list <ISSUE-ID> [--all]         All comments, flat, with thread parent
 lineark comments create <ISSUE-ID> --body TEXT   Comment on an issue
 lineark comments update <COMMENT-UUID>           Update a comment
   --body TEXT                                    New body in markdown

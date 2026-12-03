@@ -86,6 +86,8 @@ let results = client.search_issues::<IssueSearchResult>("bug")
 | `workflow_states()` | `Connection<WorkflowState>` | List workflow states |
 | `project_statuses()` | `Connection<ProjectStatus>` | List project statuses |
 | `project_labels()` | `Connection<ProjectLabel>` | List project labels |
+| `comments()` | `Connection<Comment>` | List comments (filter by issue, etc.) |
+| `comment()` | `Comment` | Get a comment (`.id(..)` or `.hash(..)`) |
 
 All collection queries support `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)`, and `.include_archived(bool)`.
 

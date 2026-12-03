@@ -24,6 +24,8 @@ projectMilestones = true
 projectMilestone = true
 projectStatuses = true
 projectLabels = true
+comments = true
+comment = true
 
 [mutations]
 # Phase 2 — Core writes
