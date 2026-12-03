@@ -106,6 +106,8 @@ COMMANDS:
     [--cycle NAME-OR-ID] [--clear-cycle]           Set or remove cycle
     [--sort-order N] [--priority-sort-order N]     Raw order values (also on create;
     [--sub-issue-sort-order N]                     prefer `issues reorder`)
+  lineark issues edit <ID> --replace OLD NEW       Exact edit of the description, all or nothing
+    [--check TEXT] [--dry-run]                     Tick a checklist item; preview without writing
   lineark issues batch-update ID [ID ...]          Batch update (--help for flags)
   lineark issues reorder ID ID [ID ...]            Put issues in this order, top first (--help)
     [--field all|manual|priority|sub-issue]        Order fields to set (default: all)

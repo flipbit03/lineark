@@ -111,6 +111,8 @@ lineark issues update <IDENTIFIER>               Update an issue (old -d text is
   [--parent ID] [--clear-parent] ...             See --help for all options
   [--sort-order N] [--priority-sort-order N]     Raw order values (also on create);
   [--sub-issue-sort-order N]                     prefer `issues reorder`
+lineark issues edit <ID> --replace OLD NEW       Exact edit of the description, all or nothing
+  [--check TEXT] [--dry-run]                     Tick a checklist item; preview without writing
 lineark issues batch-update ID [ID ...]          Batch update multiple issues
   [-s NAME] [-p PRIORITY] [--assignee ...]       Status, priority, assignee
   [--clear-project] [--clear-cycle]              Clear relations in bulk

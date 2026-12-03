@@ -2079,3 +2079,80 @@ fn usage_mentions_backups() {
             "Update an issue (old -d text is backed up)",
         ));
 }
+
+// ── Issues edit ─────────────────────────────────────────────────────────────
+
+#[test]
+fn usage_includes_issues_edit() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "lineark issues edit <ID> --replace OLD NEW",
+        ))
+        .stdout(predicate::str::contains("[--check TEXT] [--dry-run]"));
+}
+
+#[test]
+fn issues_edit_help_explains_rules() {
+    lineark()
+        .args(["issues", "edit", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("exactly once"))
+        .stdout(predicate::str::contains("--uncheck"))
+        .stdout(predicate::str::contains("--edits-file"))
+        .stdout(predicate::str::contains("updatedAt"))
+        .stdout(predicate::str::contains("--dry-run"))
+        .stdout(predicate::str::contains("exits 1"));
+}
+
+#[test]
+fn issues_edit_without_edits_fails_before_any_api_call() {
+    lineark()
+        .args(["--api-token", "lin_api_fake", "issues", "edit", "ENG-1"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("No edits given"));
+}
+
+#[test]
+fn issues_edit_bad_edits_file_fails_before_any_api_call() {
+    lineark()
+        .args([
+            "--api-token",
+            "lin_api_fake",
+            "issues",
+            "edit",
+            "ENG-1",
+            "--edits-file",
+            "-",
+        ])
+        .write_stdin(r#"{"old": "a", "new": "b"}"#)
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("JSON array"));
+}
+
+#[test]
+fn issues_edit_accepts_values_starting_with_a_dash() {
+    // A fake token: parsing must succeed, so the failure is about auth, not args.
+    let output = lineark()
+        .args(["--api-token", "lin_api_fake", "issues", "edit", "ENG-1"])
+        .args([
+            "--replace",
+            "- [ ] a",
+            "- [x] a",
+            "--check",
+            "-x",
+            "--uncheck",
+            "- y",
+        ])
+        .env("LINEARK_MAX_RETRIES", "0")
+        .output()
+        .unwrap();
+    assert_ne!(output.status.code(), Some(2), "{output:?}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("unexpected argument"), "{stderr}");
+}
