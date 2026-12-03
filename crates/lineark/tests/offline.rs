@@ -2134,3 +2134,25 @@ fn issues_edit_bad_edits_file_fails_before_any_api_call() {
         .failure()
         .stderr(predicate::str::contains("JSON array"));
 }
+
+#[test]
+fn issues_edit_accepts_values_starting_with_a_dash() {
+    // A fake token: parsing must succeed, so the failure is about auth, not args.
+    let output = lineark()
+        .args(["--api-token", "lin_api_fake", "issues", "edit", "ENG-1"])
+        .args([
+            "--replace",
+            "- [ ] a",
+            "- [x] a",
+            "--check",
+            "-x",
+            "--uncheck",
+            "- y",
+        ])
+        .env("LINEARK_MAX_RETRIES", "0")
+        .output()
+        .unwrap();
+    assert_ne!(output.status.code(), Some(2), "{output:?}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("unexpected argument"), "{stderr}");
+}

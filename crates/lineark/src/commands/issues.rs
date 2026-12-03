@@ -18,6 +18,38 @@ use super::helpers::{
 use super::issue_edit::{apply_edits, parse_edits_file, Edit};
 use crate::output::{self, Format};
 
+const ISSUES_EDIT_HELP: &str = r###"Edit the description exactly: every edit applies, or nothing is written
+
+lineark reads the live description and applies the edits to a copy, in this
+order: --edits-file entries, then each --replace (in the order given), then
+--check, then --uncheck. Each edit sees the result of the previous ones.
+
+  --replace OLD NEW  OLD must occur exactly once in the text at that point.
+  --check TEXT       Ticks the one unchecked checklist line ("- [ ] " or
+                     "* [ ] ", indented or not) that contains TEXT.
+  --uncheck TEXT     Unticks the one checked line ("- [x] ") that contains TEXT.
+  --edits-file PATH  JSON array of replacements, for multi-line edits ("-" reads
+                     stdin):  [{"old": "line one\nline two", "new": "merged"}]
+
+If any edit matches 0 or 2+ times, lineark exits 1, writes nothing, and names
+the edit and the count. Right before writing it reads the issue again; if
+updatedAt changed meanwhile it refuses ("the issue changed while editing; run
+again"). The old description is backed up first, as with `issues update -d`.
+--dry-run prints each change (line number, "- old" / "+ new") and writes nothing.
+Output: the `issues update` result plus "edits" (and "backup"); with --dry-run,
+{"dryRun": true, "changes": [...]}.
+
+Exit codes: 0 on success; 1 on any failure (an edit matching 0 or 2+ times, the
+issue changing meanwhile, a failed backup, an API error). On failure nothing is
+written.
+
+Examples:
+  lineark issues edit ENG-123 --check "write tests"
+  lineark issues edit ENG-123 --replace "Status: draft" "Status: final" --dry-run
+  lineark issues edit ENG-123 --edits-file - <<'EOF'
+  [{"old": "## Plan\n- step one", "new": "## Plan\n- step one (done)"}]
+  EOF"###;
+
 /// Manage issues.
 #[derive(Debug, Args)]
 pub struct IssuesCmd {
@@ -280,43 +312,20 @@ pub enum IssuesAction {
         sub_issue_sort_order: Option<f64>,
     },
     /// Edit the description exactly: every edit applies, or nothing is written
-    ///
-    /// lineark reads the live description and applies the edits to a copy, in this
-    /// order: --edits-file entries, then each --replace (in the order given), then
-    /// --check, then --uncheck. Each edit sees the result of the previous ones.
-    ///
-    ///   --replace OLD NEW  OLD must occur exactly once in the text at that point.
-    ///   --check TEXT       Ticks the one unchecked checklist line ("- [ ] " or
-    ///                      "* [ ] ", indented or not) that contains TEXT.
-    ///   --uncheck TEXT     Unticks the one checked line ("- [x] ") that contains TEXT.
-    ///   --edits-file PATH  JSON array of replacements, for multi-line edits ("-" reads
-    ///                      stdin):  [{"old": "line one\nline two", "new": "merged"}]
-    ///
-    /// If any edit matches 0 or 2+ times, lineark exits 1, writes nothing, and names
-    /// the edit and the count. Right before writing it reads the issue again; if
-    /// updatedAt changed meanwhile it refuses ("the issue changed while editing; run
-    /// again"). The old description is backed up first, as with `issues update -d`.
-    /// --dry-run prints each change (line number, "- old" / "+ new") and writes nothing.
-    /// Output: the `issues update` result plus "edits" (and "backup").
-    ///
-    /// Examples:
-    ///   lineark issues edit ENG-123 --check "write tests"
-    ///   lineark issues edit ENG-123 --replace "Status: draft" "Status: final" --dry-run
-    ///   lineark issues edit ENG-123 --edits-file - <<'EOF'
-    ///   [{"old": "## Plan\n- step one", "new": "## Plan\n- step one (done)"}]
-    ///   EOF
-    #[command(verbatim_doc_comment)]
+    // The full help lives in ISSUES_EDIT_HELP: rustdoc would read its `[x]` and JSON
+    // example as links.
+    #[command(long_about = ISSUES_EDIT_HELP)]
     Edit {
         /// Issue identifier (e.g., ENG-123) or UUID.
         identifier: String,
         /// Replace OLD (which must occur exactly once) with NEW. Repeatable.
-        #[arg(long, num_args = 2, value_names = ["OLD", "NEW"], action = clap::ArgAction::Append)]
+        #[arg(long, num_args = 2, value_names = ["OLD", "NEW"], action = clap::ArgAction::Append, allow_hyphen_values = true)]
         replace: Vec<String>,
         /// Tick the one unchecked checklist line containing TEXT. Repeatable.
-        #[arg(long, value_name = "TEXT")]
+        #[arg(long, value_name = "TEXT", allow_hyphen_values = true)]
         check: Vec<String>,
         /// Untick the one checked checklist line containing TEXT. Repeatable.
-        #[arg(long, value_name = "TEXT")]
+        #[arg(long, value_name = "TEXT", allow_hyphen_values = true)]
         uncheck: Vec<String>,
         /// JSON array of {"old", "new"} replacements. Use - to read from stdin.
         #[arg(long, value_name = "PATH")]
@@ -1326,7 +1335,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             if dry_run {
                 match format {
                     Format::Json => output::print_one(
-                        &serde_json::json!({ "dryRun": true, "edits": changes }),
+                        &serde_json::json!({ "dryRun": true, "changes": changes }),
                         format,
                     ),
                     Format::Human => {

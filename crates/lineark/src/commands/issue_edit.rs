@@ -57,7 +57,7 @@ pub fn apply_edits(text: &str, edits: &[Edit]) -> Result<(String, Vec<Change>), 
                 if old.is_empty() {
                     return Err(fail("the text to replace is empty".into()));
                 }
-                let found: Vec<usize> = text.match_indices(old.as_str()).map(|(p, _)| p).collect();
+                let found = occurrences(&text, old);
                 if found.len() != 1 {
                     return Err(fail(format!(
                         "the text occurs {} times, it must occur exactly once",
@@ -88,6 +88,19 @@ pub fn apply_edits(text: &str, edits: &[Edit]) -> Result<(String, Vec<Change>), 
         });
     }
     Ok((text, changes))
+}
+
+/// Start offsets of every occurrence of `needle`, overlapping ones included
+/// ("aa" occurs twice in "aaa"), so "exactly once" really means once.
+fn occurrences(text: &str, needle: &str) -> Vec<usize> {
+    let mut hits = Vec::new();
+    let mut from = 0;
+    while let Some(p) = text[from..].find(needle) {
+        let at = from + p;
+        hits.push(at);
+        from = at + text[at..].chars().next().map_or(1, char::len_utf8);
+    }
+    hits
 }
 
 fn split_lines(s: &str) -> Vec<String> {
@@ -212,6 +225,18 @@ mod tests {
     fn two_matches_fail_with_count() {
         let err = apply_edits("a b a", &[rep("a", "x")]).unwrap_err();
         assert!(err.contains("occurs 2 times"), "{err}");
+    }
+
+    #[test]
+    fn overlapping_matches_count() {
+        let err = apply_edits("aaa", &[rep("aa", "b")]).unwrap_err();
+        assert!(err.contains("occurs 2 times"), "{err}");
+        let text = "- [ ] x\n- [ ] x\n- [ ] x";
+        let err = apply_edits(text, &[rep("- [ ] x\n- [ ] x", "y")]).unwrap_err();
+        assert!(err.contains("occurs 2 times"), "{err}");
+        // Multi-byte text still matches on character boundaries.
+        let (out, _) = apply_edits("é—é", &[rep("—", "-")]).unwrap();
+        assert_eq!(out, "é-é");
     }
 
     #[test]
