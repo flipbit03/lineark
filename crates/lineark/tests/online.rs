@@ -3707,6 +3707,108 @@ mod online {
         assert_eq!(bodies, vec![text], "comment body bytes");
     }
 
+    // ── Issues edit ──────────────────────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn issues_edit_checks_one_item_and_leaves_the_rest() {
+        let token = test_token();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let team = create_test_team();
+        let text =
+            format!("Plan {suffix}:\n- [ ] first item\n- [ ] second item\n\nfooter `x` $HOME");
+
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "issues",
+            "create",
+            &format!("[test] CLI issues_edit {suffix}"),
+            "--team",
+            &team.key,
+            "-d",
+            &text,
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issue create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let created: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let issue_id = created["id"].as_str().unwrap().to_string();
+        let _issue_guard = IssueGuard {
+            token: token.clone(),
+            id: issue_id.clone(),
+        };
+
+        // A failing edit writes nothing.
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "edit",
+                &issue_id,
+            ])
+            .args(["--check", "second", "--replace", "not in the text", "x"])
+            .output()
+            .unwrap();
+        assert!(
+            !output.status.success(),
+            "an edit that doesn't match must fail"
+        );
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("occurs 0 times"), "stderr: {stderr}");
+
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "edit",
+                &issue_id,
+            ])
+            .args(["--check", "second"])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues edit should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let edited: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(edited["edits"], 1);
+
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "read",
+                &issue_id,
+            ])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues read should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let issue: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let expected = text.replace("- [ ] second item", "- [x] second item");
+        assert_eq!(issue["description"].as_str(), Some(expected.as_str()));
+    }
+
     // ── Backups ──────────────────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]

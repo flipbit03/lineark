@@ -15,6 +15,7 @@ use super::helpers::{
     resolve_project_id, resolve_team_id, resolve_user_id_or_me, viewer_id, CycleRef,
     IssueSearchLookup, ProjectRef, StateRef, TeamRef,
 };
+use super::issue_edit::{apply_edits, parse_edits_file, Edit};
 use crate::output::{self, Format};
 
 /// Manage issues.
@@ -277,6 +278,52 @@ pub enum IssuesAction {
         /// Raw subIssueSortOrder value (the parent's sub-issue list). Prefer `issues reorder`.
         #[arg(long, allow_negative_numbers = true, value_parser = parse_order_value)]
         sub_issue_sort_order: Option<f64>,
+    },
+    /// Edit the description exactly: every edit applies, or nothing is written
+    ///
+    /// lineark reads the live description and applies the edits to a copy, in this
+    /// order: --edits-file entries, then each --replace (in the order given), then
+    /// --check, then --uncheck. Each edit sees the result of the previous ones.
+    ///
+    ///   --replace OLD NEW  OLD must occur exactly once in the text at that point.
+    ///   --check TEXT       Ticks the one unchecked checklist line ("- [ ] " or
+    ///                      "* [ ] ", indented or not) that contains TEXT.
+    ///   --uncheck TEXT     Unticks the one checked line ("- [x] ") that contains TEXT.
+    ///   --edits-file PATH  JSON array of replacements, for multi-line edits ("-" reads
+    ///                      stdin):  [{"old": "line one\nline two", "new": "merged"}]
+    ///
+    /// If any edit matches 0 or 2+ times, lineark exits 1, writes nothing, and names
+    /// the edit and the count. Right before writing it reads the issue again; if
+    /// updatedAt changed meanwhile it refuses ("the issue changed while editing; run
+    /// again"). The old description is backed up first, as with `issues update -d`.
+    /// --dry-run prints each change (line number, "- old" / "+ new") and writes nothing.
+    /// Output: the `issues update` result plus "edits" (and "backup").
+    ///
+    /// Examples:
+    ///   lineark issues edit ENG-123 --check "write tests"
+    ///   lineark issues edit ENG-123 --replace "Status: draft" "Status: final" --dry-run
+    ///   lineark issues edit ENG-123 --edits-file - <<'EOF'
+    ///   [{"old": "## Plan\n- step one", "new": "## Plan\n- step one (done)"}]
+    ///   EOF
+    #[command(verbatim_doc_comment)]
+    Edit {
+        /// Issue identifier (e.g., ENG-123) or UUID.
+        identifier: String,
+        /// Replace OLD (which must occur exactly once) with NEW. Repeatable.
+        #[arg(long, num_args = 2, value_names = ["OLD", "NEW"], action = clap::ArgAction::Append)]
+        replace: Vec<String>,
+        /// Tick the one unchecked checklist line containing TEXT. Repeatable.
+        #[arg(long, value_name = "TEXT")]
+        check: Vec<String>,
+        /// Untick the one checked checklist line containing TEXT. Repeatable.
+        #[arg(long, value_name = "TEXT")]
+        uncheck: Vec<String>,
+        /// JSON array of {"old", "new"} replacements. Use - to read from stdin.
+        #[arg(long, value_name = "PATH")]
+        edits_file: Option<String>,
+        /// Print the changes without writing anything.
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Put issues in the given order (first = top). Returns the issues with their new order values
     ///
@@ -1231,6 +1278,101 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 .map_err(|e| anyhow::anyhow!("{}", e))?;
 
             output::print_one_with_backups(&issue, &[("backup", backup)], format);
+        }
+        IssuesAction::Edit {
+            identifier,
+            replace,
+            check,
+            uncheck,
+            edits_file,
+            dry_run,
+        } => {
+            let mut edits = match edits_file.as_deref() {
+                Some("-") => {
+                    let json = read_text_arg(Some("-".to_string()))?.unwrap_or_default();
+                    parse_edits_file(&json).map_err(|e| anyhow::anyhow!(e))?
+                }
+                Some(path) => {
+                    let json = std::fs::read_to_string(path)
+                        .map_err(|e| anyhow::anyhow!("Could not read --edits-file {path}: {e}"))?;
+                    parse_edits_file(&json).map_err(|e| anyhow::anyhow!(e))?
+                }
+                None => Vec::new(),
+            };
+            edits.extend(replace.chunks(2).map(|pair| Edit::Replace {
+                old: pair[0].clone(),
+                new: pair[1].clone(),
+            }));
+            edits.extend(check.into_iter().map(Edit::Check));
+            edits.extend(uncheck.into_iter().map(Edit::Uncheck));
+            if edits.is_empty() {
+                anyhow::bail!(
+                    "No edits given. Use --replace OLD NEW, --check TEXT, --uncheck TEXT or --edits-file."
+                );
+            }
+
+            let current = client
+                .issue::<IssueText>(identifier.clone())
+                .await
+                .map_err(|e| anyhow::anyhow!("{}", e))?;
+            let issue_id = current
+                .id
+                .clone()
+                .ok_or_else(|| anyhow::anyhow!("Issue '{}' not found", identifier))?;
+            let old_text = current.description.clone().unwrap_or_default();
+            let (new_text, changes) =
+                apply_edits(&old_text, &edits).map_err(|e| anyhow::anyhow!(e))?;
+
+            if dry_run {
+                match format {
+                    Format::Json => output::print_one(
+                        &serde_json::json!({ "dryRun": true, "edits": changes }),
+                        format,
+                    ),
+                    Format::Human => {
+                        for c in &changes {
+                            println!("edit {} (line {}):", c.edit, c.line);
+                            for l in &c.old {
+                                println!("- {l}");
+                            }
+                            for l in &c.new {
+                                println!("+ {l}");
+                            }
+                        }
+                        println!("Dry run: nothing was written.");
+                    }
+                }
+                return Ok(());
+            }
+
+            // Refuse if someone changed the issue since we read it.
+            let latest = client
+                .issue::<IssueText>(issue_id.clone())
+                .await
+                .map_err(|e| anyhow::anyhow!("{}", e))?;
+            if latest.updated_at != current.updated_at || latest.description != current.description
+            {
+                anyhow::bail!("The issue changed while editing; run again. Nothing was written.");
+            }
+            let key = current
+                .identifier
+                .clone()
+                .unwrap_or_else(|| issue_id.clone());
+            let backup = crate::backup::save("issue", &key, &old_text)?;
+
+            let input = IssueUpdateInput {
+                description: Some(new_text).into(),
+                ..Default::default()
+            };
+            let issue = client
+                .issue_update::<IssueWriteResult>(input, issue_id)
+                .await
+                .map_err(|e| anyhow::anyhow!("{}", e))?;
+            let mut value = serde_json::to_value(&issue)?;
+            if let Some(obj) = value.as_object_mut() {
+                obj.insert("edits".into(), changes.len().into());
+            }
+            output::print_one_with_backups(&value, &[("backup", backup)], format);
         }
         IssuesAction::Reorder {
             identifiers,
