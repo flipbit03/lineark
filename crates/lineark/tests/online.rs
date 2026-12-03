@@ -3707,6 +3707,180 @@ mod online {
         assert_eq!(bodies, vec![text], "comment body bytes");
     }
 
+    // ── Issues list filters ──────────────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn issues_list_filters_by_label_and_status_and_pages_with_all() {
+        let token = test_token();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let team = create_test_team();
+
+        // Two team labels with unique names.
+        let started = chrono::Utc::now() - chrono::Duration::minutes(1);
+        let mut label_names = Vec::new();
+        let mut label_ids = Vec::new();
+        let mut _label_guards = Vec::new();
+        for tag in ["a", "b"] {
+            let (output, name) = run_lineark_with_retry(&[
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "labels",
+                "create",
+                &format!("[test] lf-{tag} {suffix}"),
+                "--team",
+                &team.key,
+            ]);
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                output.status.success(),
+                "labels create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+            );
+            let created: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+            let id = created["id"].as_str().unwrap().to_string();
+            _label_guards.push(LabelGuard {
+                token: token.clone(),
+                id: id.clone(),
+            });
+            label_names.push(name);
+            label_ids.push(id);
+        }
+
+        // Issue A: label a, In Progress. Issue B: label b, Todo. Issue C: no label, Backlog.
+        let mut ids = Vec::new();
+        let mut _issue_guards = Vec::new();
+        for (tag, label, status) in [
+            // By UUID: no name lookup right after the labels were created.
+            ("A", Some(&label_ids[0]), "In Progress"),
+            ("B", Some(&label_ids[1]), "Todo"),
+            ("C", None, "Backlog"),
+        ] {
+            let title = format!("[test] CLI list filters {tag} {suffix}");
+            let mut args = vec![
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "create",
+                &title,
+                "--team",
+                &team.key,
+                "--status",
+                status,
+            ];
+            if let Some(l) = label {
+                args.extend(["--labels", l.as_str()]);
+            }
+            let (output, _) = run_lineark_with_retry(&args);
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                output.status.success(),
+                "issue create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+            );
+            let created: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+            _issue_guards.push(IssueGuard {
+                token: token.clone(),
+                id: created["id"].as_str().unwrap().to_string(),
+            });
+            // `issues list` JSON identifies issues by `identifier`.
+            ids.push(created["identifier"].as_str().unwrap().to_string());
+        }
+
+        let list = |extra: &[&str]| -> Result<Vec<String>, String> {
+            let mut args = vec![
+                "--api-token",
+                token.as_str(),
+                "--format",
+                "json",
+                "issues",
+                "list",
+                "--team",
+                team.key.as_str(),
+            ];
+            args.extend_from_slice(extra);
+            let output = lineark().args(&args).output().unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if !output.status.success() {
+                return Err(format!(
+                    "issues list failed\nstdout: {stdout}\nstderr: {stderr}"
+                ));
+            }
+            let items: Vec<serde_json::Value> =
+                serde_json::from_str(&stdout).map_err(|e| format!("{e}: {stdout}"))?;
+            Ok(items
+                .iter()
+                .filter_map(|i| i["identifier"].as_str().map(str::to_string))
+                .collect())
+        };
+        let only = |extra: &[&str], want: &[&String]| {
+            retry_with_backoff(8, || {
+                let mut got = list(extra)?;
+                got.sort();
+                let mut want: Vec<String> = want.iter().map(|s| s.to_string()).collect();
+                want.sort();
+                if got == want {
+                    Ok(())
+                } else {
+                    Err(format!("{extra:?}: got {got:?}, want {want:?}"))
+                }
+            })
+            .unwrap_or_else(|e| panic!("{e}"));
+        };
+
+        only(&["--label", label_names[0].as_str()], &[&ids[0]]);
+        only(&["--status", "Todo"], &[&ids[1]]);
+        only(
+            &["--label", &format!("{},{}", label_names[0], label_names[1])],
+            &[&ids[0], &ids[1]],
+        );
+        // Filters combine (AND).
+        let both = format!("{},{}", label_names[0], label_names[1]);
+        only(&["--label", &both, "--status", "Todo"], &[&ids[1]]);
+        only(&["--state", "In Progress"], &[&ids[0]]);
+        only(
+            &["--creator", "me", "--show-done"],
+            &[&ids[0], &ids[1], &ids[2]],
+        );
+        only(&["--assignee", "me"], &[]);
+        let since = started.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+        only(&["--created-after", &since], &[&ids[0], &ids[1], &ids[2]]);
+        only(&["--updated-after", "2999-01-01"], &[]);
+        // Paging: 2 per request still returns all 3.
+        only(
+            &["--all", "--page-size", "2", "--show-done"],
+            &[&ids[0], &ids[1], &ids[2]],
+        );
+
+        // users list --include-disabled works and lists at least everyone else.
+        let count = |extra: &[&str]| {
+            let mut args = vec![
+                "--api-token",
+                token.as_str(),
+                "--format",
+                "json",
+                "users",
+                "list",
+            ];
+            args.extend_from_slice(extra);
+            let output = lineark().args(&args).output().unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                output.status.success(),
+                "users list {extra:?} should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+            );
+            serde_json::from_str::<Vec<serde_json::Value>>(&stdout)
+                .unwrap()
+                .len()
+        };
+        assert!(count(&["--include-disabled"]) >= count(&[]));
+    }
+
     // ── Issues history ───────────────────────────────────────────────────────
 
     // The free test workspaces return an empty `history` for every issue (checked

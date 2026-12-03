@@ -65,7 +65,7 @@ lineark teams update <ID>                        Update a team
 lineark teams delete <ID>                        Delete a team
 lineark teams members add <TEAM> --user USER     Add a user to a team
 lineark teams members remove <TEAM> --user USER  Remove a user from a team
-lineark users list [--active]                    List users
+lineark users list [--active]                    List users (--include-disabled: also disabled)
 lineark projects list [--led-by-me]              List all projects (with lead)
 lineark projects read <NAME-OR-ID>               Full project detail (lead, members, status, dates, teams)
 lineark projects create <NAME> --team KEY        Create a project
@@ -92,9 +92,12 @@ lineark labels delete <ID>                       Delete a label
 lineark cycles list [-l N] [--team KEY]          List cycles
   [--active] [--around-active N]                 Active cycle / ± N neighbors
 lineark cycles read <ID> [--team KEY]            Read cycle (UUID, name, number)
-lineark issues list [-l N] [--team KEY]          Active issues, newest first
-  [--mine] [--show-done]                         Filter by assignee / state
-  [--parent ID]                                  Only sub-issues of ID
+lineark issues list [-l N|--all] [--team KEY]    Active issues (done/canceled hidden), newest first
+  [--project NAME-OR-ID] [--mine]                Filter by project, assignee
+  [--status NAME,...] [--label NAME,...]         Filter by status (shows done too), labels
+  [--creator NAME|me] [--updated-after DATE]     Also --assignee, --cycle, --created-after
+  [--parent ID]                                  Only sub-issues of ID (JSON has order fields)
+  [--show-done]                                  Include done/canceled issues
 lineark issues read <IDENTIFIER>                 Full detail: project, sub-issues, comments, relations, PR links
 lineark issues history <ID> [--states-only]      Who changed what (status, assignee...), oldest first
 lineark issues find-branch <BRANCH>              Find issue by Git branch name
