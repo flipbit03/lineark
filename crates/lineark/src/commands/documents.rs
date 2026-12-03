@@ -67,10 +67,10 @@ pub enum DocumentsAction {
     ///   lineark documents update DOC-UUID --content "Updated content"
     ///
     /// Backups: before replacing the content, lineark saves the current text to
-    /// ~/.local/state/lineark/backups/document/<DOC-UUID>/<UTC time>.md (or under
+    /// ~/.local/state/lineark/backups/document/DOC-UUID/UTC-TIME.md (or under
     /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
     /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
-    /// Restore: lineark documents update DOC-UUID --content - < <backup file>
+    /// Restore: lineark documents update DOC-UUID --content - < BACKUP-FILE
     #[command(verbatim_doc_comment)]
     Update {
         /// Document UUID.

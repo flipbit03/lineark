@@ -59,10 +59,10 @@ pub enum CommentsAction {
     ///   lineark comments update COMMENT-UUID --body "Updated text"
     ///
     /// Backups: before replacing the body, lineark saves the current text to
-    /// ~/.local/state/lineark/backups/comment/<COMMENT-UUID>/<UTC time>.md (or under
+    /// ~/.local/state/lineark/backups/comment/COMMENT-UUID/UTC-TIME.md (or under
     /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
     /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
-    /// Restore: lineark comments update COMMENT-UUID --body - < <backup file>
+    /// Restore: lineark comments update COMMENT-UUID --body - < BACKUP-FILE
     #[command(verbatim_doc_comment)]
     Update {
         /// Comment UUID.

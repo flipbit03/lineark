@@ -2064,7 +2064,8 @@ fn update_help_explains_backups() {
             .success()
             .stdout(predicate::str::contains(".local/state/lineark/backups/"))
             .stdout(predicate::str::contains("LINEARK_NO_BACKUP=1"))
-            .stdout(predicate::str::contains("Restore: lineark"));
+            .stdout(predicate::str::contains("Restore: lineark"))
+            .stdout(predicate::str::contains("BACKUP-FILE"));
     }
 }
 

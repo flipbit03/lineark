@@ -95,11 +95,11 @@ pub enum ProjectsAction {
     ///   lineark projects update "Alpha" --clear-lead --clear-target-date
     ///
     /// Backups: before replacing the description or content, lineark saves the current text to
-    /// ~/.local/state/lineark/backups/project/<PROJECT-UUID>/<UTC time>.md (content goes to
+    /// ~/.local/state/lineark/backups/project/PROJECT-UUID/UTC-TIME.md (content goes to
     /// .../backups/project-content/...) (or under
     /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
     /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
-    /// Restore: lineark projects update PROJECT-UUID --description - < <backup file>
+    /// Restore: lineark projects update PROJECT-UUID --description - < BACKUP-FILE
     /// (content backups are printed as "contentBackup"; restore them with --content -)
     #[command(verbatim_doc_comment)]
     Update {

@@ -212,10 +212,10 @@ pub enum IssuesAction {
     ///   lineark issues update ENG-123 --labels Bug,Frontend --label-by adding
     ///
     /// Backups: before replacing the description, lineark saves the current text to
-    /// ~/.local/state/lineark/backups/issue/<ENG-123>/<UTC time>.md (or under
+    /// ~/.local/state/lineark/backups/issue/ENG-123/UTC-TIME.md (or under
     /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
     /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
-    /// Restore: lineark issues update ENG-123 -d - < <backup file>
+    /// Restore: lineark issues update ENG-123 -d - < BACKUP-FILE
     #[command(verbatim_doc_comment)]
     Update {
         /// Issue identifier (e.g., ENG-123) or UUID.

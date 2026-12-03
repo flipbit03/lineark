@@ -73,10 +73,10 @@ pub enum MilestonesAction {
     ///   lineark project-milestones update "Beta" --project "My Project" --target-date 2025-07-01
     ///
     /// Backups: before replacing the description, lineark saves the current text to
-    /// ~/.local/state/lineark/backups/milestone/<MILESTONE-UUID>/<UTC time>.md (or under
+    /// ~/.local/state/lineark/backups/milestone/MILESTONE-UUID/UTC-TIME.md (or under
     /// $XDG_STATE_HOME / $LINEARK_BACKUP_DIR; newest 50 kept, files are private)
     /// and prints the path as "backup". LINEARK_NO_BACKUP=1 turns this off.
-    /// Restore: lineark project-milestones update MILESTONE-UUID --description - < <backup file>
+    /// Restore: lineark project-milestones update MILESTONE-UUID --description - < BACKUP-FILE
     #[command(verbatim_doc_comment)]
     Update {
         /// Milestone UUID or name (with --project).
