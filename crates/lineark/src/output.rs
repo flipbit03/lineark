@@ -127,9 +127,9 @@ fn print_value_human(value: &serde_json::Value, indent: usize) {
 macro_rules! serialize_as_nodes {
     ($($t:ty),+ $(,)?) => {
         $(
-            impl serde::Serialize for $t {
-                fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-                    self.nodes.serialize(serializer)
+            impl ::serde::Serialize for $t {
+                fn serialize<S: ::serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                    ::serde::Serialize::serialize(&self.nodes, serializer)
                 }
             }
         )+
