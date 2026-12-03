@@ -68,7 +68,7 @@ It works on --assignee, --lead, and --members (case-insensitive).
 COMMANDS:
   lineark whoami                                   Show authenticated user
   lineark teams list                               List all teams
-  lineark teams read <KEY-OR-ID>                   Full team detail (members, settings)
+  lineark teams read <KEY-OR-ID>                   Full team detail (members, states, settings)
   lineark teams create|update|delete ...           Manage teams (--help for flags)
   lineark teams members add|remove ...             Manage membership (--help for flags)
   lineark users list [--active]                    List users (--include-disabled: also disabled)
