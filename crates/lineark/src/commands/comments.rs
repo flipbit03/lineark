@@ -119,6 +119,7 @@ struct CommentRef {
 #[graphql(full_type = Comment)]
 #[serde(rename_all = "camelCase", default)]
 struct CommentText {
+    id: Option<String>,
     body: Option<String>,
 }
 
@@ -339,7 +340,8 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
                     .map_err(|e| {
                         anyhow::anyhow!("Could not read the current body to back it up: {e}")
                     })?;
-                crate::backup::save("comment", &id, current.body.as_deref().unwrap_or(""))?
+                let key = current.id.clone().unwrap_or_else(|| id.clone());
+                crate::backup::save("comment", &key, current.body.as_deref().unwrap_or(""))?
             };
 
             let comment = client

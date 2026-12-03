@@ -13,9 +13,12 @@ use predicates::prelude::*;
 fn lineark() -> Command {
     #[allow(deprecated)]
     let mut cmd = Command::cargo_bin("lineark").unwrap();
-    // Updates would otherwise back up old text into the real ~/.local/state.
-    // `issues_update_backs_up_and_restores_description` opts back in.
-    cmd.env("LINEARK_NO_BACKUP", "1");
+    // Keep backups on (so every text update exercises its backup read), but out of
+    // the real ~/.local/state.
+    cmd.env_remove("LINEARK_NO_BACKUP").env(
+        "LINEARK_BACKUP_DIR",
+        std::env::temp_dir().join(format!("lineark-online-backups-{}", std::process::id())),
+    );
     cmd
 }
 
@@ -3743,8 +3746,7 @@ mod online {
 
         let with_backups = || {
             let mut cmd = lineark();
-            cmd.env_remove("LINEARK_NO_BACKUP")
-                .env("LINEARK_BACKUP_DIR", backups.path());
+            cmd.env("LINEARK_BACKUP_DIR", backups.path());
             cmd
         };
 

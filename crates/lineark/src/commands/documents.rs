@@ -139,6 +139,7 @@ impl From<&DocumentSummary> for DocumentRow {
 #[graphql(full_type = Document)]
 #[serde(rename_all = "camelCase", default)]
 struct DocumentText {
+    id: Option<String>,
     content: Option<String>,
 }
 
@@ -246,7 +247,9 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
                     .map_err(|e| {
                         anyhow::anyhow!("Could not read the current content to back it up: {e}")
                     })?;
-                crate::backup::save("document", &id, current.content.as_deref().unwrap_or(""))?
+                // Key by the UUID Linear returns, whatever form of id was given.
+                let key = current.id.clone().unwrap_or_else(|| id.clone());
+                crate::backup::save("document", &key, current.content.as_deref().unwrap_or(""))?
             } else {
                 None
             };

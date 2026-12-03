@@ -15,13 +15,18 @@ use std::path::{Path, PathBuf};
 /// Backups kept per key; older ones are deleted after each write.
 pub const KEEP: usize = 50;
 
-/// Whether `LINEARK_NO_BACKUP` turns backups off (any value but empty or `0`).
+/// Whether `LINEARK_NO_BACKUP` turns backups off (`1`, `true` or `yes`).
 pub fn disabled() -> bool {
     disabled_by(std::env::var_os("LINEARK_NO_BACKUP"))
 }
 
 fn disabled_by(value: Option<OsString>) -> bool {
-    value.is_some_and(|v| !v.is_empty() && v != "0")
+    value.is_some_and(|v| {
+        matches!(
+            v.to_string_lossy().trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes"
+        )
+    })
 }
 
 /// Save `text`, the current value about to be overwritten. Returns the file
@@ -50,7 +55,9 @@ fn root(var: impl Fn(&str) -> Option<OsString>, home: Option<PathBuf>) -> anyhow
     if let Some(dir) = non_empty("LINEARK_BACKUP_DIR") {
         return Ok(dir);
     }
+    // The XDG spec says to ignore a relative XDG_STATE_HOME.
     let state = non_empty("XDG_STATE_HOME")
+        .filter(|p| p.is_absolute())
         .or_else(|| home.map(|h| h.join(".local").join("state")))
         .ok_or_else(|| {
             anyhow::anyhow!(
@@ -83,8 +90,15 @@ fn save_in(
             Err(e) => return Err(e),
         }
     };
-    file.write_all(text.as_bytes())?;
-    file.sync_all()?;
+    // A partial file would look like a valid (truncated) backup: remove it.
+    if let Err(e) = file
+        .write_all(text.as_bytes())
+        .and_then(|_| file.sync_all())
+    {
+        drop(file);
+        let _ = std::fs::remove_file(&path);
+        return Err(e);
+    }
     if let Err(e) = rotate(&dir, KEEP) {
         eprintln!(
             "warning: could not delete old backups in {}: {e}",
@@ -237,6 +251,8 @@ mod tests {
     fn no_backup_env() {
         assert!(disabled_by(Some("1".into())));
         assert!(disabled_by(Some("true".into())));
+        assert!(disabled_by(Some("yes".into())));
+        assert!(!disabled_by(Some("false".into())));
         assert!(!disabled_by(Some("0".into())));
         assert!(!disabled_by(Some("".into())));
         assert!(!disabled_by(None));
@@ -268,6 +284,11 @@ mod tests {
         assert_eq!(
             root(env(&[("XDG_STATE_HOME", "")]), home.clone()).unwrap(),
             PathBuf::from("/home/u/.local/state/lineark/backups")
+        );
+        assert_eq!(
+            root(env(&[("XDG_STATE_HOME", "relative/dir")]), home.clone()).unwrap(),
+            PathBuf::from("/home/u/.local/state/lineark/backups"),
+            "a relative XDG_STATE_HOME is ignored"
         );
         assert!(root(env(&[]), None).is_err());
     }
