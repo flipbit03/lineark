@@ -243,7 +243,12 @@ async fn fetch_issue_comments(
             _ => break,
         }
     }
-    comments.sort_by(|a, b| a.created_at.cmp(&b.created_at));
+    // Ties (same millisecond) fall back to the id, so the order is stable.
+    comments.sort_by(|a, b| {
+        a.created_at
+            .cmp(&b.created_at)
+            .then_with(|| a.id.cmp(&b.id))
+    });
     Ok(comments)
 }
 
