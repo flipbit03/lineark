@@ -2282,3 +2282,22 @@ fn users_list_help_shows_include_disabled() {
         .success()
         .stdout(predicate::str::contains("--include-disabled"));
 }
+
+// ── Teams read: workflow states ─────────────────────────────────────────────
+
+#[test]
+fn teams_read_mentions_states() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "Full team detail (members, states, settings)",
+        ));
+    lineark()
+        .args(["teams", "read", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("triage, backlog, unstarted"))
+        .stdout(predicate::str::contains("defaultIssueState"));
+}

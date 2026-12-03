@@ -5,7 +5,7 @@ use lineark_sdk::{Client, GraphQLFields, LinearError};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{read_text_arg, resolve_team_id, resolve_user_id_or_me};
+use super::helpers::{read_text_arg, resolve_team_id, resolve_user_id_or_me, StateRef};
 use crate::output::{self, Format};
 
 /// Manage teams.
@@ -20,7 +20,12 @@ pub struct TeamsCmd {
 pub enum TeamsAction {
     /// List all teams.
     List,
-    /// Show full details for a single team, including members and settings
+    /// Show full details for a single team, including members, workflow states and settings
+    ///
+    /// Includes the team's workflow states as a flat "states" array of
+    /// {id, name, type, position}, sorted by type (triage, backlog, unstarted,
+    /// started, completed, canceled) then position, plus defaultIssueState and
+    /// triageIssueState ({id, name}).
     ///
     /// Examples:
     ///   lineark teams read ENG
@@ -188,6 +193,67 @@ struct TeamDetail {
     timezone: Option<String>,
     #[graphql(nested)]
     members: Option<TeamMembersConnection>,
+    #[graphql(nested)]
+    default_issue_state: Option<StateRef>,
+    #[graphql(nested)]
+    triage_issue_state: Option<StateRef>,
+    #[graphql(nested)]
+    states: Option<StatesList>,
+}
+
+/// A team's workflow states, serialized as a flat array (not `{nodes}`).
+#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
+#[graphql(full_type = lineark_sdk::generated::types::WorkflowStateConnection)]
+#[serde(rename_all = "camelCase", default)]
+struct StatesList {
+    #[graphql(nested)]
+    nodes: Vec<StateDetail>,
+}
+
+impl Serialize for StatesList {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.nodes.serialize(serializer)
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields, Tabled)]
+#[graphql(full_type = lineark_sdk::generated::types::WorkflowState)]
+#[serde(rename_all = "camelCase", default)]
+struct StateDetail {
+    #[tabled(display_with = "output::display_opt")]
+    id: Option<String>,
+    #[tabled(display_with = "output::display_opt")]
+    name: Option<String>,
+    #[tabled(display_with = "output::display_opt")]
+    r#type: Option<String>,
+    #[tabled(display_with = "output::display_opt")]
+    position: Option<f64>,
+}
+
+/// Linear's workflow order of state types; unknown types go last.
+const STATE_TYPE_ORDER: &[&str] = &[
+    "triage",
+    "backlog",
+    "unstarted",
+    "started",
+    "completed",
+    "canceled",
+];
+
+/// Sort states by type (in workflow order), then position.
+fn sort_states(states: &mut [StateDetail]) {
+    let rank = |t: &Option<String>| {
+        t.as_deref()
+            .and_then(|t| STATE_TYPE_ORDER.iter().position(|o| *o == t))
+            .unwrap_or(STATE_TYPE_ORDER.len())
+    };
+    states.sort_by(|a, b| {
+        rank(&a.r#type).cmp(&rank(&b.r#type)).then(
+            a.position
+                .unwrap_or(f64::MAX)
+                .total_cmp(&b.position.unwrap_or(f64::MAX)),
+        )
+    });
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
@@ -241,11 +307,22 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
         }
         TeamsAction::Read { id } => {
             let team_id = resolve_team_id(client, &id).await?;
-            let team = client
+            let mut team = client
                 .team::<TeamDetail>(team_id)
                 .await
                 .map_err(|e| anyhow::anyhow!("{}", e))?;
-            output::print_one(&team, format);
+            if let Some(states) = team.states.as_mut() {
+                sort_states(&mut states.nodes);
+            }
+            match format {
+                Format::Json => output::print_one(&team, format),
+                Format::Human => {
+                    let states = team.states.take().map(|s| s.nodes).unwrap_or_default();
+                    output::print_one(&team, format);
+                    println!("\nStates:");
+                    output::print_table(&states, format);
+                }
+            }
         }
         TeamsAction::Create {
             name,
@@ -513,4 +590,47 @@ struct TeamMembershipNode {
 #[serde(rename_all = "camelCase", default)]
 struct TeamMembershipUserRef {
     id: Option<String>,
+}
+
+#[cfg(test)]
+mod state_tests {
+    use super::*;
+
+    fn st(name: &str, ty: &str, pos: f64) -> StateDetail {
+        StateDetail {
+            id: None,
+            name: Some(name.into()),
+            r#type: Some(ty.into()),
+            position: Some(pos),
+        }
+    }
+
+    #[test]
+    fn states_sort_by_type_then_position() {
+        let mut states = vec![
+            st("Canceled", "canceled", 0.0),
+            st("Done", "completed", 1.0),
+            st("In Review", "started", 2.0),
+            st("In Progress", "started", 1.0),
+            st("Todo", "unstarted", 0.0),
+            st("Backlog", "backlog", 0.0),
+            st("Triage", "triage", 0.0),
+            st("Weird", "something-new", 0.0),
+        ];
+        sort_states(&mut states);
+        let names: Vec<&str> = states.iter().map(|s| s.name.as_deref().unwrap()).collect();
+        assert_eq!(
+            names,
+            vec![
+                "Triage",
+                "Backlog",
+                "Todo",
+                "In Progress",
+                "In Review",
+                "Done",
+                "Canceled",
+                "Weird"
+            ]
+        );
+    }
 }

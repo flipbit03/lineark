@@ -3707,6 +3707,68 @@ mod online {
         assert_eq!(bodies, vec![text], "comment body bytes");
     }
 
+    // ── Teams read: workflow states ──────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn teams_read_lists_workflow_states_sorted() {
+        let token = test_token();
+        let team = create_test_team();
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "teams",
+                "read",
+                &team.id,
+            ])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "teams read should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let detail: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let states = detail["states"]
+            .as_array()
+            .expect("states should be a flat array");
+        assert!(
+            states.iter().any(|s| s["type"] == "completed"),
+            "a fresh team has a completed state: {stdout}"
+        );
+        for s in states {
+            for key in ["id", "name", "type", "position"] {
+                assert!(s.get(key).is_some(), "state missing {key}: {s}");
+            }
+        }
+        // Sorted by type in workflow order.
+        let order = [
+            "triage",
+            "backlog",
+            "unstarted",
+            "started",
+            "completed",
+            "canceled",
+        ];
+        let ranks: Vec<usize> = states
+            .iter()
+            .map(|s| {
+                order
+                    .iter()
+                    .position(|o| s["type"] == *o)
+                    .unwrap_or(order.len())
+            })
+            .collect();
+        assert!(
+            ranks.windows(2).all(|w| w[0] <= w[1]),
+            "not sorted: {stdout}"
+        );
+        assert!(detail["defaultIssueState"]["name"].is_string(), "{stdout}");
+    }
+
     // ── Issues list filters ──────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]

@@ -57,7 +57,7 @@ Most flags accept human-readable names or UUIDs — `--team` accepts key/name/UU
 ```
 lineark whoami                                   Show authenticated user
 lineark teams list                               List all teams
-lineark teams read <ID>                          Full team detail (members, settings)
+lineark teams read <ID>                          Full team detail (members, states, settings)
 lineark teams create <NAME>                      Create a team
   [--key KEY] [--description TEXT] ...           See --help for all options
 lineark teams update <ID>                        Update a team
