@@ -52,7 +52,7 @@ lineark --profile freelance whoami         # uses ~/.linear_api_token_freelance
 
 ## Usage
 
-Most flags accept human-readable names or UUIDs — `--team` accepts key/name/UUID, `--assignee` accepts user name/display name, `--labels` accepts label names, `--project` and `--cycle` accept names. `me` is a special alias that resolves to the authenticated user on `--assignee`, `--lead`, and `--members`.
+Most flags accept human-readable names or UUIDs — `--team` accepts key, name (or a unique prefix of it), or UUID, `--assignee` accepts user name/display name, `--labels` accepts label names, `--project` and `--cycle` accept names. `me` is a special alias that resolves to the authenticated user on `--assignee`, `--lead`, and `--members`.
 
 ```
 lineark whoami                                   Show authenticated user

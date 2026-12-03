@@ -97,8 +97,9 @@ pub async fn viewer_id(client: &Client) -> anyhow::Result<String> {
         .ok_or_else(|| anyhow::anyhow!("Could not determine authenticated user ID"))
 }
 
-/// Resolve a team key or name (e.g., "ENG" or "Engineering") to a team UUID.
-/// If the input already looks like a UUID, return it as-is.
+/// Resolve a team key or name (e.g., "ENG" or "Engineering"), or a unique prefix of
+/// a name (e.g. "Platform" for "Platform/Infra"), to a team UUID. A UUID is
+/// returned as-is.
 pub async fn resolve_team_id(client: &Client, team_key: &str) -> anyhow::Result<String> {
     if uuid::Uuid::parse_str(team_key).is_ok() {
         return Ok(team_key.to_string());
@@ -109,36 +110,7 @@ pub async fn resolve_team_id(client: &Client, team_key: &str) -> anyhow::Result<
         .send()
         .await
         .map_err(|e| anyhow::anyhow!("{}", e))?;
-    for team in &conn.nodes {
-        if team
-            .key
-            .as_deref()
-            .is_some_and(|k| k.eq_ignore_ascii_case(team_key))
-        {
-            return Ok(team.id.clone().unwrap_or_default());
-        }
-        if team
-            .name
-            .as_deref()
-            .is_some_and(|n| n.eq_ignore_ascii_case(team_key))
-        {
-            return Ok(team.id.clone().unwrap_or_default());
-        }
-    }
-    let available: Vec<String> = conn
-        .nodes
-        .iter()
-        .map(|t| {
-            let key = t.key.as_deref().unwrap_or("?");
-            let name = t.name.as_deref().unwrap_or("?");
-            format!("{} ({})", key, name)
-        })
-        .collect();
-    Err(anyhow::anyhow!(
-        "Team '{}' not found. Available: {}",
-        team_key,
-        available.join(", ")
-    ))
+    pick_team(&conn.nodes, team_key)
 }
 
 /// Resolve multiple team keys, names, or UUIDs to team UUIDs.
@@ -148,11 +120,9 @@ pub async fn resolve_team_ids(
     team_keys: &[String],
 ) -> anyhow::Result<Vec<String>> {
     // Fast path: all items are already UUIDs.
-    let all_uuids = team_keys.iter().all(|k| uuid::Uuid::parse_str(k).is_ok());
-    if all_uuids {
+    if team_keys.iter().all(|k| uuid::Uuid::parse_str(k).is_ok()) {
         return Ok(team_keys.to_vec());
     }
-
     // Fetch teams once.
     let conn = client
         .teams::<TeamRef>()
@@ -160,47 +130,22 @@ pub async fn resolve_team_ids(
         .send()
         .await
         .map_err(|e| anyhow::anyhow!("{}", e))?;
-
-    let mut resolved = Vec::with_capacity(team_keys.len());
-    for key in team_keys {
-        if uuid::Uuid::parse_str(key).is_ok() {
-            resolved.push(key.clone());
-            continue;
-        }
-        let found = conn.nodes.iter().find(|t| {
-            t.key
-                .as_deref()
-                .is_some_and(|k| k.eq_ignore_ascii_case(key))
-                || t.name
-                    .as_deref()
-                    .is_some_and(|n| n.eq_ignore_ascii_case(key))
-        });
-        match found {
-            Some(team) => resolved.push(team.id.clone().unwrap_or_default()),
-            None => {
-                let available: Vec<String> = conn
-                    .nodes
-                    .iter()
-                    .map(|t| {
-                        let k = t.key.as_deref().unwrap_or("?");
-                        let n = t.name.as_deref().unwrap_or("?");
-                        format!("{} ({})", k, n)
-                    })
-                    .collect();
-                return Err(anyhow::anyhow!(
-                    "Team '{}' not found. Available: {}",
-                    key,
-                    available.join(", ")
-                ));
+    team_keys
+        .iter()
+        .map(|key| {
+            if uuid::Uuid::parse_str(key).is_ok() {
+                Ok(key.clone())
+            } else {
+                pick_team(&conn.nodes, key)
             }
-        }
-    }
-    Ok(resolved)
+        })
+        .collect()
 }
 
 /// Resolve an issue identifier (e.g., ENG-123) to a UUID.
 /// If the input already looks like a UUID, return it as-is.
 pub async fn resolve_issue_id(client: &Client, identifier: &str) -> anyhow::Result<String> {
+    ensure_single_id(identifier)?;
     if uuid::Uuid::parse_str(identifier).is_ok() {
         return Ok(identifier.to_string());
     }
@@ -720,5 +665,131 @@ mod text_arg_tests {
         assert!(ensure_single_stdin(&[Some("-"), None]).is_ok());
         let err = ensure_single_stdin(&[Some("-"), Some("-")]).unwrap_err();
         assert!(err.to_string().contains("only one flag can read stdin"));
+    }
+}
+
+/// Split ID arguments on whitespace and commas, so `"ENG-1 ENG-2,ENG-3"` (e.g. an
+/// unsplit `$VAR` in zsh) gives three IDs. Empty pieces are dropped.
+pub fn split_ids(args: Vec<String>) -> Vec<String> {
+    args.iter()
+        .flat_map(|a| a.split(|c: char| c.is_whitespace() || c == ','))
+        .filter(|p| !p.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// Fail with a hint when a single-ID argument holds several values.
+pub fn ensure_single_id(value: &str) -> anyhow::Result<()> {
+    if value.trim().contains(char::is_whitespace) {
+        anyhow::bail!(
+            "'{value}' looks like several values in one argument. zsh doesn't split $VAR; use ${{=VAR}} or an array."
+        );
+    }
+    Ok(())
+}
+
+/// Which team `query` means, given `(key, name)` pairs: an exact key or name
+/// (case-insensitive), else the one team whose name starts with it. `Err` holds
+/// the indices of every prefix match when there are several (empty when none).
+pub fn match_team(teams: &[(&str, &str)], query: &str) -> Result<usize, Vec<usize>> {
+    if let Some(i) = teams
+        .iter()
+        .position(|(key, name)| key.eq_ignore_ascii_case(query) || name.eq_ignore_ascii_case(query))
+    {
+        return Ok(i);
+    }
+    let q = query.to_lowercase();
+    let prefixed: Vec<usize> = teams
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, name))| !q.is_empty() && name.to_lowercase().starts_with(&q))
+        .map(|(i, _)| i)
+        .collect();
+    match prefixed.as_slice() {
+        [one] => Ok(*one),
+        _ => Err(prefixed),
+    }
+}
+
+/// Resolve one team against an already-fetched list, with the error lineark prints.
+fn pick_team(teams: &[TeamRef], query: &str) -> anyhow::Result<String> {
+    let pairs: Vec<(&str, &str)> = teams
+        .iter()
+        .map(|t| {
+            (
+                t.key.as_deref().unwrap_or(""),
+                t.name.as_deref().unwrap_or(""),
+            )
+        })
+        .collect();
+    let describe = |i: &usize| format!("{} ({})", pairs[*i].0, pairs[*i].1);
+    match match_team(&pairs, query) {
+        Ok(i) => Ok(teams[i].id.clone().unwrap_or_default()),
+        Err(several) if !several.is_empty() => Err(anyhow::anyhow!(
+            "Team '{}' is ambiguous: several team names start with it: {}",
+            query,
+            several.iter().map(describe).collect::<Vec<_>>().join(", ")
+        )),
+        Err(_) => Err(anyhow::anyhow!(
+            "Team '{}' not found. Available: {}",
+            query,
+            (0..pairs.len())
+                .map(|i| describe(&i))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    }
+}
+
+#[cfg(test)]
+mod id_and_team_tests {
+    use super::*;
+
+    #[test]
+    fn split_ids_on_spaces_and_commas() {
+        let got = split_ids(vec![
+            "ENG-1 ENG-2,ENG-3".into(),
+            " ENG-4 ,, ".into(),
+            "ENG-5".into(),
+        ]);
+        assert_eq!(got, vec!["ENG-1", "ENG-2", "ENG-3", "ENG-4", "ENG-5"]);
+        assert_eq!(
+            split_ids(vec!["ENG-1\tENG-2\nENG-3".into()]),
+            vec!["ENG-1", "ENG-2", "ENG-3"]
+        );
+    }
+
+    #[test]
+    fn single_id_hint() {
+        assert!(ensure_single_id("ENG-1").is_ok());
+        assert!(ensure_single_id(" ENG-1 ").is_ok());
+        let err = ensure_single_id("ENG-1 ENG-2").unwrap_err().to_string();
+        assert!(err.contains("${=VAR}"), "{err}");
+    }
+
+    const TEAMS: &[(&str, &str)] = &[
+        ("ENG", "Engineering"),
+        ("PLT", "Platform/Infra"),
+        ("DES", "Design"),
+        ("DEV", "DevRel"),
+    ];
+
+    #[test]
+    fn team_exact_key_and_name() {
+        assert_eq!(match_team(TEAMS, "plt"), Ok(1));
+        assert_eq!(match_team(TEAMS, "engineering"), Ok(0));
+    }
+
+    #[test]
+    fn team_unique_name_prefix() {
+        assert_eq!(match_team(TEAMS, "Platform"), Ok(1));
+        assert_eq!(match_team(TEAMS, "plat"), Ok(1));
+    }
+
+    #[test]
+    fn team_ambiguous_prefix_and_no_match() {
+        assert_eq!(match_team(TEAMS, "De"), Err(vec![2, 3]));
+        assert_eq!(match_team(TEAMS, "Sales"), Err(vec![]));
+        assert_eq!(match_team(TEAMS, ""), Err(vec![]));
     }
 }

@@ -59,9 +59,10 @@ pub async fn run(active_profile: Option<&str>) {
     print!(
         r#"lineark — Linear CLI for humans and LLMs
 
-NAME RESOLUTION: Most flags accept names or UUIDs. Team flags accept key, name,
-or UUID. --assignee accepts user name/display name. --labels accepts label names.
---project and --cycle accept names. UUIDs always work as fallback.
+NAME RESOLUTION: Most flags accept names or UUIDs. Team flags accept key, name
+(or a unique prefix of it), or UUID. --assignee accepts user name/display name.
+--labels accepts label names. --project and --cycle accept names. UUIDs always
+work as fallback.
 `me` is a special alias that resolves to the authenticated user at runtime.
 It works on --assignee, --lead, and --members (case-insensitive).
 
