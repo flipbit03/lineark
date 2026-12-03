@@ -3605,7 +3605,12 @@ mod online {
     #[test_with::runtime_ignore_if(no_online_test_token)]
     fn stdin_text_flags_store_text_byte_for_byte() {
         let token = test_token();
-        let text = "a `b` $HOME\n";
+        // lineark sends the text byte for byte. Linear stores comment bodies
+        // exactly, but trims trailing whitespace from issue descriptions, so the
+        // description comes back as `text.trim_end()`. Interior bytes (backticks,
+        // `$VARS`, inner newlines) must round-trip unchanged either way.
+        let text = "a `b` $HOME\nsecond line\n";
+        let trimmed_by_linear = text.trim_end();
         let unique_name = format!(
             "[test] CLI stdin_text {}",
             &uuid::Uuid::new_v4().to_string()[..8]
@@ -3683,7 +3688,7 @@ mod online {
         let issue: serde_json::Value = serde_json::from_str(&stdout).unwrap();
         assert_eq!(
             issue["description"].as_str(),
-            Some(text),
+            Some(trimmed_by_linear),
             "description bytes"
         );
         let bodies: Vec<&str> = issue["comments"]["nodes"]

@@ -639,8 +639,8 @@ pub fn parse_priority(s: &str) -> Result<i64, String> {
 }
 
 /// Resolve a text flag value: `-` reads the text from stdin until EOF, byte for
-/// byte (no trimming), so markdown never goes through shell expansion. Any other
-/// value is returned as-is.
+/// byte (no trimming; Linear itself trims trailing whitespace from issue
+/// descriptions), so markdown never goes through shell expansion. Any other value is returned as-is.
 pub fn read_text_arg(value: Option<String>) -> anyhow::Result<Option<String>> {
     use std::io::IsTerminal;
     if value.as_deref() != Some("-") {
