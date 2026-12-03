@@ -865,7 +865,11 @@ const MENTION_REFUSALS: &[&str] = &["Cannot mention multiple app users", "App us
 /// the "@" text caused it. Other errors pass through unchanged.
 pub fn with_mention_hint(e: anyhow::Error) -> anyhow::Error {
     let text = e.to_string();
-    if MENTION_REFUSALS.iter().any(|m| text.contains(m)) {
+    let lower = text.to_lowercase();
+    if MENTION_REFUSALS
+        .iter()
+        .any(|m| lower.contains(&m.to_lowercase()))
+    {
         anyhow::anyhow!(
             "{text}\nhint: Linear reads \"@name\" as a mention of an app user (bot), and refused it.\n      Write the name without \"@\"."
         )
@@ -878,18 +882,20 @@ pub fn with_mention_hint(e: anyhow::Error) -> anyhow::Error {
 mod mention_hint_tests {
     use super::*;
 
-    const HINT: &str = "hint: Linear reads \"@name\" as a mention of an app user (bot)";
-
     #[test]
     fn both_refusals_get_the_hint() {
         for msg in [
             "GraphQL errors in CommentCreate: Cannot mention multiple app users at \"commentCreate\"",
             "GraphQL errors in IssueUpdate: App user not valid at \"issueUpdate\"",
+            "GraphQL errors in CommentCreate: cannot MENTION multiple app users",
         ] {
             let out = with_mention_hint(anyhow::anyhow!("{msg}")).to_string();
-            assert!(out.starts_with(msg), "{out}");
-            assert!(out.contains(HINT), "{out}");
-            assert!(out.ends_with("Write the name without \"@\"."), "{out}");
+            assert_eq!(
+                out,
+                format!(
+                    "{msg}\nhint: Linear reads \"@name\" as a mention of an app user (bot), and refused it.\n      Write the name without \"@\"."
+                )
+            );
         }
     }
 
