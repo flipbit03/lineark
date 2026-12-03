@@ -5,7 +5,7 @@ use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{read_text_arg, resolve_issue_id};
+use super::helpers::{read_text_arg, resolve_issue_id, with_mention_hint};
 use crate::output::{self, Format};
 
 /// Manage comments.
@@ -314,7 +314,7 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             let comment = client
                 .comment_create::<CommentRef>(input)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
 
             output::print_one(&comment, format);
         }
@@ -347,7 +347,7 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             let comment = client
                 .comment_update::<CommentRef>(None, input, id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
 
             output::print_one_with_backups(&comment, &[("backup", backup)], format);
         }
