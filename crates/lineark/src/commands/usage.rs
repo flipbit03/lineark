@@ -77,7 +77,8 @@ COMMANDS:
   lineark projects read <NAME-OR-ID>               Full project detail (lead, members, status, dates, teams)
   lineark projects create <NAME> --team KEY ...    Create project (--help for flags)
   lineark projects update <NAME-OR-ID> ...         Update project (--help for flags)
-    [--status NAME]                                No archive cmd: retire via --status "Completed"/"Canceled"
+    [--status NAME]                                Retire via --status "Completed"/"Canceled"
+  lineark projects delete|unarchive <NAME-OR-ID>   To archive, delete (trashes it); unarchive brings it back
   lineark labels list [--team KEY]                 List labels (group, team, parent, color)
   lineark labels create|update|delete ...          Manage labels (--help for flags)
   lineark cycles list [-l N] [--team KEY]          List cycles

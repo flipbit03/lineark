@@ -392,6 +392,74 @@ pub async fn resolve_project_id(client: &Client, name_or_id: &str) -> anyhow::Re
     }
 }
 
+/// Project name lookup that also sees archived and trashed projects.
+#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = Project)]
+#[serde(rename_all = "camelCase", default)]
+struct ArchivedProjectLookup {
+    id: Option<String>,
+    name: Option<String>,
+    archived_at: Option<String>,
+}
+
+/// Resolve the name or UUID of a deleted (trashed) or archived project to its UUID.
+/// Only archived projects match by name, so an active project with the same
+/// name doesn't make the lookup ambiguous.
+pub async fn resolve_archived_project_id(
+    client: &Client,
+    name_or_id: &str,
+) -> anyhow::Result<String> {
+    if uuid::Uuid::parse_str(name_or_id).is_ok() {
+        return Ok(name_or_id.to_string());
+    }
+    let conn = client
+        .projects::<ArchivedProjectLookup>()
+        .first(250)
+        .include_archived(true)
+        .send()
+        .await
+        .map_err(|e| anyhow::anyhow!("{}", e))?;
+
+    let archived: Vec<&ArchivedProjectLookup> = conn
+        .nodes
+        .iter()
+        .filter(|p| p.archived_at.is_some())
+        .collect();
+    let matches: Vec<&&ArchivedProjectLookup> = archived
+        .iter()
+        .filter(|p| {
+            p.name
+                .as_deref()
+                .is_some_and(|n| n.eq_ignore_ascii_case(name_or_id))
+        })
+        .collect();
+
+    match matches.len() {
+        0 => {
+            let available: Vec<String> = archived.iter().filter_map(|p| p.name.clone()).collect();
+            Err(anyhow::anyhow!(
+                "No deleted or archived project named '{}'. Deleted/archived: {}",
+                name_or_id,
+                if available.is_empty() {
+                    "(none)".to_string()
+                } else {
+                    available.join(", ")
+                }
+            ))
+        }
+        1 => Ok(matches[0].id.clone().unwrap_or_default()),
+        _ => Err(anyhow::anyhow!(
+            "Several deleted or archived projects are named '{}'; pass a UUID instead: {}",
+            name_or_id,
+            matches
+                .iter()
+                .filter_map(|p| p.id.clone())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    }
+}
+
 /// Resolve a cycle name, number, or UUID to a cycle UUID.
 /// If the input already looks like a UUID, return it as-is.
 /// Matches case-insensitively on `name`, or parses as a number to match on `number`.

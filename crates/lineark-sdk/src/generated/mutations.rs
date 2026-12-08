@@ -161,6 +161,25 @@ pub async fn project_delete<
         .execute_mutation::<T>(&query, variables, "projectDelete", "entity")
         .await
 }
+/// Restores an archived or trashed project. The operation checks the project quota of each associated team before restoring it.
+///
+/// Full type: [`Project`](super::types::Project)
+pub async fn project_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let variables = serde_json::json!({ "id" : id });
+    let query = String::from(
+        "mutation ProjectUnarchive($id: String!) { projectUnarchive(id: $id) { success entity { ",
+    ) + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&query, variables, "projectUnarchive", "entity")
+        .await
+}
 /// Creates a document in a project, issue, or release, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
 ///
 /// Full type: [`Document`](super::types::Document)

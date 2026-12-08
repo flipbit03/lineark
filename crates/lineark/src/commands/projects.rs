@@ -8,9 +8,9 @@ use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{
-    ensure_single_stdin, parse_priority, read_text_arg, resolve_project_id,
-    resolve_project_label_ids, resolve_project_status_id, resolve_team_ids, resolve_user_id_or_me,
-    resolve_user_ids_or_me, viewer_id,
+    ensure_single_stdin, parse_priority, read_text_arg, resolve_archived_project_id,
+    resolve_project_id, resolve_project_label_ids, resolve_project_status_id, resolve_team_ids,
+    resolve_user_id_or_me, resolve_user_ids_or_me, viewer_id,
 };
 use crate::output::{self, Format};
 
@@ -154,6 +154,33 @@ pub enum ProjectsAction {
         #[arg(long, value_delimiter = ',')]
         labels: Option<Vec<String>>,
     },
+    /// Delete a project. This is also how you archive one: it goes to the trash and `projects unarchive` brings it back
+    ///
+    /// Linear moves a deleted project to the trash, which archives it. It can be
+    /// unarchived while it is still in the trash. To mark a project finished but keep it
+    /// visible, use `projects update --status "Completed"` (or "Canceled") instead.
+    ///
+    /// Examples:
+    ///   lineark projects delete "Mobile App UX"
+    ///   lineark projects delete PROJECT-UUID
+    #[command(verbatim_doc_comment)]
+    Delete {
+        /// Project name or UUID.
+        id: String,
+    },
+    /// Unarchive a deleted (trashed) or archived project, bringing it back
+    ///
+    /// Names match only deleted or archived projects, so an active project with
+    /// the same name is not a conflict.
+    ///
+    /// Examples:
+    ///   lineark projects unarchive "Mobile App UX"
+    ///   lineark projects unarchive PROJECT-UUID
+    #[command(verbatim_doc_comment)]
+    Unarchive {
+        /// Project name or UUID.
+        id: String,
+    },
 }
 
 // ── List row ─────────────────────────────────────────────────────────────
@@ -262,6 +289,19 @@ struct ProjectRef {
     id: Option<String>,
     name: Option<String>,
     slug_id: Option<String>,
+}
+
+/// Result of `projects delete` / `projects unarchive`: shows whether the project
+/// is now archived and trashed.
+#[derive(Debug, Default, Serialize, Deserialize, GraphQLFields)]
+#[graphql(full_type = Project)]
+#[serde(rename_all = "camelCase", default)]
+struct ProjectLifecycleRef {
+    id: Option<String>,
+    name: Option<String>,
+    slug_id: Option<String>,
+    archived_at: Option<String>,
+    trashed: Option<bool>,
 }
 
 /// A project's current description and content, read right before an update
@@ -524,6 +564,22 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
                 &[("backup", backup), ("contentBackup", content_backup)],
                 format,
             );
+        }
+        ProjectsAction::Delete { id } => {
+            let project_id = resolve_project_id(client, &id).await?;
+            let project = client
+                .project_delete::<ProjectLifecycleRef>(project_id)
+                .await
+                .map_err(|e| anyhow::anyhow!("{}", e))?;
+            output::print_one(&project, format);
+        }
+        ProjectsAction::Unarchive { id } => {
+            let project_id = resolve_archived_project_id(client, &id).await?;
+            let project = client
+                .project_unarchive::<ProjectLifecycleRef>(project_id)
+                .await
+                .map_err(|e| anyhow::anyhow!("{}", e))?;
+            output::print_one(&project, format);
         }
     }
     Ok(())
