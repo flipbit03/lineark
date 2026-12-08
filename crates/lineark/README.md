@@ -74,9 +74,12 @@ lineark projects create <NAME> --team KEY        Create a project
   [--start-date DATE] [--target-date DATE]       Priority, content, icon, color
   [-p PRIORITY] [--content TEXT] ...             See --help for all options
 lineark projects update <NAME-OR-ID>             Update a project
-  [--status NAME]                                No archive command — retire via
-                                                 --status "Completed"/"Canceled"
+  [--status NAME]                                Retire via --status "Completed"/"Canceled"
   [--name TEXT] [--lead NAME-OR-ID|me] ...       See --help for all options
+lineark projects delete <NAME-OR-ID>             Delete a project. To archive one, delete it:
+                                                 it goes to the trash and can be unarchived
+                                                 while it's there
+lineark projects unarchive <NAME-OR-ID>          Unarchive a deleted (trashed) or archived project
 lineark labels list [--team KEY]                 List labels (group, team, parent)
 lineark labels create <NAME>                     Create a label
   [--team KEY] [--color HEX]                     Team, color

@@ -392,6 +392,60 @@ pub async fn resolve_project_id(client: &Client, name_or_id: &str) -> anyhow::Re
     }
 }
 
+/// Project name lookup that also sees archived and trashed projects.
+#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = Project)]
+#[serde(rename_all = "camelCase", default)]
+struct ArchivedProjectLookup {
+    id: Option<String>,
+    name: Option<String>,
+    archived_at: Option<String>,
+}
+
+/// Resolve the name or UUID of a deleted (trashed) or archived project to its UUID.
+/// Linear matches the name (ignoring case), so the lookup works however many
+/// projects the workspace has. Only archived projects count, so an active
+/// project with the same name doesn't make the lookup ambiguous.
+pub async fn resolve_archived_project_id(
+    client: &Client,
+    name_or_id: &str,
+) -> anyhow::Result<String> {
+    if uuid::Uuid::parse_str(name_or_id).is_ok() {
+        return Ok(name_or_id.to_string());
+    }
+    let filter: lineark_sdk::generated::inputs::ProjectFilter =
+        serde_json::from_value(serde_json::json!({ "name": { "eqIgnoreCase": name_or_id } }))
+            .expect("valid ProjectFilter");
+    let conn = client
+        .projects::<ArchivedProjectLookup>()
+        .filter(filter)
+        .first(50)
+        .include_archived(true)
+        .send()
+        .await
+        .map_err(|e| anyhow::anyhow!("{}", e))?;
+
+    let matches: Vec<String> = conn
+        .nodes
+        .iter()
+        .filter(|p| p.archived_at.is_some())
+        .filter_map(|p| p.id.clone())
+        .collect();
+
+    match matches.as_slice() {
+        [] => Err(anyhow::anyhow!(
+            "No deleted or archived project named '{}'. Projects stay in the trash only for a limited time; a UUID also works.",
+            name_or_id
+        )),
+        [id] => Ok(id.clone()),
+        ids => Err(anyhow::anyhow!(
+            "Several deleted or archived projects are named '{}'; pass a UUID instead: {}",
+            name_or_id,
+            ids.join(", ")
+        )),
+    }
+}
+
 /// Resolve a cycle name, number, or UUID to a cycle UUID.
 /// If the input already looks like a UUID, return it as-is.
 /// Matches case-insensitively on `name`, or parses as a number to match on `number`.

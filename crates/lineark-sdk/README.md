@@ -215,7 +215,8 @@ Required fields (schema type ends with `!`) stay as plain `T` — no wrapper.
 | `document_delete(if_parent_document_id, id)` | Delete a document |
 | `project_create(ai_conversation_id, project_draft_id, slack_channel_name, input)` | Create a project |
 | `project_update(input, id)` | Update a project |
-| `project_delete(id)` | Delete a project |
+| `project_delete(id)` | Delete a project (moves it to the trash; `project_unarchive` brings it back while it's there) |
+| `project_unarchive(id)` | Unarchive a deleted (trashed) or archived project |
 | `project_milestone_create(input)` | Create a project milestone |
 | `project_milestone_update(input, id)` | Update a project milestone |
 | `project_milestone_delete(id)` | Delete a project milestone |

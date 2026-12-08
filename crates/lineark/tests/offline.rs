@@ -629,6 +629,37 @@ fn projects_create_requires_team_flag() {
 }
 
 #[test]
+fn projects_delete_help_says_it_archives_and_is_restorable() {
+    lineark()
+        .args(["projects", "delete", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("archive"))
+        .stdout(predicate::str::contains("projects unarchive"));
+}
+
+#[test]
+fn projects_unarchive_help_shows_description() {
+    lineark()
+        .args(["projects", "unarchive", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Unarchive a deleted"))
+        .stdout(predicate::str::contains("Project name or UUID"));
+}
+
+#[test]
+fn usage_includes_projects_delete_and_unarchive() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("projects delete|unarchive"))
+        .stdout(predicate::str::contains("To archive, delete"))
+        .stdout(predicate::str::contains("No archive cmd").not());
+}
+
+#[test]
 fn usage_includes_projects_create() {
     lineark()
         .arg("usage")

@@ -59,6 +59,7 @@ projectMilestoneDelete = true
 projectCreate = true
 projectUpdate = true
 projectDelete = true
+projectUnarchive = true
 teamCreate = true
 teamUpdate = true
 teamDelete = true

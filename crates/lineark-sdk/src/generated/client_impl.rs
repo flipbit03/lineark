@@ -293,6 +293,18 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::mutations::project_delete::<T>(self, id).await
     }
+    /// Restores an archived or trashed project. The operation checks the project quota of each associated team before restoring it.
+    ///
+    /// Full type: [`Project`](super::types::Project)
+    pub async fn project_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_unarchive::<T>(self, id).await
+    }
     /// Creates a document in a project, issue, or release, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
     ///
     /// Full type: [`Document`](super::types::Document)

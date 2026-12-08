@@ -2959,6 +2959,134 @@ mod online {
         });
     }
 
+    // ── Projects delete / unarchive ────────────────────────────────────────
+
+    /// Lists active projects through the CLI and reports whether `project_id` is among them.
+    fn project_in_active_list(token: &str, project_id: &str) -> Result<bool, String> {
+        let output = lineark()
+            .args(["--api-token", token, "--format", "json", "projects", "list"])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if !output.status.success() {
+            return Err(format!(
+                "projects list failed.\nstdout: {stdout}\nstderr: {stderr}"
+            ));
+        }
+        let projects: serde_json::Value =
+            serde_json::from_str(&stdout).map_err(|e| e.to_string())?;
+        let arr = projects.as_array().ok_or("not an array")?;
+        Ok(arr.iter().any(|p| p["id"].as_str() == Some(project_id)))
+    }
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn projects_delete_and_unarchive_by_name() {
+        let token = test_token();
+        let unique_name = format!(
+            "[test] CLI projects delete/unarchive {}",
+            &uuid::Uuid::new_v4().to_string()[..8]
+        );
+
+        let team = create_test_team();
+        let team_key = team.key.clone();
+
+        let (output, name) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "projects",
+            "create",
+            &unique_name,
+            "--team",
+            &team_key,
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "projects create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let created: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let project_id = created["id"]
+            .as_str()
+            .expect("created project should have id")
+            .to_string();
+        let _project_guard = ProjectGuard {
+            token: token.clone(),
+            id: project_id.clone(),
+        };
+
+        // Delete by name (retried: name lookup is eventually consistent after a create).
+        retry_with_backoff(8, || {
+            let output = lineark()
+                .args([
+                    "--api-token",
+                    &token,
+                    "--format",
+                    "json",
+                    "projects",
+                    "delete",
+                    &name,
+                ])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if !output.status.success() {
+                return Err(format!(
+                    "projects delete failed.\nstdout: {stdout}\nstderr: {stderr}"
+                ));
+            }
+            let deleted: serde_json::Value =
+                serde_json::from_str(&stdout).map_err(|e| e.to_string())?;
+            assert_eq!(deleted["id"].as_str(), Some(project_id.as_str()));
+            Ok(())
+        })
+        .expect("projects delete by name should succeed (after retries)");
+
+        retry_with_backoff(8, || match project_in_active_list(&token, &project_id)? {
+            false => Ok(()),
+            true => Err("deleted project still in projects list".to_string()),
+        })
+        .expect("a deleted project should drop out of projects list");
+
+        // Unarchive by name: the lookup must find the trashed project.
+        retry_with_backoff(8, || {
+            let output = lineark()
+                .args([
+                    "--api-token",
+                    &token,
+                    "--format",
+                    "json",
+                    "projects",
+                    "unarchive",
+                    &name,
+                ])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if !output.status.success() {
+                return Err(format!(
+                    "projects unarchive failed.\nstdout: {stdout}\nstderr: {stderr}"
+                ));
+            }
+            let unarchived: serde_json::Value =
+                serde_json::from_str(&stdout).map_err(|e| e.to_string())?;
+            assert_eq!(unarchived["id"].as_str(), Some(project_id.as_str()));
+            Ok(())
+        })
+        .expect("projects unarchive by name should succeed (after retries)");
+
+        retry_with_backoff(8, || match project_in_active_list(&token, &project_id)? {
+            true => Ok(()),
+            false => Err("unarchived project not back in projects list".to_string()),
+        })
+        .expect("an unarchived project should be back in projects list");
+    }
+
     // ── Projects list includes lead field ─────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]
