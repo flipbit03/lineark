@@ -567,22 +567,32 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
         }
         ProjectsAction::Delete { id } => {
             let project_id = resolve_project_id(client, &id).await?;
+            // Linear may return no entity after a delete; the delete still succeeded.
             let project = client
-                .project_delete::<ProjectLifecycleRef>(project_id)
+                .project_delete::<Option<ProjectLifecycleRef>>(project_id.clone())
                 .await
                 .map_err(|e| anyhow::anyhow!("{}", e))?;
-            output::print_one(&project, format);
+            print_lifecycle_result(project, project_id, format);
         }
         ProjectsAction::Unarchive { id } => {
             let project_id = resolve_archived_project_id(client, &id).await?;
             let project = client
-                .project_unarchive::<ProjectLifecycleRef>(project_id)
+                .project_unarchive::<Option<ProjectLifecycleRef>>(project_id.clone())
                 .await
                 .map_err(|e| anyhow::anyhow!("{}", e))?;
-            output::print_one(&project, format);
+            print_lifecycle_result(project, project_id, format);
         }
     }
     Ok(())
+}
+
+/// Prints the project a delete or unarchive returned. When Linear returns no
+/// project (its payload allows that), prints only the id the mutation acted on.
+fn print_lifecycle_result(project: Option<ProjectLifecycleRef>, id: String, format: Format) {
+    match project {
+        Some(p) => output::print_one(&p, format),
+        None => output::print_one(&serde_json::json!({ "id": id }), format),
+    }
 }
 
 crate::output::serialize_as_nodes!(MembersConnection, TeamsConnection);

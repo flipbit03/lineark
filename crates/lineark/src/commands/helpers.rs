@@ -403,8 +403,9 @@ struct ArchivedProjectLookup {
 }
 
 /// Resolve the name or UUID of a deleted (trashed) or archived project to its UUID.
-/// Only archived projects match by name, so an active project with the same
-/// name doesn't make the lookup ambiguous.
+/// Linear matches the name (ignoring case), so the lookup works however many
+/// projects the workspace has. Only archived projects count, so an active
+/// project with the same name doesn't make the lookup ambiguous.
 pub async fn resolve_archived_project_id(
     client: &Client,
     name_or_id: &str,
@@ -412,50 +413,35 @@ pub async fn resolve_archived_project_id(
     if uuid::Uuid::parse_str(name_or_id).is_ok() {
         return Ok(name_or_id.to_string());
     }
+    let filter: lineark_sdk::generated::inputs::ProjectFilter =
+        serde_json::from_value(serde_json::json!({ "name": { "eqIgnoreCase": name_or_id } }))
+            .expect("valid ProjectFilter");
     let conn = client
         .projects::<ArchivedProjectLookup>()
-        .first(250)
+        .filter(filter)
+        .first(50)
         .include_archived(true)
         .send()
         .await
         .map_err(|e| anyhow::anyhow!("{}", e))?;
 
-    let archived: Vec<&ArchivedProjectLookup> = conn
+    let matches: Vec<String> = conn
         .nodes
         .iter()
         .filter(|p| p.archived_at.is_some())
-        .collect();
-    let matches: Vec<&&ArchivedProjectLookup> = archived
-        .iter()
-        .filter(|p| {
-            p.name
-                .as_deref()
-                .is_some_and(|n| n.eq_ignore_ascii_case(name_or_id))
-        })
+        .filter_map(|p| p.id.clone())
         .collect();
 
-    match matches.len() {
-        0 => {
-            let available: Vec<String> = archived.iter().filter_map(|p| p.name.clone()).collect();
-            Err(anyhow::anyhow!(
-                "No deleted or archived project named '{}'. Deleted/archived: {}",
-                name_or_id,
-                if available.is_empty() {
-                    "(none)".to_string()
-                } else {
-                    available.join(", ")
-                }
-            ))
-        }
-        1 => Ok(matches[0].id.clone().unwrap_or_default()),
-        _ => Err(anyhow::anyhow!(
+    match matches.as_slice() {
+        [] => Err(anyhow::anyhow!(
+            "No deleted or archived project named '{}'. Projects stay in the trash only for a limited time; a UUID also works.",
+            name_or_id
+        )),
+        [id] => Ok(id.clone()),
+        ids => Err(anyhow::anyhow!(
             "Several deleted or archived projects are named '{}'; pass a UUID instead: {}",
             name_or_id,
-            matches
-                .iter()
-                .filter_map(|p| p.id.clone())
-                .collect::<Vec<_>>()
-                .join(", ")
+            ids.join(", ")
         )),
     }
 }
