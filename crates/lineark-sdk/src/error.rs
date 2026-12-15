@@ -212,7 +212,8 @@ pub(crate) struct GraphQLResponse {
 /// | an error with code `RATELIMITED` / type `ratelimited` | any  | `RateLimited`    |
 /// | an error with code `AUTHENTICATION_ERROR` / type `authentication error` | any | `Authentication` |
 /// | an error with code `FORBIDDEN` / type `forbidden` | any      | `Forbidden`      |
-/// | other GraphQL errors                         | any           | `GraphQL`        |
+/// | other GraphQL errors                         | 401 / 403 / 429 | `Authentication` / `Forbidden` / `RateLimited` |
+/// | other GraphQL errors                         | other         | `GraphQL`        |
 /// | not JSON, or no errors                       | 401 / 403 / 429 | `Authentication` / `Forbidden` / `RateLimited` |
 /// | not JSON, or no errors                       | other         | `HttpError`      |
 ///
@@ -263,6 +264,31 @@ pub(crate) fn classify(status: u16, body: &[u8], query_name: Option<String>) -> 
     if let Some(message) = message_of("FORBIDDEN", "forbidden") {
         return LinearError::Forbidden { message, errors };
     }
+    // No code or type says what the errors are: the status is the last resort.
+    let first = || {
+        let e = &errors[0];
+        e.user_message().unwrap_or(&e.message).to_string()
+    };
+    match status {
+        401 => {
+            let message = first();
+            return LinearError::Authentication { message, errors };
+        }
+        403 => {
+            let message = first();
+            return LinearError::Forbidden { message, errors };
+        }
+        429 => {
+            let message = first();
+            return LinearError::RateLimited {
+                retry_after: None,
+                message,
+                errors,
+                status,
+            };
+        }
+        _ => {}
+    }
     LinearError::GraphQL {
         errors,
         query_name,
@@ -270,37 +296,58 @@ pub(crate) fn classify(status: u16, body: &[u8], query_name: Option<String>) -> 
     }
 }
 
+/// Each error as `message at path (extensions)`, joined by `; `.
+fn format_errors(errors: &[GraphQLError]) -> String {
+    errors
+        .iter()
+        .map(|e| {
+            let mut parts = vec![e.message.clone()];
+            if let Some(path) = &e.path {
+                let path_str: Vec<String> = path.iter().map(|p| p.to_string()).collect();
+                parts.push(format!("at {}", path_str.join(".")));
+            }
+            if let Some(ext) = &e.extensions {
+                parts.push(format!("({})", ext));
+            }
+            parts.join(" ")
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// `prefix: message`, then the GraphQL errors (with their codes) when there are any.
+fn write_classified(
+    f: &mut fmt::Formatter<'_>,
+    prefix: &str,
+    message: &str,
+    errors: &[GraphQLError],
+) -> fmt::Result {
+    write!(f, "{prefix}: {message}")?;
+    if !errors.is_empty() {
+        write!(f, " [{}]", format_errors(errors))?;
+    }
+    Ok(())
+}
+
 impl fmt::Display for LinearError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Authentication { message, .. } => write!(f, "Authentication error: {}", message),
-            Self::RateLimited { message, .. } => write!(f, "Rate limited: {}", message),
-            Self::Forbidden { message, .. } => write!(f, "Forbidden: {}", message),
+            Self::Authentication { message, errors } => {
+                write_classified(f, "Authentication error", message, errors)
+            }
+            Self::RateLimited {
+                message, errors, ..
+            } => write_classified(f, "Rate limited", message, errors),
+            Self::Forbidden { message, errors } => {
+                write_classified(f, "Forbidden", message, errors)
+            }
             Self::Network(e) => write!(f, "Network error: {}", e),
             Self::GraphQL {
                 errors, query_name, ..
-            } => {
-                let msgs: Vec<String> = errors
-                    .iter()
-                    .map(|e| {
-                        let mut parts = vec![e.message.clone()];
-                        if let Some(path) = &e.path {
-                            let path_str: Vec<String> =
-                                path.iter().map(|p| p.to_string()).collect();
-                            parts.push(format!("at {}", path_str.join(".")));
-                        }
-                        if let Some(ext) = &e.extensions {
-                            parts.push(format!("({})", ext));
-                        }
-                        parts.join(" ")
-                    })
-                    .collect();
-                if let Some(name) = query_name {
-                    write!(f, "GraphQL errors in {}: {}", name, msgs.join("; "))
-                } else {
-                    write!(f, "GraphQL errors: {}", msgs.join("; "))
-                }
-            }
+            } => match query_name {
+                Some(name) => write!(f, "GraphQL errors in {}: {}", name, format_errors(errors)),
+                None => write!(f, "GraphQL errors: {}", format_errors(errors)),
+            },
             Self::MutationFailed { operation, payload } => write!(
                 f,
                 "Mutation '{}' returned success: false: {}",
@@ -439,6 +486,39 @@ mod tests {
             classify(500, br#"{"errors":[]}"#, None),
             LinearError::HttpError { status: 500, .. }
         ));
+    }
+
+    #[test]
+    fn classify_uncoded_errors_fall_back_to_status() {
+        let b = body(json!([{ "message": "Too many requests" }]));
+        assert!(matches!(
+            classify(429, &b, None),
+            LinearError::RateLimited { status: 429, message, errors, .. } if message == "Too many requests" && errors.len() == 1
+        ));
+        assert!(matches!(
+            classify(401, &b, None),
+            LinearError::Authentication { .. }
+        ));
+        assert!(matches!(
+            classify(403, &b, None),
+            LinearError::Forbidden { .. }
+        ));
+        assert!(matches!(
+            classify(400, &b, None),
+            LinearError::GraphQL { status: 400, .. }
+        ));
+    }
+
+    #[test]
+    fn classified_display_keeps_raw_errors_and_codes() {
+        let b = body(json!([{
+            "message": "App user not valid",
+            "extensions": { "code": "FORBIDDEN", "userPresentableMessage": "Not allowed." }
+        }]));
+        let text = classify(200, &b, None).to_string();
+        assert!(text.starts_with("Forbidden: Not allowed. ["), "{text}");
+        assert!(text.contains("App user not valid"), "{text}");
+        assert!(text.contains("FORBIDDEN"), "{text}");
     }
 
     #[test]

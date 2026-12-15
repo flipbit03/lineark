@@ -350,6 +350,16 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn uncoded_json_429_is_retried() {
+        let limited = ResponseTemplate::new(429)
+            .set_body_json(serde_json::json!({ "errors": [{ "message": "Too many requests" }] }));
+        let s = server(vec![limited, ok()]).await;
+        let c = client(s.uri(), 1);
+        run(&c, QUERY).await.unwrap();
+        assert_eq!(requests(&s).await, 2);
+    }
+
+    #[tokio::test]
     async fn json_503_is_retried_for_query_not_mutation() {
         let unavailable = || {
             ResponseTemplate::new(503).set_body_json(serde_json::json!({

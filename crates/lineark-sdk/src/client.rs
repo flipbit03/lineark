@@ -481,6 +481,17 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn non_json_2xx_is_http_error() {
+        let err = respond(ResponseTemplate::new(200).set_body_string("<html>maintenance</html>"))
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&err, LinearError::HttpError { status: 200, body } if body.contains("maintenance")),
+            "{err:?}"
+        );
+    }
+
+    #[tokio::test]
     async fn http_400_validation_error_is_structured() {
         let err = respond(ResponseTemplate::new(400).set_body_json(errors_body(
             serde_json::json!([{

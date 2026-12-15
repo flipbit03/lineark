@@ -378,12 +378,14 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                     Ok(updated) => team = updated,
                     // Network/5xx/rate-limit errors are ambiguous: the update may
                     // have landed. Never delete in that case; tell the user instead.
-                    // GraphQL errors below 500, forbidden, and other 4xx responses
-                    // mean Linear definitely rejected it.
+                    // GraphQL errors below 500, forbidden, `success: false` and other
+                    // 4xx responses mean Linear definitely rejected it.
                     Err(update_err)
                         if !match &update_err {
                             LinearError::GraphQL { status, .. } => *status < 500,
-                            LinearError::Forbidden { .. } => true,
+                            LinearError::Forbidden { .. } | LinearError::MutationFailed { .. } => {
+                                true
+                            }
                             LinearError::HttpError { status, .. } => (400..500).contains(status),
                             _ => false,
                         } =>
