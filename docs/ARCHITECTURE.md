@@ -68,7 +68,7 @@ Types, enums, scalars, and inputs are **always fully generated** from the schema
 
 ## SDK Structure
 
-lineark-sdk is a thin hand-written layer (transport, auth, errors, pagination, the derive) glued to code generated directly from Linear's GraphQL schema. Anything that can be derived from the schema is generated, never hand-written.
+lineark-sdk is a thin hand-written layer (transport, auth, errors, pagination, the derive) glued to code generated directly from Linear's GraphQL schema. Anything that can be derived from the schema is generated, never hand-written. Its structure:
 
 ```mermaid
 graph TD

@@ -19,7 +19,7 @@ Consider a change non-trivial if it:
 
 1. Reference the issue or discussion in the PR description.
 2. Keep the change focused and explain what it does and why.
-3. Run `cargo fmt`, `cargo clippy --workspace --all-targets`, and `cargo test --workspace`.
+3. Run `make check && make test` (format check, lint, docs, build, offline tests).
 4. Update docs and examples when behavior changes.
 5. Respond to review feedback and iterate on the PR.
 
