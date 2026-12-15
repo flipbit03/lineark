@@ -85,10 +85,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
             map.insert("orderBy".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("Comments");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "Comments",
+            name,
             "$filter: CommentFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "comments",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
@@ -97,7 +98,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("Comments"),
+                Some(&name),
                 &query,
                 variables,
                 &["comments"],
@@ -138,15 +139,16 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
             map.insert("hash".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("Comment");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ {} }} }}",
-            "Comment", "$id: String, $hash: String", "comment", "id: $id, hash: $hash", selection
+            name, "$id: String, $hash: String", "comment", "id: $id, hash: $hash", selection
         );
         self.client
             .execute_at::<T>(
                 crate::document::OperationKind::Query,
-                Some("Comment"),
+                Some(&name),
                 &query,
                 variables,
                 &["comment"],
@@ -235,10 +237,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
             map.insert("sort".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("Projects");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "Projects",
+            name,
             "$filter: ProjectFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [ProjectSortInput!]",
             "projects",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort",
@@ -247,7 +250,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("Projects"),
+                Some(&name),
                 &query,
                 variables,
                 &["projects"],
@@ -328,10 +331,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
             map.insert("orderBy".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("Cycles");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "Cycles",
+            name,
             "$filter: CycleFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "cycles",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
@@ -340,7 +344,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("Cycles"),
+                Some(&name),
                 &query,
                 variables,
                 &["cycles"],
@@ -429,10 +433,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
             map.insert("sort".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("Documents");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "Documents",
+            name,
             "$filter: DocumentFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [DocumentSortInput!]",
             "documents",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort",
@@ -441,7 +446,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("Documents"),
+                Some(&name),
                 &query,
                 variables,
                 &["documents"],
@@ -522,10 +527,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
             map.insert("orderBy".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("IssueLabels");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "IssueLabels",
+            name,
             "$filter: IssueLabelFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "issueLabels",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
@@ -534,7 +540,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("IssueLabels"),
+                Some(&name),
                 &query,
                 variables,
                 &["issueLabels"],
@@ -607,10 +613,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
             map.insert("orderBy".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("IssueRelations");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "IssueRelations",
+            name,
             "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "issueRelations",
             "before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
@@ -619,7 +626,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("IssueRelations"),
+                Some(&name),
                 &query,
                 variables,
                 &["issueRelations"],
@@ -708,10 +715,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
             map.insert("sort".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("Issues");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "Issues",
+            name,
             "$filter: IssueFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [IssueSortInput!]",
             "issues",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort",
@@ -720,7 +728,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("Issues"),
+                Some(&name),
                 &query,
                 variables,
                 &["issues"],
@@ -801,10 +809,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
             map.insert("orderBy".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("ProjectLabels");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "ProjectLabels",
+            name,
             "$filter: ProjectLabelFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "projectLabels",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
@@ -813,7 +822,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("ProjectLabels"),
+                Some(&name),
                 &query,
                 variables,
                 &["projectLabels"],
@@ -894,10 +903,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
             map.insert("orderBy".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("ProjectMilestones");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "ProjectMilestones",
+            name,
             "$filter: ProjectMilestoneFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "projectMilestones",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
@@ -906,7 +916,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("ProjectMilestones"),
+                Some(&name),
                 &query,
                 variables,
                 &["projectMilestones"],
@@ -979,10 +989,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSta
             map.insert("orderBy".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("ProjectStatuses");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "ProjectStatuses",
+            name,
             "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "projectStatuses",
             "before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
@@ -991,7 +1002,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSta
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("ProjectStatuses"),
+                Some(&name),
                 &query,
                 variables,
                 &["projectStatuses"],
@@ -1090,10 +1101,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearc
             map.insert("teamId".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("SearchIssues");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "SearchIssues",
+            name,
             "$filter: IssueFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $term: String!, $includeComments: Boolean, $teamId: String",
             "searchIssues",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, term: $term, includeComments: $includeComments, teamId: $teamId",
@@ -1102,7 +1114,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearc
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("SearchIssues"),
+                Some(&name),
                 &query,
                 variables,
                 &["searchIssues"],
@@ -1183,10 +1195,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
             map.insert("orderBy".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("Teams");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "Teams",
+            name,
             "$filter: TeamFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "teams",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
@@ -1195,7 +1208,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("Teams"),
+                Some(&name),
                 &query,
                 variables,
                 &["teams"],
@@ -1292,10 +1305,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
             map.insert("sort".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("Users");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "Users",
+            name,
             "$filter: UserFilter, $includeDisabled: Boolean, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [UserSortInput!]",
             "users",
             "filter: $filter, includeDisabled: $includeDisabled, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort",
@@ -1304,7 +1318,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("Users"),
+                Some(&name),
                 &query,
                 variables,
                 &["users"],
@@ -1385,10 +1399,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
             map.insert("orderBy".to_string(), serde_json::json!(v));
         }
         let variables = serde_json::Value::Object(map);
+        let name = self.client.op_name::<T>("WorkflowStates");
         let selection = T::selection();
         let query = format!(
             "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            "WorkflowStates",
+            name,
             "$filter: WorkflowStateFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "workflowStates",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
@@ -1397,7 +1412,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
         self.client
             .execute_at::<Connection<T>>(
                 crate::document::OperationKind::Query,
-                Some("WorkflowStates"),
+                Some(&name),
                 &query,
                 variables,
                 &["workflowStates"],
@@ -1457,15 +1472,16 @@ pub async fn project<T: DeserializeOwned + GraphQLFields<FullType = super::types
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
+    let name = client.op_name::<T>("Project");
     let selection = T::selection();
     let query = format!(
         "query {}({}) {{ {}({}) {{ {} }} }}",
-        "Project", "$id: String!", "project", "id: $id", selection
+        name, "$id: String!", "project", "id: $id", selection
     );
     client
         .execute_at::<T>(
             crate::document::OperationKind::Query,
-            Some("Project"),
+            Some(&name),
             &query,
             variables,
             &["project"],
@@ -1496,15 +1512,16 @@ pub async fn cycle<T: DeserializeOwned + GraphQLFields<FullType = super::types::
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
+    let name = client.op_name::<T>("Cycle");
     let selection = T::selection();
     let query = format!(
         "query {}({}) {{ {}({}) {{ {} }} }}",
-        "Cycle", "$id: String!", "cycle", "id: $id", selection
+        name, "$id: String!", "cycle", "id: $id", selection
     );
     client
         .execute_at::<T>(
             crate::document::OperationKind::Query,
-            Some("Cycle"),
+            Some(&name),
             &query,
             variables,
             &["cycle"],
@@ -1536,15 +1553,16 @@ pub async fn document<T: DeserializeOwned + GraphQLFields<FullType = super::type
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
+    let name = client.op_name::<T>("Document");
     let selection = T::selection();
     let query = format!(
         "query {}({}) {{ {}({}) {{ {} }} }}",
-        "Document", "$id: String!", "document", "id: $id", selection
+        name, "$id: String!", "document", "id: $id", selection
     );
     client
         .execute_at::<T>(
             crate::document::OperationKind::Query,
-            Some("Document"),
+            Some(&name),
             &query,
             variables,
             &["document"],
@@ -1592,15 +1610,16 @@ pub async fn issue_relation<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
+    let name = client.op_name::<T>("IssueRelation");
     let selection = T::selection();
     let query = format!(
         "query {}({}) {{ {}({}) {{ {} }} }}",
-        "IssueRelation", "$id: String!", "issueRelation", "id: $id", selection
+        name, "$id: String!", "issueRelation", "id: $id", selection
     );
     client
         .execute_at::<T>(
             crate::document::OperationKind::Query,
-            Some("IssueRelation"),
+            Some(&name),
             &query,
             variables,
             &["issueRelation"],
@@ -1632,15 +1651,16 @@ pub async fn issue<T: DeserializeOwned + GraphQLFields<FullType = super::types::
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
+    let name = client.op_name::<T>("Issue");
     let selection = T::selection();
     let query = format!(
         "query {}({}) {{ {}({}) {{ {} }} }}",
-        "Issue", "$id: String!", "issue", "id: $id", selection
+        name, "$id: String!", "issue", "id: $id", selection
     );
     client
         .execute_at::<T>(
             crate::document::OperationKind::Query,
-            Some("Issue"),
+            Some(&name),
             &query,
             variables,
             &["issue"],
@@ -1657,19 +1677,16 @@ pub async fn issue_vcs_branch_search<
     branch_name: String,
 ) -> Result<Option<T>, LinearError> {
     let variables = serde_json::json!({ "branchName" : branch_name });
+    let name = client.op_name::<T>("IssueVcsBranchSearch");
     let selection = T::selection();
     let query = format!(
         "query {}({}) {{ {}({}) {{ {} }} }}",
-        "IssueVcsBranchSearch",
-        "$branchName: String!",
-        "issueVcsBranchSearch",
-        "branchName: $branchName",
-        selection
+        name, "$branchName: String!", "issueVcsBranchSearch", "branchName: $branchName", selection
     );
     client
         .execute_at::<Option<T>>(
             crate::document::OperationKind::Query,
-            Some("IssueVcsBranchSearch"),
+            Some(&name),
             &query,
             variables,
             &["issueVcsBranchSearch"],
@@ -1718,15 +1735,16 @@ pub async fn project_milestone<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
+    let name = client.op_name::<T>("ProjectMilestone");
     let selection = T::selection();
     let query = format!(
         "query {}({}) {{ {}({}) {{ {} }} }}",
-        "ProjectMilestone", "$id: String!", "projectMilestone", "id: $id", selection
+        name, "$id: String!", "projectMilestone", "id: $id", selection
     );
     client
         .execute_at::<T>(
             crate::document::OperationKind::Query,
-            Some("ProjectMilestone"),
+            Some(&name),
             &query,
             variables,
             &["projectMilestone"],
@@ -1794,15 +1812,16 @@ pub async fn team<T: DeserializeOwned + GraphQLFields<FullType = super::types::T
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
+    let name = client.op_name::<T>("Team");
     let selection = T::selection();
     let query = format!(
         "query {}({}) {{ {}({}) {{ {} }} }}",
-        "Team", "$id: String!", "team", "id: $id", selection
+        name, "$id: String!", "team", "id: $id", selection
     );
     client
         .execute_at::<T>(
             crate::document::OperationKind::Query,
-            Some("Team"),
+            Some(&name),
             &query,
             variables,
             &["team"],
@@ -1834,12 +1853,13 @@ pub async fn whoami<T: DeserializeOwned + GraphQLFields<FullType = super::types:
     client: &Client,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({});
+    let name = client.op_name::<T>("Viewer");
     let selection = T::selection();
-    let query = format!("query {} {{ {} {{ {} }} }}", "Viewer", "viewer", selection);
+    let query = format!("query {} {{ {} {{ {} }} }}", name, "viewer", selection);
     client
         .execute_at::<T>(
             crate::document::OperationKind::Query,
-            Some("Viewer"),
+            Some(&name),
             &query,
             variables,
             &["viewer"],

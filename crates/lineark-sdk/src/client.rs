@@ -36,6 +36,8 @@ pub struct Client {
     timeout: Duration,
     max_retries: u32,
     max_download_size: u64,
+    /// Fixed operation name for every SDK-built document ([`Client::with_operation_name`]).
+    operation_name: Option<std::sync::Arc<str>>,
     /// When set (tests only), waits between attempts are recorded instead of slept.
     #[cfg(test)]
     recorded_waits: Option<std::sync::Arc<std::sync::Mutex<Vec<Duration>>>>,
@@ -78,8 +80,64 @@ impl std::fmt::Debug for Client {
             .field("max_retries", &self.max_retries)
             .field("max_download_size", &self.max_download_size)
             .field("custom_http", &self.custom_http)
+            .field("operation_name", &self.operation_name)
             .finish_non_exhaustive()
     }
+}
+
+/// A name made only of `[_0-9A-Za-z]` (others become `_`), not starting with a digit.
+fn sanitize(name: &str) -> String {
+    let mut out: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if out.is_empty() || out.starts_with(|c: char| c.is_ascii_digit()) {
+        out.insert(0, '_');
+    }
+    out
+}
+
+/// `T`'s name without module paths, with `Vec<…>` / `Option<…>` / `Box<…>` unwrapped:
+/// `alloc::vec::Vec<my_app::IssueRef>` gives `IssueRef`; other generics keep their
+/// arguments (`IssueWith<Comment>` gives `IssueWith_Comment`).
+fn short_type_name<T: ?Sized>() -> String {
+    let full = std::any::type_name::<T>();
+    // Drop every module path: `a::b::C<d::E>` -> `C<E>`.
+    let mut short = String::with_capacity(full.len());
+    let mut segment = String::new();
+    let mut chars = full.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == ':' && chars.peek() == Some(&':') {
+            chars.next();
+            segment.clear();
+            continue;
+        }
+        if c.is_ascii_alphanumeric() || c == '_' {
+            segment.push(c);
+        } else {
+            short.push_str(&segment);
+            segment.clear();
+            short.push(c);
+        }
+    }
+    short.push_str(&segment);
+    let mut s = short.as_str();
+    loop {
+        let inner = ["Vec<", "Option<", "Box<"]
+            .iter()
+            .find_map(|w| s.strip_prefix(w).and_then(|r| r.strip_suffix('>')));
+        match inner {
+            Some(inner) => s = inner,
+            None => break,
+        }
+    }
+    sanitize(s).trim_end_matches('_').to_string()
 }
 
 /// The value at `path` in `data` (`&[]` is `data` itself). A missing key or a `null`
@@ -133,6 +191,7 @@ impl Client {
             timeout: DEFAULT_TIMEOUT,
             max_retries: 0,
             max_download_size: DEFAULT_MAX_DOWNLOAD_SIZE,
+            operation_name: None,
             #[cfg(test)]
             recorded_waits: None,
         })
@@ -152,6 +211,45 @@ impl Client {
             }
         }
         self
+    }
+
+    /// A clone of this client that names every document the SDK builds `name`
+    /// (sanitized to `[_0-9A-Za-z]`), sent as `operationName` and shown in errors.
+    ///
+    /// Without it, generated operations are named `<RootField>_<SelectionType>`
+    /// (e.g. `Issues_MentionRow`), which tells call sites apart in logs and traces;
+    /// that default is for humans, not for matching (it comes from
+    /// `std::any::type_name`). Use this per call site when you need a stable name:
+    ///
+    /// ```ignore
+    /// let rows = client.with_operation_name("PollMentions").notifications::<Row>().first(50).send().await?;
+    /// ```
+    ///
+    /// The clone is cheap (the HTTP client is shared). A long-lived clone names
+    /// everything it sends the same. Hand-written documents passed to
+    /// [`execute`](Self::execute) keep their own name.
+    pub fn with_operation_name(&self, name: impl AsRef<str>) -> Client {
+        let mut client = self.clone();
+        client.operation_name = Some(sanitize(name.as_ref()).into());
+        client
+    }
+
+    /// The name of an SDK-built operation on `root` selecting `T`: the override,
+    /// or `<root>_<T's short name>`.
+    pub(crate) fn op_name<T: ?Sized>(&self, root: &str) -> String {
+        match &self.operation_name {
+            Some(name) => name.to_string(),
+            None => format!("{root}_{}", short_type_name::<T>()),
+        }
+    }
+
+    /// The name of an SDK-built operation without a selection type (payload-only
+    /// mutations, helpers): the override, or `root`.
+    pub(crate) fn op_name_plain(&self, root: &str) -> String {
+        match &self.operation_name {
+            Some(name) => name.to_string(),
+            None => root.to_string(),
+        }
     }
 
     /// Refuse downloads larger than `bytes` with [`LinearError::DownloadTooLarge`]
@@ -329,10 +427,13 @@ impl Client {
         variables: &serde_json::Value,
         path: &[&str],
     ) -> Result<T, LinearError> {
-        let body = serde_json::json!({
+        let mut body = serde_json::json!({
             "query": query,
             "variables": variables,
         });
+        if let Some(name) = name {
+            body["operationName"] = serde_json::Value::from(name);
+        }
 
         let response = self
             .http
@@ -538,6 +639,41 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn op_name_short_type_names() {
+        struct IssueRef;
+        struct IssueWith<C>(C);
+        assert_eq!(short_type_name::<IssueRef>(), "IssueRef");
+        assert_eq!(short_type_name::<Vec<IssueRef>>(), "IssueRef");
+        assert_eq!(short_type_name::<Option<Vec<IssueRef>>>(), "IssueRef");
+        assert_eq!(
+            short_type_name::<IssueWith<IssueRef>>(),
+            "IssueWith_IssueRef"
+        );
+        assert_eq!(short_type_name::<serde_json::Value>(), "Value");
+    }
+
+    #[test]
+    fn op_name_sanitize() {
+        assert_eq!(sanitize("poll mentions!"), "poll_mentions_");
+        assert_eq!(sanitize("Ok_Name9"), "Ok_Name9");
+        assert_eq!(sanitize("9lives"), "_9lives");
+        assert_eq!(sanitize(""), "_");
+    }
+
+    #[test]
+    fn op_name_default_and_override() {
+        struct Me;
+        let c = Client::from_token("t").unwrap();
+        assert_eq!(c.op_name::<Me>("Viewer"), "Viewer_Me");
+        assert_eq!(c.op_name_plain("IssueDelete"), "IssueDelete");
+        let o = c.with_operation_name("Poll");
+        assert_eq!(o.op_name::<Me>("Viewer"), "Poll");
+        assert_eq!(o.op_name_plain("IssueDelete"), "Poll");
+        // The original is unchanged.
+        assert_eq!(c.op_name::<Me>("Viewer"), "Viewer_Me");
+    }
     use wiremock::matchers::{header, method};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 

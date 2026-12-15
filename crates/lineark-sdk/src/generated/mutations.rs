@@ -19,17 +19,13 @@ pub async fn comment_create<
     input: CommentCreateInput,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "input" : input });
-    let query = String::from(
-        "mutation CommentCreate($input: CommentCreateInput!) { commentCreate(input: $input) { success comment { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("CommentCreate");
+    let query = format!("mutation {}", name)
+        + "($input: CommentCreateInput!) { commentCreate(input: $input) { success comment { "
+        + &T::selection()
+        + " } } }";
     client
-        .execute_mutation::<T>(
-            "CommentCreate",
-            &query,
-            variables,
-            "commentCreate",
-            "comment",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "commentCreate", "comment")
         .await
 }
 /// Replaces a comment’s Markdown body and records an edit time. Content edits are restricted to an authorized author or acting user; comments originating in synced Slack messages or Intercom cannot be edited here. Omit body to keep the existing message.
@@ -47,28 +43,25 @@ pub async fn comment_update<
     let variables = serde_json::json!(
         { "skipEditedAt" : skip_edited_at, "input" : input, "id" : id }
     );
-    let query = String::from(
-        "mutation CommentUpdate($skipEditedAt: Boolean, $input: CommentUpdateInput!, $id: String!) { commentUpdate(skipEditedAt: $skipEditedAt, input: $input, id: $id) { success comment { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("CommentUpdate");
+    let query = format!("mutation {}", name)
+        + "($skipEditedAt: Boolean, $input: CommentUpdateInput!, $id: String!) { commentUpdate(skipEditedAt: $skipEditedAt, input: $input, id: $id) { success comment { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>(
-            "CommentUpdate",
-            &query,
-            variables,
-            "commentUpdate",
-            "comment",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "commentUpdate", "comment")
         .await
 }
 /// Deletes a comment and, for a root comment, its replies. You must be allowed to delete the comment and comment on its resource. Deleting a reply selected as the resolution reopens the parent thread.
 pub async fn comment_delete(client: &Client, id: String) -> Result<serde_json::Value, LinearError> {
     let variables = serde_json::json!({ "id" : id });
     let response_parts: Vec<String> = vec!["success".to_string(), "entityId".to_string()];
-    let query = String::from("mutation CommentDelete($id: String!) { commentDelete(id: $id) { ")
+    let name = client.op_name_plain("CommentDelete");
+    let query = format!("mutation {}", name)
+        + "($id: String!) { commentDelete(id: $id) { "
         + &response_parts.join(" ")
         + " } }";
     client
-        .execute_payload("CommentDelete", &query, variables, "commentDelete")
+        .execute_payload(&name, &query, variables, "commentDelete")
         .await
 }
 /// Marks a root comment’s thread as resolved by you. You may select one of its replies as resolvingCommentId, or resolve the thread without a specific reply. Pass the root comment ID, even when the discussion ended in a reply.
@@ -85,17 +78,12 @@ pub async fn comment_resolve<
     let variables = serde_json::json!(
         { "resolvingCommentId" : resolving_comment_id, "id" : id }
     );
-    let query = String::from(
-        "mutation CommentResolve($resolvingCommentId: String, $id: String!) { commentResolve(resolvingCommentId: $resolvingCommentId, id: $id) { success comment { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("CommentResolve");
+    let query = format!("mutation {}", name)
+        + "($resolvingCommentId: String, $id: String!) { commentResolve(resolvingCommentId: $resolvingCommentId, id: $id) { success comment { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>(
-            "CommentResolve",
-            &query,
-            variables,
-            "commentResolve",
-            "comment",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "commentResolve", "comment")
         .await
 }
 /// Reopens a resolved thread and clears its resolution time, resolving user, and selected resolving reply. Pass the root comment ID. An already unresolved thread is returned unchanged.
@@ -109,18 +97,13 @@ pub async fn comment_unresolve<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
-    let query = String::from(
-        "mutation CommentUnresolve($id: String!) { commentUnresolve(id: $id) { success comment { ",
-    ) + &T::selection()
+    let name = client.op_name::<T>("CommentUnresolve");
+    let query = format!("mutation {}", name)
+        + "($id: String!) { commentUnresolve(id: $id) { success comment { "
+        + &T::selection()
         + " } } }";
     client
-        .execute_mutation::<T>(
-            "CommentUnresolve",
-            &query,
-            variables,
-            "commentUnresolve",
-            "comment",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "commentUnresolve", "comment")
         .await
 }
 /// Creates a project in the supplied teams. You can apply a project template to fill in defaults and create its milestones, initial issues, and initiative associations. The new project must have at least one accessible team.
@@ -140,17 +123,12 @@ pub async fn project_create<
         { "aiConversationId" : ai_conversation_id, "projectDraftId" : project_draft_id,
         "slackChannelName" : slack_channel_name, "input" : input }
     );
-    let query = String::from(
-        "mutation ProjectCreate($aiConversationId: String, $projectDraftId: String, $slackChannelName: String, $input: ProjectCreateInput!) { projectCreate(aiConversationId: $aiConversationId, projectDraftId: $projectDraftId, slackChannelName: $slackChannelName, input: $input) { success project { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("ProjectCreate");
+    let query = format!("mutation {}", name)
+        + "($aiConversationId: String, $projectDraftId: String, $slackChannelName: String, $input: ProjectCreateInput!) { projectCreate(aiConversationId: $aiConversationId, projectDraftId: $projectDraftId, slackChannelName: $slackChannelName, input: $input) { success project { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>(
-            "ProjectCreate",
-            &query,
-            variables,
-            "projectCreate",
-            "project",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "projectCreate", "project")
         .await
 }
 /// Updates the supplied fields of a project you can edit. Omitted fields keep their current values. List inputs such as memberIds and labelIds replace the corresponding lists; see each input for clearing rules and team-access behavior.
@@ -165,17 +143,12 @@ pub async fn project_update<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "input" : input, "id" : id });
-    let query = String::from(
-        "mutation ProjectUpdate($input: ProjectUpdateInput!, $id: String!) { projectUpdate(input: $input, id: $id) { success project { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("ProjectUpdate");
+    let query = format!("mutation {}", name)
+        + "($input: ProjectUpdateInput!, $id: String!) { projectUpdate(input: $input, id: $id) { success project { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>(
-            "ProjectUpdate",
-            &query,
-            variables,
-            "projectUpdate",
-            "project",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "projectUpdate", "project")
         .await
 }
 /// Moves a project to the trash. This archives the project rather than immediately deleting it permanently. You can restore it with projectUnarchive while it remains available in the trash.
@@ -189,18 +162,13 @@ pub async fn project_delete<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
-    let query = String::from(
-        "mutation ProjectDelete($id: String!) { projectDelete(id: $id) { success entity { ",
-    ) + &T::selection()
+    let name = client.op_name::<T>("ProjectDelete");
+    let query = format!("mutation {}", name)
+        + "($id: String!) { projectDelete(id: $id) { success entity { "
+        + &T::selection()
         + " } } }";
     client
-        .execute_mutation::<T>(
-            "ProjectDelete",
-            &query,
-            variables,
-            "projectDelete",
-            "entity",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "projectDelete", "entity")
         .await
 }
 /// Restores an archived or trashed project. The operation checks the project quota of each associated team before restoring it.
@@ -214,18 +182,13 @@ pub async fn project_unarchive<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
-    let query = String::from(
-        "mutation ProjectUnarchive($id: String!) { projectUnarchive(id: $id) { success entity { ",
-    ) + &T::selection()
+    let name = client.op_name::<T>("ProjectUnarchive");
+    let query = format!("mutation {}", name)
+        + "($id: String!) { projectUnarchive(id: $id) { success entity { "
+        + &T::selection()
         + " } } }";
     client
-        .execute_mutation::<T>(
-            "ProjectUnarchive",
-            &query,
-            variables,
-            "projectUnarchive",
-            "entity",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "projectUnarchive", "entity")
         .await
 }
 /// Creates a document in a project, issue, or release, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
@@ -239,17 +202,13 @@ pub async fn document_create<
     input: DocumentCreateInput,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "input" : input });
-    let query = String::from(
-        "mutation DocumentCreate($input: DocumentCreateInput!) { documentCreate(input: $input) { success document { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("DocumentCreate");
+    let query = format!("mutation {}", name)
+        + "($input: DocumentCreateInput!) { documentCreate(input: $input) { success document { "
+        + &T::selection()
+        + " } } }";
     client
-        .execute_mutation::<T>(
-            "DocumentCreate",
-            &query,
-            variables,
-            "documentCreate",
-            "document",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "documentCreate", "document")
         .await
 }
 /// Updates a document’s metadata or replaces its Markdown body. You must have edit access to the document. Supplying a different container moves the document there, which can affect access; omitted fields are left unchanged.
@@ -264,17 +223,12 @@ pub async fn document_update<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "input" : input, "id" : id });
-    let query = String::from(
-        "mutation DocumentUpdate($input: DocumentUpdateInput!, $id: String!) { documentUpdate(input: $input, id: $id) { success document { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("DocumentUpdate");
+    let query = format!("mutation {}", name)
+        + "($input: DocumentUpdateInput!, $id: String!) { documentUpdate(input: $input, id: $id) { success document { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>(
-            "DocumentUpdate",
-            &query,
-            variables,
-            "documentUpdate",
-            "document",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "documentUpdate", "document")
         .await
 }
 /// Moves a document to the trash and archives it, including the sub-documents covered by its archive cascade. It is not permanently removed by this mutation. You must be allowed to manage the document; use documentUnarchive to restore it.
@@ -291,17 +245,12 @@ pub async fn document_delete<
     let variables = serde_json::json!(
         { "ifParentDocumentId" : if_parent_document_id, "id" : id }
     );
-    let query = String::from(
-        "mutation DocumentDelete($ifParentDocumentId: String, $id: String!) { documentDelete(ifParentDocumentId: $ifParentDocumentId, id: $id) { success entity { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("DocumentDelete");
+    let query = format!("mutation {}", name)
+        + "($ifParentDocumentId: String, $id: String!) { documentDelete(ifParentDocumentId: $ifParentDocumentId, id: $id) { success entity { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>(
-            "DocumentDelete",
-            &query,
-            variables,
-            "documentDelete",
-            "entity",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "documentDelete", "entity")
         .await
 }
 /// Prepares a file upload and returns a signed destination. Upload the raw bytes with HTTP PUT to uploadFile.uploadUrl, using its headers and the supplied Content-Type; start the request within one minute and send exactly size bytes. Once the PUT succeeds, reference uploadFile.assetUrl in an issue description, comment, or attachment. This mutation does not create that reference for you. Workspace file-type restrictions and plan upload limits apply.
@@ -323,11 +272,12 @@ pub async fn file_upload(
         "uploadFile",
         <super::types::UploadFile as crate::field_selection::GraphQLFields>::selection()
     ));
-    let query = String::from(
-        "mutation FileUpload($metaData: JSON, $makePublic: Boolean, $size: Int!, $contentType: String!, $filename: String!) { fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, contentType: $contentType, filename: $filename) { ",
-    ) + &response_parts.join(" ") + " } }";
+    let name = client.op_name_plain("FileUpload");
+    let query = format!("mutation {}", name)
+        + "($metaData: JSON, $makePublic: Boolean, $size: Int!, $contentType: String!, $filename: String!) { fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, contentType: $contentType, filename: $filename) { "
+        + &response_parts.join(" ") + " } }";
     client
-        .execute_payload("FileUpload", &query, variables, "fileUpload")
+        .execute_payload(&name, &query, variables, "fileUpload")
         .await
 }
 /// Copies an image from an external URL into Linear’s private upload storage. The URL must let Linear download the image directly; an HTML page containing the image is not accepted. On success, the returned URL refers to the copied image and can be used in Linear content. Unlike fileUpload, this mutation performs the download and upload for you.
@@ -337,17 +287,13 @@ pub async fn image_upload_from_url(
 ) -> Result<serde_json::Value, LinearError> {
     let variables = serde_json::json!({ "url" : url });
     let response_parts: Vec<String> = vec!["url".to_string(), "success".to_string()];
-    let query = String::from(
-        "mutation ImageUploadFromUrl($url: String!) { imageUploadFromUrl(url: $url) { ",
-    ) + &response_parts.join(" ")
+    let name = client.op_name_plain("ImageUploadFromUrl");
+    let query = format!("mutation {}", name)
+        + "($url: String!) { imageUploadFromUrl(url: $url) { "
+        + &response_parts.join(" ")
         + " } }";
     client
-        .execute_payload(
-            "ImageUploadFromUrl",
-            &query,
-            variables,
-            "imageUploadFromUrl",
-        )
+        .execute_payload(&name, &query, variables, "imageUploadFromUrl")
         .await
 }
 /// Create a workspace or team label. Requires permission to manage labels in its scope.
@@ -364,17 +310,12 @@ pub async fn issue_label_create<
     let variables = serde_json::json!(
         { "replaceTeamLabels" : replace_team_labels, "input" : input }
     );
-    let query = String::from(
-        "mutation IssueLabelCreate($replaceTeamLabels: Boolean, $input: IssueLabelCreateInput!) { issueLabelCreate(replaceTeamLabels: $replaceTeamLabels, input: $input) { success issueLabel { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("IssueLabelCreate");
+    let query = format!("mutation {}", name)
+        + "($replaceTeamLabels: Boolean, $input: IssueLabelCreateInput!) { issueLabelCreate(replaceTeamLabels: $replaceTeamLabels, input: $input) { success issueLabel { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>(
-            "IssueLabelCreate",
-            &query,
-            variables,
-            "issueLabelCreate",
-            "issueLabel",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "issueLabelCreate", "issueLabel")
         .await
 }
 /// Update a label. Requires permission to manage labels in its scope; inherited labels must be edited at their source.
@@ -392,17 +333,12 @@ pub async fn issue_label_update<
     let variables = serde_json::json!(
         { "replaceTeamLabels" : replace_team_labels, "input" : input, "id" : id }
     );
-    let query = String::from(
-        "mutation IssueLabelUpdate($replaceTeamLabels: Boolean, $input: IssueLabelUpdateInput!, $id: String!) { issueLabelUpdate(replaceTeamLabels: $replaceTeamLabels, input: $input, id: $id) { success issueLabel { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("IssueLabelUpdate");
+    let query = format!("mutation {}", name)
+        + "($replaceTeamLabels: Boolean, $input: IssueLabelUpdateInput!, $id: String!) { issueLabelUpdate(replaceTeamLabels: $replaceTeamLabels, input: $input, id: $id) { success issueLabel { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>(
-            "IssueLabelUpdate",
-            &query,
-            variables,
-            "issueLabelUpdate",
-            "issueLabel",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "issueLabelUpdate", "issueLabel")
         .await
 }
 /// Deletes a label and its inherited copies. Assignments to that label are removed from issues in the background, so they may remain visible briefly after the mutation succeeds. Retire a label instead if you want to preserve its existing assignments.
@@ -412,12 +348,13 @@ pub async fn issue_label_delete(
 ) -> Result<serde_json::Value, LinearError> {
     let variables = serde_json::json!({ "id" : id });
     let response_parts: Vec<String> = vec!["success".to_string(), "entityId".to_string()];
-    let query =
-        String::from("mutation IssueLabelDelete($id: String!) { issueLabelDelete(id: $id) { ")
-            + &response_parts.join(" ")
-            + " } }";
+    let name = client.op_name_plain("IssueLabelDelete");
+    let query = format!("mutation {}", name)
+        + "($id: String!) { issueLabelDelete(id: $id) { "
+        + &response_parts.join(" ")
+        + " } }";
     client
-        .execute_payload("IssueLabelDelete", &query, variables, "issueLabelDelete")
+        .execute_payload(&name, &query, variables, "issueLabelDelete")
         .await
 }
 /// Creates a relationship between two issues, replacing any conflicting relation between the pair and reusing an identical one. A duplicate relation closes the source as a duplicate of the target and can move linked customer requests to the target. You must have access to both issues and any permissions required for the merge.
@@ -434,12 +371,13 @@ pub async fn issue_relation_create<
     let variables = serde_json::json!(
         { "overrideCreatedAt" : override_created_at, "input" : input }
     );
-    let query = String::from(
-        "mutation IssueRelationCreate($overrideCreatedAt: DateTime, $input: IssueRelationCreateInput!) { issueRelationCreate(overrideCreatedAt: $overrideCreatedAt, input: $input) { success issueRelation { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("IssueRelationCreate");
+    let query = format!("mutation {}", name)
+        + "($overrideCreatedAt: DateTime, $input: IssueRelationCreateInput!) { issueRelationCreate(overrideCreatedAt: $overrideCreatedAt, input: $input) { success issueRelation { "
+        + &T::selection() + " } } }";
     client
         .execute_mutation::<T>(
-            "IssueRelationCreate",
+            &name,
             &query,
             variables,
             "issueRelationCreate",
@@ -454,17 +392,13 @@ pub async fn issue_relation_delete(
 ) -> Result<serde_json::Value, LinearError> {
     let variables = serde_json::json!({ "id" : id });
     let response_parts: Vec<String> = vec!["success".to_string(), "entityId".to_string()];
-    let query = String::from(
-        "mutation IssueRelationDelete($id: String!) { issueRelationDelete(id: $id) { ",
-    ) + &response_parts.join(" ")
+    let name = client.op_name_plain("IssueRelationDelete");
+    let query = format!("mutation {}", name)
+        + "($id: String!) { issueRelationDelete(id: $id) { "
+        + &response_parts.join(" ")
         + " } }";
     client
-        .execute_payload(
-            "IssueRelationDelete",
-            &query,
-            variables,
-            "issueRelationDelete",
-        )
+        .execute_payload(&name, &query, variables, "issueRelationDelete")
         .await
 }
 /// Creates an issue in the chosen team and returns it with its assigned identifier. You can supply a template to populate defaults and create any sub-issues it defines. Team settings and automation may set values such as the initial status, assignee, and cycle.
@@ -478,11 +412,13 @@ pub async fn issue_create<
     input: IssueCreateInput,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "input" : input });
-    let query = String::from(
-        "mutation IssueCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("IssueCreate");
+    let query = format!("mutation {}", name)
+        + "($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { "
+        + &T::selection()
+        + " } } }";
     client
-        .execute_mutation::<T>("IssueCreate", &query, variables, "issueCreate", "issue")
+        .execute_mutation::<T>(&name, &query, variables, "issueCreate", "issue")
         .await
 }
 /// Updates an issue by UUID or human-readable identifier and returns its resulting values. Omitted fields keep their values; list inputs replace their existing lists unless an add/remove field is used. Changes can also trigger team workflow behavior, such as automatic cycle assignment.
@@ -497,11 +433,12 @@ pub async fn issue_update<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "input" : input, "id" : id });
-    let query = String::from(
-        "mutation IssueUpdate($input: IssueUpdateInput!, $id: String!) { issueUpdate(input: $input, id: $id) { success issue { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("IssueUpdate");
+    let query = format!("mutation {}", name)
+        + "($input: IssueUpdateInput!, $id: String!) { issueUpdate(input: $input, id: $id) { success issue { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>("IssueUpdate", &query, variables, "issueUpdate", "issue")
+        .execute_mutation::<T>(&name, &query, variables, "issueUpdate", "issue")
         .await
 }
 /// Applies the same update input to one to 50 issues. The batch runs as one transaction, so a failed update rolls back the other updates. Use the returned issues to read the resulting values.
@@ -516,17 +453,12 @@ pub async fn issue_batch_update<
     ids: Vec<String>,
 ) -> Result<Vec<T>, LinearError> {
     let variables = serde_json::json!({ "input" : input, "ids" : ids });
-    let query = String::from(
-        "mutation IssueBatchUpdate($input: IssueUpdateInput!, $ids: [UUID!]!) { issueBatchUpdate(input: $input, ids: $ids) { success issues { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("IssueBatchUpdate");
+    let query = format!("mutation {}", name)
+        + "($input: IssueUpdateInput!, $ids: [UUID!]!) { issueBatchUpdate(input: $input, ids: $ids) { success issues { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<Vec<T>>(
-            "IssueBatchUpdate",
-            &query,
-            variables,
-            "issueBatchUpdate",
-            "issues",
-        )
+        .execute_mutation::<Vec<T>>(&name, &query, variables, "issueBatchUpdate", "issues")
         .await
 }
 /// Archives an issue and its sub-issues, keeping their data available for later restoration. Archived issues are excluded from normal issue lists. Pass trash only when you want the deletion grace period to apply instead.
@@ -541,11 +473,12 @@ pub async fn issue_archive<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "trash" : trash, "id" : id });
-    let query = String::from(
-        "mutation IssueArchive($trash: Boolean, $id: String!) { issueArchive(trash: $trash, id: $id) { success entity { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("IssueArchive");
+    let query = format!("mutation {}", name)
+        + "($trash: Boolean, $id: String!) { issueArchive(trash: $trash, id: $id) { success entity { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>("IssueArchive", &query, variables, "issueArchive", "entity")
+        .execute_mutation::<T>(&name, &query, variables, "issueArchive", "entity")
         .await
 }
 /// Restores an archived issue and its sub-issues to normal issue lists. Automatic-archive markers are cleared, and a project association is removed if the project no longer includes the issue’s team.
@@ -559,18 +492,13 @@ pub async fn issue_unarchive<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "id" : id });
-    let query = String::from(
-        "mutation IssueUnarchive($id: String!) { issueUnarchive(id: $id) { success entity { ",
-    ) + &T::selection()
+    let name = client.op_name::<T>("IssueUnarchive");
+    let query = format!("mutation {}", name)
+        + "($id: String!) { issueUnarchive(id: $id) { success entity { "
+        + &T::selection()
         + " } } }";
     client
-        .execute_mutation::<T>(
-            "IssueUnarchive",
-            &query,
-            variables,
-            "issueUnarchive",
-            "entity",
-        )
+        .execute_mutation::<T>(&name, &query, variables, "issueUnarchive", "entity")
         .await
 }
 /// Moves an issue to the trash and trashes its unarchived sub-issues that you can access. Trashed issues can be restored during the 30-day grace period; permanentlyDelete skips that period and requires workspace entity-management permission.
@@ -587,11 +515,12 @@ pub async fn issue_delete<
     let variables = serde_json::json!(
         { "permanentlyDelete" : permanently_delete, "id" : id }
     );
-    let query = String::from(
-        "mutation IssueDelete($permanentlyDelete: Boolean, $id: String!) { issueDelete(permanentlyDelete: $permanentlyDelete, id: $id) { success entity { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("IssueDelete");
+    let query = format!("mutation {}", name)
+        + "($permanentlyDelete: Boolean, $id: String!) { issueDelete(permanentlyDelete: $permanentlyDelete, id: $id) { success entity { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>("IssueDelete", &query, variables, "issueDelete", "entity")
+        .execute_mutation::<T>(&name, &query, variables, "issueDelete", "entity")
         .await
 }
 /// Creates a milestone in a project you can edit. Its name must be unique among the project’s active milestones. A milestone starts without issues; assign issues to it separately.
@@ -605,12 +534,13 @@ pub async fn project_milestone_create<
     input: ProjectMilestoneCreateInput,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "input" : input });
-    let query = String::from(
-        "mutation ProjectMilestoneCreate($input: ProjectMilestoneCreateInput!) { projectMilestoneCreate(input: $input) { success projectMilestone { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("ProjectMilestoneCreate");
+    let query = format!("mutation {}", name)
+        + "($input: ProjectMilestoneCreateInput!) { projectMilestoneCreate(input: $input) { success projectMilestone { "
+        + &T::selection() + " } } }";
     client
         .execute_mutation::<T>(
-            "ProjectMilestoneCreate",
+            &name,
             &query,
             variables,
             "projectMilestoneCreate",
@@ -630,12 +560,13 @@ pub async fn project_milestone_update<
     id: String,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "input" : input, "id" : id });
-    let query = String::from(
-        "mutation ProjectMilestoneUpdate($input: ProjectMilestoneUpdateInput!, $id: String!) { projectMilestoneUpdate(input: $input, id: $id) { success projectMilestone { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("ProjectMilestoneUpdate");
+    let query = format!("mutation {}", name)
+        + "($input: ProjectMilestoneUpdateInput!, $id: String!) { projectMilestoneUpdate(input: $input, id: $id) { success projectMilestone { "
+        + &T::selection() + " } } }";
     client
         .execute_mutation::<T>(
-            "ProjectMilestoneUpdate",
+            &name,
             &query,
             variables,
             "projectMilestoneUpdate",
@@ -650,17 +581,13 @@ pub async fn project_milestone_delete(
 ) -> Result<serde_json::Value, LinearError> {
     let variables = serde_json::json!({ "id" : id });
     let response_parts: Vec<String> = vec!["success".to_string(), "entityId".to_string()];
-    let query = String::from(
-        "mutation ProjectMilestoneDelete($id: String!) { projectMilestoneDelete(id: $id) { ",
-    ) + &response_parts.join(" ")
+    let name = client.op_name_plain("ProjectMilestoneDelete");
+    let query = format!("mutation {}", name)
+        + "($id: String!) { projectMilestoneDelete(id: $id) { "
+        + &response_parts.join(" ")
         + " } }";
     client
-        .execute_payload(
-            "ProjectMilestoneDelete",
-            &query,
-            variables,
-            "projectMilestoneDelete",
-        )
+        .execute_payload(&name, &query, variables, "projectMilestoneDelete")
         .await
 }
 /// Adds a user to an active team after checking permission and membership limits. Regular workspace members also join ancestor teams. The operation fails if the user is already a member or if the team is archived, retired, or managed through SCIM.
@@ -674,12 +601,13 @@ pub async fn team_membership_create<
     input: TeamMembershipCreateInput,
 ) -> Result<T, LinearError> {
     let variables = serde_json::json!({ "input" : input });
-    let query = String::from(
-        "mutation TeamMembershipCreate($input: TeamMembershipCreateInput!) { teamMembershipCreate(input: $input) { success teamMembership { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("TeamMembershipCreate");
+    let query = format!("mutation {}", name)
+        + "($input: TeamMembershipCreateInput!) { teamMembershipCreate(input: $input) { success teamMembership { "
+        + &T::selection() + " } } }";
     client
         .execute_mutation::<T>(
-            "TeamMembershipCreate",
+            &name,
             &query,
             variables,
             "teamMembershipCreate",
@@ -697,16 +625,12 @@ pub async fn team_membership_delete(
         { "alsoLeaveParentTeams" : also_leave_parent_teams, "id" : id }
     );
     let response_parts: Vec<String> = vec!["success".to_string(), "entityId".to_string()];
-    let query = String::from(
-        "mutation TeamMembershipDelete($alsoLeaveParentTeams: Boolean, $id: String!) { teamMembershipDelete(alsoLeaveParentTeams: $alsoLeaveParentTeams, id: $id) { ",
-    ) + &response_parts.join(" ") + " } }";
+    let name = client.op_name_plain("TeamMembershipDelete");
+    let query = format!("mutation {}", name)
+        + "($alsoLeaveParentTeams: Boolean, $id: String!) { teamMembershipDelete(alsoLeaveParentTeams: $alsoLeaveParentTeams, id: $id) { "
+        + &response_parts.join(" ") + " } }";
     client
-        .execute_payload(
-            "TeamMembershipDelete",
-            &query,
-            variables,
-            "teamMembershipDelete",
-        )
+        .execute_payload(&name, &query, variables, "teamMembershipDelete")
         .await
 }
 /// Creates a team with workflow states, labels, and other initial resources. You become a member and, for private teams or plans that support team owners, an owner. copySettingsFromTeamId copies settings and related resources from an existing team; copied settings take precedence over input values except an explicit private value.
@@ -723,11 +647,12 @@ pub async fn team_create<
     let variables = serde_json::json!(
         { "copySettingsFromTeamId" : copy_settings_from_team_id, "input" : input }
     );
-    let query = String::from(
-        "mutation TeamCreate($copySettingsFromTeamId: String, $input: TeamCreateInput!) { teamCreate(copySettingsFromTeamId: $copySettingsFromTeamId, input: $input) { success team { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("TeamCreate");
+    let query = format!("mutation {}", name)
+        + "($copySettingsFromTeamId: String, $input: TeamCreateInput!) { teamCreate(copySettingsFromTeamId: $copySettingsFromTeamId, input: $input) { success team { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>("TeamCreate", &query, variables, "teamCreate", "team")
+        .execute_mutation::<T>(&name, &query, variables, "teamCreate", "team")
         .await
 }
 /// Updates the supplied team fields. Changes require the relevant team-management permissions.
@@ -745,21 +670,24 @@ pub async fn team_update<
     let variables = serde_json::json!(
         { "mapping" : mapping, "input" : input, "id" : id }
     );
-    let query = String::from(
-        "mutation TeamUpdate($mapping: InheritanceEntityMapping, $input: TeamUpdateInput!, $id: String!) { teamUpdate(mapping: $mapping, input: $input, id: $id) { success team { ",
-    ) + &T::selection() + " } } }";
+    let name = client.op_name::<T>("TeamUpdate");
+    let query = format!("mutation {}", name)
+        + "($mapping: InheritanceEntityMapping, $input: TeamUpdateInput!, $id: String!) { teamUpdate(mapping: $mapping, input: $input, id: $id) { success team { "
+        + &T::selection() + " } } }";
     client
-        .execute_mutation::<T>("TeamUpdate", &query, variables, "teamUpdate", "team")
+        .execute_mutation::<T>(&name, &query, variables, "teamUpdate", "team")
         .await
 }
 /// Archives a team and schedules permanent deletion after a 30-day grace period. You cannot delete the workspace’s final active team. Requires a workspace administrator or team owner; use teamUnarchive before deletion begins to restore it.
 pub async fn team_delete(client: &Client, id: String) -> Result<serde_json::Value, LinearError> {
     let variables = serde_json::json!({ "id" : id });
     let response_parts: Vec<String> = vec!["success".to_string(), "entityId".to_string()];
-    let query = String::from("mutation TeamDelete($id: String!) { teamDelete(id: $id) { ")
+    let name = client.op_name_plain("TeamDelete");
+    let query = format!("mutation {}", name)
+        + "($id: String!) { teamDelete(id: $id) { "
         + &response_parts.join(" ")
         + " } }";
     client
-        .execute_payload("TeamDelete", &query, variables, "teamDelete")
+        .execute_payload(&name, &query, variables, "teamDelete")
         .await
 }

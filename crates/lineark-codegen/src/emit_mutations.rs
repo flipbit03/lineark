@@ -135,9 +135,11 @@ fn emit_mutation(
         let doc = quote! { #doc #[doc = ""] #[doc = #type_hint] };
         let entity_field_lit = entity_field_name.as_str();
 
+        // The operation name is chosen at run time (`Client::op_name`), so the
+        // document starts with `mutation ` + name + this.
         let query_prefix = format!(
-            "mutation {}({}) {{ {}({}) {{ success {} {{ ",
-            operation_name, graphql_params, mutation_name, graphql_args, entity_field_name,
+            "({}) {{ {}({}) {{ success {} {{ ",
+            graphql_params, mutation_name, graphql_args, entity_field_name,
         );
         let query_suffix = " } } }";
 
@@ -157,8 +159,9 @@ fn emit_mutation(
                 client: &Client, #(#params),*
             ) -> Result<#return_type, LinearError> {
                 let variables = serde_json::json!({ #(#variables_json),* });
-                let query = String::from(#query_prefix) + &T::selection() + #query_suffix;
-                client.execute_mutation::<#execute_type>(#operation_name, &query, variables, #data_path, #entity_field_lit).await
+                let name = client.op_name::<T>(#operation_name);
+                let query = format!("mutation {}", name) + #query_prefix + &T::selection() + #query_suffix;
+                client.execute_mutation::<#execute_type>(&name, &query, variables, #data_path, #entity_field_lit).await
             }
         };
 
@@ -192,8 +195,8 @@ fn emit_mutation(
         }
 
         let query_prefix = format!(
-            "mutation {}({}) {{ {}({}) {{ ",
-            operation_name, graphql_params, mutation_name, graphql_args,
+            "({}) {{ {}({}) {{ ",
+            graphql_params, mutation_name, graphql_args,
         );
         let query_suffix = " } }";
 
@@ -210,8 +213,9 @@ fn emit_mutation(
                 let variables = serde_json::json!({ #(#variables_json),* });
                 #response_parts_decl
                 #(#entity_selection_exprs)*
-                let query = String::from(#query_prefix) + &response_parts.join(" ") + #query_suffix;
-                client.execute_payload(#operation_name, &query, variables, #data_path).await
+                let name = client.op_name_plain(#operation_name);
+                let query = format!("mutation {}", name) + #query_prefix + &response_parts.join(" ") + #query_suffix;
+                client.execute_payload(&name, &query, variables, #data_path).await
             }
         };
 

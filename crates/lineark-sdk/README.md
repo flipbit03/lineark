@@ -91,6 +91,16 @@ let results = client.search_issues::<IssueSearchResult>("bug")
 
 All collection queries support `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)`, and `.include_archived(bool)`.
 
+### Operation names
+
+Every request the SDK builds carries a name, sent as `operationName` and shown in errors (`GraphQL errors in Issues_MentionRow: …`). Generated operations are named `<RootField>_<SelectionType>` (e.g. `Issues_MentionRow`, `IssueCreate_IssueRef`), so logs, traces and gateways tell call sites apart; payload-only mutations use the bare root name (`CommentDelete`). The default comes from `std::any::type_name` and is for humans, not for matching. For a stable name, set one per call site:
+
+```rust
+let rows = client.with_operation_name("PollMentions").issues::<MentionRow>().first(50).send().await?;
+```
+
+A hand-written document passed to `execute` keeps its own name (anonymous documents send no `operationName`).
+
 ## Custom field selection
 
 All queries are generic over `T: DeserializeOwned + GraphQLFields`. By default they use the generated types (which fetch all scalar fields), but you can define custom lean structs to fetch only the fields you need.

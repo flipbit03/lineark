@@ -209,16 +209,20 @@ impl Client {
             "contentType": content_type,
             "filename": filename,
         });
+        let name = self.op_name_plain("FileUpload");
+        let query = format!(
+            "mutation {name}($metaData: JSON, $makePublic: Boolean, $size: Int!, \
+             $contentType: String!, $filename: String!) {{ \
+             fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, \
+             contentType: $contentType, filename: $filename) {{ \
+             success uploadFile {{ filename contentType size uploadUrl assetUrl \
+             headers {{ key value }} }} }} }}"
+        );
         let payload = self
             .execute_at::<serde_json::Value>(
                 crate::document::OperationKind::Mutation,
-                Some("FileUpload"),
-                "mutation FileUpload($metaData: JSON, $makePublic: Boolean, $size: Int!, \
-                 $contentType: String!, $filename: String!) { \
-                 fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, \
-                 contentType: $contentType, filename: $filename) { \
-                 success uploadFile { filename contentType size uploadUrl assetUrl \
-                 headers { key value } } } }",
+                Some(&name),
+                &query,
                 variables,
                 &["fileUpload"],
             )
