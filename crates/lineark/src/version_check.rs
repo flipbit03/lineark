@@ -51,10 +51,26 @@ fn now_secs() -> u64 {
         .as_secs()
 }
 
+/// HTTP client for GitHub (version check, release download): a 10 s connect
+/// timeout and a 30 s read timeout, so a stalled connection fails instead of
+/// hanging. No overall limit: a slow download that keeps making progress isn't cut
+/// off.
+pub fn github_http() -> lineark_sdk::reqwest::Client {
+    github_http_with(std::time::Duration::from_secs(30))
+}
+
+fn github_http_with(read_timeout: std::time::Duration) -> lineark_sdk::reqwest::Client {
+    lineark_sdk::reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .read_timeout(read_timeout)
+        .build()
+        .unwrap_or_default()
+}
+
 /// Fetch the latest release version from GitHub.
 async fn fetch_latest_version() -> Result<String> {
     let url = format!("https://api.github.com/repos/{GITHUB_REPO}/releases/latest");
-    let client = reqwest::Client::new();
+    let client = github_http();
     let resp: serde_json::Value = client
         .get(&url)
         .header("User-Agent", "lineark-self-update")
@@ -155,4 +171,32 @@ pub fn release_asset_url(tag: &str) -> Result<String> {
     Ok(format!(
         "https://github.com/{GITHUB_REPO}/releases/download/v{tag}/lineark_{os_tag}_{arch_tag}"
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wiremock::matchers::method;
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    #[tokio::test]
+    async fn github_http_has_timeouts() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_string("late")
+                    .set_delay(std::time::Duration::from_secs(5)),
+            )
+            .mount(&server)
+            .await;
+        let start = std::time::Instant::now();
+        let err = github_http_with(std::time::Duration::from_millis(200))
+            .get(server.uri())
+            .send()
+            .await
+            .expect_err("a stalled response must time out");
+        assert!(err.is_timeout(), "{err:?}");
+        assert!(start.elapsed() < std::time::Duration::from_secs(2));
+    }
 }

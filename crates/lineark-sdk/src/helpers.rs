@@ -47,8 +47,12 @@ impl Client {
     /// # }
     /// ```
     pub async fn download_url(&self, url: &str) -> Result<DownloadResult, LinearError> {
+        let uploads = self.endpoints().uploads_origin();
         let is_linear_url = url::Url::parse(url)
-            .map(|u| u.host_str().is_some_and(|h| h.ends_with(".linear.app")))
+            .map(|u| {
+                u.origin() == uploads.origin()
+                    || u.host_str().is_some_and(|h| h.ends_with(".linear.app"))
+            })
             .unwrap_or(false);
 
         let mut request = self.http().get(url);
@@ -226,8 +230,10 @@ mod tests {
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     fn test_client_with_base(base_url: &str) -> Client {
-        let mut client = Client::from_token("test-token").unwrap();
-        client.set_base_url(base_url.to_string());
+        let client = Client::from_token("test-token")
+            .unwrap()
+            .with_api_base(&base_url)
+            .unwrap();
         client
     }
 
@@ -283,6 +289,31 @@ mod tests {
 
         assert_eq!(result.bytes, vec![0x89, 0x50, 0x4E, 0x47]);
         assert_eq!(result.content_type, Some("image/png".to_string()));
+    }
+
+    #[tokio::test]
+    async fn download_url_sends_token_to_uploads_origin() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/files/a.png"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![1u8]))
+            .mount(&server)
+            .await;
+        let endpoints = crate::Endpoints::linear()
+            .with_uploads_origin(&server.uri())
+            .unwrap();
+        let client = Client::from_token("test-token")
+            .unwrap()
+            .with_endpoints(endpoints);
+        client
+            .download_url(&format!("{}/files/a.png", server.uri()))
+            .await
+            .unwrap();
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(
+            requests[0].headers.get("authorization").unwrap(),
+            "test-token"
+        );
     }
 
     #[tokio::test]
@@ -355,7 +386,7 @@ mod tests {
 
         // Step 1: Mock the fileUpload GraphQL mutation.
         Mock::given(method("POST"))
-            .and(path("/"))
+            .and(path("/graphql"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "data": {
                     "fileUpload": {
@@ -383,9 +414,10 @@ mod tests {
             .mount(&server)
             .await;
 
-        let mut client = Client::from_token("test-token").unwrap();
-        // Point GraphQL calls at the mock server.
-        client.set_base_url(server.uri());
+        let client = Client::from_token("test-token")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
 
         let bytes = vec![0x89, 0x50, 0x4E, 0x47]; // PNG magic
         let result = client
@@ -411,7 +443,7 @@ mod tests {
         let server = MockServer::start().await;
 
         Mock::given(method("POST"))
-            .and(path("/"))
+            .and(path("/graphql"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "data": {
                     "fileUpload": {
@@ -422,8 +454,10 @@ mod tests {
             .mount(&server)
             .await;
 
-        let mut client = Client::from_token("test-token").unwrap();
-        client.set_base_url(server.uri());
+        let client = Client::from_token("test-token")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
 
         let result = client
             .upload_file("test.png", "image/png", vec![1, 2, 3], false)
@@ -445,7 +479,7 @@ mod tests {
         let upload_url = format!("{}/upload-target", server.uri());
 
         Mock::given(method("POST"))
-            .and(path("/"))
+            .and(path("/graphql"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "data": {
                     "fileUpload": {
@@ -467,8 +501,10 @@ mod tests {
             .mount(&server)
             .await;
 
-        let mut client = Client::from_token("test-token").unwrap();
-        client.set_base_url(server.uri());
+        let client = Client::from_token("test-token")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
 
         let result = client
             .upload_file("test.png", "image/png", vec![1, 2, 3], false)

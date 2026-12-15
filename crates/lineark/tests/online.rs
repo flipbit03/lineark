@@ -274,6 +274,35 @@ mod online {
     }
 
     #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn whoami_without_system_ca_bundle() {
+        // SSL_CERT_FILE / SSL_CERT_DIR steer only the Linux trust store; elsewhere
+        // this would prove nothing. A runtime check keeps the test list the same on
+        // every platform.
+        if !cfg!(target_os = "linux") {
+            eprintln!("skipped: Linux only");
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let empty_file = dir.path().join("empty.pem");
+        std::fs::write(&empty_file, "").unwrap();
+        let empty_dir = dir.path().join("certs");
+        std::fs::create_dir(&empty_dir).unwrap();
+        let token = test_token();
+        let output = lineark()
+            .env("SSL_CERT_FILE", &empty_file)
+            .env("SSL_CERT_DIR", &empty_dir)
+            .args(["--api-token", &token, "--format", "json", "whoami"])
+            .output()
+            .expect("failed to execute lineark");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "whoami should connect with the bundled roots alone\nstdout: {stdout}\nstderr: {stderr}"
+        );
+    }
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
     fn whoami_human_shows_user_info() {
         let token = test_token();
         lineark()

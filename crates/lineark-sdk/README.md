@@ -252,10 +252,11 @@ All methods return `Result<T, LinearError>`. `LinearError` and its struct varian
 - `RateLimited { retry_after, message, errors, status, .. }` — API rate limit hit
 - `GraphQL { errors, query_name, status, .. }` — other errors in the GraphQL response
 - `MutationFailed { operation, payload, .. }` — a mutation returned `success: false`
-- `Network` — connection/transport failures
+- `Network(NetworkError)` — connection/transport failures: `is_connect()`, `is_timeout()`, `attempts()`, `may_have_applied()`; the reqwest error is its `source()`
 - `HttpError { status, body, .. }` — a non-2xx response without GraphQL errors (a proxy page, an empty 502)
 - `MissingData` — expected data path not found in response
 - `AuthConfig` — auth configuration error (no token found)
+- `Config` — invalid configuration (e.g. an endpoint URL that isn't https)
 - `Internal` — internal error (e.g. runtime creation failure)
 
 Every response is classified, whatever its HTTP status, by the GraphQL errors' `extensions.code` (`RATELIMITED`, `AUTHENTICATION_ERROR`, `FORBIDDEN`), then their `extensions.type`, then the HTTP status (401, 403, 429) — never by message text. Linear sends a rate limit as HTTP 400 with `RATELIMITED`, and an invalid query as HTTP 400 with `GRAPHQL_VALIDATION_FAILED`.
@@ -289,7 +290,35 @@ let client = Client::from_env()?.with_max_retries(3);
 - A rate limit (HTTP 429, or HTTP 400 with `RATELIMITED`) is retried after its `retry-after` (capped at 60 s).
 - Timeouts and HTTP 502/503/504 (with or without a GraphQL error body) are retried for queries only. **A mutation is never retried after a timeout or 5xx**, since the write may already have been applied. Generated methods state whether they're a query or a mutation; a hand-written document passed to `execute` is read with the GraphQL grammar, and counts as a mutation if it contains any mutation, or if its head can't be parsed.
 
-With retries on, the final error says how many attempts were made (`Network error after 4 attempts: …`), and a mutation that failed with a timeout or 5xx adds `the write may or may not have been applied; check before retrying`. Variants are kept, except that an annotated network error comes back as `Internal` (displayed as `Network error …`), since `reqwest::Error` can't carry the note.
+With retries on, the final error says how many attempts were made (`Network error after 4 attempts: …`), and a mutation that failed with a timeout or 5xx adds `the write may or may not have been applied; check before retrying`. Variants are kept: a network error reports both through `NetworkError::attempts()` and `may_have_applied()`.
+
+## HTTP client and endpoints
+
+By default the SDK builds its own HTTP client: 10 s connect timeout, TLS through the system certificate store plus Mozilla's bundled roots (so a static binary works in a container without a CA bundle). To route Linear calls through your own proxy, pool, root certificates or middleware, pass your client:
+
+```rust
+use lineark_sdk::{reqwest, Client};
+
+let http = reqwest::Client::builder().proxy(reqwest::Proxy::all("http://proxy:3128")?).build()?;
+let client = Client::from_env()?.with_http_client(http);
+```
+
+- It is used as is for every request (GraphQL, file upload and download, OAuth). lineark still sets per request the overall timeout, `User-Agent`, `Content-Type` and `Authorization`; `with_timeout` doesn't replace your client.
+- Build it with `lineark_sdk::reqwest`, the re-exported reqwest version the SDK uses.
+
+The URLs the SDK talks to live in one type, `Endpoints` (GraphQL, OAuth token and revoke, and the file host trusted with the token on downloads):
+
+```rust
+use lineark_sdk::{Client, Endpoints};
+
+// GraphQL at https://proxy.example.com/linear/graphql, OAuth under …/linear/oauth/…
+let client = Client::from_env()?.with_api_base("https://proxy.example.com/linear")?;
+// Or everything explicitly, e.g. a mock server in your own tests:
+let endpoints = Endpoints::from_api_base("http://127.0.0.1:8080")?.with_uploads_origin("http://127.0.0.1:8081")?;
+let client = Client::from_env()?.with_endpoints(endpoints);
+```
+
+URLs must be `https`; plain `http` is accepted only for `localhost`, `127.0.0.1` and `::1`, so a typo can't send the token in clear text. An invalid URL is `LinearError::Config`.
 
 ## Codegen
 
