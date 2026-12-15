@@ -24,19 +24,21 @@ pub(crate) enum OperationKind {
 pub(crate) struct DocumentHead {
     /// `Mutation` if any operation is a mutation, or if the document can't be read.
     pub(crate) kind: OperationKind,
-    /// The operation's name, when the document holds exactly one named operation.
+    /// The name of the document's only operation (`None` when it's anonymous, or when
+    /// the document holds several operations).
     pub(crate) name: Option<String>,
 }
 
 /// Read the kind and name of `doc`'s operation(s).
 pub(crate) fn document_head(doc: &str) -> DocumentHead {
-    read_head(doc).unwrap_or(DocumentHead {
+    try_document_head(doc).unwrap_or(DocumentHead {
         kind: OperationKind::Mutation,
         name: None,
     })
 }
 
-fn read_head(doc: &str) -> Option<DocumentHead> {
+/// Like [`document_head`], but `None` when the document can't be read.
+pub(crate) fn try_document_head(doc: &str) -> Option<DocumentHead> {
     let mut s = Scanner {
         c: doc.chars().collect(),
         i: 0,

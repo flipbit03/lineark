@@ -6,7 +6,7 @@
 //! methods.
 
 use crate::auth;
-use crate::document::{document_head, OperationKind};
+use crate::document::{document_head, try_document_head, OperationKind};
 use crate::error::{self, GraphQLResponse, LinearError};
 use crate::pagination::Connection;
 use crate::retry;
@@ -52,7 +52,6 @@ fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
 fn value_at(data: serde_json::Value, path: &[&str]) -> Result<serde_json::Value, LinearError> {
     let mut value = data;
     for (i, segment) in path.iter().enumerate() {
-        let parent = path[..i].join(".");
         let next = match value {
             serde_json::Value::Object(mut map) => map.remove(*segment),
             _ => None,
@@ -65,7 +64,7 @@ fn value_at(data: serde_json::Value, path: &[&str]) -> Result<serde_json::Value,
                 )))
             }
             Some(v) => v,
-            None if parent.is_empty() => {
+            None if i == 0 => {
                 return Err(LinearError::MissingData(format!(
                     "No '{}' in response data",
                     segment
@@ -74,7 +73,8 @@ fn value_at(data: serde_json::Value, path: &[&str]) -> Result<serde_json::Value,
             None => {
                 return Err(LinearError::MissingData(format!(
                     "No '{}' in '{}' in response data",
-                    segment, parent
+                    segment,
+                    path[..i].join(".")
                 )))
             }
         };
@@ -166,7 +166,8 @@ impl Client {
     ///
     /// - `kind` decides the retry policy (a mutation is never resent after a timeout or 5xx).
     /// - `name` names the operation in errors; it must equal the name inside `query`
-    ///   (checked with `debug_assert!` against `document_head`). `None` for anonymous documents.
+    ///   (checked with `debug_assert!` against the document, when it can be read).
+    ///   `None` for anonymous documents.
     /// - `path` is the data path to deserialize: `&["issue"]` for a root field,
     ///   `&["issue", "history"]` for a connection nested in a root lookup,
     ///   `&[]` for the whole `data` object (a document with several root fields).
@@ -178,11 +179,15 @@ impl Client {
         variables: serde_json::Value,
         path: &[&str],
     ) -> Result<T, LinearError> {
-        debug_assert_eq!(
-            document_head(query).name.as_deref(),
-            name,
-            "execute_at: `name` must match the document's operation name"
-        );
+        // A document the scanner can't read (e.g. a hand-written selection with
+        // unbalanced braces) goes to the server, which reports the syntax error.
+        if let Some(head) = try_document_head(query) {
+            debug_assert_eq!(
+                head.name.as_deref(),
+                name,
+                "execute_at: `name` must match the document's operation name"
+            );
+        }
         let mut attempt = 0;
         loop {
             let err = match self.execute_once(name, query, &variables, path).await {
@@ -285,7 +290,12 @@ impl Client {
             .ok_or_else(|| LinearError::MissingData("No data in response".to_string()))?;
         let value = value_at(data, path)?;
         serde_json::from_value(value).map_err(|e| {
-            LinearError::MissingData(format!("Failed to deserialize '{}': {}", path.join("."), e))
+            let at = if path.is_empty() {
+                "data".to_string()
+            } else {
+                path.join(".")
+            };
+            LinearError::MissingData(format!("Failed to deserialize '{}': {}", at, e))
         })
     }
 
