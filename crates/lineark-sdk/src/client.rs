@@ -105,39 +105,35 @@ fn sanitize(name: &str) -> String {
 
 /// `T`'s name without module paths, with `Vec<…>` / `Option<…>` / `Box<…>` unwrapped:
 /// `alloc::vec::Vec<my_app::IssueRef>` gives `IssueRef`; other generics keep their
-/// arguments (`IssueWith<Comment>` gives `IssueWith_Comment`).
+/// arguments (`IssueWith<Comment>` gives `IssueWith_Comment`). Empty when nothing
+/// readable is left (e.g. `()`).
 fn short_type_name<T: ?Sized>() -> String {
+    const DELIMITERS: &[char] = &['<', '>', ',', '(', ')', '[', ']', '&', ';', ' ', '*', '\''];
     let full = std::any::type_name::<T>();
-    // Drop every module path: `a::b::C<d::E>` -> `C<E>`.
+    // Keep only the last segment of every path: `a::b::C<d::E>` -> `C<E>`.
     let mut short = String::with_capacity(full.len());
-    let mut segment = String::new();
-    let mut chars = full.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == ':' && chars.peek() == Some(&':') {
-            chars.next();
-            segment.clear();
-            continue;
-        }
-        if c.is_ascii_alphanumeric() || c == '_' {
-            segment.push(c);
-        } else {
-            short.push_str(&segment);
-            segment.clear();
-            short.push(c);
-        }
+    for piece in full.split_inclusive(DELIMITERS) {
+        let (path, delimiter) = match piece.strip_suffix(DELIMITERS) {
+            Some(path) => (path, &piece[path.len()..]),
+            None => (piece, ""),
+        };
+        short.push_str(path.rsplit("::").next().unwrap_or(path));
+        short.push_str(delimiter);
     }
-    short.push_str(&segment);
     let mut s = short.as_str();
-    loop {
-        let inner = ["Vec<", "Option<", "Box<"]
-            .iter()
-            .find_map(|w| s.strip_prefix(w).and_then(|r| r.strip_suffix('>')));
-        match inner {
-            Some(inner) => s = inner,
-            None => break,
+    while let Some(inner) = ["Vec<", "Option<", "Box<"]
+        .iter()
+        .find_map(|w| s.strip_prefix(w).and_then(|r| r.strip_suffix('>')))
+    {
+        s = inner;
+    }
+    let mut out = String::new();
+    for c in sanitize(s).chars() {
+        if !(c == '_' && out.ends_with('_')) {
+            out.push(c);
         }
     }
-    sanitize(s).trim_end_matches('_').to_string()
+    out.trim_matches('_').to_string()
 }
 
 /// The value at `path` in `data` (`&[]` is `data` itself). A missing key or a `null`
@@ -213,7 +209,8 @@ impl Client {
         self
     }
 
-    /// A clone of this client that names every document the SDK builds `name`
+    /// A clone of this client that names every generated operation (and file
+    /// upload) `name`
     /// (sanitized to `[_0-9A-Za-z]`), sent as `operationName` and shown in errors.
     ///
     /// Without it, generated operations are named `<RootField>_<SelectionType>`
@@ -222,12 +219,13 @@ impl Client {
     /// `std::any::type_name`). Use this per call site when you need a stable name:
     ///
     /// ```ignore
-    /// let rows = client.with_operation_name("PollMentions").notifications::<Row>().first(50).send().await?;
+    /// let rows = client.with_operation_name("PollMentions").issues::<MentionRow>().first(50).send().await?;
     /// ```
     ///
     /// The clone is cheap (the HTTP client is shared). A long-lived clone names
     /// everything it sends the same. Hand-written documents passed to
-    /// [`execute`](Self::execute) keep their own name.
+    /// [`execute`](Self::execute) keep their own name, and [`query`](Self::query) /
+    /// [`query_connection`](Self::query_connection) stay anonymous.
     pub fn with_operation_name(&self, name: impl AsRef<str>) -> Client {
         let mut client = self.clone();
         client.operation_name = Some(sanitize(name.as_ref()).into());
@@ -239,7 +237,10 @@ impl Client {
     pub(crate) fn op_name<T: ?Sized>(&self, root: &str) -> String {
         match &self.operation_name {
             Some(name) => name.to_string(),
-            None => format!("{root}_{}", short_type_name::<T>()),
+            None => match short_type_name::<T>() {
+                short if short.is_empty() => root.to_string(),
+                short => format!("{root}_{short}"),
+            },
         }
     }
 
@@ -652,6 +653,12 @@ mod tests {
             "IssueWith_IssueRef"
         );
         assert_eq!(short_type_name::<serde_json::Value>(), "Value");
+        assert_eq!(short_type_name::<&'static str>(), "str");
+        assert_eq!(short_type_name::<()>(), "");
+        assert_eq!(
+            short_type_name::<std::collections::HashMap<String, Vec<IssueRef>>>(),
+            "HashMap_String_Vec_IssueRef"
+        );
     }
 
     #[test]
@@ -668,6 +675,7 @@ mod tests {
         let c = Client::from_token("t").unwrap();
         assert_eq!(c.op_name::<Me>("Viewer"), "Viewer_Me");
         assert_eq!(c.op_name_plain("IssueDelete"), "IssueDelete");
+        assert_eq!(c.op_name::<()>("Viewer"), "Viewer");
         let o = c.with_operation_name("Poll");
         assert_eq!(o.op_name::<Me>("Viewer"), "Poll");
         assert_eq!(o.op_name_plain("IssueDelete"), "Poll");
