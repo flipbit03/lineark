@@ -6,6 +6,7 @@
 //! methods.
 
 use crate::auth;
+use crate::document::{document_head, try_document_head, OperationKind};
 use crate::error::{self, GraphQLResponse, LinearError};
 use crate::pagination::Connection;
 use crate::retry;
@@ -45,15 +46,40 @@ fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
         .map_err(|e| LinearError::Internal(format!("Failed to build HTTP client: {e}")))
 }
 
-/// The operation name of a GraphQL document (`"query Viewer { … }"` → `Viewer`).
-pub(crate) fn operation_name_of(query: &str) -> Option<String> {
-    query
-        .trim_start()
-        .strip_prefix("query ")
-        .or_else(|| query.trim_start().strip_prefix("mutation "))
-        .and_then(|rest| rest.split(['(', ' ', '{']).next())
-        .filter(|s| !s.is_empty())
-        .map(|s| s.to_string())
+/// The value at `path` in `data` (`&[]` is `data` itself). A missing key or a `null`
+/// before the last segment is [`LinearError::MissingData`] naming that segment; the
+/// last value may be `null` (it deserializes into an `Option`).
+fn value_at(data: serde_json::Value, path: &[&str]) -> Result<serde_json::Value, LinearError> {
+    let mut value = data;
+    for (i, segment) in path.iter().enumerate() {
+        let next = match value {
+            serde_json::Value::Object(mut map) => map.remove(*segment),
+            _ => None,
+        };
+        value = match next {
+            Some(v) if v.is_null() && i + 1 < path.len() => {
+                return Err(LinearError::MissingData(format!(
+                    "'{}' is null in response data",
+                    path[..=i].join(".")
+                )))
+            }
+            Some(v) => v,
+            None if i == 0 => {
+                return Err(LinearError::MissingData(format!(
+                    "No '{}' in response data",
+                    segment
+                )))
+            }
+            None => {
+                return Err(LinearError::MissingData(format!(
+                    "No '{}' in '{}' in response data",
+                    segment,
+                    path[..i].join(".")
+                )))
+            }
+        };
+    }
+    Ok(value)
 }
 
 impl Client {
@@ -110,31 +136,73 @@ impl Client {
         Self::from_token(auth::token_from_file(path)?)
     }
 
-    /// Execute a GraphQL query and extract a single object from the response.
+    /// Execute a GraphQL document and extract the value at `data_path` from `data`.
     ///
-    /// Transient failures are retried as configured by [`with_max_retries`](Self::with_max_retries).
+    /// The low-level layer, for documents the generated methods don't cover (aliased or
+    /// multi-root ones). Transient failures are retried as configured by
+    /// [`with_max_retries`](Self::with_max_retries). The document is read with the
+    /// GraphQL grammar to decide whether it's a mutation (never resent after a timeout
+    /// or 5xx): it counts as one if it contains any mutation, or if its head can't be
+    /// read.
     pub async fn execute<T: DeserializeOwned>(
         &self,
         query: &str,
         variables: serde_json::Value,
         data_path: &str,
     ) -> Result<T, LinearError> {
-        let is_mutation = retry::is_mutation(query);
+        let head = document_head(query);
+        self.execute_at(
+            head.kind,
+            head.name.as_deref(),
+            query,
+            variables,
+            &[data_path],
+        )
+        .await
+    }
+
+    /// The one place a GraphQL request is sent: retries, rate-limit handling,
+    /// token renewal and tracing spans all live here (or below it).
+    ///
+    /// - `kind` decides the retry policy (a mutation is never resent after a timeout or 5xx).
+    /// - `name` names the operation in errors; it must equal the name inside `query`
+    ///   (checked with `debug_assert!` against the document, when it can be read).
+    ///   `None` for anonymous documents.
+    /// - `path` is the data path to deserialize: `&["issue"]` for a root field,
+    ///   `&["issue", "history"]` for a connection nested in a root lookup,
+    ///   `&[]` for the whole `data` object (a document with several root fields).
+    pub(crate) async fn execute_at<T: DeserializeOwned>(
+        &self,
+        kind: OperationKind,
+        name: Option<&str>,
+        query: &str,
+        variables: serde_json::Value,
+        path: &[&str],
+    ) -> Result<T, LinearError> {
+        // A document the scanner can't read (e.g. a hand-written selection with
+        // unbalanced braces) goes to the server, which reports the syntax error.
+        if let Some(head) = try_document_head(query) {
+            debug_assert_eq!(
+                head.name.as_deref(),
+                name,
+                "execute_at: `name` must match the document's operation name"
+            );
+        }
         let mut attempt = 0;
         loop {
-            let err = match self.execute_once(query, &variables, data_path).await {
+            let err = match self.execute_once(name, query, &variables, path).await {
                 Ok(v) => return Ok(v),
                 Err(e) => e,
             };
-            let wait = retry::retry_decision(&err, is_mutation, attempt)
-                .filter(|_| attempt < self.max_retries);
+            let wait =
+                retry::retry_decision(&err, kind, attempt).filter(|_| attempt < self.max_retries);
             match wait {
                 Some(wait) => {
                     self.wait(wait).await;
                     attempt += 1;
                 }
                 None if self.max_retries == 0 => return Err(err),
-                None => return Err(retry::annotate(err, attempt + 1, is_mutation)),
+                None => return Err(retry::annotate(err, attempt + 1, kind)),
             }
         }
     }
@@ -163,12 +231,13 @@ impl Client {
             .unwrap_or_default()
     }
 
-    /// Send one GraphQL request, without retries.
+    /// Send one GraphQL request, without retries, and deserialize the value at `path`.
     async fn execute_once<T: DeserializeOwned>(
         &self,
+        name: Option<&str>,
         query: &str,
         variables: &serde_json::Value,
-        data_path: &str,
+        path: &[&str],
     ) -> Result<T, LinearError> {
         let body = serde_json::json!({
             "query": query,
@@ -202,7 +271,7 @@ impl Client {
         let has_errors =
             matches!(&parsed, Ok(r) if r.errors.as_ref().is_some_and(|e| !e.is_empty()));
         if has_errors || !status.is_success() {
-            let mut err = error::classify(status.as_u16(), &bytes, operation_name_of(query));
+            let mut err = error::classify(status.as_u16(), &bytes, name.map(str::to_string));
             if let LinearError::RateLimited {
                 retry_after: ra, ..
             } = &mut err
@@ -219,16 +288,14 @@ impl Client {
         let data = gql_response
             .data
             .ok_or_else(|| LinearError::MissingData("No data in response".to_string()))?;
-
-        let value = data
-            .get(data_path)
-            .ok_or_else(|| {
-                LinearError::MissingData(format!("No '{}' in response data", data_path))
-            })?
-            .clone();
-
+        let value = value_at(data, path)?;
         serde_json::from_value(value).map_err(|e| {
-            LinearError::MissingData(format!("Failed to deserialize '{}': {}", data_path, e))
+            let at = if path.is_empty() {
+                "data".to_string()
+            } else {
+                path.join(".")
+            };
+            LinearError::MissingData(format!("Failed to deserialize '{}': {}", at, e))
         })
     }
 
@@ -294,13 +361,20 @@ impl Client {
     /// 3. Extracts and deserializes `payload[entity_field]` as `T`
     pub(crate) async fn execute_mutation<T: DeserializeOwned>(
         &self,
+        name: &str,
         query: &str,
         variables: serde_json::Value,
         data_path: &str,
         entity_field: &str,
     ) -> Result<T, LinearError> {
         let payload = self
-            .execute::<serde_json::Value>(query, variables, data_path)
+            .execute_at::<serde_json::Value>(
+                OperationKind::Mutation,
+                Some(name),
+                query,
+                variables,
+                &[data_path],
+            )
             .await?;
 
         // Check success field.
@@ -335,12 +409,19 @@ impl Client {
     /// [`LinearError::MutationFailed`].
     pub(crate) async fn execute_payload(
         &self,
+        name: &str,
         query: &str,
         variables: serde_json::Value,
         data_path: &str,
     ) -> Result<serde_json::Value, LinearError> {
         let payload = self
-            .execute::<serde_json::Value>(query, variables, data_path)
+            .execute_at::<serde_json::Value>(
+                OperationKind::Mutation,
+                Some(name),
+                query,
+                variables,
+                &[data_path],
+            )
             .await?;
         if payload.get("success").and_then(|v| v.as_bool()) == Some(false) {
             return Err(LinearError::MutationFailed {
@@ -643,6 +724,7 @@ mod tests {
             .with_base_url(server.uri());
         let err = client
             .execute_mutation::<serde_json::Value>(
+                "IssueCreate",
                 "mutation IssueCreate { issueCreate { success issue { id } } }",
                 serde_json::json!({}),
                 "issueCreate",
@@ -660,6 +742,111 @@ mod tests {
         assert!(err
             .to_string()
             .starts_with("Mutation 'issueCreate' returned success: false: "));
+    }
+
+    async fn serve(body: serde_json::Value) -> (MockServer, Client) {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body))
+            .mount(&server)
+            .await;
+        let client = Client::from_token("token")
+            .unwrap()
+            .with_base_url(server.uri());
+        (server, client)
+    }
+
+    #[tokio::test]
+    async fn execute_at_nested_path() {
+        let (_s, client) = serve(serde_json::json!({ "data": { "issue": { "history": {
+            "nodes": [{ "id": "h1" }, { "id": "h2" }],
+            "pageInfo": { "hasNextPage": false, "endCursor": null }
+        } } } }))
+        .await;
+        let conn: Connection<serde_json::Value> = client
+            .execute_at(
+                OperationKind::Query,
+                Some("History"),
+                "query History { issue(id: \"x\") { history { nodes { id } pageInfo { hasNextPage endCursor } } } }",
+                serde_json::json!({}),
+                &["issue", "history"],
+            )
+            .await
+            .unwrap();
+        assert_eq!(conn.nodes.len(), 2);
+        assert_eq!(conn.nodes[1]["id"], "h2");
+    }
+
+    #[tokio::test]
+    async fn execute_at_empty_path_is_whole_data() {
+        #[derive(serde::Deserialize)]
+        struct Both {
+            viewer: serde_json::Value,
+            organization: serde_json::Value,
+        }
+        let (_s, client) = serve(serde_json::json!({ "data": {
+            "viewer": { "id": "u1" }, "organization": { "id": "o1" }
+        } }))
+        .await;
+        let both: Both = client
+            .execute_at(
+                OperationKind::Query,
+                Some("Both"),
+                "query Both { viewer { id } organization { id } }",
+                serde_json::json!({}),
+                &[],
+            )
+            .await
+            .unwrap();
+        assert_eq!(both.viewer["id"], "u1");
+        assert_eq!(both.organization["id"], "o1");
+    }
+
+    #[tokio::test]
+    async fn execute_at_null_segment_is_missing_data() {
+        let (_s, client) = serve(serde_json::json!({ "data": { "issue": null } })).await;
+        let err = client
+            .execute_at::<serde_json::Value>(
+                OperationKind::Query,
+                Some("History"),
+                "query History { issue(id: \"x\") { history { nodes { id } } } }",
+                serde_json::json!({}),
+                &["issue", "history"],
+            )
+            .await
+            .unwrap_err();
+        match err {
+            LinearError::MissingData(msg) => assert!(msg.contains("'issue' is null"), "{msg}"),
+            other => panic!("expected MissingData, got {other:?}"),
+        }
+        // A null last segment deserializes into an Option.
+        let v: Option<serde_json::Value> = client
+            .execute_at(
+                OperationKind::Query,
+                None,
+                "{ issue(id: \"x\") { id } }",
+                serde_json::json!({}),
+                &["issue"],
+            )
+            .await
+            .unwrap();
+        assert!(v.is_none());
+    }
+
+    #[tokio::test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "must match the document's operation name")]
+    async fn execute_at_name_mismatch_panics_in_debug() {
+        let (_s, client) = serve(serde_json::json!({ "data": { "x": 1 } })).await;
+        let _ = client
+            .execute_at::<serde_json::Value>(
+                OperationKind::Query,
+                Some("A"),
+                "query B { x }",
+                serde_json::json!({}),
+                &["x"],
+            )
+            .await;
     }
 
     #[tokio::test]
@@ -682,20 +869,6 @@ mod tests {
             .await;
 
         assert!(matches!(result, Err(LinearError::GraphQL { .. })));
-    }
-
-    #[test]
-    fn operation_names() {
-        assert_eq!(
-            operation_name_of("query Viewer { viewer { id } }").as_deref(),
-            Some("Viewer")
-        );
-        assert_eq!(
-            operation_name_of("  mutation IssueCreate($input: IssueCreateInput!) { x }").as_deref(),
-            Some("IssueCreate")
-        );
-        assert_eq!(operation_name_of("query { viewer { id } }"), None);
-        assert_eq!(operation_name_of("{ viewer { id } }"), None);
     }
 
     #[tokio::test]

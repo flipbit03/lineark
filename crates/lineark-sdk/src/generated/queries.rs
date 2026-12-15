@@ -95,7 +95,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "comments")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("Comments"),
+                &query,
+                variables,
+                &["comments"],
+            )
             .await
     }
 }
@@ -137,7 +143,15 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
             "query {}({}) {{ {}({}) {{ {} }} }}",
             "Comment", "$id: String, $hash: String", "comment", "id: $id, hash: $hash", selection
         );
-        self.client.execute::<T>(&query, variables, "comment").await
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some("Comment"),
+                &query,
+                variables,
+                &["comment"],
+            )
+            .await
     }
 }
 /// Query builder: Returns projects visible to you in the workspace. Use filter to narrow the results and the connection arguments to page or sort them.
@@ -231,7 +245,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "projects")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("Projects"),
+                &query,
+                variables,
+                &["projects"],
+            )
             .await
     }
 }
@@ -318,7 +338,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "cycles")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("Cycles"),
+                &query,
+                variables,
+                &["cycles"],
+            )
             .await
     }
 }
@@ -413,7 +439,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "documents")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("Documents"),
+                &query,
+                variables,
+                &["documents"],
+            )
             .await
     }
 }
@@ -500,7 +532,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "issueLabels")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("IssueLabels"),
+                &query,
+                variables,
+                &["issueLabels"],
+            )
             .await
     }
 }
@@ -579,7 +617,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "issueRelations")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("IssueRelations"),
+                &query,
+                variables,
+                &["issueRelations"],
+            )
             .await
     }
 }
@@ -674,7 +718,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "issues")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("Issues"),
+                &query,
+                variables,
+                &["issues"],
+            )
             .await
     }
 }
@@ -761,7 +811,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "projectLabels")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("ProjectLabels"),
+                &query,
+                variables,
+                &["projectLabels"],
+            )
             .await
     }
 }
@@ -848,7 +904,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "projectMilestones")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("ProjectMilestones"),
+                &query,
+                variables,
+                &["projectMilestones"],
+            )
             .await
     }
 }
@@ -927,7 +989,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSta
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "projectStatuses")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("ProjectStatuses"),
+                &query,
+                variables,
+                &["projectStatuses"],
+            )
             .await
     }
 }
@@ -1032,7 +1100,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearc
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "searchIssues")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("SearchIssues"),
+                &query,
+                variables,
+                &["searchIssues"],
+            )
             .await
     }
 }
@@ -1119,7 +1193,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "teams")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("Teams"),
+                &query,
+                variables,
+                &["teams"],
+            )
             .await
     }
 }
@@ -1222,7 +1302,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "users")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("Users"),
+                &query,
+                variables,
+                &["users"],
+            )
             .await
     }
 }
@@ -1309,7 +1395,13 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
             selection
         );
         self.client
-            .execute_connection::<T>(&query, variables, "workflowStates")
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some("WorkflowStates"),
+                &query,
+                variables,
+                &["workflowStates"],
+            )
             .await
     }
 }
@@ -1370,7 +1462,15 @@ pub async fn project<T: DeserializeOwned + GraphQLFields<FullType = super::types
         "query {}({}) {{ {}({}) {{ {} }} }}",
         "Project", "$id: String!", "project", "id: $id", selection
     );
-    client.execute::<T>(&query, variables, "project").await
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some("Project"),
+            &query,
+            variables,
+            &["project"],
+        )
+        .await
 }
 /// All cycles accessible to the user.
 ///
@@ -1401,7 +1501,15 @@ pub async fn cycle<T: DeserializeOwned + GraphQLFields<FullType = super::types::
         "query {}({}) {{ {}({}) {{ {} }} }}",
         "Cycle", "$id: String!", "cycle", "id: $id", selection
     );
-    client.execute::<T>(&query, variables, "cycle").await
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some("Cycle"),
+            &query,
+            variables,
+            &["cycle"],
+        )
+        .await
 }
 /// Lists documents you can access, with filters and cursor pagination. Archived documents are excluded unless includeArchived is true; access still follows each document’s location and sharing settings.
 ///
@@ -1433,7 +1541,15 @@ pub async fn document<T: DeserializeOwned + GraphQLFields<FullType = super::type
         "query {}({}) {{ {}({}) {{ {} }} }}",
         "Document", "$id: String!", "document", "id: $id", selection
     );
-    client.execute::<T>(&query, variables, "document").await
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some("Document"),
+            &query,
+            variables,
+            &["document"],
+        )
+        .await
 }
 /// Workspace and team labels the caller can access, with cursor pagination and optional filters.
 ///
@@ -1482,7 +1598,13 @@ pub async fn issue_relation<
         "IssueRelation", "$id: String!", "issueRelation", "id: $id", selection
     );
     client
-        .execute::<T>(&query, variables, "issueRelation")
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some("IssueRelation"),
+            &query,
+            variables,
+            &["issueRelation"],
+        )
         .await
 }
 /// Lists issues you can access. Use filter to narrow the results by team, assignee, status, labels, project, or cycle, and cursor arguments to fetch subsequent pages. Archived issues are excluded unless includeArchived is true.
@@ -1515,7 +1637,15 @@ pub async fn issue<T: DeserializeOwned + GraphQLFields<FullType = super::types::
         "query {}({}) {{ {}({}) {{ {} }} }}",
         "Issue", "$id: String!", "issue", "id: $id", selection
     );
-    client.execute::<T>(&query, variables, "issue").await
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some("Issue"),
+            &query,
+            variables,
+            &["issue"],
+        )
+        .await
 }
 /// Find an accessible issue referenced by a version-control branch name. Null if no issue matches.
 ///
@@ -1537,7 +1667,13 @@ pub async fn issue_vcs_branch_search<
         selection
     );
     client
-        .execute::<Option<T>>(&query, variables, "issueVcsBranchSearch")
+        .execute_at::<Option<T>>(
+            crate::document::OperationKind::Query,
+            Some("IssueVcsBranchSearch"),
+            &query,
+            variables,
+            &["issueVcsBranchSearch"],
+        )
         .await
 }
 /// All project labels. Returns a paginated list of labels visible to the authenticated user, including both workspace-level and team-scoped labels, with optional filtering.
@@ -1588,7 +1724,13 @@ pub async fn project_milestone<
         "ProjectMilestone", "$id: String!", "projectMilestone", "id: $id", selection
     );
     client
-        .execute::<T>(&query, variables, "projectMilestone")
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some("ProjectMilestone"),
+            &query,
+            variables,
+            &["projectMilestone"],
+        )
         .await
 }
 /// Returns all project statuses in the workspace.
@@ -1657,7 +1799,15 @@ pub async fn team<T: DeserializeOwned + GraphQLFields<FullType = super::types::T
         "query {}({}) {{ {}({}) {{ {} }} }}",
         "Team", "$id: String!", "team", "id: $id", selection
     );
-    client.execute::<T>(&query, variables, "team").await
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some("Team"),
+            &query,
+            variables,
+            &["team"],
+        )
+        .await
 }
 /// Users in the workspace, with filtering and pagination. Disabled accounts are excluded unless includeDisabled is true.
 ///
@@ -1686,7 +1836,15 @@ pub async fn whoami<T: DeserializeOwned + GraphQLFields<FullType = super::types:
     let variables = serde_json::json!({});
     let selection = T::selection();
     let query = format!("query {} {{ {} {{ {} }} }}", "Viewer", "viewer", selection);
-    client.execute::<T>(&query, variables, "viewer").await
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some("Viewer"),
+            &query,
+            variables,
+            &["viewer"],
+        )
+        .await
 }
 /// Issue statuses from teams the caller can access, with cursor pagination and optional filters.
 ///

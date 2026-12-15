@@ -158,7 +158,7 @@ fn emit_mutation(
             ) -> Result<#return_type, LinearError> {
                 let variables = serde_json::json!({ #(#variables_json),* });
                 let query = String::from(#query_prefix) + &T::selection() + #query_suffix;
-                client.execute_mutation::<#execute_type>(&query, variables, #data_path, #entity_field_lit).await
+                client.execute_mutation::<#execute_type>(#operation_name, &query, variables, #data_path, #entity_field_lit).await
             }
         };
 
@@ -211,7 +211,7 @@ fn emit_mutation(
                 #response_parts_decl
                 #(#entity_selection_exprs)*
                 let query = String::from(#query_prefix) + &response_parts.join(" ") + #query_suffix;
-                client.execute_payload(&query, variables, #data_path).await
+                client.execute_payload(#operation_name, &query, variables, #data_path).await
             }
         };
 
