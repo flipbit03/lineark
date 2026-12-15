@@ -247,7 +247,7 @@ fn emit_direct_query(
             pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(client: &Client, #(#params),*) -> Result<Connection<T>, LinearError> {
                 let variables = serde_json::json!({ #(#variables_json),* });
                 #query_build
-                client.execute_connection::<T>(&query, variables, #data_path).await
+                client.execute_at::<Connection<T>>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await
             }
         };
 
@@ -287,12 +287,12 @@ fn emit_direct_query(
         let (return_type, execute_call) = if is_nullable {
             (
                 quote! { Option<T> },
-                quote! { client.execute::<Option<T>>(&query, variables, #data_path).await },
+                quote! { client.execute_at::<Option<T>>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await },
             )
         } else {
             (
                 quote! { T },
-                quote! { client.execute::<T>(&query, variables, #data_path).await },
+                quote! { client.execute_at::<T>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await },
             )
         };
 
@@ -451,7 +451,7 @@ fn emit_builder_query(
             quote! {
                 #build_variables
                 #query_build
-                self.client.execute_connection::<T>(&query, variables, #data_path).await
+                self.client.execute_at::<Connection<T>>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await
             },
         )
     } else {
@@ -478,12 +478,12 @@ fn emit_builder_query(
         let (return_type, execute_call) = if is_nullable {
             (
                 quote! { Option<T> },
-                quote! { self.client.execute::<Option<T>>(&query, variables, #data_path).await },
+                quote! { self.client.execute_at::<Option<T>>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await },
             )
         } else {
             (
                 quote! { T },
-                quote! { self.client.execute::<T>(&query, variables, #data_path).await },
+                quote! { self.client.execute_at::<T>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await },
             )
         };
 

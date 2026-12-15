@@ -138,7 +138,9 @@ impl Client {
             "filename": filename,
         });
         let payload = self
-            .execute::<serde_json::Value>(
+            .execute_at::<serde_json::Value>(
+                crate::document::OperationKind::Mutation,
+                Some("FileUpload"),
                 "mutation FileUpload($metaData: JSON, $makePublic: Boolean, $size: Int!, \
                  $contentType: String!, $filename: String!) { \
                  fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, \
@@ -146,7 +148,7 @@ impl Client {
                  success uploadFile { filename contentType size uploadUrl assetUrl \
                  headers { key value } } } }",
                 variables,
-                "fileUpload",
+                &["fileUpload"],
             )
             .await?;
 

@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod client;
+mod document;
 pub mod error;
 pub mod field_selection;
 pub mod field_update;

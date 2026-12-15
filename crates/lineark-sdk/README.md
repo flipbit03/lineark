@@ -287,7 +287,7 @@ let client = Client::from_env()?.with_max_retries(3);
 
 - Connect errors (nothing was sent) are retried for queries and mutations.
 - A rate limit (HTTP 429, or HTTP 400 with `RATELIMITED`) is retried after its `retry-after` (capped at 60 s).
-- Timeouts and HTTP 502/503/504 (with or without a GraphQL error body) are retried for queries only. **A mutation is never retried after a timeout or 5xx**, since the write may already have been applied.
+- Timeouts and HTTP 502/503/504 (with or without a GraphQL error body) are retried for queries only. **A mutation is never retried after a timeout or 5xx**, since the write may already have been applied. Generated methods state whether they're a query or a mutation; a hand-written document passed to `execute` is read with the GraphQL grammar, and counts as a mutation if it contains any mutation, or if its head can't be parsed.
 
 With retries on, the final error says how many attempts were made (`Network error after 4 attempts: …`), and a mutation that failed with a timeout or 5xx adds `the write may or may not have been applied; check before retrying`. Variants are kept, except that an annotated network error comes back as `Internal` (displayed as `Network error …`), since `reqwest::Error` can't carry the note.
 
