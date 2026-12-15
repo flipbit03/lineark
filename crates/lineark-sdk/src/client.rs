@@ -319,8 +319,10 @@ impl Client {
     /// Retry transient failures up to `n` times, waiting 1, 3, 9, … seconds
     /// (default: 0, no retries).
     ///
-    /// Connect errors are retried for every request, since nothing was sent, and
-    /// HTTP 429 after its `retry-after` (capped at 60 s). Timeouts and HTTP
+    /// Connect errors are retried for every request, since nothing was sent. A rate
+    /// limit (HTTP 429, or 400 with `RATELIMITED`) waits `retry-after`, else the reset
+    /// of the used-up budget, else backs off; a limit that lifts more than 60 s later
+    /// isn't retried (see [`LinearError::retry_at`]). Timeouts and HTTP
     /// 502/503/504 are retried for queries only: a mutation may already have been
     /// applied, so it is never sent twice. A final error after retries says how
     /// many attempts were made, and a mutation that failed with a timeout or 5xx

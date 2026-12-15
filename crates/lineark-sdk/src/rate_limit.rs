@@ -94,21 +94,20 @@ impl RateLimitInfo {
 pub(crate) fn from_headers(headers: &HeaderMap) -> Option<RateLimitInfo> {
     let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
     let number = |name: &str| text(name).and_then(|v| v.trim().parse::<u64>().ok());
+    // An overdrawn budget may be reported below zero: it's used up, not unknown.
+    let remaining = |name: &str| {
+        text(name)
+            .and_then(|v| v.trim().parse::<i64>().ok())
+            .map(|n| n.max(0) as u64)
+    };
     let budget = |prefix: &str| {
         Some(Budget {
             limit: number(&format!("{prefix}-limit"))?,
-            remaining: number(&format!("{prefix}-remaining"))?,
+            remaining: remaining(&format!("{prefix}-remaining"))?,
             reset_at: text(&format!("{prefix}-reset")).and_then(parse_reset),
         })
     };
-    let any = headers.keys().any(|k| {
-        let k = k.as_str();
-        k.starts_with("x-ratelimit-") || k == "x-complexity"
-    });
-    if !any {
-        return None;
-    }
-    Some(RateLimitInfo {
+    let info = RateLimitInfo {
         requests: budget("x-ratelimit-requests"),
         complexity: budget("x-ratelimit-complexity"),
         endpoint: budget("x-ratelimit-endpoint-requests").map(|budget| EndpointBudget {
@@ -116,7 +115,9 @@ pub(crate) fn from_headers(headers: &HeaderMap) -> Option<RateLimitInfo> {
             budget,
         }),
         query_complexity: number("x-complexity"),
-    })
+    };
+    // Nothing usable (e.g. a proxy's own `X-RateLimit-Limit`): keep the last good state.
+    (info != RateLimitInfo::default()).then_some(info)
 }
 
 /// A reset time: UTC epoch milliseconds, as Linear documents. A value under 10^11 is
@@ -148,8 +149,11 @@ pub(crate) fn rate_limit_wait(
     backoff: Duration,
 ) -> Option<Duration> {
     if let Some(secs) = retry_after.filter(|s| s.is_finite() && *s >= 0.0) {
-        let wait = Duration::from_secs_f64(secs);
-        return (wait <= MAX_RATE_LIMIT_WAIT).then_some(wait);
+        // Compare before converting: a huge value must not panic in `from_secs_f64`.
+        if secs > MAX_RATE_LIMIT_WAIT.as_secs_f64() {
+            return None;
+        }
+        return Some(Duration::from_secs_f64(secs));
     }
     if let Some(reset) = info.and_then(|i| i.exhausted_until()).filter(|r| *r > now) {
         let wait = (reset - now).to_std().ok()?;
@@ -241,14 +245,37 @@ mod tests {
         .unwrap();
         assert_eq!(info.requests, None);
         assert_eq!(info.complexity.unwrap().reset_at, None);
+        // Only unusable or unrelated headers: nothing.
+        assert_eq!(
+            from_headers(&headers(&[
+                ("X-RateLimit-Limit", "100"),
+                ("X-RateLimit-Requests-Remaining", "x")
+            ])),
+            None
+        );
         assert_eq!(info.query_complexity, None);
         assert_eq!(parse_reset("-5"), None);
     }
 
     #[test]
+    fn negative_remaining_is_used_up() {
+        let info = from_headers(&headers(&[
+            ("X-RateLimit-Complexity-Limit", "100"),
+            ("X-RateLimit-Complexity-Remaining", "-40"),
+        ]))
+        .unwrap();
+        assert_eq!(info.complexity.unwrap().remaining, 0);
+    }
+
+    #[test]
     fn budget_needs_limit_and_remaining() {
-        let info = from_headers(&headers(&[("X-RateLimit-Requests-Remaining", "3")])).unwrap();
+        let info = from_headers(&headers(&[
+            ("X-RateLimit-Requests-Remaining", "3"),
+            ("X-Complexity", "5"),
+        ]))
+        .unwrap();
         assert_eq!(info.requests, None);
+        assert_eq!(info.query_complexity, Some(5));
     }
 
     #[test]
@@ -307,6 +334,9 @@ mod tests {
         let now = at(T);
         let backoff = Duration::from_secs(1);
         assert_eq!(rate_limit_wait(None, Some(600.0), now, backoff), None);
+        // Huge values don't panic.
+        assert_eq!(rate_limit_wait(None, Some(1e20), now, backoff), None);
+        assert_eq!(rate_limit_wait(None, Some(f64::MAX), now, backoff), None);
         let far = RateLimitInfo {
             requests: budget(0, T + 600_000),
             ..Default::default()

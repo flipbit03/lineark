@@ -183,9 +183,10 @@ impl LinearError {
             Self::RateLimited {
                 retry_after, info, ..
             } => match retry_after.filter(|s| s.is_finite() && *s >= 0.0) {
-                Some(secs) => chrono::Duration::from_std(std::time::Duration::from_secs_f64(secs))
+                Some(secs) => std::time::Duration::try_from_secs_f64(secs)
                     .ok()
-                    .map(|d| chrono::Utc::now() + d),
+                    .and_then(|d| chrono::Duration::from_std(d).ok())
+                    .and_then(|d| chrono::Utc::now().checked_add_signed(d)),
                 None => info.as_ref().and_then(|i| i.exhausted_until()),
             },
             _ => None,
@@ -726,6 +727,20 @@ mod tests {
             .graphql_errors()
             .is_empty());
         assert_eq!(LinearError::AuthConfig(String::new()).status(), None);
+    }
+
+    #[test]
+    fn retry_at_never_panics_on_huge_retry_after() {
+        for secs in [1e13, 1e20, f64::MAX] {
+            let err = LinearError::RateLimited {
+                retry_after: Some(secs),
+                message: String::new(),
+                errors: vec![],
+                status: 429,
+                info: None,
+            };
+            assert_eq!(err.retry_at(), None, "{secs}");
+        }
     }
 
     // ── Display ─────────────────────────────────────────────────────────────
