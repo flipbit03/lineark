@@ -146,14 +146,14 @@ let created = client.issue_create(IssueCreateInput {
 }).await?;
 ```
 
-**Error types** mirror Linear's taxonomy:
-- `LinearError::Authentication` — invalid or expired token
-- `LinearError::RateLimited { retry_after, message }` — rate limited
-- `LinearError::InvalidInput(String)` — bad input
-- `LinearError::Forbidden(String)` — insufficient permissions
+**Error types** mirror Linear's taxonomy, classified by `extensions.code`, then `extensions.type`, then the HTTP status (#192):
+- `LinearError::Authentication { message, errors }` — invalid or expired token
+- `LinearError::RateLimited { retry_after, message, errors, status }` — rate limited
+- `LinearError::Forbidden { message, errors }` — insufficient permissions
 - `LinearError::Network(reqwest::Error)` — transport error
-- `LinearError::GraphQL { errors, query_name }` — GraphQL-level errors (includes query name for diagnostics)
-- `LinearError::HttpError { status, body }` — non-2xx HTTP responses
+- `LinearError::GraphQL { errors, query_name, status }` — other GraphQL-level errors (includes query name for diagnostics)
+- `LinearError::MutationFailed { operation, payload }` — a mutation returned `success: false`
+- `LinearError::HttpError { status, body }` — non-2xx HTTP responses without GraphQL errors
 - `LinearError::MissingData(String)` — expected data path missing
 - `LinearError::AuthConfig(String)` — auth configuration error
 - `LinearError::Internal(String)` — internal error

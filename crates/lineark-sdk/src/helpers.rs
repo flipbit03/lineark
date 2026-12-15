@@ -151,10 +151,10 @@ impl Client {
             .await?;
 
         if payload.get("success").and_then(|v| v.as_bool()) != Some(true) {
-            return Err(LinearError::MissingData(format!(
-                "fileUpload mutation failed: {}",
-                serde_json::to_string(&payload).unwrap_or_default()
-            )));
+            return Err(LinearError::MutationFailed {
+                operation: "fileUpload".to_string(),
+                payload,
+            });
         }
 
         let upload_file = payload.get("uploadFile").ok_or_else(|| {
@@ -405,7 +405,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn upload_file_mutation_failure_returns_error() {
+    async fn file_upload_success_false_is_mutation_failed() {
         let server = MockServer::start().await;
 
         Mock::given(method("POST"))
@@ -429,10 +429,11 @@ mod tests {
 
         assert!(result.is_err());
         match result.unwrap_err() {
-            LinearError::MissingData(msg) => {
-                assert!(msg.contains("fileUpload mutation failed"), "got: {msg}");
+            LinearError::MutationFailed { operation, payload } => {
+                assert_eq!(operation, "fileUpload");
+                assert_eq!(payload["success"], false);
             }
-            other => panic!("expected MissingData, got: {:?}", other),
+            other => panic!("expected MutationFailed, got: {:?}", other),
         }
     }
 

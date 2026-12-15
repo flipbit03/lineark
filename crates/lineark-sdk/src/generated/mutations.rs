@@ -56,7 +56,7 @@ pub async fn comment_delete(client: &Client, id: String) -> Result<serde_json::V
         + &response_parts.join(" ")
         + " } }";
     client
-        .execute::<serde_json::Value>(&query, variables, "commentDelete")
+        .execute_payload(&query, variables, "commentDelete")
         .await
 }
 /// Marks a root comment’s thread as resolved by you. You may select one of its replies as resolvingCommentId, or resolve the thread without a specific reply. Pass the root comment ID, even when the discussion ended in a reply.
@@ -261,7 +261,7 @@ pub async fn file_upload(
         "mutation FileUpload($metaData: JSON, $makePublic: Boolean, $size: Int!, $contentType: String!, $filename: String!) { fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, contentType: $contentType, filename: $filename) { ",
     ) + &response_parts.join(" ") + " } }";
     client
-        .execute::<serde_json::Value>(&query, variables, "fileUpload")
+        .execute_payload(&query, variables, "fileUpload")
         .await
 }
 /// Copies an image from an external URL into Linear’s private upload storage. The URL must let Linear download the image directly; an HTML page containing the image is not accepted. On success, the returned URL refers to the copied image and can be used in Linear content. Unlike fileUpload, this mutation performs the download and upload for you.
@@ -276,7 +276,7 @@ pub async fn image_upload_from_url(
     ) + &response_parts.join(" ")
         + " } }";
     client
-        .execute::<serde_json::Value>(&query, variables, "imageUploadFromUrl")
+        .execute_payload(&query, variables, "imageUploadFromUrl")
         .await
 }
 /// Create a workspace or team label. Requires permission to manage labels in its scope.
@@ -334,7 +334,7 @@ pub async fn issue_label_delete(
             + &response_parts.join(" ")
             + " } }";
     client
-        .execute::<serde_json::Value>(&query, variables, "issueLabelDelete")
+        .execute_payload(&query, variables, "issueLabelDelete")
         .await
 }
 /// Creates a relationship between two issues, replacing any conflicting relation between the pair and reusing an identical one. A duplicate relation closes the source as a duplicate of the target and can move linked customer requests to the target. You must have access to both issues and any permissions required for the merge.
@@ -370,7 +370,7 @@ pub async fn issue_relation_delete(
     ) + &response_parts.join(" ")
         + " } }";
     client
-        .execute::<serde_json::Value>(&query, variables, "issueRelationDelete")
+        .execute_payload(&query, variables, "issueRelationDelete")
         .await
 }
 /// Creates an issue in the chosen team and returns it with its assigned identifier. You can supply a template to populate defaults and create any sub-issues it defines. Team settings and automation may set values such as the initial status, assignee, and cycle.
@@ -547,7 +547,7 @@ pub async fn project_milestone_delete(
     ) + &response_parts.join(" ")
         + " } }";
     client
-        .execute::<serde_json::Value>(&query, variables, "projectMilestoneDelete")
+        .execute_payload(&query, variables, "projectMilestoneDelete")
         .await
 }
 /// Adds a user to an active team after checking permission and membership limits. Regular workspace members also join ancestor teams. The operation fails if the user is already a member or if the team is archived, retired, or managed through SCIM.
@@ -582,7 +582,7 @@ pub async fn team_membership_delete(
         "mutation TeamMembershipDelete($alsoLeaveParentTeams: Boolean, $id: String!) { teamMembershipDelete(alsoLeaveParentTeams: $alsoLeaveParentTeams, id: $id) { ",
     ) + &response_parts.join(" ") + " } }";
     client
-        .execute::<serde_json::Value>(&query, variables, "teamMembershipDelete")
+        .execute_payload(&query, variables, "teamMembershipDelete")
         .await
 }
 /// Creates a team with workflow states, labels, and other initial resources. You become a member and, for private teams or plans that support team owners, an owner. copySettingsFromTeamId copies settings and related resources from an existing team; copied settings take precedence over input values except an explicit private value.
@@ -636,6 +636,6 @@ pub async fn team_delete(client: &Client, id: String) -> Result<serde_json::Valu
         + &response_parts.join(" ")
         + " } }";
     client
-        .execute::<serde_json::Value>(&query, variables, "teamDelete")
+        .execute_payload(&query, variables, "teamDelete")
         .await
 }

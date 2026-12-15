@@ -245,18 +245,35 @@ std::fs::write("output.png", &result.bytes)?;
 
 ## Error handling
 
-All methods return `Result<T, LinearError>`. Error variants:
+All methods return `Result<T, LinearError>`. `LinearError` and its struct variants are `#[non_exhaustive]`: match with a wildcard arm and `..`. Error variants:
 
-- `Authentication` — invalid or expired token
-- `Forbidden` — insufficient permissions
-- `RateLimited` — API rate limit hit (includes `retry_after`)
-- `InvalidInput` — bad request parameters
-- `GraphQL` — errors returned in the GraphQL response (includes query name for diagnostics)
+- `Authentication { message, errors, .. }` — invalid, expired or revoked token
+- `Forbidden { message, errors, .. }` — insufficient permissions
+- `RateLimited { retry_after, message, errors, status, .. }` — API rate limit hit
+- `GraphQL { errors, query_name, status, .. }` — other errors in the GraphQL response
+- `MutationFailed { operation, payload, .. }` — a mutation returned `success: false`
 - `Network` — connection/transport failures
-- `HttpError` — non-200 responses not covered above
+- `HttpError { status, body, .. }` — a non-2xx response without GraphQL errors (a proxy page, an empty 502)
 - `MissingData` — expected data path not found in response
 - `AuthConfig` — auth configuration error (no token found)
 - `Internal` — internal error (e.g. runtime creation failure)
+
+Every response is classified, whatever its HTTP status, by the GraphQL errors' `extensions.code` (`RATELIMITED`, `AUTHENTICATION_ERROR`, `FORBIDDEN`), then their `extensions.type`, then the HTTP status (401, 403, 429) — never by message text. Linear sends a rate limit as HTTP 400 with `RATELIMITED`, and an invalid query as HTTP 400 with `GRAPHQL_VALIDATION_FAILED`.
+
+Helpers answer the common questions without string matching:
+
+```rust
+match client.issue::<Issue>("ENG-123".into()).await {
+    Ok(issue) => { /* … */ }
+    Err(e) if e.is_not_found() => { /* gone: skip it */ }
+    Err(e) if e.is_rate_limited() => { /* wait and try again */ }
+    Err(e) if e.code() == Some("INPUT_ERROR") => eprintln!("{}", e.user_message().unwrap_or("bad input")),
+    Err(e) => return Err(e.into()),
+}
+```
+
+- `is_not_found()`, `is_conflict()` (an entity with that id already exists: a create with a client-chosen `id` is idempotent), `is_rate_limited()`
+- `code()`, `status()`, `user_message()`, `graphql_errors()`; each `GraphQLError` has `code()`, `error_type()`, `user_message()`, `is_user_error()`
 
 ### Timeouts and retries
 
@@ -269,8 +286,8 @@ let client = Client::from_env()?.with_max_retries(3);
 ```
 
 - Connect errors (nothing was sent) are retried for queries and mutations.
-- HTTP 429 is retried after its `retry-after` (capped at 60 s).
-- Timeouts and HTTP 502/503/504 are retried for queries only. **A mutation is never retried after a timeout or 5xx**, since the write may already have been applied.
+- A rate limit (HTTP 429, or HTTP 400 with `RATELIMITED`) is retried after its `retry-after` (capped at 60 s).
+- Timeouts and HTTP 502/503/504 (with or without a GraphQL error body) are retried for queries only. **A mutation is never retried after a timeout or 5xx**, since the write may already have been applied.
 
 With retries on, the final error says how many attempts were made (`Network error after 4 attempts: …`), and a mutation that failed with a timeout or 5xx adds `the write may or may not have been applied; check before retrying`. Variants are kept, except that an annotated network error comes back as `Internal` (displayed as `Network error …`), since `reqwest::Error` can't carry the note.
 

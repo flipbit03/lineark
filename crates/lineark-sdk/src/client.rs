@@ -6,7 +6,7 @@
 //! methods.
 
 use crate::auth;
-use crate::error::{GraphQLError, LinearError};
+use crate::error::{self, GraphQLResponse, LinearError};
 use crate::pagination::Connection;
 use crate::retry;
 use serde::de::DeserializeOwned;
@@ -45,11 +45,15 @@ fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
         .map_err(|e| LinearError::Internal(format!("Failed to build HTTP client: {e}")))
 }
 
-/// Raw GraphQL response shape.
-#[derive(serde::Deserialize)]
-struct GraphQLResponse {
-    data: Option<serde_json::Value>,
-    errors: Option<Vec<GraphQLError>>,
+/// The operation name of a GraphQL document (`"query Viewer { … }"` → `Viewer`).
+pub(crate) fn operation_name_of(query: &str) -> Option<String> {
+    query
+        .trim_start()
+        .strip_prefix("query ")
+        .or_else(|| query.trim_start().strip_prefix("mutation "))
+        .and_then(|rest| rest.split(['(', ' ', '{']).next())
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
 }
 
 impl Client {
@@ -186,53 +190,31 @@ impl Client {
             .await?;
 
         let status = response.status();
-        if status == 401 || status == 403 {
-            let text = response.text().await.unwrap_or_default();
-            if status == 401 {
-                return Err(LinearError::Authentication(text));
-            }
-            return Err(LinearError::Forbidden(text));
-        }
-        if status == 429 {
-            let retry_after = response
-                .headers()
-                .get("retry-after")
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.parse::<f64>().ok());
-            let text = response.text().await.unwrap_or_default();
-            return Err(LinearError::RateLimited {
-                retry_after,
-                message: text,
-            });
-        }
-        if !status.is_success() {
-            let body = response.text().await.unwrap_or_default();
-            return Err(LinearError::HttpError {
-                status: status.as_u16(),
-                body,
-            });
-        }
+        let retry_after = response
+            .headers()
+            .get("retry-after")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<f64>().ok());
+        let bytes = response.bytes().await?;
 
-        let gql_response: GraphQLResponse = response.json().await?;
-
-        // Check for GraphQL-level errors.
-        if let Some(errors) = gql_response.errors {
-            if !errors.is_empty() {
-                // Check for specific error types.
-                let first_msg = errors[0].message.to_lowercase();
-                if first_msg.contains("authentication") || first_msg.contains("unauthorized") {
-                    return Err(LinearError::Authentication(errors[0].message.clone()));
-                }
-                // Extract operation name from query string (e.g. "query Viewer { ... }" → "Viewer").
-                let query_name = query
-                    .strip_prefix("query ")
-                    .or_else(|| query.strip_prefix("mutation "))
-                    .and_then(|rest| rest.split(['(', ' ', '{']).next())
-                    .filter(|s| !s.is_empty())
-                    .map(|s| s.to_string());
-                return Err(LinearError::GraphQL { errors, query_name });
+        // Parse first, then classify: Linear sends structured errors with 4xx too.
+        let parsed = serde_json::from_slice::<GraphQLResponse>(&bytes);
+        let has_errors =
+            matches!(&parsed, Ok(r) if r.errors.as_ref().is_some_and(|e| !e.is_empty()));
+        if has_errors || !status.is_success() {
+            let mut err = error::classify(status.as_u16(), &bytes, operation_name_of(query));
+            if let LinearError::RateLimited {
+                retry_after: ra, ..
+            } = &mut err
+            {
+                *ra = retry_after;
             }
+            return Err(err);
         }
+        let gql_response = parsed.map_err(|_| LinearError::HttpError {
+            status: status.as_u16(),
+            body: String::from_utf8_lossy(&bytes).into_owned(),
+        })?;
 
         let data = gql_response
             .data
@@ -323,11 +305,10 @@ impl Client {
 
         // Check success field.
         if payload.get("success").and_then(|v| v.as_bool()) != Some(true) {
-            return Err(LinearError::Internal(format!(
-                "Mutation '{}' failed: {}",
-                data_path,
-                serde_json::to_string_pretty(&payload).unwrap_or_default()
-            )));
+            return Err(LinearError::MutationFailed {
+                operation: data_path.to_string(),
+                payload,
+            });
         }
 
         // Extract and deserialize the entity.
@@ -347,6 +328,27 @@ impl Client {
                 entity_field, data_path, e
             ))
         })
+    }
+
+    /// Execute a mutation that returns only a payload (deletes, archives, …) and
+    /// return the payload. A present `"success": false` is
+    /// [`LinearError::MutationFailed`].
+    pub(crate) async fn execute_payload(
+        &self,
+        query: &str,
+        variables: serde_json::Value,
+        data_path: &str,
+    ) -> Result<serde_json::Value, LinearError> {
+        let payload = self
+            .execute::<serde_json::Value>(query, variables, data_path)
+            .await?;
+        if payload.get("success").and_then(|v| v.as_bool()) == Some(false) {
+            return Err(LinearError::MutationFailed {
+                operation: data_path.to_string(),
+                payload,
+            });
+        }
+        Ok(payload)
     }
 
     /// Access the underlying HTTP client.
@@ -395,115 +397,269 @@ mod tests {
         assert!(err.to_string().contains("empty"));
     }
 
-    #[tokio::test]
-    async fn execute_returns_401_as_authentication_error() {
+    /// Run `query { viewer { id } }` against a server that always answers `template`.
+    async fn respond(template: ResponseTemplate) -> Result<serde_json::Value, LinearError> {
         let server = MockServer::start().await;
         Mock::given(method("POST"))
-            .respond_with(ResponseTemplate::new(401).set_body_string("Unauthorized"))
+            .respond_with(template)
             .mount(&server)
             .await;
-
-        let client = Client::from_token("bad-token")
-            .unwrap()
-            .with_base_url(server.uri());
-
-        let result = client
-            .execute::<serde_json::Value>(
-                "query { viewer { id } }",
-                serde_json::json!({}),
-                "viewer",
-            )
-            .await;
-
-        assert!(matches!(result, Err(LinearError::Authentication(_))));
-    }
-
-    #[tokio::test]
-    async fn execute_returns_403_as_forbidden_error() {
-        let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .respond_with(ResponseTemplate::new(403).set_body_string("Forbidden"))
-            .mount(&server)
-            .await;
-
         let client = Client::from_token("token")
             .unwrap()
             .with_base_url(server.uri());
-
-        let result = client
+        client
             .execute::<serde_json::Value>(
-                "query { viewer { id } }",
+                "query Viewer { viewer { id } }",
                 serde_json::json!({}),
                 "viewer",
             )
-            .await;
+            .await
+    }
 
-        assert!(matches!(result, Err(LinearError::Forbidden(_))));
+    fn errors_body(errors: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({ "data": null, "errors": errors })
     }
 
     #[tokio::test]
-    async fn execute_returns_429_as_rate_limited_error() {
-        let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .respond_with(
-                ResponseTemplate::new(429)
-                    .append_header("retry-after", "30")
-                    .set_body_string("Too Many Requests"),
-            )
-            .mount(&server)
-            .await;
+    async fn http_401_plain_text_is_authentication() {
+        let err = respond(ResponseTemplate::new(401).set_body_string("Unauthorized"))
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&err, LinearError::Authentication { message, errors, .. } if message == "Unauthorized" && errors.is_empty()),
+            "{err:?}"
+        );
+    }
 
-        let client = Client::from_token("token")
-            .unwrap()
-            .with_base_url(server.uri());
+    #[tokio::test]
+    async fn http_403_plain_text_is_forbidden() {
+        let err = respond(ResponseTemplate::new(403).set_body_string("Forbidden"))
+            .await
+            .unwrap_err();
+        assert!(matches!(err, LinearError::Forbidden { .. }), "{err:?}");
+    }
 
-        let result = client
-            .execute::<serde_json::Value>(
-                "query { viewer { id } }",
-                serde_json::json!({}),
-                "viewer",
-            )
-            .await;
-
-        match result {
-            Err(LinearError::RateLimited {
+    #[tokio::test]
+    async fn http_429_plain_text_is_rate_limited() {
+        let err = respond(
+            ResponseTemplate::new(429)
+                .append_header("retry-after", "30")
+                .set_body_string("Too Many Requests"),
+        )
+        .await
+        .unwrap_err();
+        match err {
+            LinearError::RateLimited {
                 retry_after,
                 message,
-            }) => {
+                status,
+                ..
+            } => {
                 assert_eq!(retry_after, Some(30.0));
                 assert_eq!(message, "Too Many Requests");
+                assert_eq!(status, 429);
             }
             other => panic!("Expected RateLimited, got {:?}", other),
         }
     }
 
     #[tokio::test]
-    async fn execute_returns_500_as_http_error() {
-        let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .respond_with(ResponseTemplate::new(500).set_body_string("Internal Server Error"))
-            .mount(&server)
-            .await;
-
-        let client = Client::from_token("token")
-            .unwrap()
-            .with_base_url(server.uri());
-
-        let result = client
-            .execute::<serde_json::Value>(
-                "query { viewer { id } }",
-                serde_json::json!({}),
-                "viewer",
-            )
-            .await;
-
-        match result {
-            Err(LinearError::HttpError { status, body }) => {
+    async fn http_500_html_is_http_error() {
+        let err = respond(
+            ResponseTemplate::new(500)
+                .set_body_string("<html><body>Internal Server Error</body></html>"),
+        )
+        .await
+        .unwrap_err();
+        match err {
+            LinearError::HttpError { status, body } => {
                 assert_eq!(status, 500);
-                assert_eq!(body, "Internal Server Error");
+                assert!(body.contains("Internal Server Error"));
             }
             other => panic!("Expected HttpError, got {:?}", other),
         }
+    }
+
+    #[tokio::test]
+    async fn non_json_2xx_is_http_error() {
+        let err = respond(ResponseTemplate::new(200).set_body_string("<html>maintenance</html>"))
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&err, LinearError::HttpError { status: 200, body } if body.contains("maintenance")),
+            "{err:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn http_400_validation_error_is_structured() {
+        let err = respond(ResponseTemplate::new(400).set_body_json(errors_body(
+            serde_json::json!([{
+                "message": "Cannot query field \"idd\" on type \"User\".",
+                "extensions": { "code": "GRAPHQL_VALIDATION_FAILED" }
+            }]),
+        )))
+        .await
+        .unwrap_err();
+        assert!(
+            matches!(&err, LinearError::GraphQL { status: 400, query_name: Some(n), .. } if n == "Viewer"),
+            "{err:?}"
+        );
+        assert_eq!(err.code(), Some("GRAPHQL_VALIDATION_FAILED"));
+        assert!(err.to_string().contains("Cannot query field"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn http_400_ratelimited_is_rate_limited() {
+        let err = respond(
+            ResponseTemplate::new(400)
+                .append_header("retry-after", "5")
+                .set_body_json(errors_body(serde_json::json!([{
+                    "message": "Rate limit exceeded",
+                    "extensions": { "code": "RATELIMITED", "type": "ratelimited" }
+                }]))),
+        )
+        .await
+        .unwrap_err();
+        assert!(err.is_rate_limited(), "{err:?}");
+        assert!(matches!(
+            err,
+            LinearError::RateLimited {
+                status: 400,
+                retry_after: Some(r),
+                ..
+            } if r == 5.0
+        ));
+    }
+
+    #[tokio::test]
+    async fn auth_code_on_http_200_is_authentication() {
+        let err = respond(ResponseTemplate::new(200).set_body_json(errors_body(
+            serde_json::json!([{
+                "message": "Authentication required",
+                "extensions": { "code": "AUTHENTICATION_ERROR" }
+            }]),
+        )))
+        .await
+        .unwrap_err();
+        assert!(
+            matches!(&err, LinearError::Authentication { message, .. } if message == "Authentication required"),
+            "{err:?}"
+        );
+        assert_eq!(err.code(), Some("AUTHENTICATION_ERROR"));
+    }
+
+    #[tokio::test]
+    async fn auth_code_on_http_400_is_authentication() {
+        let err = respond(ResponseTemplate::new(400).set_body_json(errors_body(
+            serde_json::json!([{
+                "message": "Authentication required, not authenticated",
+                "extensions": {
+                    "code": "AUTHENTICATION_ERROR",
+                    "type": "authentication error",
+                    "userPresentableMessage": "You need to authenticate to access this operation."
+                }
+            }]),
+        )))
+        .await
+        .unwrap_err();
+        assert!(
+            matches!(&err, LinearError::Authentication { message, .. } if message == "You need to authenticate to access this operation."),
+            "{err:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn unauthorized_text_without_code_is_graphql() {
+        for message in [
+            "Authentication required",
+            "You are unauthorized to delete this comment",
+        ] {
+            let err = respond(
+                ResponseTemplate::new(200)
+                    .set_body_json(errors_body(serde_json::json!([{ "message": message }]))),
+            )
+            .await
+            .unwrap_err();
+            assert!(
+                matches!(err, LinearError::GraphQL { status: 200, .. }),
+                "{err:?}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn not_found_helper() {
+        let err = respond(ResponseTemplate::new(200).set_body_json(errors_body(
+            serde_json::json!([{
+                "message": "Entity not found: Issue",
+                "extensions": {
+                    "code": "INPUT_ERROR",
+                    "userPresentableMessage": "Could not find referenced Issue."
+                }
+            }]),
+        )))
+        .await
+        .unwrap_err();
+        assert!(err.is_not_found());
+        assert!(!err.is_conflict());
+        assert_eq!(err.code(), Some("INPUT_ERROR"));
+        assert_eq!(err.user_message(), Some("Could not find referenced Issue."));
+    }
+
+    #[tokio::test]
+    async fn conflict_helper() {
+        for message in [
+            "conflict on insert of Comment",
+            "Entity Comment with id 6a3e4f41-6f8e-4b38-9d4e-2f4c3cf3c7a1 already exists",
+        ] {
+            let err = respond(ResponseTemplate::new(200).set_body_json(errors_body(
+                serde_json::json!([{ "message": message, "extensions": { "code": "INPUT_ERROR" } }]),
+            )))
+            .await
+            .unwrap_err();
+            assert!(err.is_conflict(), "{message}");
+            assert!(!err.is_not_found(), "{message}");
+        }
+        let err = respond(ResponseTemplate::new(200).set_body_json(errors_body(
+            serde_json::json!([{ "message": "Argument Validation Error" }]),
+        )))
+        .await
+        .unwrap_err();
+        assert!(!err.is_conflict());
+    }
+
+    #[tokio::test]
+    async fn mutation_success_false_is_mutation_failed() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "data": { "issueCreate": { "success": false, "issue": null } }
+            })))
+            .mount(&server)
+            .await;
+        let client = Client::from_token("token")
+            .unwrap()
+            .with_base_url(server.uri());
+        let err = client
+            .execute_mutation::<serde_json::Value>(
+                "mutation IssueCreate { issueCreate { success issue { id } } }",
+                serde_json::json!({}),
+                "issueCreate",
+                "issue",
+            )
+            .await
+            .unwrap_err();
+        match &err {
+            LinearError::MutationFailed { operation, payload } => {
+                assert_eq!(operation, "issueCreate");
+                assert_eq!(payload["success"], false);
+            }
+            other => panic!("Expected MutationFailed, got {other:?}"),
+        }
+        assert!(err
+            .to_string()
+            .starts_with("Mutation 'issueCreate' returned success: false: "));
     }
 
     #[tokio::test]
@@ -528,30 +684,18 @@ mod tests {
         assert!(matches!(result, Err(LinearError::GraphQL { .. })));
     }
 
-    #[tokio::test]
-    async fn execute_graphql_auth_error_detected() {
-        let server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "data": null,
-                "errors": [{"message": "Authentication required"}]
-            })))
-            .mount(&server)
-            .await;
-
-        let client = Client::from_token("token")
-            .unwrap()
-            .with_base_url(server.uri());
-
-        let result = client
-            .execute::<serde_json::Value>(
-                "query { viewer { id } }",
-                serde_json::json!({}),
-                "viewer",
-            )
-            .await;
-
-        assert!(matches!(result, Err(LinearError::Authentication(_))));
+    #[test]
+    fn operation_names() {
+        assert_eq!(
+            operation_name_of("query Viewer { viewer { id } }").as_deref(),
+            Some("Viewer")
+        );
+        assert_eq!(
+            operation_name_of("  mutation IssueCreate($input: IssueCreateInput!) { x }").as_deref(),
+            Some("IssueCreate")
+        );
+        assert_eq!(operation_name_of("query { viewer { id } }"), None);
+        assert_eq!(operation_name_of("{ viewer { id } }"), None);
     }
 
     #[tokio::test]
