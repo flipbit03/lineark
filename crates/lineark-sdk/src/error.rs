@@ -369,7 +369,8 @@ impl fmt::Display for LinearError {
 impl std::error::Error for LinearError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Network(e) => Some(e),
+            // The reqwest error itself: `NetworkError` is this error's own detail.
+            Self::Network(e) => std::error::Error::source(e),
             _ => None,
         }
     }

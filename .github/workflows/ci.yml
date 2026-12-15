@@ -120,3 +120,9 @@ jobs:
 
       - name: Build
         run: cargo build --workspace --target ${{ matrix.target }}
+
+      # Tests run on Linux; this one also builds the default HTTP client on macOS,
+      # where the bundled TLS roots are loaded through the platform verifier.
+      - name: SDK unit tests (macOS only)
+        if: runner.os == 'macOS'
+        run: cargo test -p lineark-sdk --lib --target ${{ matrix.target }}

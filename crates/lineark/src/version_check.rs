@@ -55,22 +55,23 @@ fn now_secs() -> u64 {
 /// timeout and a 30 s read timeout, so a stalled connection fails instead of
 /// hanging. No overall limit: a slow download that keeps making progress isn't cut
 /// off.
-pub fn github_http() -> lineark_sdk::reqwest::Client {
+/// Built on the SDK's defaults, so the bundled TLS roots work without a system CA
+/// bundle.
+pub fn github_http() -> Result<lineark_sdk::reqwest::Client> {
     github_http_with(std::time::Duration::from_secs(30))
 }
 
-fn github_http_with(read_timeout: std::time::Duration) -> lineark_sdk::reqwest::Client {
-    lineark_sdk::reqwest::Client::builder()
-        .connect_timeout(std::time::Duration::from_secs(10))
+fn github_http_with(read_timeout: std::time::Duration) -> Result<lineark_sdk::reqwest::Client> {
+    lineark_sdk::http_client_builder()
         .read_timeout(read_timeout)
         .build()
-        .unwrap_or_default()
+        .context("failed to build the HTTP client")
 }
 
 /// Fetch the latest release version from GitHub.
 async fn fetch_latest_version() -> Result<String> {
     let url = format!("https://api.github.com/repos/{GITHUB_REPO}/releases/latest");
-    let client = github_http();
+    let client = github_http()?;
     let resp: serde_json::Value = client
         .get(&url)
         .header("User-Agent", "lineark-self-update")
@@ -192,6 +193,7 @@ mod tests {
             .await;
         let start = std::time::Instant::now();
         let err = github_http_with(std::time::Duration::from_millis(200))
+            .unwrap()
             .get(server.uri())
             .send()
             .await

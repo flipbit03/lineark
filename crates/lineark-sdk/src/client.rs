@@ -36,22 +36,30 @@ pub struct Client {
     recorded_waits: Option<std::sync::Arc<std::sync::Mutex<Vec<Duration>>>>,
 }
 
-/// HTTP client with a connect timeout, and a read timeout so a stalled transfer
-/// (GraphQL, upload or download) can't hang forever. The overall limit is set per
-/// GraphQL request, so a large upload or download that keeps making progress isn't
-/// cut off.
-///
-/// TLS trusts the system certificate store (corporate proxies) plus Mozilla's roots
+/// A reqwest client builder with lineark's defaults: a 10 s connect timeout, and TLS
+/// that trusts the system certificate store (corporate proxies) plus Mozilla's roots
 /// bundled from `webpki-root-certs`, so a static binary still connects in a container
 /// without a CA bundle.
-fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
+///
+/// Start from it to customize the client you pass to
+/// [`Client::with_http_client`] (add a proxy, a read timeout, …) without losing
+/// those defaults.
+pub fn http_client_builder() -> reqwest::ClientBuilder {
     let bundled = webpki_root_certs::TLS_SERVER_ROOT_CERTS
         .iter()
         .filter_map(|der| reqwest::Certificate::from_der(der).ok());
     reqwest::Client::builder()
         .connect_timeout(DEFAULT_CONNECT_TIMEOUT)
-        .read_timeout(read_timeout)
         .tls_certs_merge(bundled)
+}
+
+/// The default HTTP client: [`http_client_builder`] plus a read timeout, so a
+/// stalled transfer (GraphQL, upload or download) can't hang forever. The overall
+/// limit is set per GraphQL request, so a large upload or download that keeps
+/// making progress isn't cut off.
+fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
+    http_client_builder()
+        .read_timeout(read_timeout)
         .build()
         .map_err(|e| LinearError::Internal(format!("Failed to build HTTP client: {e}")))
 }
@@ -131,10 +139,14 @@ impl Client {
     /// OAuth.
     ///
     /// The client is used as is: its proxies, TLS settings, pool, redirects and
-    /// connect/read timeouts apply. lineark still sets per request the overall
-    /// timeout ([`with_timeout`](Self::with_timeout)), `User-Agent`, `Content-Type`
-    /// and `Authorization`. Build it with the same reqwest version, re-exported as
-    /// [`lineark_sdk::reqwest`](crate::reqwest).
+    /// connect/read timeouts apply. On GraphQL requests lineark still sets the
+    /// overall timeout ([`with_timeout`](Self::with_timeout)), `User-Agent`,
+    /// `Content-Type` and `Authorization`; file uploads and downloads rely on the
+    /// client's own connect and read timeouts, so give it a read timeout.
+    ///
+    /// Start from [`http_client_builder`] to keep lineark's defaults (connect
+    /// timeout, bundled TLS roots); it's built with the reqwest version re-exported
+    /// as [`lineark_sdk::reqwest`](crate::reqwest).
     pub fn with_http_client(mut self, http: reqwest::Client) -> Self {
         self.http = http;
         self.custom_http = true;

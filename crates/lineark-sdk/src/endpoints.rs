@@ -5,9 +5,10 @@
 //! [`Endpoints::with_uploads_origin`] sets the file host that is trusted with the
 //! token on downloads.
 //!
-//! A URL must be `https`, except on a loopback host (`localhost`, `127.0.0.1`,
+//! A URL must be `https`, except on a loopback host (`localhost`, `127.0.0.0/8`,
 //! `::1`), where plain `http` is allowed for mock servers: a typo must not send the
-//! token in clear text.
+//! token in clear text. URLs with a username, password, query or fragment are
+//! refused.
 
 use crate::error::LinearError;
 use url::{Host, Url};
@@ -36,8 +37,22 @@ impl Endpoints {
     /// `{base}/oauth/revoke`. A path in `base` is kept
     /// (`https://proxy.example.com/linear` gives `…/linear/graphql`). The file host
     /// stays Linear's; change it with [`with_uploads_origin`](Self::with_uploads_origin).
+    ///
+    /// `base` is the API base, not the GraphQL URL: a path ending in `graphql` is
+    /// refused (it would give `…/graphql/graphql`).
     pub fn from_api_base(base: &str) -> Result<Self, LinearError> {
         let mut api_base = parse_checked(base)?;
+        if api_base.query().is_some() || api_base.fragment().is_some() {
+            return Err(LinearError::Config(format!(
+                "invalid API base '{base}': no query or fragment allowed"
+            )));
+        }
+        if api_base.path().trim_end_matches('/').ends_with("/graphql") {
+            return Err(LinearError::Config(format!(
+                "invalid API base '{base}': pass the base URL, not the GraphQL endpoint \
+                 (GraphQL is at {{base}}/graphql)"
+            )));
+        }
         if !api_base.path().ends_with('/') {
             let path = format!("{}/", api_base.path());
             api_base.set_path(&path);
@@ -99,6 +114,11 @@ fn parse_checked(s: &str) -> Result<Url, LinearError> {
     if url.cannot_be_a_base() || url.host().is_none() {
         return Err(LinearError::Config(format!("invalid URL '{s}': no host")));
     }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(LinearError::Config(format!(
+            "invalid URL '{s}': credentials in the URL aren't allowed"
+        )));
+    }
     let loopback = match url.host() {
         Some(Host::Domain(d)) => d.eq_ignore_ascii_case("localhost"),
         Some(Host::Ipv4(ip)) => ip.is_loopback(),
@@ -109,7 +129,7 @@ fn parse_checked(s: &str) -> Result<Url, LinearError> {
         "https" => Ok(url),
         "http" if loopback => Ok(url),
         "http" => Err(LinearError::Config(format!(
-            "refusing plain http for '{s}': use https (http is allowed only for localhost, 127.0.0.1 and ::1)"
+            "refusing plain http for '{s}': use https (http is allowed only for localhost, 127.0.0.0/8 and ::1)"
         ))),
         other => Err(LinearError::Config(format!(
             "unsupported URL scheme '{other}' in '{s}': use https"
@@ -167,6 +187,11 @@ mod tests {
             "ftp://example.com",
             "not a url",
             "mailto:x@example.com",
+            "https://user:pass@example.com",
+            "https://example.com/?x=1",
+            "https://example.com/#f",
+            "https://api.linear.app/graphql",
+            "https://p.example.com/linear/graphql/",
         ] {
             assert!(
                 matches!(Endpoints::from_api_base(bad), Err(LinearError::Config(_))),

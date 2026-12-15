@@ -294,17 +294,25 @@ With retries on, the final error says how many attempts were made (`Network erro
 
 ## HTTP client and endpoints
 
-By default the SDK builds its own HTTP client: 10 s connect timeout, TLS through the system certificate store plus Mozilla's bundled roots (so a static binary works in a container without a CA bundle). To route Linear calls through your own proxy, pool, root certificates or middleware, pass your client:
+By default the SDK builds its own HTTP client: 10 s connect timeout, a read timeout, TLS through the system certificate store plus Mozilla's bundled roots (so a static binary works in a container without a CA bundle). To route Linear calls through your own proxy, pool, root certificates or middleware, pass your client. `lineark_sdk::http_client_builder()` starts from lineark's defaults:
 
 ```rust
 use lineark_sdk::{reqwest, Client};
+use std::time::Duration;
 
-let http = reqwest::Client::builder().proxy(reqwest::Proxy::all("http://proxy:3128")?).build()?;
-let client = Client::from_env()?.with_http_client(http);
+async fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let http = lineark_sdk::http_client_builder()
+        .proxy(reqwest::Proxy::all("http://proxy:3128")?)
+        .read_timeout(Duration::from_secs(60))
+        .build()?;
+    let client = Client::from_env()?.with_http_client(http);
+    // …
+    Ok(())
+}
 ```
 
-- It is used as is for every request (GraphQL, file upload and download, OAuth). lineark still sets per request the overall timeout, `User-Agent`, `Content-Type` and `Authorization`; `with_timeout` doesn't replace your client.
-- Build it with `lineark_sdk::reqwest`, the re-exported reqwest version the SDK uses.
+- It is used as is for every request (GraphQL, file upload and download, OAuth). On GraphQL requests lineark still sets the overall timeout, `User-Agent`, `Content-Type` and `Authorization`; `with_timeout` doesn't replace your client. File uploads and downloads rely on the client's own connect and read timeouts, so give it a read timeout.
+- `lineark_sdk::reqwest` is the re-exported reqwest version the SDK uses.
 
 The URLs the SDK talks to live in one type, `Endpoints` (GraphQL, OAuth token and revoke, and the file host trusted with the token on downloads):
 
@@ -318,7 +326,7 @@ let endpoints = Endpoints::from_api_base("http://127.0.0.1:8080")?.with_uploads_
 let client = Client::from_env()?.with_endpoints(endpoints);
 ```
 
-URLs must be `https`; plain `http` is accepted only for `localhost`, `127.0.0.1` and `::1`, so a typo can't send the token in clear text. An invalid URL is `LinearError::Config`.
+URLs must be `https`; plain `http` is accepted only for loopback hosts (`localhost`, `127.0.0.0/8`, `::1`), so a typo can't send the token in clear text. Credentials, queries and fragments in the URL are refused, and so is a base that ends in `/graphql` (pass the base, not the GraphQL URL). `with_api_base` replaces all the endpoints, including a custom uploads origin. An invalid URL is `LinearError::Config`.
 
 ## Codegen
 

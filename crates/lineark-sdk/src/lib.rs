@@ -13,7 +13,7 @@ pub mod pagination;
 mod retry;
 
 // Re-export key types at crate root for convenience.
-pub use client::Client;
+pub use client::{http_client_builder, Client};
 pub use endpoints::Endpoints;
 pub use error::{LinearError, NetworkError};
 pub use field_selection::FieldCompatible;
