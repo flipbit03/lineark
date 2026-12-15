@@ -14,6 +14,7 @@ check:
 	cargo fmt --check
 	cargo run -q -p lineark-lint
 	cargo clippy --workspace -- -D warnings
+	cargo clippy -p lineark --features test-hooks --all-targets -- -D warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps
 	cargo build --workspace
 	cargo test --workspace --no-run
@@ -22,6 +23,7 @@ check:
 test:
 	cargo test --workspace --lib --bins
 	cargo test --workspace --test offline
+	cargo test -p lineark --features test-hooks --test mock
 
 # Run online tests against the live Linear API. Requires ~/.linear_api_token_test.
 # Cleans the test workspace before running to avoid stale resource conflicts.

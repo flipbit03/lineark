@@ -4438,7 +4438,7 @@ mod online {
         let issue: Issue = rt.block_on(async {
             let input = IssueCreateInput {
                 title: Some(format!("[test] CLI comments_list {suffix}")).into(),
-                team_id: team.id.clone().into(),
+                team_id: team.id.clone(),
                 ..Default::default()
             };
             retry_create(|| {

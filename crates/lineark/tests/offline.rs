@@ -2405,3 +2405,21 @@ fn parent_with_several_values_gets_the_hint() {
             "looks like several values in one argument",
         ));
 }
+
+/// The binary these tests run is built without the `test-hooks` feature, so it must
+/// not contain the mock-Linear hook. Fails under `--all-features` (or any run of this
+/// target with `test-hooks`) by design: that builds the binary with the hook. The
+/// release guard proper is the "Check the binary has no test hooks" step in
+/// `.github/workflows/release.yml`.
+#[test]
+fn release_build_has_no_test_hooks() {
+    #[allow(deprecated)]
+    let path = assert_cmd::cargo::cargo_bin("lineark");
+    let bytes = std::fs::read(&path).unwrap();
+    let needle = b"LINEARK_TEST_API_BASE";
+    assert!(
+        !bytes.windows(needle.len()).any(|w| w == needle),
+        "{} contains the test hook (built with `test-hooks`?)",
+        path.display()
+    );
+}

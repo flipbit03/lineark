@@ -143,3 +143,5 @@ Each CLI command module follows the same pattern:
 2. Resolve human-friendly names to UUIDs (teams, users, labels, projects, cycles, issues)
 3. Call SDK builder methods
 4. Format output (tables for terminal, JSON when piped)
+
+CLI behavior that depends on Linear's responses is tested offline against a mock Linear: the `test-hooks` cargo feature (off by default, never in release builds) lets `LINEARK_TEST_API_BASE` point the binary at a wiremock server, and the `mock` test target (`crates/lineark/tests/mock.rs`) requires it.

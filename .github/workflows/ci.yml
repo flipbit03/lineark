@@ -41,6 +41,12 @@ jobs:
         env:
           RUSTFLAGS: -Dwarnings
 
+      # The test hook and the mock CLI tests only build with `test-hooks`.
+      - name: Clippy (test-hooks)
+        run: cargo clippy -p lineark --features test-hooks --all-targets -- -D warnings
+        env:
+          RUSTFLAGS: -Dwarnings
+
       - name: Doc lints
         run: cargo doc --workspace --all-features --no-deps
         env:
@@ -70,6 +76,9 @@ jobs:
 
       - name: Run offline integration tests
         run: cargo test --workspace --test offline
+
+      - name: Run CLI tests against a mock Linear
+        run: cargo test -p lineark --features test-hooks --test mock
 
   # Online tests don't run here: they hit a rate-limited live workspace, so they're
   # triggered on demand (ci-online.yml, `run-online` label or workflow_dispatch).
