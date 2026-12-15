@@ -1499,6 +1499,29 @@ mod online {
         })
     }
 
+    // ── Rate limits ──────────────────────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn rate_limit_headers_are_exposed() {
+        block_on(async {
+            let client = test_client();
+            client.whoami::<User>().await.unwrap();
+            let info = client
+                .last_rate_limit()
+                .expect("Linear sends rate-limit headers");
+            let soon = chrono::Utc::now() + chrono::Duration::hours(2);
+            for (what, budget) in [("requests", info.requests), ("complexity", info.complexity)] {
+                let budget = budget.unwrap_or_else(|| panic!("no {what} budget: {info:?}"));
+                assert!(budget.limit > 0, "{what}: {budget:?}");
+                let reset = budget
+                    .reset_at
+                    .unwrap_or_else(|| panic!("no {what} reset: {budget:?}"));
+                assert!(reset <= soon, "{what} resets within 2 hours: {reset}");
+            }
+            assert!(info.query_complexity.is_some(), "{info:?}");
+        })
+    }
+
     // ── Error classification ─────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]

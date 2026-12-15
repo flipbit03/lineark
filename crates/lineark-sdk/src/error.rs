@@ -97,6 +97,9 @@ pub enum LinearError {
         errors: Vec<GraphQLError>,
         /// The HTTP status (400 or 429).
         status: u16,
+        /// Linear's rate-limit state from this response's headers (boxed, so every
+        /// `LinearError` stays small).
+        info: Option<Box<crate::RateLimitInfo>>,
     },
     /// GraphQL errors returned by the API, without a more specific class.
     #[non_exhaustive]
@@ -170,6 +173,23 @@ impl LinearError {
     /// The first user-presentable message (`extensions.userPresentableMessage`).
     pub fn user_message(&self) -> Option<&str> {
         self.graphql_errors().iter().find_map(|e| e.user_message())
+    }
+
+    /// When to try again after a rate limit: `retry-after` (from now) if Linear sent
+    /// it, else the reset of the used-up budget. `None` for other errors, or when
+    /// Linear said neither.
+    pub fn retry_at(&self) -> Option<chrono::DateTime<chrono::Utc>> {
+        match self {
+            Self::RateLimited {
+                retry_after, info, ..
+            } => match retry_after.filter(|s| s.is_finite() && *s >= 0.0) {
+                Some(secs) => chrono::Duration::from_std(std::time::Duration::from_secs_f64(secs))
+                    .ok()
+                    .map(|d| chrono::Utc::now() + d),
+                None => info.as_ref().and_then(|i| i.exhausted_until()),
+            },
+            _ => None,
+        }
     }
 
     /// Whether the request was rate limited ([`LinearError::RateLimited`]).
@@ -250,6 +270,7 @@ pub(crate) fn classify(status: u16, body: &[u8], query_name: Option<String>) -> 
                 message: text(),
                 errors: Vec::new(),
                 status,
+                info: None,
             },
             _ => LinearError::HttpError {
                 status,
@@ -267,6 +288,7 @@ pub(crate) fn classify(status: u16, body: &[u8], query_name: Option<String>) -> 
             message,
             errors,
             status,
+            info: None,
         };
     }
     if let Some(message) = message_of("AUTHENTICATION_ERROR", "authentication error") {
@@ -296,6 +318,7 @@ pub(crate) fn classify(status: u16, body: &[u8], query_name: Option<String>) -> 
                 message,
                 errors,
                 status,
+                info: None,
             };
         }
         _ => {}
@@ -347,8 +370,20 @@ impl fmt::Display for LinearError {
                 write_classified(f, "Authentication error", message, errors)
             }
             Self::RateLimited {
-                message, errors, ..
-            } => write_classified(f, "Rate limited", message, errors),
+                message,
+                errors,
+                retry_after,
+                info,
+                ..
+            } => {
+                write_classified(f, "Rate limited", message, errors)?;
+                let secs = retry_after.filter(|s| s.is_finite() && *s >= 0.0);
+                match (secs, info.as_ref().and_then(|i| i.describe_exhausted())) {
+                    (Some(secs), _) => write!(f, " (retry after {secs} s)"),
+                    (None, Some(budget)) => write!(f, " ({budget})"),
+                    (None, None) => Ok(()),
+                }
+            }
             Self::Forbidden { message, errors } => {
                 write_classified(f, "Forbidden", message, errors)
             }
@@ -718,8 +753,9 @@ mod tests {
                     message: "Too many requests".into(),
                     errors: vec![],
                     status: 429,
+                    info: None,
                 },
-                "Rate limited: Too many requests",
+                "Rate limited: Too many requests (retry after 30 s)",
             ),
             (
                 LinearError::GraphQL {

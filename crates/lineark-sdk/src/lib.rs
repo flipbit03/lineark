@@ -10,6 +10,7 @@ pub mod field_update;
 pub mod generated;
 pub mod helpers;
 pub mod pagination;
+pub mod rate_limit;
 mod retry;
 
 // Re-export key types at crate root for convenience.
@@ -21,5 +22,6 @@ pub use field_selection::GraphQLFields;
 pub use field_update::MaybeUndefined;
 pub use lineark_derive::GraphQLFields;
 pub use pagination::{Connection, PageInfo};
+pub use rate_limit::RateLimitInfo;
 /// The reqwest version lineark uses, to build a client for [`Client::with_http_client`].
 pub use reqwest;

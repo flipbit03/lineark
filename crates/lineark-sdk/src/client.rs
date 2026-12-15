@@ -38,6 +38,8 @@ pub struct Client {
     max_download_size: u64,
     /// Fixed operation name for every SDK-built document ([`Client::with_operation_name`]).
     operation_name: Option<std::sync::Arc<str>>,
+    /// Linear's latest rate-limit state, shared by clones.
+    rate_limit: std::sync::Arc<std::sync::Mutex<Option<crate::RateLimitInfo>>>,
     /// When set (tests only), waits between attempts are recorded instead of slept.
     #[cfg(test)]
     recorded_waits: Option<std::sync::Arc<std::sync::Mutex<Vec<Duration>>>>,
@@ -188,6 +190,7 @@ impl Client {
             max_retries: 0,
             max_download_size: DEFAULT_MAX_DOWNLOAD_SIZE,
             operation_name: None,
+            rate_limit: Default::default(),
             #[cfg(test)]
             recorded_waits: None,
         })
@@ -251,6 +254,18 @@ impl Client {
             Some(name) => name.to_string(),
             None => root.to_string(),
         }
+    }
+
+    /// Linear's latest rate-limit state ([`RateLimitInfo`](crate::RateLimitInfo)):
+    /// requests and complexity left this hour, when they reset, and the last query's
+    /// complexity. It's the most recent response received by this client or any of
+    /// its clones that carried the headers (with concurrent requests, the last one
+    /// to arrive). `None` before the first such response.
+    pub fn last_rate_limit(&self) -> Option<crate::RateLimitInfo> {
+        self.rate_limit
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     /// Refuse downloads larger than `bytes` with [`LinearError::DownloadTooLarge`]
@@ -456,6 +471,10 @@ impl Client {
             .get("retry-after")
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.parse::<f64>().ok());
+        let rate_limit = crate::rate_limit::from_headers(response.headers());
+        if let Some(info) = &rate_limit {
+            *self.rate_limit.lock().unwrap_or_else(|e| e.into_inner()) = Some(info.clone());
+        }
         let bytes = response.bytes().await?;
 
         // Parse first, then classify: Linear sends structured errors with 4xx too.
@@ -465,10 +484,13 @@ impl Client {
         if has_errors || !status.is_success() {
             let mut err = error::classify(status.as_u16(), &bytes, name.map(str::to_string));
             if let LinearError::RateLimited {
-                retry_after: ra, ..
+                retry_after: ra,
+                info,
+                ..
             } = &mut err
             {
                 *ra = retry_after;
+                *info = rate_limit.map(Box::new);
             }
             return Err(err);
         }
