@@ -32,8 +32,8 @@ docs/
 rustup update stable                     # sync local toolchain with CI (do this before developing)
 cargo run -p lineark-codegen             # regenerate SDK types from schema
 cargo run -p lineark -- <args>           # run the CLI
-make check                               # lint + doc + build (no tests)
-make test                                # offline tests (unit + integration + CLI-vs-mock, fast, no API token)
+make check                               # lint + doc + build (no tests); also clippy with the SDK's `tracing` feature
+make test                                # offline tests (unit + integration + CLI-vs-mock + SDK with `tracing`, fast, no API token)
 make test-online                         # FULL online suite (live API, serial, needs token) — use sparingly
 ```
 

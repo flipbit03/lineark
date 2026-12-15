@@ -155,6 +155,26 @@ impl LinearError {
         }
     }
 
+    /// A short, stable name for the variant (`rate_limited`, `graphql`, …), used as
+    /// `error.type` in tracing spans.
+    #[allow(dead_code)] // Only read by telemetry with the `tracing` feature.
+    pub(crate) fn kind_name(&self) -> &'static str {
+        match self {
+            Self::Authentication { .. } => "authentication",
+            Self::Forbidden { .. } => "forbidden",
+            Self::RateLimited { .. } => "rate_limited",
+            Self::GraphQL { .. } => "graphql",
+            Self::MutationFailed { .. } => "mutation_failed",
+            Self::Network(_) => "network",
+            Self::HttpError { .. } => "http",
+            Self::MissingData(_) => "missing_data",
+            Self::AuthConfig(_) => "auth_config",
+            Self::Config(_) => "config",
+            Self::DownloadTooLarge { .. } => "download_too_large",
+            Self::Internal(_) => "internal",
+        }
+    }
+
     /// The code (`extensions.code`) of the first GraphQL error that has one.
     pub fn code(&self) -> Option<&str> {
         self.graphql_errors().iter().find_map(|e| e.code())

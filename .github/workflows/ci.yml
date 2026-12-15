@@ -41,6 +41,12 @@ jobs:
         env:
           RUSTFLAGS: -Dwarnings
 
+      # The SDK's optional features (e.g. `tracing`) only build with them on.
+      - name: Clippy (SDK, all features)
+        run: cargo clippy -p lineark-sdk --all-features --all-targets -- -D warnings
+        env:
+          RUSTFLAGS: -Dwarnings
+
       # The test hook and the mock CLI tests only build with `test-hooks`.
       - name: Clippy (test-hooks)
         run: cargo clippy -p lineark --features test-hooks --all-targets -- -D warnings
@@ -76,6 +82,9 @@ jobs:
 
       - name: Run offline integration tests
         run: cargo test --workspace --test offline
+
+      - name: Run SDK unit tests with the tracing feature
+        run: cargo test -p lineark-sdk --features tracing --lib
 
       - name: Run CLI tests against a mock Linear
         run: cargo test -p lineark --features test-hooks --test mock

@@ -103,6 +103,8 @@ graph TD
 
 The key trick: `Client` is defined in hand-written `client.rs`, but codegen adds methods to it via a separate `impl Client` block in `client_impl.rs`. Rust's open `impl` blocks make this seamless — consumers see one unified `Client` type with both hand-written and generated methods.
 
+`telemetry.rs` is the only module that knows about `tracing` (optional feature `tracing`): one span per GraphQL operation and file transfer; without the feature its functions are empty inlined stubs, so the rest of the SDK has no `cfg`.
+
 `endpoints.rs` holds every URL the SDK talks to (`Endpoints`: GraphQL, OAuth, the file host), and `Client::with_http_client` lets a caller supply its own reqwest client.
 
 `error.rs` classifies every response that isn't a success by its GraphQL errors' `extensions.code`, then `extensions.type`, then the HTTP status, whatever that status is; never by message text.

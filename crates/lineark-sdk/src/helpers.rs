@@ -7,6 +7,7 @@
 
 use crate::client::Client;
 use crate::error::LinearError;
+use crate::telemetry::{self, Transfer};
 
 /// Longest error body read from a file upload or download (the rest is never read).
 const MAX_ERROR_BODY: usize = 4 * 1024;
@@ -104,10 +105,23 @@ impl Client {
     /// # }
     /// ```
     pub async fn download_url(&self, url: &str) -> Result<DownloadResult, LinearError> {
-        let to_uploads = url::Url::parse(url)
-            .map(|u| same_origin(&u, self.endpoints().uploads_origin()))
-            .unwrap_or(false);
+        let parsed = url::Url::parse(url).ok();
+        let span = telemetry::transfer_span(
+            Transfer::Download,
+            parsed.as_ref().and_then(|u| u.host_str()),
+        );
+        let to_uploads = parsed
+            .as_ref()
+            .is_some_and(|u| same_origin(u, self.endpoints().uploads_origin()));
+        telemetry::in_span(&span, self.download(url, to_uploads, &span)).await
+    }
 
+    async fn download(
+        &self,
+        url: &str,
+        to_uploads: bool,
+        span: &telemetry::Span,
+    ) -> Result<DownloadResult, LinearError> {
         let mut request = self.http().get(url);
         if to_uploads {
             request = request.header("Authorization", self.token());
@@ -115,6 +129,7 @@ impl Client {
         let mut response = request.send().await?;
 
         let status = response.status();
+        telemetry::record_transfer(span, status.as_u16(), None);
         if !status.is_success() {
             return Err(LinearError::HttpError {
                 status: status.as_u16(),
@@ -146,6 +161,7 @@ impl Client {
             bytes.extend_from_slice(&chunk);
         }
 
+        telemetry::record_transfer(span, status.as_u16(), Some(bytes.len() as u64));
         Ok(DownloadResult {
             bytes,
             content_type,
@@ -275,6 +291,8 @@ impl Client {
             .unwrap_or_default();
 
         // Step 2: PUT the file bytes to the signed upload URL.
+        let span = telemetry::transfer_span(Transfer::Upload, None);
+        let size = bytes.len() as u64;
         let mut request = self
             .http()
             .put(upload_url)
@@ -285,15 +303,19 @@ impl Client {
             request = request.header(key.as_str(), value.as_str());
         }
 
-        let response = request.send().await?;
-
-        if !response.status().is_success() {
+        let put = async {
+            let response = request.send().await?;
             let status = response.status();
-            return Err(LinearError::HttpError {
-                status: status.as_u16(),
-                body: error_body(response).await,
-            });
-        }
+            telemetry::record_transfer(&span, status.as_u16(), Some(size));
+            if !status.is_success() {
+                return Err(LinearError::HttpError {
+                    status: status.as_u16(),
+                    body: error_body(response).await,
+                });
+            }
+            Ok(())
+        };
+        telemetry::in_span(&span, put).await?;
 
         Ok(UploadResult { asset_url })
     }
@@ -306,11 +328,10 @@ mod tests {
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     fn test_client_with_base(base_url: &str) -> Client {
-        let client = Client::from_token("test-token")
+        Client::from_token("test-token")
             .unwrap()
-            .with_api_base(&base_url)
-            .unwrap();
-        client
+            .with_api_base(base_url)
+            .unwrap()
     }
 
     // ── download_url ────────────────────────────────────────────────────────
