@@ -734,3 +734,45 @@ fn maybe_undefined_roundtrip_preserves_null_but_collapses_undefined() {
     assert!(matches!(restored.description, MaybeUndefined::Undefined));
     assert!(matches!(restored.start_date, MaybeUndefined::Undefined));
 }
+
+// ── Payload-only mutations: `success: false` is an error ─────────────────────
+
+#[tokio::test]
+async fn payload_mutation_success_false_is_mutation_failed() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "data": { "commentDelete": { "success": false, "entityId": "c-1" } }
+        })))
+        .mount(&server)
+        .await;
+    let mut client = Client::from_token("test-token").unwrap();
+    client.set_base_url(server.uri());
+
+    let err = client.comment_delete("c-1".to_string()).await.unwrap_err();
+    match &err {
+        lineark_sdk::LinearError::MutationFailed {
+            operation, payload, ..
+        } => {
+            assert_eq!(operation, "commentDelete");
+            assert_eq!(payload["entityId"], "c-1");
+        }
+        other => panic!("expected MutationFailed, got {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn payload_mutation_success_true_returns_payload() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "data": { "commentDelete": { "success": true, "entityId": "c-1" } }
+        })))
+        .mount(&server)
+        .await;
+    let mut client = Client::from_token("test-token").unwrap();
+    client.set_base_url(server.uri());
+
+    let payload = client.comment_delete("c-1".to_string()).await.unwrap();
+    assert_eq!(payload["success"], true);
+}

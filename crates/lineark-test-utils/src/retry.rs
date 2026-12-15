@@ -38,7 +38,7 @@ where
             Ok(val) => return val,
             Err(e) => {
                 let msg = e.to_string();
-                if !msg.contains("conflict on insert") && !msg.contains("already exists") {
+                if !e.is_conflict() {
                     panic!("create failed with non-transient error: {msg}");
                 }
                 last_msg = msg;

@@ -2,12 +2,18 @@
 //!
 //! [`LinearError`] covers authentication failures, HTTP transport errors,
 //! GraphQL-level errors, rate limiting, and more.
+//!
+//! A response is classified by its GraphQL errors' `extensions.code`, then their
+//! `extensions.type`, then the HTTP status, whatever the status: never by message text.
+//! The only text matches are [`LinearError::is_not_found`] and
+//! [`LinearError::is_conflict`], because Linear gives those cases no code of their own.
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
 /// A single GraphQL error from the API response.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct GraphQLError {
     pub message: String,
     #[serde(default)]
@@ -16,46 +22,264 @@ pub struct GraphQLError {
     pub path: Option<Vec<serde_json::Value>>,
 }
 
+impl GraphQLError {
+    fn extension_str(&self, key: &str) -> Option<&str> {
+        self.extensions.as_ref()?.get(key)?.as_str()
+    }
+
+    /// Linear's error code (`extensions.code`), e.g. `INPUT_ERROR`, `RATELIMITED`,
+    /// `AUTHENTICATION_ERROR`, `FORBIDDEN`, `GRAPHQL_VALIDATION_FAILED`.
+    pub fn code(&self) -> Option<&str> {
+        self.extension_str("code")
+    }
+
+    /// Linear's error type (`extensions.type`), e.g. `"invalid input"`, `"ratelimited"`.
+    pub fn error_type(&self) -> Option<&str> {
+        self.extension_str("type")
+    }
+
+    /// The message Linear says is fit to show a user (`extensions.userPresentableMessage`).
+    pub fn user_message(&self) -> Option<&str> {
+        self.extension_str("userPresentableMessage")
+    }
+
+    /// Whether Linear marks this as the user's error (`extensions.userError == true`).
+    pub fn is_user_error(&self) -> bool {
+        self.extensions
+            .as_ref()
+            .and_then(|e| e.get("userError"))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+    }
+
+    /// Whether this error has `code` or, failing that, `error_type` (both compared
+    /// case-insensitively).
+    fn is_class(&self, code: &str, error_type: &str) -> bool {
+        self.code().is_some_and(|c| c.eq_ignore_ascii_case(code))
+            || self
+                .error_type()
+                .is_some_and(|t| t.eq_ignore_ascii_case(error_type))
+    }
+}
+
 /// Errors that can occur when interacting with the Linear API.
+///
+/// `#[non_exhaustive]`, like its struct variants: match with a wildcard arm and `..`.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum LinearError {
-    /// Authentication failed (invalid or expired token).
-    Authentication(String),
-    /// Request was rate-limited.
-    RateLimited {
-        retry_after: Option<f64>,
+    /// Authentication failed (invalid, expired or revoked token): code
+    /// `AUTHENTICATION_ERROR`, type `authentication error`, or HTTP 401.
+    #[non_exhaustive]
+    Authentication {
+        /// The first such error's user-presentable message, else its message, else the body.
         message: String,
+        /// The GraphQL errors, when the body had any.
+        errors: Vec<GraphQLError>,
     },
-    /// Invalid input (bad arguments to a mutation).
-    InvalidInput(String),
-    /// Forbidden (insufficient permissions).
-    Forbidden(String),
-    /// Network or HTTP transport error.
-    Network(reqwest::Error),
-    /// GraphQL errors returned by the API.
+    /// Not allowed (insufficient permissions): code `FORBIDDEN`, type `forbidden`, or HTTP 403.
+    #[non_exhaustive]
+    Forbidden {
+        /// The first such error's user-presentable message, else its message, else the body.
+        message: String,
+        /// The GraphQL errors, when the body had any.
+        errors: Vec<GraphQLError>,
+    },
+    /// Rate limited: code `RATELIMITED`, type `ratelimited` (Linear sends these with
+    /// HTTP 400), or HTTP 429.
+    #[non_exhaustive]
+    RateLimited {
+        /// Seconds to wait, from the `retry-after` header.
+        retry_after: Option<f64>,
+        /// The first such error's user-presentable message, else its message, else the body.
+        message: String,
+        /// The GraphQL errors, when the body had any.
+        errors: Vec<GraphQLError>,
+        /// The HTTP status (400 or 429).
+        status: u16,
+    },
+    /// GraphQL errors returned by the API, without a more specific class.
+    #[non_exhaustive]
     GraphQL {
         errors: Vec<GraphQLError>,
+        /// The operation name, when the query had one.
         query_name: Option<String>,
+        /// The HTTP status: 200 for most errors (e.g. `INPUT_ERROR`), 400 for an
+        /// invalid document (`GRAPHQL_VALIDATION_FAILED`).
+        status: u16,
     },
+    /// A mutation returned `success: false`.
+    #[non_exhaustive]
+    MutationFailed {
+        /// The mutation field, e.g. `issueCreate`.
+        operation: String,
+        /// The payload Linear returned.
+        payload: serde_json::Value,
+    },
+    /// Network or HTTP transport error.
+    Network(reqwest::Error),
+    /// Non-2xx HTTP response whose body holds no GraphQL errors.
+    #[non_exhaustive]
+    HttpError { status: u16, body: String },
     /// The requested data path was not found in the response.
     MissingData(String),
-    /// Non-2xx HTTP response not covered by a more specific variant.
-    HttpError { status: u16, body: String },
     /// Auth configuration error (no token found).
     AuthConfig(String),
     /// Internal error (e.g. runtime creation failure).
     Internal(String),
 }
 
+impl LinearError {
+    /// The GraphQL errors this error carries; empty for variants without them.
+    pub fn graphql_errors(&self) -> &[GraphQLError] {
+        match self {
+            Self::Authentication { errors, .. }
+            | Self::Forbidden { errors, .. }
+            | Self::RateLimited { errors, .. }
+            | Self::GraphQL { errors, .. } => errors,
+            _ => &[],
+        }
+    }
+
+    /// The code (`extensions.code`) of the first GraphQL error that has one.
+    pub fn code(&self) -> Option<&str> {
+        self.graphql_errors().iter().find_map(|e| e.code())
+    }
+
+    /// The HTTP status, when known.
+    pub fn status(&self) -> Option<u16> {
+        match self {
+            Self::RateLimited { status, .. }
+            | Self::GraphQL { status, .. }
+            | Self::HttpError { status, .. } => Some(*status),
+            _ => None,
+        }
+    }
+
+    /// The first user-presentable message (`extensions.userPresentableMessage`).
+    pub fn user_message(&self) -> Option<&str> {
+        self.graphql_errors().iter().find_map(|e| e.user_message())
+    }
+
+    /// Whether the request was rate limited ([`LinearError::RateLimited`]).
+    pub fn is_rate_limited(&self) -> bool {
+        matches!(self, Self::RateLimited { .. })
+    }
+
+    /// Whether the entity asked for doesn't exist: a GraphQL error whose message
+    /// starts with `Entity not found` (any case), or HTTP 404 (a file download).
+    ///
+    /// Matches message text: Linear sends `INPUT_ERROR` both for a missing entity
+    /// and for bad input, so the code can't tell them apart. The online test
+    /// `unknown_issue_is_not_found` pins the text.
+    pub fn is_not_found(&self) -> bool {
+        if let Self::HttpError { status: 404, .. } = self {
+            return true;
+        }
+        self.graphql_errors().iter().any(|e| {
+            e.message
+                .get(..16)
+                .is_some_and(|p| p.eq_ignore_ascii_case("entity not found"))
+        })
+    }
+
+    /// Whether an entity with that id or unique key already exists: a GraphQL
+    /// error whose message contains `conflict on insert` or `already exists`.
+    /// This is what makes a create with a client-chosen `id` idempotent.
+    ///
+    /// Matches message text: Linear gives these errors no code of their own. The
+    /// online test `comment_create` pins the text.
+    pub fn is_conflict(&self) -> bool {
+        self.graphql_errors().iter().any(|e| {
+            let m = e.message.to_lowercase();
+            m.contains("conflict on insert") || m.contains("already exists")
+        })
+    }
+}
+
+/// Raw GraphQL response shape.
+#[derive(Deserialize)]
+pub(crate) struct GraphQLResponse {
+    pub(crate) data: Option<serde_json::Value>,
+    pub(crate) errors: Option<Vec<GraphQLError>>,
+}
+
+/// Classify a response that isn't a success: one whose body holds GraphQL errors,
+/// or whose HTTP status isn't 2xx.
+///
+/// | Body                                         | Status        | Result           |
+/// |----------------------------------------------|---------------|------------------|
+/// | an error with code `RATELIMITED` / type `ratelimited` | any  | `RateLimited`    |
+/// | an error with code `AUTHENTICATION_ERROR` / type `authentication error` | any | `Authentication` |
+/// | an error with code `FORBIDDEN` / type `forbidden` | any      | `Forbidden`      |
+/// | other GraphQL errors                         | any           | `GraphQL`        |
+/// | not JSON, or no errors                       | 401 / 403 / 429 | `Authentication` / `Forbidden` / `RateLimited` |
+/// | not JSON, or no errors                       | other         | `HttpError`      |
+///
+/// `retry_after` on `RateLimited` is left `None`: it comes from a header.
+pub(crate) fn classify(status: u16, body: &[u8], query_name: Option<String>) -> LinearError {
+    let errors = serde_json::from_slice::<GraphQLResponse>(body)
+        .ok()
+        .and_then(|r| r.errors)
+        .filter(|e| !e.is_empty());
+    let text = || String::from_utf8_lossy(body).into_owned();
+    let Some(errors) = errors else {
+        return match status {
+            401 => LinearError::Authentication {
+                message: text(),
+                errors: Vec::new(),
+            },
+            403 => LinearError::Forbidden {
+                message: text(),
+                errors: Vec::new(),
+            },
+            429 => LinearError::RateLimited {
+                retry_after: None,
+                message: text(),
+                errors: Vec::new(),
+                status,
+            },
+            _ => LinearError::HttpError {
+                status,
+                body: text(),
+            },
+        };
+    };
+    let message_of = |code: &str, error_type: &str| -> Option<String> {
+        let e = errors.iter().find(|e| e.is_class(code, error_type))?;
+        Some(e.user_message().unwrap_or(&e.message).to_string())
+    };
+    if let Some(message) = message_of("RATELIMITED", "ratelimited") {
+        return LinearError::RateLimited {
+            retry_after: None,
+            message,
+            errors,
+            status,
+        };
+    }
+    if let Some(message) = message_of("AUTHENTICATION_ERROR", "authentication error") {
+        return LinearError::Authentication { message, errors };
+    }
+    if let Some(message) = message_of("FORBIDDEN", "forbidden") {
+        return LinearError::Forbidden { message, errors };
+    }
+    LinearError::GraphQL {
+        errors,
+        query_name,
+        status,
+    }
+}
+
 impl fmt::Display for LinearError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Authentication(msg) => write!(f, "Authentication error: {}", msg),
+            Self::Authentication { message, .. } => write!(f, "Authentication error: {}", message),
             Self::RateLimited { message, .. } => write!(f, "Rate limited: {}", message),
-            Self::InvalidInput(msg) => write!(f, "Invalid input: {}", msg),
-            Self::Forbidden(msg) => write!(f, "Forbidden: {}", msg),
+            Self::Forbidden { message, .. } => write!(f, "Forbidden: {}", message),
             Self::Network(e) => write!(f, "Network error: {}", e),
-            Self::GraphQL { errors, query_name } => {
+            Self::GraphQL {
+                errors, query_name, ..
+            } => {
                 let msgs: Vec<String> = errors
                     .iter()
                     .map(|e| {
@@ -77,6 +301,11 @@ impl fmt::Display for LinearError {
                     write!(f, "GraphQL errors: {}", msgs.join("; "))
                 }
             }
+            Self::MutationFailed { operation, payload } => write!(
+                f,
+                "Mutation '{}' returned success: false: {}",
+                operation, payload
+            ),
             Self::HttpError { status, body } => {
                 write!(f, "HTTP error {}: {}", status, body)
             }
@@ -108,56 +337,241 @@ impl From<reqwest::Error> for LinearError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
+    fn gql(message: &str, extensions: Option<serde_json::Value>) -> GraphQLError {
+        GraphQLError {
+            message: message.to_string(),
+            extensions,
+            path: None,
+        }
+    }
+
+    fn body(errors: serde_json::Value) -> Vec<u8> {
+        serde_json::to_vec(&json!({ "data": null, "errors": errors })).unwrap()
+    }
+
+    // ── classify ────────────────────────────────────────────────────────────
 
     #[test]
-    fn display_authentication_error() {
-        let err = LinearError::Authentication("Invalid token".to_string());
-        assert_eq!(err.to_string(), "Authentication error: Invalid token");
+    fn classify_validation_error_on_400_is_graphql() {
+        let b = body(json!([{
+            "message": "Cannot query field \"idd\" on type \"User\".",
+            "extensions": { "code": "GRAPHQL_VALIDATION_FAILED" }
+        }]));
+        let e = classify(400, &b, Some("Viewer".into()));
+        assert!(matches!(
+            &e,
+            LinearError::GraphQL { status: 400, query_name: Some(n), .. } if n == "Viewer"
+        ));
+        assert_eq!(e.code(), Some("GRAPHQL_VALIDATION_FAILED"));
+        assert_eq!(e.status(), Some(400));
     }
 
     #[test]
-    fn display_rate_limited_error() {
-        let err = LinearError::RateLimited {
-            retry_after: Some(30.0),
-            message: "Too many requests".to_string(),
-        };
-        assert_eq!(err.to_string(), "Rate limited: Too many requests");
+    fn classify_ratelimited_code_on_400() {
+        let b = body(json!([{
+            "message": "Rate limit exceeded",
+            "extensions": { "code": "RATELIMITED", "userPresentableMessage": "Slow down." }
+        }]));
+        let e = classify(400, &b, None);
+        assert!(
+            matches!(&e, LinearError::RateLimited { status: 400, retry_after: None, message, .. } if message == "Slow down.")
+        );
+        assert!(e.is_rate_limited());
     }
 
     #[test]
-    fn display_invalid_input_error() {
-        let err = LinearError::InvalidInput("bad field".to_string());
-        assert_eq!(err.to_string(), "Invalid input: bad field");
+    fn ratelimited_type_without_code_is_rate_limited() {
+        let b = body(json!([{ "message": "x", "extensions": { "type": "Ratelimited" } }]));
+        assert!(classify(400, &b, None).is_rate_limited());
     }
 
     #[test]
-    fn display_forbidden_error() {
-        let err = LinearError::Forbidden("not allowed".to_string());
-        assert_eq!(err.to_string(), "Forbidden: not allowed");
+    fn classify_priority_rate_limit_then_auth_then_forbidden() {
+        let b = body(json!([
+            { "message": "f", "extensions": { "code": "FORBIDDEN" } },
+            { "message": "a", "extensions": { "code": "AUTHENTICATION_ERROR" } },
+            { "message": "r", "extensions": { "code": "RATELIMITED" } }
+        ]));
+        assert!(classify(200, &b, None).is_rate_limited());
+        let b = body(json!([
+            { "message": "f", "extensions": { "code": "FORBIDDEN" } },
+            { "message": "a", "extensions": { "code": "AUTHENTICATION_ERROR" } }
+        ]));
+        assert!(matches!(
+            classify(200, &b, None),
+            LinearError::Authentication { message, errors, .. } if message == "a" && errors.len() == 2
+        ));
+        let b = body(json!([
+            { "message": "i", "extensions": { "code": "INPUT_ERROR" } },
+            { "message": "f", "extensions": { "type": "forbidden" } }
+        ]));
+        assert!(
+            matches!(classify(200, &b, None), LinearError::Forbidden { message, .. } if message == "f")
+        );
     }
 
     #[test]
-    fn display_graphql_error_single() {
-        let err = LinearError::GraphQL {
-            errors: vec![GraphQLError {
-                message: "Field not found".to_string(),
-                extensions: None,
-                path: None,
-            }],
+    fn classify_plain_bodies_by_status() {
+        assert!(matches!(
+            classify(401, b"nope", None),
+            LinearError::Authentication { message, errors, .. } if message == "nope" && errors.is_empty()
+        ));
+        assert!(matches!(
+            classify(403, b"", None),
+            LinearError::Forbidden { .. }
+        ));
+        assert!(matches!(
+            classify(429, b"slow", None),
+            LinearError::RateLimited { status: 429, .. }
+        ));
+        assert!(matches!(
+            classify(502, b"<html>bad gateway</html>", None),
+            LinearError::HttpError { status: 502, body } if body.contains("bad gateway")
+        ));
+        // JSON without errors is still classified by status.
+        assert!(matches!(
+            classify(500, br#"{"data":null}"#, None),
+            LinearError::HttpError { status: 500, .. }
+        ));
+        assert!(matches!(
+            classify(500, br#"{"errors":[]}"#, None),
+            LinearError::HttpError { status: 500, .. }
+        ));
+    }
+
+    #[test]
+    fn classify_never_reads_message_text() {
+        let b = body(json!([{ "message": "You are unauthorized to delete this comment" }]));
+        assert!(matches!(
+            classify(200, &b, None),
+            LinearError::GraphQL { status: 200, .. }
+        ));
+    }
+
+    // ── helpers ─────────────────────────────────────────────────────────────
+
+    #[test]
+    fn graphql_error_helpers() {
+        let e = gql(
+            "Entity not found: Issue",
+            Some(json!({
+                "code": "INPUT_ERROR",
+                "type": "invalid input",
+                "userError": true,
+                "userPresentableMessage": "Could not find referenced Issue."
+            })),
+        );
+        assert_eq!(e.code(), Some("INPUT_ERROR"));
+        assert_eq!(e.error_type(), Some("invalid input"));
+        assert_eq!(e.user_message(), Some("Could not find referenced Issue."));
+        assert!(e.is_user_error());
+        let bare = gql("x", None);
+        assert_eq!(bare.code(), None);
+        assert!(!bare.is_user_error());
+    }
+
+    #[test]
+    fn not_found_and_conflict_helpers() {
+        let err = |m: &str| LinearError::GraphQL {
+            errors: vec![gql(m, None)],
             query_name: None,
+            status: 200,
         };
-        assert_eq!(err.to_string(), "GraphQL errors: Field not found");
+        assert!(err("Entity not found: Issue").is_not_found());
+        assert!(err("entity NOT found").is_not_found());
+        assert!(!err("Something about an entity not found later").is_not_found());
+        assert!(LinearError::HttpError {
+            status: 404,
+            body: String::new()
+        }
+        .is_not_found());
+        assert!(err("conflict on insert of Comment").is_conflict());
+        assert!(err("Entity Comment with id 1f2e already exists").is_conflict());
+        assert!(!err("Entity not found: Issue").is_conflict());
+        assert!(!LinearError::MissingData("conflict on insert".into()).is_conflict());
+        assert_eq!(err("x").graphql_errors().len(), 1);
+        assert!(LinearError::AuthConfig(String::new())
+            .graphql_errors()
+            .is_empty());
+        assert_eq!(LinearError::AuthConfig(String::new()).status(), None);
+    }
+
+    // ── Display ─────────────────────────────────────────────────────────────
+
+    #[test]
+    fn error_display_formats() {
+        let cases: Vec<(LinearError, &str)> = vec![
+            (
+                LinearError::Authentication {
+                    message: "Invalid token".into(),
+                    errors: vec![],
+                },
+                "Authentication error: Invalid token",
+            ),
+            (
+                LinearError::Forbidden {
+                    message: "not allowed".into(),
+                    errors: vec![],
+                },
+                "Forbidden: not allowed",
+            ),
+            (
+                LinearError::RateLimited {
+                    retry_after: Some(30.0),
+                    message: "Too many requests".into(),
+                    errors: vec![],
+                    status: 429,
+                },
+                "Rate limited: Too many requests",
+            ),
+            (
+                LinearError::GraphQL {
+                    errors: vec![gql("Field not found", None)],
+                    query_name: None,
+                    status: 200,
+                },
+                "GraphQL errors: Field not found",
+            ),
+            (
+                LinearError::MutationFailed {
+                    operation: "issueCreate".into(),
+                    payload: json!({ "success": false }),
+                },
+                "Mutation 'issueCreate' returned success: false: {\"success\":false}",
+            ),
+            (
+                LinearError::HttpError {
+                    status: 500,
+                    body: "Internal Server Error".into(),
+                },
+                "HTTP error 500: Internal Server Error",
+            ),
+            (
+                LinearError::MissingData("No 'viewer' in response data".into()),
+                "Missing data at path: No 'viewer' in response data",
+            ),
+            (
+                LinearError::AuthConfig("Token file not found".into()),
+                "Auth configuration error: Token file not found",
+            ),
+            (
+                LinearError::Internal("Failed to create tokio runtime: foo".into()),
+                "Internal error: Failed to create tokio runtime: foo",
+            ),
+        ];
+        for (err, want) in cases {
+            assert_eq!(err.to_string(), want);
+        }
     }
 
     #[test]
     fn display_graphql_error_with_extensions() {
         let err = LinearError::GraphQL {
-            errors: vec![GraphQLError {
-                message: "Error".to_string(),
-                extensions: Some(serde_json::json!({"code": "VALIDATION"})),
-                path: None,
-            }],
+            errors: vec![gql("Error", Some(json!({"code": "VALIDATION"})))],
             query_name: None,
+            status: 200,
         };
         let display = err.to_string();
         assert!(display.contains("Error"));
@@ -167,19 +581,9 @@ mod tests {
     #[test]
     fn display_graphql_error_multiple() {
         let err = LinearError::GraphQL {
-            errors: vec![
-                GraphQLError {
-                    message: "Error 1".to_string(),
-                    extensions: None,
-                    path: None,
-                },
-                GraphQLError {
-                    message: "Error 2".to_string(),
-                    extensions: None,
-                    path: None,
-                },
-            ],
+            errors: vec![gql("Error 1", None), gql("Error 2", None)],
             query_name: None,
+            status: 200,
         };
         let display = err.to_string();
         assert!(display.contains("Error 1"));
@@ -194,14 +598,15 @@ mod tests {
                 message: "Internal server error".to_string(),
                 extensions: None,
                 path: Some(vec![
-                    serde_json::json!("viewer"),
-                    serde_json::json!("drafts"),
-                    serde_json::json!("nodes"),
-                    serde_json::json!(0),
-                    serde_json::json!("customerNeed"),
+                    json!("viewer"),
+                    json!("drafts"),
+                    json!("nodes"),
+                    json!(0),
+                    json!("customerNeed"),
                 ]),
             }],
             query_name: Some("Viewer".to_string()),
+            status: 200,
         };
         let display = err.to_string();
         assert!(display.contains("in Viewer"));
@@ -210,38 +615,11 @@ mod tests {
     }
 
     #[test]
-    fn display_http_error() {
-        let err = LinearError::HttpError {
-            status: 500,
-            body: "Internal Server Error".to_string(),
-        };
-        assert_eq!(err.to_string(), "HTTP error 500: Internal Server Error");
-    }
-
-    #[test]
-    fn display_missing_data_error() {
-        let err = LinearError::MissingData("No 'viewer' in response data".to_string());
-        assert_eq!(
-            err.to_string(),
-            "Missing data at path: No 'viewer' in response data"
-        );
-    }
-
-    #[test]
-    fn display_auth_config_error() {
-        let err = LinearError::AuthConfig("Token file not found".to_string());
-        assert_eq!(
-            err.to_string(),
-            "Auth configuration error: Token file not found"
-        );
-    }
-
-    #[test]
     fn graphql_error_deserializes() {
         let json = r#"{"message": "Something failed", "extensions": {"code": "BAD_INPUT"}}"#;
         let err: GraphQLError = serde_json::from_str(json).unwrap();
         assert_eq!(err.message, "Something failed");
-        assert!(err.extensions.is_some());
+        assert_eq!(err.code(), Some("BAD_INPUT"));
     }
 
     #[test]
@@ -254,35 +632,14 @@ mod tests {
 
     #[test]
     fn graphql_error_serializes() {
-        let err = GraphQLError {
-            message: "test".to_string(),
-            extensions: None,
-            path: None,
-        };
-        let json = serde_json::to_value(&err).unwrap();
+        let json = serde_json::to_value(gql("test", None)).unwrap();
         assert_eq!(json["message"], "test");
     }
 
     #[test]
-    fn linear_error_is_std_error() {
-        let err = LinearError::Authentication("test".to_string());
-        let _: &dyn std::error::Error = &err;
-    }
-
-    #[test]
-    fn display_internal_error() {
-        let err = LinearError::Internal("Failed to create tokio runtime: foo".to_string());
-        assert_eq!(
-            err.to_string(),
-            "Internal error: Failed to create tokio runtime: foo"
-        );
-    }
-
-    #[test]
-    fn network_error_has_source() {
-        // We can't easily construct a reqwest::Error directly, but we can verify
-        // the source() method returns None for non-Network variants.
-        let err = LinearError::Authentication("test".to_string());
-        assert!(std::error::Error::source(&err).is_none());
+    fn linear_error_is_std_error_without_source() {
+        let err = LinearError::AuthConfig("test".to_string());
+        let dyn_err: &dyn std::error::Error = &err;
+        assert!(dyn_err.source().is_none());
     }
 }

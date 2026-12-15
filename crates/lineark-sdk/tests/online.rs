@@ -764,18 +764,32 @@ mod online {
                 id: issue_id.clone(),
             };
 
-            // Create a comment.
+            // Create a comment with a client-chosen id, fresh on every attempt
+            // (pillar 2), and keep the id that succeeded.
             let comment_input = CommentCreateInput {
                 body: Some("Automated test comment from lineark SDK.".to_string()).into(),
                 issue_id: Some(issue_id.clone()).into(),
                 ..Default::default()
             };
             let comment_entity = retry_create(|| {
-                let comment_input = comment_input.clone();
+                let mut comment_input = comment_input.clone();
+                comment_input.id = Some(uuid::Uuid::new_v4().to_string()).into();
                 async { client.comment_create::<Comment>(comment_input).await }
             })
             .await;
-            assert!(comment_entity.id.is_some());
+            let comment_id = comment_entity.id.clone().expect("comment id");
+
+            // Creating it again with the same id is a conflict (what makes a create
+            // with a client-chosen id idempotent). No retries: one request.
+            let again = CommentCreateInput {
+                id: Some(comment_id.clone()).into(),
+                ..comment_input.clone()
+            };
+            let err = client
+                .comment_create::<Comment>(again)
+                .await
+                .expect_err("a second create with the same id must fail");
+            assert!(err.is_conflict(), "expected a conflict, got: {err:?}");
 
             // Clean up: permanently delete the issue.
             client
@@ -1473,8 +1487,51 @@ mod online {
     fn invalid_token_returns_auth_error() {
         block_on(async {
             let client = Client::from_token("lin_api_invalid_token_12345").unwrap();
-            let result = client.whoami::<User>().await;
-            assert!(result.is_err(), "invalid token should produce an error");
+            let err = client
+                .whoami::<User>()
+                .await
+                .expect_err("invalid token should produce an error");
+            assert!(
+                matches!(err, lineark_sdk::LinearError::Authentication { .. }),
+                "expected Authentication, got: {err:?}"
+            );
+            assert_eq!(err.code(), Some("AUTHENTICATION_ERROR"), "{err:?}");
+        })
+    }
+
+    // ── Error classification ─────────────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn unknown_issue_is_not_found() {
+        block_on(async {
+            let client = test_client();
+            let err = client
+                .issue::<Issue>("NOPE-999999".to_string())
+                .await
+                .expect_err("an unknown issue must be an error");
+            assert!(err.is_not_found(), "expected not found, got: {err:?}");
+            assert_eq!(err.code(), Some("INPUT_ERROR"), "{err:?}");
+            assert!(err.user_message().is_some(), "{err:?}");
+        })
+    }
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn invalid_field_is_structured_graphql_error() {
+        block_on(async {
+            let client = test_client();
+            let err = client
+                .execute::<serde_json::Value>(
+                    "query { viewer { idd } }",
+                    serde_json::json!({}),
+                    "viewer",
+                )
+                .await
+                .expect_err("an invalid field must be an error");
+            assert!(
+                matches!(err, lineark_sdk::LinearError::GraphQL { status: 400, .. }),
+                "expected GraphQL with status 400, got: {err:?}"
+            );
+            assert_eq!(err.code(), Some("GRAPHQL_VALIDATION_FAILED"), "{err:?}");
         })
     }
 }

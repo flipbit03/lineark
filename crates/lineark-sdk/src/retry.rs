@@ -3,8 +3,8 @@
 //! | Failure                               | Query | Mutation |
 //! |---------------------------------------|-------|----------|
 //! | connect error (nothing was sent)      | retry | retry    |
-//! | HTTP 429                              | retry after `retry-after` (≤ 60 s) | same |
-//! | timeout, HTTP 502/503/504             | retry | no retry: the write may have happened |
+//! | rate limited (HTTP 429, or `RATELIMITED` with HTTP 400) | retry after `retry-after` (≤ 60 s) | same |
+//! | timeout, HTTP 502/503/504 (with or without a GraphQL body) | retry | no retry: the write may have happened |
 //! | anything else                         | no retry | no retry |
 
 use crate::error::LinearError;
@@ -36,23 +36,21 @@ pub(crate) fn retry_decision(
                 .unwrap_or(backoff),
         ),
         LinearError::Network(e) if e.is_timeout() && !is_mutation => Some(backoff),
-        LinearError::HttpError {
-            status: 502..=504, ..
-        } if !is_mutation => Some(backoff),
+        _ if matches!(err.status(), Some(502..=504)) && !is_mutation => Some(backoff),
         _ => None,
     }
 }
 
 /// Add what the caller needs to know to a final error: how many attempts were
 /// made, and whether a failed write may still have been applied. Variants are
-/// kept where they carry text; a network error becomes [`LinearError::Internal`]
-/// because `reqwest::Error` can't carry a note.
+/// kept where they carry text (a GraphQL error gets the note on its last
+/// message); a network error becomes [`LinearError::Internal`] because
+/// `reqwest::Error` can't carry a note.
 pub(crate) fn annotate(err: LinearError, attempts: u32, is_mutation: bool) -> LinearError {
     let may_have_applied = is_mutation
         && match &err {
             LinearError::Network(e) => e.is_timeout() && !e.is_connect(),
-            LinearError::HttpError { status, .. } => *status >= 500,
-            _ => false,
+            _ => err.status().is_some_and(|s| s >= 500),
         };
     let note = if may_have_applied {
         "; the write may or may not have been applied; check before retrying"
@@ -70,29 +68,32 @@ pub(crate) fn annotate(err: LinearError, attempts: u32, is_mutation: bool) -> Li
     } else {
         (String::new(), String::new())
     };
-    match err {
+    let mut err = err;
+    match &mut err {
         LinearError::Network(e) => {
-            LinearError::Internal(format!("Network error{after}: {}{note}", error_chain(&e)))
+            return LinearError::Internal(format!(
+                "Network error{after}: {}{note}",
+                error_chain(e)
+            ));
         }
-        LinearError::HttpError { status, body } => LinearError::HttpError {
-            status,
-            body: if body.is_empty() {
+        LinearError::HttpError { body, .. } => {
+            *body = if body.is_empty() {
                 format!("{count}{note}")
                     .trim_start_matches([' ', ';'])
                     .to_string()
             } else {
                 format!("{body}{count}{note}")
-            },
-        },
-        LinearError::RateLimited {
-            retry_after,
-            message,
-        } => LinearError::RateLimited {
-            retry_after,
-            message: format!("{message}{count}"),
-        },
-        other => other,
+            };
+        }
+        LinearError::RateLimited { message, .. } => message.push_str(&count),
+        LinearError::GraphQL { errors, .. } => {
+            if let Some(last) = errors.last_mut() {
+                last.message.push_str(&format!("{count}{note}"));
+            }
+        }
+        _ => {}
     }
+    err
 }
 
 /// `e` followed by its sources, e.g. "error sending request …: tcp connect error: …".
@@ -203,6 +204,16 @@ mod tests {
         LinearError::RateLimited {
             retry_after,
             message: String::new(),
+            errors: vec![],
+            status: 429,
+        }
+    }
+
+    fn graphql(status: u16) -> LinearError {
+        LinearError::GraphQL {
+            errors: vec![],
+            query_name: None,
+            status,
         }
     }
 
@@ -245,6 +256,12 @@ mod tests {
                 Some(Duration::from_secs(1))
             );
             assert_eq!(retry_decision(&http(status), true, 0), None);
+            // A gateway error with a GraphQL body is retried the same way.
+            assert_eq!(
+                retry_decision(&graphql(status), false, 0),
+                Some(Duration::from_secs(1))
+            );
+            assert_eq!(retry_decision(&graphql(status), true, 0), None);
         }
     }
 
@@ -253,13 +270,18 @@ mod tests {
         for e in [
             http(500),
             http(400),
-            LinearError::Authentication(String::new()),
-            LinearError::Forbidden(String::new()),
-            LinearError::MissingData(String::new()),
-            LinearError::GraphQL {
+            LinearError::Authentication {
+                message: String::new(),
                 errors: vec![],
-                query_name: None,
             },
+            LinearError::Forbidden {
+                message: String::new(),
+                errors: vec![],
+            },
+            LinearError::MissingData(String::new()),
+            graphql(200),
+            graphql(400),
+            graphql(500),
         ] {
             assert_eq!(retry_decision(&e, false, 0), None, "{e:?}");
             assert_eq!(retry_decision(&e, true, 0), None, "{e:?}");
@@ -311,6 +333,45 @@ mod tests {
         assert!(
             err.to_string()
                 .contains("the write may or may not have been applied; check before retrying"),
+            "{err}"
+        );
+    }
+
+    #[tokio::test]
+    async fn ratelimited_400_is_retried() {
+        let limited = ResponseTemplate::new(400).set_body_json(serde_json::json!({
+            "errors": [{ "message": "Rate limit exceeded", "extensions": { "code": "RATELIMITED" } }]
+        }));
+        let s = server(vec![limited, ok()]).await;
+        let c = client(s.uri(), 1);
+        let v = run(&c, MUTATION).await.unwrap();
+        assert_eq!(v["success"], true);
+        assert_eq!(requests(&s).await, 2);
+    }
+
+    #[tokio::test]
+    async fn json_503_is_retried_for_query_not_mutation() {
+        let unavailable = || {
+            ResponseTemplate::new(503).set_body_json(serde_json::json!({
+                "errors": [{ "message": "Service unavailable" }]
+            }))
+        };
+        let s = server(vec![unavailable(), ok()]).await;
+        let c = client(s.uri(), 1);
+        run(&c, QUERY).await.unwrap();
+        assert_eq!(requests(&s).await, 2);
+
+        let s = server(vec![unavailable(), ok()]).await;
+        let c = client(s.uri(), 1);
+        let err = run(&c, MUTATION).await.unwrap_err();
+        assert_eq!(requests(&s).await, 1);
+        assert!(
+            matches!(err, LinearError::GraphQL { status: 503, .. }),
+            "{err:?}"
+        );
+        assert!(
+            err.to_string()
+                .contains("the write may or may not have been applied"),
             "{err}"
         );
     }

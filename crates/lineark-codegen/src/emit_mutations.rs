@@ -173,7 +173,7 @@ fn emit_mutation(
 
         Some((standalone_fn, client_method))
     } else {
-        // ── Non-entity mutation (e.g. file_upload): keep Value return ──
+        // ── Non-entity mutation (e.g. file_upload): Value return; `success: false` is an error ──
         let mut entity_selection_exprs: Vec<TokenStream> = Vec::new();
 
         for pf in &payload_obj.fields {
@@ -211,7 +211,7 @@ fn emit_mutation(
                 #response_parts_decl
                 #(#entity_selection_exprs)*
                 let query = String::from(#query_prefix) + &response_parts.join(" ") + #query_suffix;
-                client.execute::<serde_json::Value>(&query, variables, #data_path).await
+                client.execute_payload(&query, variables, #data_path).await
             }
         };
 
