@@ -264,7 +264,7 @@ All methods return `Result<T, LinearError>`. `LinearError` and its struct varian
 
 - `Authentication { message, errors, .. }` — invalid, expired or revoked token
 - `Forbidden { message, errors, .. }` — insufficient permissions
-- `RateLimited { retry_after, message, errors, status, .. }` — API rate limit hit
+- `RateLimited { retry_after, message, errors, status, info, .. }` — API rate limit hit; `info` is Linear's rate-limit state, and `retry_at()` says when to try again
 - `GraphQL { errors, query_name, status, .. }` — other errors in the GraphQL response
 - `MutationFailed { operation, payload, .. }` — a mutation returned `success: false`
 - `Network(NetworkError)` — connection/transport failures: `is_connect()`, `is_timeout()`, `attempts()`, `may_have_applied()`; the reqwest error is its `source()`
@@ -305,10 +305,27 @@ let client = Client::from_env()?.with_max_retries(3);
 ```
 
 - Connect errors (nothing was sent) are retried for queries and mutations.
-- A rate limit (HTTP 429, or HTTP 400 with `RATELIMITED`) is retried after its `retry-after` (capped at 60 s).
+- A rate limit (HTTP 429, or HTTP 400 with `RATELIMITED`) waits `retry-after` if Linear sent it, else until the used-up budget resets, else backs off 1, 3, 9 s. **A limit that lifts more than 60 s later is not retried:** the error comes back at once, and `err.retry_at()` says when to try again.
 - Timeouts and HTTP 502/503/504 (with or without a GraphQL error body) are retried for queries only. **A mutation is never retried after a timeout or 5xx**, since the write may already have been applied. Generated methods state whether they're a query or a mutation; a hand-written document passed to `execute` is read with the GraphQL grammar, and counts as a mutation if it contains any mutation, or if its head can't be parsed.
 
 With retries on, the final error says how many attempts were made (`Network error after 4 attempts: …`), and a mutation that failed with a timeout or 5xx adds `the write may or may not have been applied; check before retrying`. Variants are kept: a network error reports both through `NetworkError::attempts()` and `may_have_applied()`.
+
+## Rate limits
+
+Linear meters requests and query complexity per hour, with different limits for API keys and OAuth apps (see [Linear's rate-limiting docs](https://linear.app/developers/rate-limiting); the numbers change). Every response reports what's left, and the client keeps the latest:
+
+```rust
+if let Some(info) = client.last_rate_limit() {
+    // info.requests / info.complexity: Budget { limit, remaining, reset_at }
+    // info.endpoint: the operation's own limit, if it has one
+    // info.query_complexity: what the last query cost
+    if let Some(until) = info.exhausted_until() {
+        // A budget is used up: pause the work until `until`.
+    }
+}
+```
+
+`last_rate_limit()` is shared by a client's clones; with concurrent requests it's the last response received. A `LinearError::RateLimited` carries the same state in `info`, and `retry_at()` gives `retry-after` (if sent) or the reset of the used-up budget. The SDK doesn't throttle before a limit is hit: pacing is the caller's policy.
 
 ## HTTP client and endpoints
 

@@ -3,7 +3,7 @@
 //! | Failure                               | Query | Mutation |
 //! |---------------------------------------|-------|----------|
 //! | connect error (nothing was sent)      | retry | retry    |
-//! | rate limited (HTTP 429, or `RATELIMITED` with HTTP 400) | retry after `retry-after` (≤ 60 s) | same |
+//! | rate limited (HTTP 429, or `RATELIMITED` with HTTP 400) | wait `retry-after`, else until the used-up budget resets, else back off; a wait over 60 s is not made: the error comes back at once with `retry_at()` | same |
 //! | timeout, HTTP 502/503/504 (with or without a GraphQL body) | retry | no retry: the write may have happened |
 //! | anything else                         | no retry | no retry |
 
@@ -26,11 +26,13 @@ pub(crate) fn retry_decision(
     let backoff = Duration::from_secs(3u64.saturating_pow(attempt)).min(MAX_WAIT);
     match err {
         LinearError::Network(e) if e.is_connect() => Some(backoff),
-        LinearError::RateLimited { retry_after, .. } => Some(
-            retry_after
-                .filter(|s| s.is_finite() && *s >= 0.0)
-                .map(|s| Duration::from_secs_f64(s.min(MAX_WAIT.as_secs_f64())))
-                .unwrap_or(backoff),
+        LinearError::RateLimited {
+            retry_after, info, ..
+        } => crate::rate_limit::rate_limit_wait(
+            info.as_deref(),
+            *retry_after,
+            chrono::Utc::now(),
+            backoff,
         ),
         LinearError::Network(e) if e.is_timeout() && !is_mutation => Some(backoff),
         _ if matches!(err.status(), Some(502..=504)) && !is_mutation => Some(backoff),
@@ -186,6 +188,7 @@ mod tests {
             message: String::new(),
             errors: vec![],
             status: 429,
+            info: None,
         }
     }
 
@@ -223,8 +226,10 @@ mod tests {
         let two = Some(Duration::from_secs(2));
         assert_eq!(retry_decision(&rate_limited(Some(2.0)), Query, 0), two);
         assert_eq!(retry_decision(&rate_limited(Some(2.0)), Mutation, 0), two);
-        let capped = Some(Duration::from_secs(60));
-        assert_eq!(retry_decision(&rate_limited(Some(600.0)), Query, 0), capped);
+        // A retry-after past the 60 s cap isn't waited for: no retry.
+        assert_eq!(retry_decision(&rate_limited(Some(600.0)), Query, 0), None);
+        let sixty = Some(Duration::from_secs(60));
+        assert_eq!(retry_decision(&rate_limited(Some(60.0)), Query, 0), sixty);
         // No (or a nonsense) retry-after falls back to the backoff.
         let one = Some(Duration::from_secs(1));
         assert_eq!(retry_decision(&rate_limited(None), Query, 0), one);
@@ -434,6 +439,136 @@ mod tests {
         assert!(
             matches!(&err, LinearError::GraphQL { query_name: Some(n), .. } if n == "Q"),
             "{err:?}"
+        );
+    }
+
+    /// Rate-limit headers with the complexity budget at `remaining`, resetting
+    /// `reset_in` from now.
+    fn with_budget(
+        template: ResponseTemplate,
+        remaining: u64,
+        reset_in: chrono::Duration,
+    ) -> (ResponseTemplate, chrono::DateTime<chrono::Utc>) {
+        let reset = chrono::Utc::now() + reset_in;
+        let ms = reset.timestamp_millis().to_string();
+        let t = template
+            .append_header("X-RateLimit-Requests-Limit", "5000")
+            .append_header("X-RateLimit-Requests-Remaining", "4000")
+            .append_header("X-RateLimit-Requests-Reset", ms.as_str())
+            .append_header("X-RateLimit-Complexity-Limit", "3000000")
+            .append_header(
+                "X-RateLimit-Complexity-Remaining",
+                remaining.to_string().as_str(),
+            )
+            .append_header("X-RateLimit-Complexity-Reset", ms.as_str())
+            .append_header("X-Complexity", "12");
+        (t, reset)
+    }
+
+    fn limited_400() -> ResponseTemplate {
+        ResponseTemplate::new(400).set_body_json(serde_json::json!({
+            "errors": [{ "message": "Rate limit exceeded", "extensions": { "code": "RATELIMITED" } }]
+        }))
+    }
+
+    #[tokio::test]
+    async fn last_rate_limit_updates_on_success() {
+        let (template, reset) = with_budget(ok(), 2_999_000, chrono::Duration::minutes(30));
+        let s = server(vec![template]).await;
+        let c = client(s.uri(), 0);
+        let clone = c.clone();
+        assert!(c.last_rate_limit().is_none());
+        run(&c, QUERY).await.unwrap();
+        let info = clone
+            .last_rate_limit()
+            .expect("a clone sees the same state");
+        assert_eq!(info.complexity.unwrap().remaining, 2_999_000);
+        assert_eq!(info.requests.unwrap().limit, 5000);
+        assert_eq!(info.query_complexity, Some(12));
+        assert_eq!(
+            info.complexity
+                .unwrap()
+                .reset_at
+                .unwrap()
+                .timestamp_millis(),
+            reset.timestamp_millis()
+        );
+    }
+
+    #[tokio::test]
+    async fn last_rate_limit_updates_on_error() {
+        let (template, _) = with_budget(limited_400(), 0, chrono::Duration::minutes(30));
+        let s = server(vec![template]).await;
+        let c = client(s.uri(), 0);
+        run(&c, QUERY).await.unwrap_err();
+        assert_eq!(
+            c.last_rate_limit().unwrap().complexity.unwrap().remaining,
+            0
+        );
+    }
+
+    #[tokio::test]
+    async fn rate_limited_carries_info_and_retry_at() {
+        let (template, reset) = with_budget(limited_400(), 0, chrono::Duration::seconds(30));
+        let s = server(vec![template]).await;
+        let err = run(&client(s.uri(), 0), QUERY).await.unwrap_err();
+        match &err {
+            LinearError::RateLimited { info: Some(i), .. } => {
+                assert_eq!(i.complexity.unwrap().remaining, 0)
+            }
+            other => panic!("expected RateLimited with info, got {other:?}"),
+        }
+        let at = err.retry_at().unwrap();
+        assert!(
+            (at - reset).num_milliseconds().abs() < 1000,
+            "{at} vs {reset}"
+        );
+        let text = err.to_string();
+        assert!(
+            text.contains("(complexity 0 of 3000000 left, resets at "),
+            "{text}"
+        );
+    }
+
+    #[tokio::test]
+    async fn retry_waits_until_reset() {
+        let (template, _) = with_budget(limited_400(), 0, chrono::Duration::seconds(30));
+        let s = server(vec![template, ok()]).await;
+        let c = client(s.uri(), 1);
+        run(&c, QUERY).await.unwrap();
+        let waits = c.recorded_waits();
+        assert_eq!(waits.len(), 1);
+        assert!(
+            waits[0] > Duration::from_secs(28) && waits[0] <= Duration::from_secs(30),
+            "{waits:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn retry_after_wins_over_reset() {
+        let (template, _) = with_budget(
+            limited_400().append_header("retry-after", "5"),
+            0,
+            chrono::Duration::seconds(30),
+        );
+        let s = server(vec![template, ok()]).await;
+        let c = client(s.uri(), 1);
+        run(&c, QUERY).await.unwrap();
+        assert_eq!(c.recorded_waits(), vec![Duration::from_secs(5)]);
+    }
+
+    #[tokio::test]
+    async fn rate_limit_beyond_cap_is_not_retried() {
+        let (template, reset) = with_budget(limited_400(), 0, chrono::Duration::minutes(20));
+        let s = server(vec![template, ok()]).await;
+        let c = client(s.uri(), 3);
+        let err = run(&c, QUERY).await.unwrap_err();
+        assert_eq!(requests(&s).await, 1);
+        assert!(c.recorded_waits().is_empty());
+        let at = err.retry_at().unwrap();
+        assert!(
+            (at - reset).num_milliseconds().abs() < 1000,
+            "{at} vs {reset}"
         );
     }
 

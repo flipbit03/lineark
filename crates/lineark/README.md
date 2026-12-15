@@ -188,7 +188,7 @@ Linear's API no longer returns old versions of descriptions, so before an update
 
 ## Retries and timeouts
 
-lineark retries transient failures automatically: connect errors and rate limits (HTTP 429, or HTTP 400 with `RATELIMITED`) for every command, and timeouts and HTTP 502/503/504 for reads. Writes are never re-sent after a timeout or 5xx, since they may already have been applied; the error then says `the write may or may not have been applied; check before retrying`. Up to 3 retries wait 1, 3 and 9 s, so reads ride out a network blip of up to ~13 s.
+lineark retries transient failures automatically: connect errors and rate limits (HTTP 429, or HTTP 400 with `RATELIMITED`) for every command, and timeouts and HTTP 502/503/504 for reads. A rate limit is retried only when it lifts within 60 s; otherwise the command fails at once and the error says when the limit resets. Writes are never re-sent after a timeout or 5xx, since they may already have been applied; the error then says `the write may or may not have been applied; check before retrying`. Up to 3 retries wait 1, 3 and 9 s, so reads ride out a network blip of up to ~13 s.
 
 Each request times out after 60 s (connecting: 10 s).
 
