@@ -43,12 +43,12 @@ make test-online                         # FULL online suite (live API, serial, 
 
 The test workspaces are **FREE Linear plans and severely rate limited**, and local runs and CI share them. Every online test spends that budget, so:
 
-- **Prefer local, targeted runs.** Run only the online tests that cover what you changed, e.g. `cargo test -p lineark --test online -- --test-threads=1 --exact issues_reorder_sets_all_three_order_fields` (or a name substring). The CLI online binary filters by name; **the SDK online binary (`crates/lineark-sdk/tests/online.rs`) ignores every argument, including `--list` and `--exact`, and always runs all of its tests.** To find SDK test names, grep `fn ` in that file; run the SDK suite only when you changed SDK request behavior.
+- **Prefer local, targeted runs.** Run only the online tests that cover what you changed, e.g. `cargo test -p lineark --test online -- --test-threads=1 --exact issues_reorder_sets_all_three_order_fields` (or a name substring). Both online binaries run serially by default and take one name filter: `cargo test -p <crate> --test online -- --test-threads=1 --exact <name>`. To run several tests, run one command per test. `-- --list` lists the names. Run SDK online tests only when you changed SDK request behavior.
 - **Skip online tests entirely** for changes the offline suite fully covers: docs, `usage`/`--help` text, output formatting, arg parsing and validation that fails before any API call, refactors the compiler checks (e.g. lean field-selection types), and CI/config changes.
 - **Run the full suite very sparingly**, i.e. once on a PR's final, reviewed commit, and only when the PR changes how lineark talks to the API in ways targeted tests can't cover: new or changed queries/mutations, SDK client or retry behavior, schema/codegen updates, or test helpers/guards shared by many tests. Never re-run it to "check again"; never run it while another online run (local or CI) is going.
 - **CI never runs them automatically.** `ci.yml` runs lint, builds and offline tests only. To run the full online suite in CI, add the `run-online` label to the PR (it runs once on the current head, then the label is removed; re-add it to run again), or `gh workflow run ci-online.yml --ref <branch>`. Fork PRs use the `safe-to-test` label. A PR that needs the online suite isn't ready to merge until that run is green; say in the PR's test plan which online tests ran (locally or via the label) or why none were needed.
 
-**Online tests must run serially.** They hit the live Linear API, which has plan-level limits (e.g. max teams). Running them in parallel causes spurious failures from resource exhaustion. `make test-online` handles this automatically.
+**Online tests must run serially** (the online binaries default to one thread). They hit the live Linear API, which has plan-level limits (e.g. max teams). Running them in parallel causes spurious failures from resource exhaustion. `make test-online` handles this automatically.
 
 ### Writing online tests: the three pillars
 
@@ -109,7 +109,7 @@ There's a Claude Code command for the full workflow (fetch + codegen + fix break
 ## Conventions
 
 - **All generated code** lives in `crates/lineark-sdk/src/generated/`. Never hand-edit these files — they are overwritten by codegen.
-- **Hand-written SDK code** (client, auth, error, pagination) should stay under 2000 lines total. Keep it simple and LLM-readable.
+- **Schema-first SDK.** lineark-sdk is a thin hand-written layer (transport, auth, errors, pagination, the derive) glued to code generated directly from Linear's GraphQL schema. Anything that can be derived from the schema is generated, never hand-written. Keep the hand-written layer simple and LLM-readable.
 - **Codegen uses `apollo-parser`** crate to parse the schema SDL into a CST, then emits `.rs` files formatted with `prettyplease`.
 - **Operations are incremental.** Types/enums/inputs are always fully generated. Query and mutation functions are gated by `schema/operations.toml`.
 - **Auth precedence:** `--api-token` flag > `$LINEAR_API_TOKEN` env var > `~/.linear_api_token` file.

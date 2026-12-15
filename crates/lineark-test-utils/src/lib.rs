@@ -6,11 +6,13 @@
 mod cleanup;
 pub mod guards;
 mod retry;
+mod runtime;
 mod team;
 mod token;
 
 pub use cleanup::{cleanup_workspace, cleanup_zombies};
 pub use guards::*;
 pub use retry::{retry_create, retry_search, retry_with_backoff, settle};
+pub use runtime::block_on;
 pub use team::{create_test_team, TestTeam};
 pub use token::{all_test_tokens, no_online_test_token, test_token};

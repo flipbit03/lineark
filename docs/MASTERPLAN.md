@@ -632,7 +632,7 @@ and ensure all tests pass."
 
 1. **LLM-first, human-friendly.** JSON by default when piped. Human tables when interactive. `--help` is the documentation. `usage` fits in one LLM context.
 
-2. **Codegen is king.** Hand-written code is kept under 2000 lines across the entire SDK. Everything else is generated. This makes schema updates a codegen run, not a rewrite.
+2. **Codegen is king.** lineark-sdk is a thin hand-written layer (transport, auth, errors, pagination, the derive) glued to code generated directly from Linear's GraphQL schema. Anything that can be derived from the schema is generated, never hand-written. This makes schema updates a codegen run, not a rewrite.
 
 3. **Incremental by design.** Types are always complete. Operations are added via an allowlist. The CLI grows command by command, not all at once.
 
