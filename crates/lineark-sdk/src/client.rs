@@ -19,9 +19,13 @@ use std::time::Duration;
 pub const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Default time limit for a whole GraphQL request, response included.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
+/// Default limit for [`Client::download_url`]: 100 MiB.
+pub const DEFAULT_MAX_DOWNLOAD_SIZE: u64 = 100 * 1024 * 1024;
 
 /// The Linear API client.
-#[derive(Debug, Clone)]
+///
+/// Its `Debug` output never shows the token.
+#[derive(Clone)]
 pub struct Client {
     http: reqwest::Client,
     /// Whether `http` came from the caller ([`Client::with_http_client`]): then
@@ -31,6 +35,7 @@ pub struct Client {
     endpoints: Endpoints,
     timeout: Duration,
     max_retries: u32,
+    max_download_size: u64,
     /// When set (tests only), waits between attempts are recorded instead of slept.
     #[cfg(test)]
     recorded_waits: Option<std::sync::Arc<std::sync::Mutex<Vec<Duration>>>>,
@@ -62,6 +67,19 @@ fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
         .read_timeout(read_timeout)
         .build()
         .map_err(|e| LinearError::Internal(format!("Failed to build HTTP client: {e}")))
+}
+
+impl std::fmt::Debug for Client {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Client")
+            .field("token", &"<redacted>")
+            .field("endpoints", &self.endpoints)
+            .field("timeout", &self.timeout)
+            .field("max_retries", &self.max_retries)
+            .field("max_download_size", &self.max_download_size)
+            .field("custom_http", &self.custom_http)
+            .finish_non_exhaustive()
+    }
 }
 
 /// The value at `path` in `data` (`&[]` is `data` itself). A missing key or a `null`
@@ -114,6 +132,7 @@ impl Client {
             endpoints: Endpoints::linear(),
             timeout: DEFAULT_TIMEOUT,
             max_retries: 0,
+            max_download_size: DEFAULT_MAX_DOWNLOAD_SIZE,
             #[cfg(test)]
             recorded_waits: None,
         })
@@ -133,6 +152,18 @@ impl Client {
             }
         }
         self
+    }
+
+    /// Refuse downloads larger than `bytes` with [`LinearError::DownloadTooLarge`]
+    /// (default: [`DEFAULT_MAX_DOWNLOAD_SIZE`], 100 MiB). [`download_url`](Self::download_url)
+    /// holds the whole file in memory, so this bounds its memory use.
+    pub fn with_max_download_size(mut self, bytes: u64) -> Self {
+        self.max_download_size = bytes;
+        self
+    }
+
+    pub(crate) fn max_download_size(&self) -> u64 {
+        self.max_download_size
     }
 
     /// Use this HTTP client for every request: GraphQL, file upload and download,

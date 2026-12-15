@@ -8,13 +8,61 @@
 use crate::client::Client;
 use crate::error::LinearError;
 
+/// Longest error body kept from a file upload or download (the rest is cut).
+const MAX_ERROR_BODY: usize = 4 * 1024;
+/// How much of an error body is read at most, to count its size for the note.
+const MAX_ERROR_READ: usize = 1024 * 1024;
+
 /// Metadata about a successfully downloaded file.
-#[derive(Debug, Clone)]
+///
+/// Its `Debug` output shows the byte count, not the bytes.
+#[derive(Clone)]
 pub struct DownloadResult {
     /// The raw file bytes.
     pub bytes: Vec<u8>,
     /// Content-Type header from the response, if present.
     pub content_type: Option<String>,
+}
+
+impl std::fmt::Debug for DownloadResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DownloadResult")
+            .field("bytes", &format_args!("<{} bytes>", self.bytes.len()))
+            .field("content_type", &self.content_type)
+            .finish()
+    }
+}
+
+/// Whether `url` has exactly the scheme, host and port of `origin`.
+fn same_origin(url: &url::Url, origin: &url::Url) -> bool {
+    url.origin() == origin.origin()
+}
+
+/// The body of a failed file transfer, cut at [`MAX_ERROR_BODY`] with a note. A
+/// storage provider's error page can be large or echo request details.
+async fn error_body(mut response: reqwest::Response) -> String {
+    let mut kept: Vec<u8> = Vec::new();
+    let mut total = 0usize;
+    while let Ok(Some(chunk)) = response.chunk().await {
+        total += chunk.len();
+        if kept.len() < MAX_ERROR_BODY {
+            let room = MAX_ERROR_BODY - kept.len();
+            kept.extend_from_slice(&chunk[..chunk.len().min(room)]);
+        }
+        if total > MAX_ERROR_READ {
+            break;
+        }
+    }
+    let mut text = String::from_utf8_lossy(&kept).into_owned();
+    if total > MAX_ERROR_BODY {
+        let at_least = if total > MAX_ERROR_READ {
+            "at least "
+        } else {
+            ""
+        };
+        text.push_str(&format!("… (truncated, {at_least}{total} bytes)"));
+    }
+    text
 }
 
 /// Metadata returned after a successful two-step file upload.
@@ -31,10 +79,22 @@ impl Client {
     /// as well as any other publicly accessible URL. Returns the raw bytes and
     /// content type so the caller can write them to disk or process them further.
     ///
+    /// The token is sent only to the uploads origin (scheme, host and port of
+    /// [`Endpoints::uploads_origin`](crate::Endpoints::uploads_origin), by default
+    /// `https://uploads.linear.app`); every other URL is fetched without it. The file is
+    /// held in memory, so it's refused above [`with_max_download_size`](Self::with_max_download_size)
+    /// (100 MiB by default).
+    ///
+    /// **Untrusted URLs:** this fetches any URL it is given. A service must not pass
+    /// it URLs taken from user content without checking them first (server-side
+    /// request forgery).
+    ///
     /// # Errors
     ///
-    /// Returns [`LinearError::HttpError`] if the server responds with a non-2xx status,
-    /// or [`LinearError::Network`] if the request fails at the transport level.
+    /// Returns [`LinearError::HttpError`] if the server responds with a non-2xx status
+    /// (its body cut at 4 KiB), [`LinearError::DownloadTooLarge`] above the size
+    /// limit, or [`LinearError::Network`] if the request fails at the transport level
+    /// (the URL in it has no query string).
     ///
     /// # Example
     ///
@@ -47,26 +107,29 @@ impl Client {
     /// # }
     /// ```
     pub async fn download_url(&self, url: &str) -> Result<DownloadResult, LinearError> {
-        let uploads = self.endpoints().uploads_origin();
-        let is_linear_url = url::Url::parse(url)
-            .map(|u| {
-                u.origin() == uploads.origin()
-                    || u.host_str().is_some_and(|h| h.ends_with(".linear.app"))
-            })
+        let to_uploads = url::Url::parse(url)
+            .map(|u| same_origin(&u, self.endpoints().uploads_origin()))
             .unwrap_or(false);
 
         let mut request = self.http().get(url);
-        if is_linear_url {
+        if to_uploads {
             request = request.header("Authorization", self.token());
         }
-        let response = request.send().await?;
+        let mut response = request.send().await?;
 
         let status = response.status();
         if !status.is_success() {
-            let body = response.text().await.unwrap_or_default();
             return Err(LinearError::HttpError {
                 status: status.as_u16(),
-                body,
+                body: error_body(response).await,
+            });
+        }
+
+        let limit = self.max_download_size();
+        if let Some(len) = response.content_length().filter(|len| *len > limit) {
+            return Err(LinearError::DownloadTooLarge {
+                limit,
+                received: len,
             });
         }
 
@@ -76,7 +139,14 @@ impl Client {
             .and_then(|v| v.to_str().ok())
             .map(|s| s.to_string());
 
-        let bytes = response.bytes().await?.to_vec();
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await? {
+            let received = (bytes.len() + chunk.len()) as u64;
+            if received > limit {
+                return Err(LinearError::DownloadTooLarge { limit, received });
+            }
+            bytes.extend_from_slice(&chunk);
+        }
 
         Ok(DownloadResult {
             bytes,
@@ -212,10 +282,9 @@ impl Client {
 
         if !response.status().is_success() {
             let status = response.status();
-            let body = response.text().await.unwrap_or_default();
             return Err(LinearError::HttpError {
                 status: status.as_u16(),
-                body,
+                body: error_body(response).await,
             });
         }
 
@@ -373,6 +442,257 @@ mod tests {
         match result.unwrap_err() {
             LinearError::HttpError { status, .. } => assert_eq!(status, 500),
             other => panic!("expected HttpError, got: {:?}", other),
+        }
+    }
+
+    // ── secret hygiene and limits ───────────────────────────────────────────
+
+    fn closed_port() -> u16 {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        l.local_addr().unwrap().port()
+    }
+
+    /// A one-shot HTTP server that answers with a chunked body (no Content-Length).
+    async fn chunked_server(chunks: Vec<Vec<u8>>) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            let mut buf = [0u8; 4096];
+            let _ = sock.read(&mut buf).await;
+            let mut out =
+                b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
+                    .to_vec();
+            for c in chunks {
+                out.extend_from_slice(format!("{:x}\r\n", c.len()).as_bytes());
+                out.extend_from_slice(&c);
+                out.extend_from_slice(b"\r\n");
+            }
+            out.extend_from_slice(b"0\r\n\r\n");
+            let _ = sock.write_all(&out).await;
+        });
+        format!("http://{addr}/file")
+    }
+
+    async fn serve_bytes(n: usize) -> MockServer {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![7u8; n]))
+            .mount(&server)
+            .await;
+        server
+    }
+
+    #[test]
+    fn client_debug_redacts_token() {
+        let client = Client::from_token("lin_api_SECRET123").unwrap();
+        let debug = format!("{client:?}");
+        assert!(!debug.contains("SECRET123"), "{debug}");
+        assert!(debug.contains("<redacted>"), "{debug}");
+    }
+
+    #[test]
+    fn download_result_debug_hides_bytes() {
+        let r = DownloadResult {
+            bytes: vec![42; 1000],
+            content_type: Some("image/png".into()),
+        };
+        let debug = format!("{r:?}");
+        assert!(debug.contains("<1000 bytes>"), "{debug}");
+        assert!(!debug.contains("42, 42"), "{debug}");
+    }
+
+    #[test]
+    fn origin_match_requires_scheme_host_port() {
+        let origin = url::Url::parse("https://uploads.linear.app").unwrap();
+        let yes = |u: &str| same_origin(&url::Url::parse(u).unwrap(), &origin);
+        assert!(yes("https://uploads.linear.app/a/b.png?x=1"));
+        assert!(yes("https://uploads.linear.app:443/a"));
+        assert!(!yes("http://uploads.linear.app/a"));
+        assert!(!yes("https://uploads.linear.app:8443/a"));
+        assert!(!yes("https://public.linear.app/a"));
+        assert!(!yes("https://uploads.linear.app.evil.com/a"));
+    }
+
+    #[tokio::test]
+    async fn upload_put_error_has_no_signature() {
+        let server = MockServer::start().await;
+        let upload_url = format!(
+            "http://127.0.0.1:{}/bucket/obj?X-Goog-Signature=SIGNATURE123&X-Goog-Credential=CRED#frag",
+            closed_port()
+        );
+        Mock::given(method("POST"))
+            .and(path("/graphql"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "data": { "fileUpload": { "success": true, "uploadFile": {
+                    "uploadUrl": upload_url, "assetUrl": "https://uploads.linear.app/x",
+                    "filename": "a.png", "contentType": "image/png", "size": 1, "headers": []
+                } } }
+            })))
+            .mount(&server)
+            .await;
+        let err = test_client_with_base(&server.uri())
+            .upload_file("a.png", "image/png", vec![1], false)
+            .await
+            .unwrap_err();
+        for text in [err.to_string(), format!("{err:?}")] {
+            assert!(!text.contains("SIGNATURE123"), "{text}");
+            assert!(!text.contains("CRED"), "{text}");
+            assert!(text.contains("127.0.0.1"), "{text}");
+        }
+    }
+
+    #[tokio::test]
+    async fn download_error_has_no_query() {
+        let client = Client::from_token("test-token").unwrap();
+        let url = format!(
+            "http://127.0.0.1:{}/files/a.png?signature=SIG",
+            closed_port()
+        );
+        let err = client.download_url(&url).await.unwrap_err();
+        for text in [err.to_string(), format!("{err:?}")] {
+            assert!(!text.contains("signature=SIG"), "{text}");
+            assert!(text.contains("/files/a.png"), "{text}");
+        }
+    }
+
+    #[tokio::test]
+    async fn download_rejects_content_length_over_cap() {
+        let server = serve_bytes(20).await;
+        let err = Client::from_token("t")
+            .unwrap()
+            .with_max_download_size(10)
+            .download_url(&format!("{}/f", server.uri()))
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(
+                err,
+                LinearError::DownloadTooLarge {
+                    limit: 10,
+                    received: 20
+                }
+            ),
+            "{err:?}"
+        );
+        assert!(err.to_string().contains("with_max_download_size"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn download_rejects_chunked_body_over_cap() {
+        let url = chunked_server(vec![vec![1; 6], vec![2; 6], vec![3; 6]]).await;
+        let err = Client::from_token("t")
+            .unwrap()
+            .with_max_download_size(10)
+            .download_url(&url)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(err, LinearError::DownloadTooLarge { limit: 10, received } if received > 10),
+            "{err:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn download_chunked_body_under_cap_succeeds() {
+        let url = chunked_server(vec![vec![1; 4], vec![2; 4]]).await;
+        let r = Client::from_token("t")
+            .unwrap()
+            .with_max_download_size(10)
+            .download_url(&url)
+            .await
+            .unwrap();
+        assert_eq!(r.bytes.len(), 8);
+    }
+
+    #[tokio::test]
+    async fn download_at_cap_succeeds() {
+        let server = serve_bytes(10).await;
+        let r = Client::from_token("t")
+            .unwrap()
+            .with_max_download_size(10)
+            .download_url(&format!("{}/f", server.uri()))
+            .await
+            .unwrap();
+        assert_eq!(r.bytes.len(), 10);
+    }
+
+    #[tokio::test]
+    async fn token_sent_only_to_uploads_origin() {
+        let a = serve_bytes(1).await;
+        let b = serve_bytes(1).await;
+        let endpoints = crate::Endpoints::linear()
+            .with_uploads_origin(&a.uri())
+            .unwrap();
+        let client = Client::from_token("test-token")
+            .unwrap()
+            .with_endpoints(endpoints);
+        client
+            .download_url(&format!("{}/f", a.uri()))
+            .await
+            .unwrap();
+        client
+            .download_url(&format!("{}/f", b.uri()))
+            .await
+            .unwrap();
+        let ra = a.received_requests().await.unwrap();
+        let rb = b.received_requests().await.unwrap();
+        assert_eq!(ra[0].headers.get("authorization").unwrap(), "test-token");
+        assert!(rb[0].headers.get("authorization").is_none());
+    }
+
+    #[tokio::test]
+    async fn redirect_to_other_host_drops_token() {
+        let b = serve_bytes(3).await;
+        let a = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(
+                ResponseTemplate::new(302).insert_header("location", format!("{}/moved", b.uri())),
+            )
+            .mount(&a)
+            .await;
+        let endpoints = crate::Endpoints::linear()
+            .with_uploads_origin(&a.uri())
+            .unwrap();
+        let client = Client::from_token("test-token")
+            .unwrap()
+            .with_endpoints(endpoints);
+        let r = client
+            .download_url(&format!("{}/f", a.uri()))
+            .await
+            .unwrap();
+        assert_eq!(r.bytes.len(), 3);
+        let ra = a.received_requests().await.unwrap();
+        let rb = b.received_requests().await.unwrap();
+        assert_eq!(ra[0].headers.get("authorization").unwrap(), "test-token");
+        assert_eq!(rb.len(), 1);
+        assert!(
+            rb[0].headers.get("authorization").is_none(),
+            "the redirect target must not get the token"
+        );
+    }
+
+    #[tokio::test]
+    async fn file_error_body_is_truncated() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(500).set_body_string("x".repeat(10 * 1024)))
+            .mount(&server)
+            .await;
+        let err = Client::from_token("t")
+            .unwrap()
+            .download_url(&format!("{}/f", server.uri()))
+            .await
+            .unwrap_err();
+        match err {
+            LinearError::HttpError { status, body } => {
+                assert_eq!(status, 500);
+                assert!(body.starts_with(&"x".repeat(MAX_ERROR_BODY)), "{body}");
+                assert!(body.ends_with("… (truncated, 10240 bytes)"), "{body}");
+                assert!(body.len() < MAX_ERROR_BODY + 64);
+            }
+            other => panic!("expected HttpError, got {other:?}"),
         }
     }
 

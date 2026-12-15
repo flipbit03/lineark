@@ -243,6 +243,11 @@ let result = client.download_url("https://uploads.linear.app/...").await?;
 std::fs::write("output.png", &result.bytes)?;
 ```
 
+- **Size cap.** `download_url` holds the file in memory, so it refuses files over 100 MiB with `LinearError::DownloadTooLarge`. Raise it with `Client::with_max_download_size(bytes)`.
+- **The token goes only to `https://uploads.linear.app`** (the configured uploads origin, matched by scheme, host and port); every other URL, including other `*.linear.app` hosts and plain `http`, is fetched without it. Redirects to another host drop it too.
+- **Untrusted URLs:** `download_url` fetches any URL it is given. A service must not pass it URLs taken from user content without checking them first (server-side request forgery).
+- Errors from file transfers don't contain signed URLs (query strings are stripped), and their bodies are cut at 4 KiB.
+
 ## Error handling
 
 All methods return `Result<T, LinearError>`. `LinearError` and its struct variants are `#[non_exhaustive]`: match with a wildcard arm and `..`. Error variants:
@@ -257,7 +262,10 @@ All methods return `Result<T, LinearError>`. `LinearError` and its struct varian
 - `MissingData` — expected data path not found in response
 - `AuthConfig` — auth configuration error (no token found)
 - `Config` — invalid configuration (e.g. an endpoint URL that isn't https)
+- `DownloadTooLarge { limit, received, .. }` — a download over `with_max_download_size` (100 MiB by default)
 - `Internal` — internal error (e.g. runtime creation failure)
+
+URLs inside errors carry no query string or fragment, so signed upload and download URLs never reach logs. `{:?}` of a `Client` shows `token: "<redacted>"`.
 
 Every response is classified, whatever its HTTP status, by the GraphQL errors' `extensions.code` (`RATELIMITED`, `AUTHENTICATION_ERROR`, `FORBIDDEN`), then their `extensions.type`, then the HTTP status (401, 403, 429) — never by message text. Linear sends a rate limit as HTTP 400 with `RATELIMITED`, and an invalid query as HTTP 400 with `GRAPHQL_VALIDATION_FAILED`.
 
