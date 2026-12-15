@@ -126,10 +126,10 @@ async fn main() {
         (None, None) => Client::from_env()
             .or_else(|_| Client::from_token_file(&profile::token_path(&home, "default"))),
     };
-    let client = match client
-        .map_err(anyhow::Error::from)
-        .and_then(configure_client)
-    {
+    let client = client.map_err(anyhow::Error::from);
+    #[cfg(feature = "test-hooks")]
+    let client = client.and_then(apply_test_hooks);
+    let client = match client.and_then(configure_client) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -157,6 +157,22 @@ async fn main() {
         eprintln!("Error: {}", e);
         std::process::exit(1);
     }
+}
+
+/// Test builds only (feature `test-hooks`, never in a release): point the client at a
+/// mock Linear with `LINEARK_TEST_API_BASE` and `LINEARK_TEST_UPLOADS_ORIGIN`. The SDK's
+/// loopback rule still applies, so plain http goes only to localhost.
+#[cfg(feature = "test-hooks")]
+fn apply_test_hooks(client: Client) -> anyhow::Result<Client> {
+    let mut client = client;
+    if let Ok(base) = std::env::var("LINEARK_TEST_API_BASE") {
+        client = client.with_api_base(&base)?;
+    }
+    if let Ok(origin) = std::env::var("LINEARK_TEST_UPLOADS_ORIGIN") {
+        let endpoints = client.endpoints().clone().with_uploads_origin(&origin)?;
+        client = client.with_endpoints(endpoints);
+    }
+    Ok(client)
 }
 
 /// Retries reads and connect failures (3 by default) and applies the request timeout.

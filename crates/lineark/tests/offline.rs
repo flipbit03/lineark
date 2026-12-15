@@ -2405,3 +2405,20 @@ fn parent_with_several_values_gets_the_hint() {
             "looks like several values in one argument",
         ));
 }
+
+/// The binary these tests run is built without the `test-hooks` feature, so it must
+/// not contain the mock-Linear hook. Fails under `cargo test --workspace --all-features`
+/// by design: that builds the binary with the hook. The real release guard is CI's and
+/// the issue's check of the `--release --features binary-release` binary.
+#[test]
+fn release_build_has_no_test_hooks() {
+    #[allow(deprecated)]
+    let path = assert_cmd::cargo::cargo_bin("lineark");
+    let bytes = std::fs::read(&path).unwrap();
+    let needle = b"LINEARK_TEST_API_BASE";
+    assert!(
+        !bytes.windows(needle.len()).any(|w| w == needle),
+        "{} contains the test hook (built with `test-hooks`?)",
+        path.display()
+    );
+}

@@ -11,6 +11,9 @@ readme = "README.md"
 [features]
 default = []
 binary-release = []
+# Test builds only: lets `tests/mock.rs` point the binary at a mock Linear
+# (LINEARK_TEST_API_BASE). Never enable in a release build or in `binary-release`.
+test-hooks = []
 
 [dependencies]
 lineark-sdk = { path = "../lineark-sdk", version = "0.0.0" }
@@ -42,3 +45,7 @@ lineark-test-utils = { path = "../lineark-test-utils" }
 [[test]]
 name = "online"
 harness = false
+
+[[test]]
+name = "mock"
+required-features = ["test-hooks"]
