@@ -8,10 +8,8 @@
 use crate::client::Client;
 use crate::error::LinearError;
 
-/// Longest error body kept from a file upload or download (the rest is cut).
+/// Longest error body read from a file upload or download (the rest is never read).
 const MAX_ERROR_BODY: usize = 4 * 1024;
-/// How much of an error body is read at most, to count its size for the note.
-const MAX_ERROR_READ: usize = 1024 * 1024;
 
 /// Metadata about a successfully downloaded file.
 ///
@@ -39,28 +37,27 @@ fn same_origin(url: &url::Url, origin: &url::Url) -> bool {
 }
 
 /// The body of a failed file transfer, cut at [`MAX_ERROR_BODY`] with a note. A
-/// storage provider's error page can be large or echo request details.
+/// storage provider's error page can be large or echo request details, and only the
+/// first 4 KiB are read.
 async fn error_body(mut response: reqwest::Response) -> String {
+    let announced = response.content_length();
     let mut kept: Vec<u8> = Vec::new();
-    let mut total = 0usize;
+    let mut cut = false;
     while let Ok(Some(chunk)) = response.chunk().await {
-        total += chunk.len();
-        if kept.len() < MAX_ERROR_BODY {
-            let room = MAX_ERROR_BODY - kept.len();
-            kept.extend_from_slice(&chunk[..chunk.len().min(room)]);
-        }
-        if total > MAX_ERROR_READ {
+        let room = MAX_ERROR_BODY - kept.len();
+        if chunk.len() > room {
+            kept.extend_from_slice(&chunk[..room]);
+            cut = true;
             break;
         }
+        kept.extend_from_slice(&chunk);
     }
     let mut text = String::from_utf8_lossy(&kept).into_owned();
-    if total > MAX_ERROR_BODY {
-        let at_least = if total > MAX_ERROR_READ {
-            "at least "
-        } else {
-            ""
-        };
-        text.push_str(&format!("… (truncated, {at_least}{total} bytes)"));
+    if cut || announced.is_some_and(|n| n > MAX_ERROR_BODY as u64) {
+        match announced {
+            Some(n) => text.push_str(&format!("… (truncated, {n} bytes)")),
+            None => text.push_str("… (truncated)"),
+        }
     }
     text
 }
@@ -139,7 +136,8 @@ impl Client {
             .and_then(|v| v.to_str().ok())
             .map(|s| s.to_string());
 
-        let mut bytes = Vec::new();
+        // Content-Length was checked against the limit above.
+        let mut bytes = Vec::with_capacity(response.content_length().unwrap_or(0) as usize);
         while let Some(chunk) = response.chunk().await? {
             let received = (bytes.len() + chunk.len()) as u64;
             if received > limit {
@@ -227,6 +225,11 @@ impl Client {
             .await?;
 
         if payload.get("success").and_then(|v| v.as_bool()) != Some(true) {
+            // `uploadFile` would hold the signed upload URL: keep it out of the error.
+            let mut payload = payload;
+            if let Some(obj) = payload.as_object_mut() {
+                obj.remove("uploadFile");
+            }
             return Err(LinearError::MutationFailed {
                 operation: "fileUpload".to_string(),
                 payload,
@@ -309,7 +312,7 @@ mod tests {
     // ── download_url ────────────────────────────────────────────────────────
 
     #[tokio::test]
-    async fn download_url_sends_auth_for_linear_urls() {
+    async fn download_url_sends_no_auth_to_other_hosts() {
         let server = MockServer::start().await;
         // This test verifies that for non-Linear URLs, no Authorization header is sent.
         // We can check by mounting a mock that requires NO auth header.
@@ -329,7 +332,7 @@ mod tests {
         assert_eq!(result.bytes, vec![1, 2, 3]);
 
         // Verify the request did NOT include an Authorization header
-        // (since the URL is not a *.linear.app domain)
+        // (the URL is not the uploads origin)
         let requests = server.received_requests().await.unwrap();
         assert_eq!(requests.len(), 1);
         let auth_header = requests[0].headers.get("authorization");
@@ -513,6 +516,10 @@ mod tests {
         assert!(!yes("https://uploads.linear.app:8443/a"));
         assert!(!yes("https://public.linear.app/a"));
         assert!(!yes("https://uploads.linear.app.evil.com/a"));
+        assert!(yes("https://UPLOADS.Linear.app/a"));
+        assert!(!yes("https://uploads.linear.app./a"));
+        // Userinfo doesn't change the origin: the host is the right one.
+        assert!(yes("https://x@uploads.linear.app/a"));
     }
 
     #[tokio::test]
@@ -539,6 +546,7 @@ mod tests {
         for text in [err.to_string(), format!("{err:?}")] {
             assert!(!text.contains("SIGNATURE123"), "{text}");
             assert!(!text.contains("CRED"), "{text}");
+            assert!(!text.contains("frag"), "{text}");
             assert!(text.contains("127.0.0.1"), "{text}");
         }
     }
@@ -643,6 +651,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn no_token_to_other_linear_hosts_or_plain_http() {
+        // Real host names, resolved to the mock: the default uploads origin is
+        // https://uploads.linear.app, so neither another *.linear.app host nor plain
+        // http on uploads.linear.app gets the token.
+        let server = serve_bytes(1).await;
+        let addr = *server.address();
+        let http = crate::http_client_builder()
+            .resolve("public.linear.app", addr)
+            .resolve("uploads.linear.app", addr)
+            .build()
+            .unwrap();
+        let client = Client::from_token("test-token")
+            .unwrap()
+            .with_http_client(http);
+        let port = addr.port();
+        for url in [
+            format!("http://public.linear.app:{port}/f"),
+            format!("http://uploads.linear.app:{port}/f"),
+        ] {
+            client.download_url(&url).await.unwrap();
+        }
+        for r in server.received_requests().await.unwrap() {
+            assert!(r.headers.get("authorization").is_none(), "{:?}", r.url);
+        }
+    }
+
+    #[tokio::test]
     async fn redirect_to_other_host_drops_token() {
         let b = serve_bytes(3).await;
         let a = MockServer::start().await;
@@ -690,6 +725,7 @@ mod tests {
                 assert_eq!(status, 500);
                 assert!(body.starts_with(&"x".repeat(MAX_ERROR_BODY)), "{body}");
                 assert!(body.ends_with("… (truncated, 10240 bytes)"), "{body}");
+                assert!(body.len() <= MAX_ERROR_BODY + "… (truncated, 10240 bytes)".len());
                 assert!(body.len() < MAX_ERROR_BODY + 64);
             }
             other => panic!("expected HttpError, got {other:?}"),
@@ -788,6 +824,7 @@ mod tests {
             LinearError::MutationFailed { operation, payload } => {
                 assert_eq!(operation, "fileUpload");
                 assert_eq!(payload["success"], false);
+                assert!(payload.get("uploadFile").is_none());
             }
             other => panic!("expected MutationFailed, got: {:?}", other),
         }

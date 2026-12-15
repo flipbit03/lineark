@@ -468,12 +468,15 @@ impl std::error::Error for NetworkError {
 }
 
 /// Drop the query and fragment of the URL inside a reqwest error: signed upload
-/// and download URLs carry their signature there. Scheme, host and path stay. Every
+/// and download URLs carry their signature there (credentials go too). Scheme, host
+/// and path stay. Every
 /// reqwest error entering [`LinearError`] passes through here (via [`NetworkError`]).
 fn scrub(mut e: reqwest::Error) -> reqwest::Error {
     if let Some(url) = e.url_mut() {
         url.set_query(None);
         url.set_fragment(None);
+        let _ = url.set_username("");
+        let _ = url.set_password(None);
     }
     e
 }

@@ -44,13 +44,15 @@ impl Endpoints {
         let mut api_base = parse_checked(base)?;
         if api_base.query().is_some() || api_base.fragment().is_some() {
             return Err(LinearError::Config(format!(
-                "invalid API base '{base}': no query or fragment allowed"
+                "invalid API base {}: no query or fragment allowed",
+                shown(&api_base)
             )));
         }
         if api_base.path().trim_end_matches('/').ends_with("/graphql") {
             return Err(LinearError::Config(format!(
-                "invalid API base '{base}': pass the base URL, not the GraphQL endpoint \
-                 (GraphQL is at {{base}}/graphql)"
+                "invalid API base {}: its path ends in /graphql; pass the base URL, not \
+                 the GraphQL endpoint (GraphQL is at {{base}}/graphql)",
+                shown(&api_base)
             )));
         }
         if !api_base.path().ends_with('/') {
@@ -108,15 +110,32 @@ fn join(base: &Url, path: &str) -> Url {
         .expect("a relative path joins onto a base URL")
 }
 
-/// Parse `s`, accepting `https` anywhere and `http` only on a loopback host.
+/// A URL for an error message: scheme, host and port only, since a rejected URL may
+/// hold credentials or a token in its userinfo, path or query.
+fn shown(url: &Url) -> String {
+    match url.host_str() {
+        Some(host) => match url.port() {
+            Some(port) => format!("'{}://{}:{}'", url.scheme(), host, port),
+            None => format!("'{}://{}'", url.scheme(), host),
+        },
+        None => format!("'{}:…'", url.scheme()),
+    }
+}
+
+/// Parse `s`, accepting `https` anywhere and `http` only on a loopback host. Errors
+/// never echo `s` whole (see [`shown`]).
 fn parse_checked(s: &str) -> Result<Url, LinearError> {
-    let url = Url::parse(s).map_err(|e| LinearError::Config(format!("invalid URL '{s}': {e}")))?;
+    let url = Url::parse(s).map_err(|e| LinearError::Config(format!("invalid URL: {e}")))?;
     if url.cannot_be_a_base() || url.host().is_none() {
-        return Err(LinearError::Config(format!("invalid URL '{s}': no host")));
+        return Err(LinearError::Config(format!(
+            "invalid URL {}: no host",
+            shown(&url)
+        )));
     }
     if !url.username().is_empty() || url.password().is_some() {
         return Err(LinearError::Config(format!(
-            "invalid URL '{s}': credentials in the URL aren't allowed"
+            "invalid URL {}: credentials in the URL aren't allowed",
+            shown(&url)
         )));
     }
     let loopback = match url.host() {
@@ -129,10 +148,12 @@ fn parse_checked(s: &str) -> Result<Url, LinearError> {
         "https" => Ok(url),
         "http" if loopback => Ok(url),
         "http" => Err(LinearError::Config(format!(
-            "refusing plain http for '{s}': use https (http is allowed only for localhost, 127.0.0.0/8 and ::1)"
+            "refusing plain http for {}: use https (http is allowed only for localhost, 127.0.0.0/8 and ::1)",
+            shown(&url)
         ))),
         other => Err(LinearError::Config(format!(
-            "unsupported URL scheme '{other}' in '{s}': use https"
+            "unsupported URL scheme '{other}' in {}: use https",
+            shown(&url)
         ))),
     }
 }
@@ -205,6 +226,20 @@ mod tests {
             "https://example.com",
         ] {
             assert!(Endpoints::from_api_base(ok).is_ok(), "{ok}");
+        }
+    }
+
+    #[test]
+    fn config_errors_never_echo_secrets() {
+        for bad in [
+            "https://user:SECRET@proxy.example.com",
+            "https://proxy.example.com/?token=SECRET",
+            "http://example.com/SECRET",
+            "https://proxy.example.com/SECRET/graphql",
+            "ftp://SECRET@example.com",
+        ] {
+            let err = Endpoints::from_api_base(bad).unwrap_err().to_string();
+            assert!(!err.contains("SECRET"), "{bad} -> {err}");
         }
     }
 
