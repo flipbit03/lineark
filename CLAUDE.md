@@ -45,7 +45,6 @@ The test workspaces are **FREE Linear plans and severely rate limited**, and loc
 
 - **Prefer local, targeted runs.** Run only the online tests that cover what you changed. Both online binaries run serially by default and take one name filter: `cargo test -p <crate> --test online -- --test-threads=1 --exact <name>` (e.g. `-p lineark … --exact issues_reorder_sets_all_three_order_fields`; without `--exact`, a name substring). To run several tests, run one command per test. `-- --list` lists the names. Run SDK online tests only when you changed SDK request behavior.
 - **CLI behavior that depends on Linear's responses is tested offline** in `crates/lineark/tests/mock.rs` (feature `test-hooks`: the binary talks to a wiremock server via `LINEARK_TEST_API_BASE`); use online tests for what only the real API can prove.
-- **Never enable `test-hooks` in a release build or in `binary-release`.** `cargo test --workspace --all-features` turns it on, so `release_build_has_no_test_hooks` fails under it by design; use `make test`.
 - **Skip online tests entirely** for changes the offline suite fully covers: docs, `usage`/`--help` text, output formatting, arg parsing and validation that fails before any API call, refactors the compiler checks (e.g. lean field-selection types), and CI/config changes.
 - **Run the full suite very sparingly**, i.e. once on a PR's final, reviewed commit, and only when the PR changes how lineark talks to the API in ways targeted tests can't cover: new or changed queries/mutations, SDK client or retry behavior, schema/codegen updates, or test helpers/guards shared by many tests. Never re-run it to "check again"; never run it while another online run (local or CI) is going.
 - **CI never runs them automatically.** `ci.yml` runs lint, builds and offline tests only. To run the full online suite in CI, add the `run-online` label to the PR (it runs once on the current head, then the label is removed; re-add it to run again), or `gh workflow run ci-online.yml --ref <branch>`. Fork PRs use the `safe-to-test` label. A PR that needs the online suite isn't ready to merge until that run is green; say in the PR's test plan which online tests ran (locally or via the label) or why none were needed.
@@ -172,6 +171,7 @@ Issue tracking for lineark development happens in GitHub Issues, not in Linear. 
 - Don't add webhook support, MCP server, or raw GraphQL escape hatches — these are out of scope
 - Don't generate operations not listed in `schema/operations.toml` — operations are added incrementally
 - Don't remove `~/.linear_api_token` auth support
+- Don't enable the `test-hooks` feature for anything but `--test mock`: never in a release build, `binary-release` or `cargo install`. Under `--all-features` (or `--features test-hooks` without `--test mock`), `release_build_has_no_test_hooks` fails by design; use `make test`. `release.yml` refuses a binary that contains the hook
 
 ## Dependencies (key choices, don't change without good reason)
 

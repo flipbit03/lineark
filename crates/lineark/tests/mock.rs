@@ -64,7 +64,8 @@ fn gql_body_matches(operation_root: &'static str) -> RootField {
 }
 
 /// The first root field of the request's operation (`query X($a: T) { teams(…) {…} }`
-/// → `teams`).
+/// → `teams`). Assumes SDK-shaped documents: the first `{` opens the selection set
+/// (no variable defaults with objects) and the root field has no alias.
 fn root_field(request: &Request) -> Option<String> {
     let body: Value = serde_json::from_slice(&request.body).ok()?;
     let query = body.get("query")?.as_str()?;
@@ -135,7 +136,10 @@ async fn whoami_prints_viewer_json() {
 
     let requests = server.received_requests().await.unwrap();
     assert_eq!(requests.len(), 1);
-    assert_eq!(requests[0].headers.get("authorization").unwrap(), "test-token");
+    assert_eq!(
+        requests[0].headers.get("authorization").unwrap(),
+        "test-token"
+    );
 }
 
 #[tokio::test]
@@ -157,7 +161,10 @@ async fn teams_list_prints_nodes() {
     )
     .await;
 
-    let output = lineark_at(&server).args(["teams", "list"]).output().unwrap();
+    let output = lineark_at(&server)
+        .args(["teams", "list"])
+        .output()
+        .unwrap();
     let json = stdout_json(&output);
     let rows = json.as_array().expect("an array of teams");
     assert_eq!(rows.len(), 2);
@@ -257,5 +264,8 @@ async fn embeds_download_writes_file() {
 
     // The mock is the uploads origin, so it's trusted with the token.
     let requests = server.received_requests().await.unwrap();
-    assert_eq!(requests[0].headers.get("authorization").unwrap(), "test-token");
+    assert_eq!(
+        requests[0].headers.get("authorization").unwrap(),
+        "test-token"
+    );
 }

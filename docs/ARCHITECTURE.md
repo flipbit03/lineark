@@ -109,8 +109,6 @@ All query/mutation methods are generic over `T: DeserializeOwned + GraphQLFields
 
 ## How the CLI Plugs In
 
-CLI behavior that depends on Linear's responses is tested offline against a mock Linear: the `test-hooks` cargo feature (off by default, never in release builds) lets `LINEARK_TEST_API_BASE` point the binary at a wiremock server, and the `mock` test target (`crates/lineark/tests/mock.rs`) requires it.
-
 The CLI is a pure consumer of the SDK. It has **zero GraphQL strings** and uses custom lean types with `#[derive(GraphQLFields)]` to fetch only the fields it needs. Name resolution (`--team`, `--labels`, `me`, …) never selects a full generated type, so a field Linear removes can only break the command that prints it. Display commands that print a whole entity (`cycles list/read`, `users list`, `teams list`, `documents read`, `project-milestones read`) deliberately keep their full types so nothing is hidden. The `no_full_types_outside_display` test in [`crates/lineark/tests/offline.rs`](../crates/lineark/tests/offline.rs) enforces this with an explicit allowlist:
 
 ```mermaid
@@ -145,3 +143,5 @@ Each CLI command module follows the same pattern:
 2. Resolve human-friendly names to UUIDs (teams, users, labels, projects, cycles, issues)
 3. Call SDK builder methods
 4. Format output (tables for terminal, JSON when piped)
+
+CLI behavior that depends on Linear's responses is tested offline against a mock Linear: the `test-hooks` cargo feature (off by default, never in release builds) lets `LINEARK_TEST_API_BASE` point the binary at a wiremock server, and the `mock` test target (`crates/lineark/tests/mock.rs`) requires it.

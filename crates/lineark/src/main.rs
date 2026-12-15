@@ -164,12 +164,20 @@ async fn main() {
 /// loopback rule still applies, so plain http goes only to localhost.
 #[cfg(feature = "test-hooks")]
 fn apply_test_hooks(client: Client) -> anyhow::Result<Client> {
+    use anyhow::Context;
+    let var = |name| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
     let mut client = client;
-    if let Ok(base) = std::env::var("LINEARK_TEST_API_BASE") {
-        client = client.with_api_base(&base)?;
+    if let Some(base) = var("LINEARK_TEST_API_BASE") {
+        client = client
+            .with_api_base(&base)
+            .context("LINEARK_TEST_API_BASE")?;
     }
-    if let Ok(origin) = std::env::var("LINEARK_TEST_UPLOADS_ORIGIN") {
-        let endpoints = client.endpoints().clone().with_uploads_origin(&origin)?;
+    if let Some(origin) = var("LINEARK_TEST_UPLOADS_ORIGIN") {
+        let endpoints = client
+            .endpoints()
+            .clone()
+            .with_uploads_origin(&origin)
+            .context("LINEARK_TEST_UPLOADS_ORIGIN")?;
         client = client.with_endpoints(endpoints);
     }
     Ok(client)

@@ -2407,9 +2407,10 @@ fn parent_with_several_values_gets_the_hint() {
 }
 
 /// The binary these tests run is built without the `test-hooks` feature, so it must
-/// not contain the mock-Linear hook. Fails under `cargo test --workspace --all-features`
-/// by design: that builds the binary with the hook. The real release guard is CI's and
-/// the issue's check of the `--release --features binary-release` binary.
+/// not contain the mock-Linear hook. Fails under `--all-features` (or any run of this
+/// target with `test-hooks`) by design: that builds the binary with the hook. The
+/// release guard proper is the "Check the binary has no test hooks" step in
+/// `.github/workflows/release.yml`.
 #[test]
 fn release_build_has_no_test_hooks() {
     #[allow(deprecated)]

@@ -140,6 +140,14 @@ jobs:
         env:
           RUSTFLAGS: -Dwarnings
 
+      # The `test-hooks` feature (mock-Linear redirect for tests) must never ship.
+      - name: Check the binary has no test hooks
+        run: |
+          if grep -q LINEARK_TEST_API_BASE target/${{ matrix.target }}/release/lineark; then
+            echo "release binary contains the test-hooks code" >&2
+            exit 1
+          fi
+
       - name: Rename binary
         run: cp target/${{ matrix.target }}/release/lineark ${{ matrix.asset }}
 
