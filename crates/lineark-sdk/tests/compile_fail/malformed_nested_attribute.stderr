@@ -1,0 +1,5 @@
+error: `nested` does not take a value; write `#[graphql(nested)]`
+ --> tests/compile_fail/malformed_nested_attribute.rs:9:15
+  |
+9 |     #[graphql(nested = true)]
+  |               ^^^^^^

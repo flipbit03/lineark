@@ -1,0 +1,20 @@
+error[E0277]: field type `std::option::Option<lineark_sdk::generated::types::User>` does not match the schema type `std::option::Option<Box<lineark_sdk::generated::types::Team>>`
+  --> tests/compile_fail/nested_wrong_type.rs:11:23
+   |
+11 | #[derive(Deserialize, GraphQLFields)]
+   |                       ^^^^^^^^^^^^^ unsatisfied trait bound
+   |
+   = help: the trait `FieldCompatible<std::option::Option<lineark_sdk::generated::types::User>>` is not implemented for `std::option::Option<Box<lineark_sdk::generated::types::Team>>`
+   = note: for a `#[graphql(nested)]` field, the nested struct's `full_type` must be the schema type of this field
+   = help: the following other types implement trait `FieldCompatible<Custom>`:
+             `std::option::Option<Box<T>>` implements `FieldCompatible<T>`
+             `std::option::Option<Box<T>>` implements `FieldCompatible<std::option::Option<T>>`
+             `std::option::Option<T>` implements `FieldCompatible<T>`
+             `std::option::Option<chrono::datetime::DateTime<chrono::offset::utc::Utc>>` implements `FieldCompatible<String>`
+             `std::option::Option<chrono::datetime::DateTime<chrono::offset::utc::Utc>>` implements `FieldCompatible<std::option::Option<String>>`
+note: required by a bound in `_::__graphql_validate::__check`
+  --> tests/compile_fail/nested_wrong_type.rs:11:23
+   |
+11 | #[derive(Deserialize, GraphQLFields)]
+   |                       ^^^^^^^^^^^^^ required by this bound in `__check`
+   = note: this error originates in the derive macro `GraphQLFields` (in Nightly builds, run with -Z macro-backtrace for more info)

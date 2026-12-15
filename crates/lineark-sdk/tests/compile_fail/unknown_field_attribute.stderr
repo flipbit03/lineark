@@ -1,0 +1,5 @@
+error: unknown field-level `graphql` attribute `nestd`; allowed keys: nested
+ --> tests/compile_fail/unknown_field_attribute.rs:9:15
+  |
+9 |     #[graphql(nestd)]
+  |               ^^^^^
