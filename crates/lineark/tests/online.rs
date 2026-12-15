@@ -246,7 +246,13 @@ fn reorder_output(
     .expect("issues reorder should list every issue (after retries)")
 }
 
-test_with::runner!(online);
+fn main() {
+    let mut args = libtest_with::Arguments::from_args();
+    // Online tests share free-plan workspaces: serial unless the caller asks otherwise.
+    args.test_threads.get_or_insert(1);
+    let (_env, tests) = online::_runtime_tests();
+    libtest_with::run(&args, tests).exit();
+}
 
 #[test_with::module]
 mod online {

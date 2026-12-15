@@ -25,7 +25,7 @@ test:
 
 # Run online tests against the live Linear API. Requires ~/.linear_api_token_test.
 # Cleans the test workspace before running to avoid stale resource conflicts.
-# test_with's custom harness runs tests sequentially and aborts on first panic.
+# Runs tests serially (one thread by default, and `--test-threads=1` here too); each test reports its own result.
 #
 # Linear's API has a known transient failure mode on `*Create` mutations
 # (returns "conflict on insert" with a UUID it just generated, with no
