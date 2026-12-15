@@ -127,6 +127,15 @@ pub enum LinearError {
     AuthConfig(String),
     /// Invalid configuration, e.g. an endpoint URL that isn't https.
     Config(String),
+    /// A download was larger than [`Client::with_max_download_size`](crate::Client::with_max_download_size)
+    /// allows (100 MiB by default).
+    #[non_exhaustive]
+    DownloadTooLarge {
+        /// The limit in bytes.
+        limit: u64,
+        /// The bytes received (or announced by `Content-Length`) when it was refused.
+        received: u64,
+    },
     /// Internal error (e.g. runtime creation failure).
     Internal(String),
 }
@@ -361,6 +370,12 @@ impl fmt::Display for LinearError {
             Self::MissingData(path) => write!(f, "Missing data at path: {}", path),
             Self::AuthConfig(msg) => write!(f, "Auth configuration error: {}", msg),
             Self::Config(msg) => write!(f, "Configuration error: {}", msg),
+            Self::DownloadTooLarge { limit, received } => write!(
+                f,
+                "Download exceeds the {}-byte limit (received at least {} bytes); \
+                 raise it with Client::with_max_download_size",
+                limit, received
+            ),
             Self::Internal(msg) => write!(f, "Internal error: {}", msg),
         }
     }
@@ -425,7 +440,7 @@ impl NetworkError {
 impl From<reqwest::Error> for NetworkError {
     fn from(inner: reqwest::Error) -> Self {
         Self {
-            inner,
+            inner: scrub(inner),
             attempts: 1,
             may_have_applied: false,
         }
@@ -450,6 +465,20 @@ impl std::error::Error for NetworkError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         Some(&self.inner)
     }
+}
+
+/// Drop the query and fragment of the URL inside a reqwest error: signed upload
+/// and download URLs carry their signature there (credentials go too). Scheme, host
+/// and path stay. Every
+/// reqwest error entering [`LinearError`] passes through here (via [`NetworkError`]).
+fn scrub(mut e: reqwest::Error) -> reqwest::Error {
+    if let Some(url) = e.url_mut() {
+        url.set_query(None);
+        url.set_fragment(None);
+        let _ = url.set_username("");
+        let _ = url.set_password(None);
+    }
+    e
 }
 
 /// `e` followed by its sources, e.g. "error sending request …: tcp connect error: …".

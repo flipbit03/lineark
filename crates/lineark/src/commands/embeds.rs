@@ -16,6 +16,9 @@ pub struct EmbedsCmd {
 pub enum EmbedsAction {
     /// Download a file from a URL (handles Linear's signed/expiring URLs)
     ///
+    /// Your token is sent only to Linear's file host (uploads.linear.app, over
+    /// https). Files larger than 100 MiB are refused.
+    ///
     /// Examples:
     ///   lineark embeds download "<https://uploads.linear.app/...>" --output ./file.png
     #[command(verbatim_doc_comment)]
