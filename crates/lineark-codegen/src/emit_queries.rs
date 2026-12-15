@@ -226,18 +226,20 @@ fn emit_direct_query(
 
         let query_build = if gql_params_str.is_empty() {
             quote! {
+                let name = client.op_name::<T>(#query_name);
                 let selection = T::selection();
                 let query = format!(
                     "query {} {{ {} {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-                    #query_name, #data_path, selection
+                    name, #data_path, selection
                 );
             }
         } else {
             quote! {
+                let name = client.op_name::<T>(#query_name);
                 let selection = T::selection();
                 let query = format!(
                     "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-                    #query_name, #gql_params_str, #data_path, #gql_args_str, selection
+                    name, #gql_params_str, #data_path, #gql_args_str, selection
                 );
             }
         };
@@ -247,7 +249,7 @@ fn emit_direct_query(
             pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(client: &Client, #(#params),*) -> Result<Connection<T>, LinearError> {
                 let variables = serde_json::json!({ #(#variables_json),* });
                 #query_build
-                client.execute_at::<Connection<T>>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await
+                client.execute_at::<Connection<T>>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
             }
         };
 
@@ -268,18 +270,20 @@ fn emit_direct_query(
 
         let query_build = if gql_params_str.is_empty() {
             quote! {
+                let name = client.op_name::<T>(#query_name);
                 let selection = T::selection();
                 let query = format!(
                     "query {} {{ {} {{ {} }} }}",
-                    #query_name, #data_path, selection
+                    name, #data_path, selection
                 );
             }
         } else {
             quote! {
+                let name = client.op_name::<T>(#query_name);
                 let selection = T::selection();
                 let query = format!(
                     "query {}({}) {{ {}({}) {{ {} }} }}",
-                    #query_name, #gql_params_str, #data_path, #gql_args_str, selection
+                    name, #gql_params_str, #data_path, #gql_args_str, selection
                 );
             }
         };
@@ -287,12 +291,12 @@ fn emit_direct_query(
         let (return_type, execute_call) = if is_nullable {
             (
                 quote! { Option<T> },
-                quote! { client.execute_at::<Option<T>>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await },
+                quote! { client.execute_at::<Option<T>>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await },
             )
         } else {
             (
                 quote! { T },
-                quote! { client.execute_at::<T>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await },
+                quote! { client.execute_at::<T>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await },
             )
         };
 
@@ -430,18 +434,20 @@ fn emit_builder_query(
 
         let query_build = if gql_params_str.is_empty() {
             quote! {
+                let name = self.client.op_name::<T>(#query_name);
                 let selection = T::selection();
                 let query = format!(
                     "query {} {{ {} {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-                    #query_name, #data_path, selection
+                    name, #data_path, selection
                 );
             }
         } else {
             quote! {
+                let name = self.client.op_name::<T>(#query_name);
                 let selection = T::selection();
                 let query = format!(
                     "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-                    #query_name, #gql_params_str, #data_path, #gql_args_str, selection
+                    name, #gql_params_str, #data_path, #gql_args_str, selection
                 );
             }
         };
@@ -451,7 +457,7 @@ fn emit_builder_query(
             quote! {
                 #build_variables
                 #query_build
-                self.client.execute_at::<Connection<T>>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await
+                self.client.execute_at::<Connection<T>>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
             },
         )
     } else {
@@ -459,18 +465,20 @@ fn emit_builder_query(
 
         let query_build = if gql_params_str.is_empty() {
             quote! {
+                let name = self.client.op_name::<T>(#query_name);
                 let selection = T::selection();
                 let query = format!(
                     "query {} {{ {} {{ {} }} }}",
-                    #query_name, #data_path, selection
+                    name, #data_path, selection
                 );
             }
         } else {
             quote! {
+                let name = self.client.op_name::<T>(#query_name);
                 let selection = T::selection();
                 let query = format!(
                     "query {}({}) {{ {}({}) {{ {} }} }}",
-                    #query_name, #gql_params_str, #data_path, #gql_args_str, selection
+                    name, #gql_params_str, #data_path, #gql_args_str, selection
                 );
             }
         };
@@ -478,12 +486,12 @@ fn emit_builder_query(
         let (return_type, execute_call) = if is_nullable {
             (
                 quote! { Option<T> },
-                quote! { self.client.execute_at::<Option<T>>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await },
+                quote! { self.client.execute_at::<Option<T>>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await },
             )
         } else {
             (
                 quote! { T },
-                quote! { self.client.execute_at::<T>(crate::document::OperationKind::Query, Some(#query_name), &query, variables, &[#data_path]).await },
+                quote! { self.client.execute_at::<T>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await },
             )
         };
 

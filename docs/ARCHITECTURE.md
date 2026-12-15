@@ -66,6 +66,8 @@ graph TD
 
 Types, enums, scalars, and inputs are **always fully generated** from the schema. Queries and mutations are **gated by `operations.toml`** — only explicitly listed operations get code emitted. This keeps the SDK surface incremental and intentional.
 
+Generated operations don't hard-code their name: the emitted code asks `Client::op_name::<T>(root)` at run time, which gives `<RootField>_<SelectionType>` (or the caller's `with_operation_name` override). The same name goes into the document and into the request's `operationName`.
+
 ## SDK Structure
 
 lineark-sdk is a thin hand-written layer (transport, auth, errors, pagination, the derive) glued to code generated directly from Linear's GraphQL schema. Anything that can be derived from the schema is generated, never hand-written. Its structure:

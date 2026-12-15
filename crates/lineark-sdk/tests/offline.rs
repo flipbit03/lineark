@@ -4,7 +4,7 @@
 //! to verify that each builder setter method produces the expected variable values.
 
 use lineark_sdk::generated::types::*;
-use lineark_sdk::Client;
+use lineark_sdk::{Client, GraphQLFields};
 use serde_json::Value;
 use wiremock::matchers::method;
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -783,4 +783,170 @@ async fn payload_mutation_success_true_returns_payload() {
 
     let payload = client.comment_delete("c-1".to_string()).await.unwrap();
     assert_eq!(payload["success"], true);
+}
+
+// ── Operation names ──────────────────────────────────────────────────────────
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Team)]
+#[allow(dead_code)]
+struct TeamRow {
+    id: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct IssueRef {
+    id: Option<String>,
+}
+
+/// A server that answers every request with `body`; returns it and a client.
+async fn answering(body: Value) -> (MockServer, Client) {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(body))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
+    (server, client)
+}
+
+fn empty_teams() -> Value {
+    serde_json::json!({ "data": { "teams": {
+        "nodes": [], "pageInfo": { "hasNextPage": false, "endCursor": null }
+    } } })
+}
+
+/// (`operationName`, query) of the only request `server` received.
+async fn sent_name(server: &MockServer) -> (Option<String>, String) {
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1);
+    let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    (
+        body.get("operationName")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        body["query"].as_str().unwrap().to_string(),
+    )
+}
+
+#[tokio::test]
+async fn generated_query_sends_operation_name() {
+    let (server, client) = answering(empty_teams()).await;
+    client.teams::<TeamRow>().send().await.unwrap();
+    let (name, query) = sent_name(&server).await;
+    assert_eq!(name.as_deref(), Some("Teams_TeamRow"));
+    assert!(query.starts_with("query Teams_TeamRow"), "{query}");
+}
+
+#[tokio::test]
+async fn same_root_field_different_types_get_different_names() {
+    let (server, client) = answering(empty_teams()).await;
+    client.teams::<Team>().send().await.unwrap();
+    let (name, _) = sent_name(&server).await;
+    assert_eq!(name.as_deref(), Some("Teams_Team"));
+}
+
+#[tokio::test]
+async fn mutation_sends_operation_name() {
+    let (server, client) = answering(serde_json::json!({ "data": {
+        "issueCreate": { "success": true, "issue": { "id": "i-1" } }
+    } }))
+    .await;
+    client
+        .issue_create::<IssueRef>(Default::default())
+        .await
+        .unwrap();
+    let (name, query) = sent_name(&server).await;
+    assert_eq!(name.as_deref(), Some("IssueCreate_IssueRef"));
+    assert!(
+        query.starts_with("mutation IssueCreate_IssueRef("),
+        "{query}"
+    );
+}
+
+#[tokio::test]
+async fn payload_mutation_uses_plain_name() {
+    let (server, client) = answering(serde_json::json!({ "data": {
+        "commentDelete": { "success": true }
+    } }))
+    .await;
+    client.comment_delete("c-1".to_string()).await.unwrap();
+    let (name, query) = sent_name(&server).await;
+    assert_eq!(name.as_deref(), Some("CommentDelete"));
+    assert!(query.starts_with("mutation CommentDelete("), "{query}");
+}
+
+#[tokio::test]
+async fn list_mutation_unwraps_vec() {
+    let (server, client) = answering(serde_json::json!({ "data": {
+        "issueBatchUpdate": { "success": true, "issues": [] }
+    } }))
+    .await;
+    client
+        .issue_batch_update::<IssueRef>(Default::default(), vec!["i-1".into()])
+        .await
+        .unwrap();
+    let (name, _) = sent_name(&server).await;
+    assert_eq!(name.as_deref(), Some("IssueBatchUpdate_IssueRef"));
+}
+
+#[tokio::test]
+async fn override_names_everything() {
+    let (server, client) = answering(empty_teams()).await;
+    client
+        .with_operation_name("PollMentions")
+        .teams::<TeamRow>()
+        .send()
+        .await
+        .unwrap();
+    let (name, query) = sent_name(&server).await;
+    assert_eq!(name.as_deref(), Some("PollMentions"));
+    assert!(query.starts_with("query PollMentions"), "{query}");
+}
+
+#[tokio::test]
+async fn override_is_sanitized() {
+    let (server, client) = answering(empty_teams()).await;
+    client
+        .with_operation_name("poll mentions!")
+        .teams::<TeamRow>()
+        .send()
+        .await
+        .unwrap();
+    let (name, query) = sent_name(&server).await;
+    assert_eq!(name.as_deref(), Some("poll_mentions_"));
+    assert!(query.starts_with("query poll_mentions_"), "{query}");
+}
+
+#[tokio::test]
+async fn execute_keeps_caller_document_name() {
+    let body = serde_json::json!({ "data": { "viewer": { "id": "u" } } });
+    let (server, client) = answering(body.clone()).await;
+    client
+        .execute::<Value>(
+            "query MyViewer { viewer { id } }",
+            serde_json::json!({}),
+            "viewer",
+        )
+        .await
+        .unwrap();
+    let (name, _) = sent_name(&server).await;
+    assert_eq!(name.as_deref(), Some("MyViewer"));
+
+    let (server, client) = answering(body).await;
+    client
+        .execute::<Value>("{ viewer { id } }", serde_json::json!({}), "viewer")
+        .await
+        .unwrap();
+    let requests = server.received_requests().await.unwrap();
+    let sent: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    assert!(
+        sent.get("operationName").is_none(),
+        "an anonymous document sends no operationName: {sent}"
+    );
 }
