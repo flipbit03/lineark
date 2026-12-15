@@ -340,6 +340,7 @@ With the optional `tracing` feature (`lineark-sdk = { version = "…", features 
 Field names follow OpenTelemetry's semantic conventions, so `tracing-opentelemetry` exports them as is. **Never recorded:** the token, request variables, the document text, response bodies, URL paths or queries. The final error isn't logged (it's returned to you).
 
 ```rust
+// tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing_subscriber::fmt()
     .with_env_filter("lineark_sdk=debug")
     .with_span_events(tracing_subscriber::fmt::format::FmtSpan::CLOSE)

@@ -396,11 +396,15 @@ impl Client {
             );
         }
         let span = telemetry::graphql_span(name, kind == OperationKind::Mutation);
+        // The last attempt's status and rate-limit state, for the span: `None` when it
+        // got no response (a transport error), so an earlier attempt's values never
+        // show up as the final ones.
+        let mut last = None;
         let attempts = async {
             let mut attempt = 0;
             loop {
                 let err = match self
-                    .execute_once(&span, name, query, &variables, path)
+                    .execute_once(&mut last, name, query, &variables, path)
                     .await
                 {
                     Ok(v) => return (attempt + 1, Ok(v)),
@@ -420,6 +424,9 @@ impl Client {
             }
         };
         let (attempts, result) = telemetry::in_span(&span, attempts).await;
+        if let Some((status, info)) = &last {
+            telemetry::record_response(&span, *status, info.as_ref());
+        }
         telemetry::record_outcome(&span, attempts, result.as_ref().err());
         result
     }
@@ -451,12 +458,13 @@ impl Client {
     /// Send one GraphQL request, without retries, and deserialize the value at `path`.
     async fn execute_once<T: DeserializeOwned>(
         &self,
-        span: &telemetry::Span,
+        last: &mut Option<(u16, Option<crate::RateLimitInfo>)>,
         name: Option<&str>,
         query: &str,
         variables: &serde_json::Value,
         path: &[&str],
     ) -> Result<T, LinearError> {
+        *last = None;
         let mut body = serde_json::json!({
             "query": query,
             "variables": variables,
@@ -486,7 +494,7 @@ impl Client {
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.parse::<f64>().ok());
         let rate_limit = crate::rate_limit::from_headers(response.headers());
-        telemetry::record_response(span, status.as_u16(), rate_limit.as_ref());
+        *last = Some((status.as_u16(), rate_limit.clone()));
         if let Some(info) = &rate_limit {
             *self.rate_limit.lock().unwrap_or_else(|e| e.into_inner()) = Some(info.clone());
         }

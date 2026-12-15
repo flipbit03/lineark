@@ -306,7 +306,8 @@ impl Client {
         let put = async {
             let response = request.send().await?;
             let status = response.status();
-            telemetry::record_transfer(&span, status.as_u16(), Some(size));
+            let sent = status.is_success().then_some(size);
+            telemetry::record_transfer(&span, status.as_u16(), sent);
             if !status.is_success() {
                 return Err(LinearError::HttpError {
                     status: status.as_u16(),

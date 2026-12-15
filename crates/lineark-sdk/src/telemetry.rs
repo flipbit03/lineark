@@ -59,22 +59,23 @@ pub(crate) fn graphql_span(op_name: Option<&str>, is_mutation: bool) -> Span {
     }
 }
 
-/// Run `fut` inside `span` (active across its `.await` points).
+/// `fut`, run inside `span` (active across its `.await` points). Without the feature
+/// it is `fut` itself.
 #[inline]
-pub(crate) async fn in_span<F: Future>(span: &Span, fut: F) -> F::Output {
+pub(crate) fn in_span<F: Future>(span: &Span, fut: F) -> impl Future<Output = F::Output> {
     #[cfg(feature = "tracing")]
     {
         use tracing::Instrument;
-        fut.instrument(span.clone()).await
+        fut.instrument(span.clone())
     }
     #[cfg(not(feature = "tracing"))]
     {
         let _ = span;
-        fut.await
+        fut
     }
 }
 
-/// Record one response: its status and the rate-limit state it reported.
+/// Record the last attempt's response: its status and the rate-limit state it reported.
 #[inline]
 pub(crate) fn record_response(span: &Span, status: u16, info: Option<&RateLimitInfo>) {
     #[cfg(feature = "tracing")]
@@ -106,9 +107,6 @@ pub(crate) fn record_outcome(span: &Span, attempts: u32, err: Option<&LinearErro
             span.record("error.type", tracing::field::display(err.kind_name()));
             if let Some(code) = err.code() {
                 span.record("error.code", tracing::field::display(code));
-            }
-            if let Some(status) = err.status() {
-                span.record("http.response.status_code", status);
             }
         }
     }
@@ -268,9 +266,12 @@ mod tests {
             let name = ctx.span(id).unwrap().name().to_string();
             self.0.lock().unwrap().spans.push((name, fields));
         }
-        fn on_event(&self, event: &Event<'_>, _: Context<'_, S>) {
+        fn on_event(&self, event: &Event<'_>, ctx: Context<'_, S>) {
             let mut fields = Vec::new();
             event.record(&mut Fields(&mut fields));
+            if let Some(span) = ctx.event_span(event) {
+                fields.push(("in_span".to_string(), span.name().to_string()));
+            }
             let level = *event.metadata().level();
             let mut r = self.0.lock().unwrap();
             if event.metadata().target() == "lineark_sdk" {
@@ -361,6 +362,7 @@ mod tests {
         assert_eq!(warns.len(), 1, "{:?}", r.events);
         assert_eq!(field(&warns[0].1, "error.type"), Some("http"));
         assert_eq!(field(&warns[0].1, "attempt"), Some("1"));
+        assert_eq!(field(&warns[0].1, "in_span"), Some("lineark.graphql"));
         assert_eq!(
             field(&r.span("lineark.graphql"), "lineark.attempts"),
             Some("2")
@@ -398,7 +400,16 @@ mod tests {
             .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![1, 2, 3]))
             .mount(&s)
             .await;
-        let c = client(&s.uri()).with_max_retries(1).recording_waits();
+        // The mock is the uploads origin, so the download carries the token too.
+        let endpoints = crate::Endpoints::from_api_base(&s.uri())
+            .unwrap()
+            .with_uploads_origin(&s.uri())
+            .unwrap();
+        let c = Client::from_token("lin_api_SECRET")
+            .unwrap()
+            .with_endpoints(endpoints)
+            .with_max_retries(1)
+            .recording_waits();
         let _ = c
             .execute::<serde_json::Value>(
                 "mutation M($title: String) { x(title: $title) }",
@@ -409,7 +420,10 @@ mod tests {
         c.download_url(&format!("{}/f.png?signature=SIG", s.uri()))
             .await
             .unwrap();
-        let text = rec.lock().unwrap().everything();
+        let r = rec.lock().unwrap();
+        assert!(!r.span("lineark.graphql").is_empty(), "{r:?}");
+        assert!(!r.span("lineark.download").is_empty(), "{r:?}");
+        let text = r.everything();
         for secret in ["SECRET", "PRIVATE", "SIG", "f.png", "x(title"] {
             assert!(!text.contains(secret), "{secret} in {text}");
         }
@@ -464,6 +478,28 @@ mod tests {
         assert!(text.contains("graphql.operation.name=Viewer_Me"), "{text}");
         assert!(text.contains("graphql.operation.type=query"), "{text}");
         assert!(!text.contains("graphql.operation.name=\""), "{text}");
+    }
+
+    #[tokio::test]
+    async fn transport_error_after_response_leaves_no_stale_status() {
+        let (rec, _g) = capture();
+        // 503, then a response slower than the timeout: the last attempt got none.
+        let s = server(vec![
+            ResponseTemplate::new(503).append_header("X-Complexity", "9"),
+            viewer_ok().set_delay(Duration::from_secs(5)),
+        ])
+        .await;
+        let c = client(&s.uri())
+            .with_max_retries(1)
+            .with_timeout(Duration::from_millis(200))
+            .recording_waits();
+        c.whoami::<Me>().await.unwrap_err();
+        let r = rec.lock().unwrap();
+        let f = r.span("lineark.graphql");
+        assert_eq!(field(&f, "error.type"), Some("network"));
+        assert_eq!(field(&f, "lineark.attempts"), Some("2"));
+        assert_eq!(field(&f, "http.response.status_code"), None, "{f:?}");
+        assert_eq!(field(&f, "lineark.complexity"), None, "{f:?}");
     }
 
     #[test]
