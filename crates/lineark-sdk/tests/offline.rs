@@ -23,8 +23,10 @@ async fn setup(data_path: &str) -> (MockServer, Client) {
         .mount(&server)
         .await;
 
-    let mut client = Client::from_token("test-token").unwrap();
-    client.set_base_url(server.uri());
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
     (server, client)
 }
 
@@ -426,8 +428,10 @@ async fn setup_mutation(data_path: &str) -> (MockServer, Client) {
         .mount(&server)
         .await;
 
-    let mut client = Client::from_token("test-token").unwrap();
-    client.set_base_url(server.uri());
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
     (server, client)
 }
 
@@ -746,8 +750,10 @@ async fn payload_mutation_success_false_is_mutation_failed() {
         })))
         .mount(&server)
         .await;
-    let mut client = Client::from_token("test-token").unwrap();
-    client.set_base_url(server.uri());
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
 
     let err = client.comment_delete("c-1".to_string()).await.unwrap_err();
     match &err {
@@ -770,8 +776,10 @@ async fn payload_mutation_success_true_returns_payload() {
         })))
         .mount(&server)
         .await;
-    let mut client = Client::from_token("test-token").unwrap();
-    client.set_base_url(server.uri());
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
 
     let payload = client.comment_delete("c-1".to_string()).await.unwrap();
     assert_eq!(payload["success"], true);

@@ -116,8 +116,8 @@ pub enum LinearError {
         /// The payload Linear returned.
         payload: serde_json::Value,
     },
-    /// Network or HTTP transport error.
-    Network(reqwest::Error),
+    /// Network or HTTP transport error (connect error, timeout, broken connection).
+    Network(NetworkError),
     /// Non-2xx HTTP response whose body holds no GraphQL errors.
     #[non_exhaustive]
     HttpError { status: u16, body: String },
@@ -125,6 +125,8 @@ pub enum LinearError {
     MissingData(String),
     /// Auth configuration error (no token found).
     AuthConfig(String),
+    /// Invalid configuration, e.g. an endpoint URL that isn't https.
+    Config(String),
     /// Internal error (e.g. runtime creation failure).
     Internal(String),
 }
@@ -341,7 +343,7 @@ impl fmt::Display for LinearError {
             Self::Forbidden { message, errors } => {
                 write_classified(f, "Forbidden", message, errors)
             }
-            Self::Network(e) => write!(f, "Network error: {}", e),
+            Self::Network(e) => write!(f, "{}", e),
             Self::GraphQL {
                 errors, query_name, ..
             } => match query_name {
@@ -358,9 +360,7 @@ impl fmt::Display for LinearError {
             }
             Self::MissingData(path) => write!(f, "Missing data at path: {}", path),
             Self::AuthConfig(msg) => write!(f, "Auth configuration error: {}", msg),
-            // Retries report a final network error through `Internal` (a new variant
-            // would break the API); it reads as a network error, not a lineark bug.
-            Self::Internal(msg) if msg.starts_with("Network error") => f.write_str(msg),
+            Self::Config(msg) => write!(f, "Configuration error: {}", msg),
             Self::Internal(msg) => write!(f, "Internal error: {}", msg),
         }
     }
@@ -369,7 +369,8 @@ impl fmt::Display for LinearError {
 impl std::error::Error for LinearError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Network(e) => Some(e),
+            // The reqwest error itself: `NetworkError` is this error's own detail.
+            Self::Network(e) => std::error::Error::source(e),
             _ => None,
         }
     }
@@ -377,8 +378,93 @@ impl std::error::Error for LinearError {
 
 impl From<reqwest::Error> for LinearError {
     fn from(e: reqwest::Error) -> Self {
-        Self::Network(e)
+        Self::Network(e.into())
     }
+}
+
+/// A network or transport failure: lineark's own type, so the error type doesn't
+/// change with reqwest's versions. The underlying error is its
+/// [`source`](std::error::Error::source).
+#[derive(Debug)]
+pub struct NetworkError {
+    inner: reqwest::Error,
+    attempts: u32,
+    may_have_applied: bool,
+}
+
+impl NetworkError {
+    /// Whether the connection couldn't be made (nothing was sent).
+    pub fn is_connect(&self) -> bool {
+        self.inner.is_connect()
+    }
+
+    /// Whether the request timed out.
+    pub fn is_timeout(&self) -> bool {
+        self.inner.is_timeout()
+    }
+
+    /// How many attempts were made (1 without retries).
+    pub fn attempts(&self) -> u32 {
+        self.attempts
+    }
+
+    /// Whether this was a mutation that may still have been applied (it timed out
+    /// after being sent). Check before retrying it.
+    pub fn may_have_applied(&self) -> bool {
+        self.may_have_applied
+    }
+
+    /// Record the retries made and whether a write may have been applied.
+    pub(crate) fn annotated(mut self, attempts: u32, may_have_applied: bool) -> Self {
+        self.attempts = attempts;
+        self.may_have_applied = may_have_applied;
+        self
+    }
+}
+
+impl From<reqwest::Error> for NetworkError {
+    fn from(inner: reqwest::Error) -> Self {
+        Self {
+            inner,
+            attempts: 1,
+            may_have_applied: false,
+        }
+    }
+}
+
+impl fmt::Display for NetworkError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Network error")?;
+        if self.attempts > 1 {
+            write!(f, " after {} attempts", self.attempts)?;
+        }
+        write!(f, ": {}", error_chain(&self.inner))?;
+        if self.may_have_applied {
+            f.write_str("; the write may or may not have been applied; check before retrying")?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for NetworkError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.inner)
+    }
+}
+
+/// `e` followed by its sources, e.g. "error sending request …: tcp connect error: …".
+fn error_chain(e: &(dyn std::error::Error + 'static)) -> String {
+    let mut out = e.to_string();
+    let mut source = e.source();
+    while let Some(s) = source {
+        let text = s.to_string();
+        if !out.contains(&text) {
+            out.push_str(": ");
+            out.push_str(&text);
+        }
+        source = s.source();
+    }
+    out
 }
 
 #[cfg(test)]

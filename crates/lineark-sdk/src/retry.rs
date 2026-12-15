@@ -40,9 +40,8 @@ pub(crate) fn retry_decision(
 
 /// Add what the caller needs to know to a final error: how many attempts were
 /// made, and whether a failed write may still have been applied. Variants are
-/// kept where they carry text (a GraphQL error gets the note on its last
-/// message); a network error becomes [`LinearError::Internal`] because
-/// `reqwest::Error` can't carry a note.
+/// kept: a network error records both in its [`NetworkError`](crate::error::NetworkError),
+/// text variants get them appended (a GraphQL error on its last message).
 pub(crate) fn annotate(err: LinearError, attempts: u32, kind: OperationKind) -> LinearError {
     let may_have_applied = kind == OperationKind::Mutation
         && match &err {
@@ -57,22 +56,18 @@ pub(crate) fn annotate(err: LinearError, attempts: u32, kind: OperationKind) -> 
     if attempts <= 1 && !may_have_applied {
         return err;
     }
-    let (after, count) = if attempts > 1 {
-        (
-            format!(" after {attempts} attempts"),
-            format!(" (after {attempts} attempts)"),
-        )
+    let count = if attempts > 1 {
+        format!(" (after {attempts} attempts)")
     } else {
-        (String::new(), String::new())
+        String::new()
     };
-    let mut err = err;
-    match &mut err {
+    let mut err = match err {
         LinearError::Network(e) => {
-            return LinearError::Internal(format!(
-                "Network error{after}: {}{note}",
-                error_chain(e)
-            ));
+            return LinearError::Network(e.annotated(attempts, may_have_applied))
         }
+        other => other,
+    };
+    match &mut err {
         LinearError::HttpError { body, .. } => {
             *body = if body.is_empty() {
                 format!("{count}{note}")
@@ -91,21 +86,6 @@ pub(crate) fn annotate(err: LinearError, attempts: u32, kind: OperationKind) -> 
         _ => {}
     }
     err
-}
-
-/// `e` followed by its sources, e.g. "error sending request …: tcp connect error: …".
-fn error_chain(e: &(dyn std::error::Error + 'static)) -> String {
-    let mut out = e.to_string();
-    let mut source = e.source();
-    while let Some(s) = source {
-        let text = s.to_string();
-        if !out.contains(&text) {
-            out.push_str(": ");
-            out.push_str(&text);
-        }
-        source = s.source();
-    }
-    out
 }
 
 #[cfg(test)]
@@ -153,7 +133,8 @@ mod tests {
     fn client(url: String, retries: u32) -> Client {
         Client::from_token("token")
             .unwrap()
-            .with_base_url(url)
+            .with_api_base(&url)
+            .unwrap()
             .with_max_retries(retries)
             .recording_waits()
     }
@@ -479,7 +460,8 @@ mod tests {
         // No recording: this runs the real sleep.
         let c = Client::from_token("token")
             .unwrap()
-            .with_base_url(s.uri())
+            .with_api_base(&s.uri())
+            .unwrap()
             .with_max_retries(1);
         let start = std::time::Instant::now();
         run(&c, QUERY).await.unwrap();
@@ -498,11 +480,40 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn exhausted_network_error_is_not_labelled_internal() {
+    async fn network_error_keeps_variant_after_retries() {
         let err = run(&client(closed_port_url(), 1), QUERY).await.unwrap_err();
+        match &err {
+            LinearError::Network(e) => {
+                assert_eq!(e.attempts(), 2);
+                assert!(e.is_connect());
+                assert!(!e.may_have_applied());
+                assert!(std::error::Error::source(e).is_some());
+            }
+            other => panic!("expected Network, got {other:?}"),
+        }
         assert!(
             err.to_string()
                 .starts_with("Network error after 2 attempts: "),
+            "{err}"
+        );
+    }
+
+    #[tokio::test]
+    async fn mutation_timeout_network_error_may_have_applied() {
+        let s = server(vec![ok().set_delay(Duration::from_secs(5))]).await;
+        let c = client(s.uri(), 1).with_timeout(Duration::from_millis(100));
+        let err = run(&c, MUTATION).await.unwrap_err();
+        match &err {
+            LinearError::Network(e) => {
+                assert!(e.is_timeout());
+                assert!(e.may_have_applied());
+                assert_eq!(e.attempts(), 1);
+            }
+            other => panic!("expected Network, got {other:?}"),
+        }
+        assert!(
+            err.to_string()
+                .ends_with("; the write may or may not have been applied; check before retrying"),
             "{err}"
         );
     }

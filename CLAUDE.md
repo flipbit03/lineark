@@ -175,7 +175,7 @@ Issue tracking for lineark development happens in GitHub Issues, not in Linear. 
 
 | Purpose | Crate |
 |---|---|
-| HTTP client | `reqwest` (async) |
+| HTTP client | `reqwest` 0.13 (async; rustls; Mozilla roots merged from `webpki-root-certs` so static binaries work without a system CA bundle). The CLI has no reqwest dependency of its own: it uses the SDK's re-export `lineark_sdk::reqwest`, so the workspace never pulls two versions |
 | Async runtime | `tokio` |
 | Serialization | `serde` + `serde_json` |
 | Date/time | `chrono` |

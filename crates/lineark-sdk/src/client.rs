@@ -7,14 +7,13 @@
 
 use crate::auth;
 use crate::document::{document_head, try_document_head, OperationKind};
+use crate::endpoints::Endpoints;
 use crate::error::{self, GraphQLResponse, LinearError};
 use crate::pagination::Connection;
 use crate::retry;
 use serde::de::DeserializeOwned;
 use std::path::Path;
 use std::time::Duration;
-
-const LINEAR_API_URL: &str = "https://api.linear.app/graphql";
 
 /// Default time limit for establishing a connection.
 pub const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -25,8 +24,11 @@ pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
 #[derive(Debug, Clone)]
 pub struct Client {
     http: reqwest::Client,
+    /// Whether `http` came from the caller ([`Client::with_http_client`]): then
+    /// lineark never rebuilds it.
+    custom_http: bool,
     token: String,
-    base_url: String,
+    endpoints: Endpoints,
     timeout: Duration,
     max_retries: u32,
     /// When set (tests only), waits between attempts are recorded instead of slept.
@@ -34,13 +36,29 @@ pub struct Client {
     recorded_waits: Option<std::sync::Arc<std::sync::Mutex<Vec<Duration>>>>,
 }
 
-/// HTTP client with a connect timeout, and a read timeout so a stalled transfer
-/// (GraphQL, upload or download) can't hang forever. The overall limit is set per
-/// GraphQL request, so a large upload or download that keeps making progress isn't
-/// cut off.
-fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
+/// A reqwest client builder with lineark's defaults: a 10 s connect timeout, and TLS
+/// that trusts the system certificate store (corporate proxies) plus Mozilla's roots
+/// bundled from `webpki-root-certs`, so a static binary still connects in a container
+/// without a CA bundle.
+///
+/// Start from it to customize the client you pass to
+/// [`Client::with_http_client`] (add a proxy, a read timeout, …) without losing
+/// those defaults.
+pub fn http_client_builder() -> reqwest::ClientBuilder {
+    let bundled = webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .filter_map(|der| reqwest::Certificate::from_der(der).ok());
     reqwest::Client::builder()
         .connect_timeout(DEFAULT_CONNECT_TIMEOUT)
+        .tls_certs_merge(bundled)
+}
+
+/// The default HTTP client: [`http_client_builder`] plus a read timeout, so a
+/// stalled transfer (GraphQL, upload or download) can't hang forever. The overall
+/// limit is set per GraphQL request, so a large upload or download that keeps
+/// making progress isn't cut off.
+fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
+    http_client_builder()
         .read_timeout(read_timeout)
         .build()
         .map_err(|e| LinearError::Internal(format!("Failed to build HTTP client: {e}")))
@@ -91,8 +109,9 @@ impl Client {
         }
         Ok(Self {
             http: build_http(DEFAULT_TIMEOUT)?,
+            custom_http: false,
             token,
-            base_url: LINEAR_API_URL.to_string(),
+            endpoints: Endpoints::linear(),
             timeout: DEFAULT_TIMEOUT,
             max_retries: 0,
             #[cfg(test)]
@@ -102,14 +121,54 @@ impl Client {
 
     /// Set the time limit for a whole GraphQL request (default: 60 s).
     ///
-    /// File uploads and downloads aren't limited in total, only when no data
-    /// arrives for this long.
+    /// With the default HTTP client, file uploads and downloads aren't limited in
+    /// total, only when no data arrives for this long. A client passed to
+    /// [`with_http_client`](Self::with_http_client) is kept as is: its own connect
+    /// and read timeouts apply.
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
         self.timeout = timeout;
-        if let Ok(http) = build_http(timeout) {
-            self.http = http;
+        if !self.custom_http {
+            if let Ok(http) = build_http(timeout) {
+                self.http = http;
+            }
         }
         self
+    }
+
+    /// Use this HTTP client for every request: GraphQL, file upload and download,
+    /// OAuth.
+    ///
+    /// The client is used as is: its proxies, TLS settings, pool, redirects and
+    /// connect/read timeouts apply. On GraphQL requests lineark still sets the
+    /// overall timeout ([`with_timeout`](Self::with_timeout)), `User-Agent`,
+    /// `Content-Type` and `Authorization`; file uploads and downloads rely on the
+    /// client's own connect and read timeouts, so give it a read timeout.
+    ///
+    /// Start from [`http_client_builder`] to keep lineark's defaults (connect
+    /// timeout, bundled TLS roots); it's built with the reqwest version re-exported
+    /// as [`lineark_sdk::reqwest`](crate::reqwest).
+    pub fn with_http_client(mut self, http: reqwest::Client) -> Self {
+        self.http = http;
+        self.custom_http = true;
+        self
+    }
+
+    /// Talk to these endpoints instead of Linear's production API.
+    pub fn with_endpoints(mut self, endpoints: Endpoints) -> Self {
+        self.endpoints = endpoints;
+        self
+    }
+
+    /// Talk to the API under `base`: GraphQL at `{base}/graphql`. Shorthand for
+    /// `with_endpoints(Endpoints::from_api_base(base)?)`. `base` must be https,
+    /// except on a loopback host.
+    pub fn with_api_base(self, base: &str) -> Result<Self, LinearError> {
+        Ok(self.with_endpoints(Endpoints::from_api_base(base)?))
+    }
+
+    /// The endpoints this client talks to.
+    pub fn endpoints(&self) -> &Endpoints {
+        &self.endpoints
     }
 
     /// Retry transient failures up to `n` times, waiting 1, 3, 9, … seconds
@@ -246,7 +305,7 @@ impl Client {
 
         let response = self
             .http
-            .post(&self.base_url)
+            .post(self.endpoints.graphql().clone())
             .header("Authorization", &self.token)
             .header("Content-Type", "application/json")
             .header(
@@ -443,19 +502,6 @@ impl Client {
     pub(crate) fn token(&self) -> &str {
         &self.token
     }
-
-    /// Override the base URL (for testing against mock servers).
-    #[cfg(test)]
-    pub(crate) fn with_base_url(mut self, url: String) -> Self {
-        self.base_url = url;
-        self
-    }
-
-    /// Allow integration tests (in tests/ directory) to set base URL.
-    #[doc(hidden)]
-    pub fn set_base_url(&mut self, url: String) {
-        self.base_url = url;
-    }
 }
 
 #[cfg(test)]
@@ -468,7 +514,7 @@ mod tests {
     fn from_token_valid() {
         let client = Client::from_token("lin_api_test123").unwrap();
         assert_eq!(client.token, "lin_api_test123");
-        assert_eq!(client.base_url, LINEAR_API_URL);
+        assert_eq!(client.endpoints(), &Endpoints::linear());
     }
 
     #[test]
@@ -487,7 +533,8 @@ mod tests {
             .await;
         let client = Client::from_token("token")
             .unwrap()
-            .with_base_url(server.uri());
+            .with_api_base(&server.uri())
+            .unwrap();
         client
             .execute::<serde_json::Value>(
                 "query Viewer { viewer { id } }",
@@ -721,7 +768,8 @@ mod tests {
             .await;
         let client = Client::from_token("token")
             .unwrap()
-            .with_base_url(server.uri());
+            .with_api_base(&server.uri())
+            .unwrap();
         let err = client
             .execute_mutation::<serde_json::Value>(
                 "IssueCreate",
@@ -752,7 +800,8 @@ mod tests {
             .await;
         let client = Client::from_token("token")
             .unwrap()
-            .with_base_url(server.uri());
+            .with_api_base(&server.uri())
+            .unwrap();
         (server, client)
     }
 
@@ -849,6 +898,101 @@ mod tests {
             .await;
     }
 
+    fn header_client() -> reqwest::Client {
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert("x-test", reqwest::header::HeaderValue::from_static("1"));
+        reqwest::Client::builder()
+            .default_headers(headers)
+            .build()
+            .unwrap()
+    }
+
+    async fn viewer_ok_server() -> MockServer {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(wiremock::matchers::path("/graphql"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({ "data": { "viewer": { "id": "1" } } })),
+            )
+            .mount(&server)
+            .await;
+        server
+    }
+
+    async fn viewer(client: &Client) -> Result<serde_json::Value, LinearError> {
+        client
+            .execute::<serde_json::Value>(
+                "query { viewer { id } }",
+                serde_json::json!({}),
+                "viewer",
+            )
+            .await
+    }
+
+    #[tokio::test]
+    async fn custom_http_client_is_used() {
+        let server = viewer_ok_server().await;
+        let client = Client::from_token("tok")
+            .unwrap()
+            .with_http_client(header_client())
+            .with_api_base(&server.uri())
+            .unwrap();
+        viewer(&client).await.unwrap();
+        let req = &server.received_requests().await.unwrap()[0];
+        assert_eq!(req.headers.get("x-test").unwrap(), "1");
+        assert_eq!(req.headers.get("authorization").unwrap(), "tok");
+        assert!(req
+            .headers
+            .get("user-agent")
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .starts_with("lineark-sdk/"));
+    }
+
+    #[tokio::test]
+    async fn with_timeout_keeps_custom_client() {
+        let server = viewer_ok_server().await;
+        let client = Client::from_token("tok")
+            .unwrap()
+            .with_http_client(header_client())
+            .with_timeout(Duration::from_secs(5))
+            .with_api_base(&server.uri())
+            .unwrap();
+        viewer(&client).await.unwrap();
+        let req = &server.received_requests().await.unwrap()[0];
+        assert_eq!(req.headers.get("x-test").unwrap(), "1");
+    }
+
+    #[tokio::test]
+    async fn with_api_base_routes_graphql() {
+        // The mock only answers POST /graphql.
+        let server = viewer_ok_server().await;
+        let client = Client::from_token("tok")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        assert_eq!(
+            client.endpoints().graphql().as_str(),
+            format!("{}/graphql", server.uri())
+        );
+        assert_eq!(viewer(&client).await.unwrap()["id"], "1");
+    }
+
+    #[test]
+    fn with_api_base_rejects_plain_http_off_loopback() {
+        let err = Client::from_token("tok")
+            .unwrap()
+            .with_api_base("http://example.com")
+            .unwrap_err();
+        assert!(matches!(err, LinearError::Config(_)), "{err:?}");
+        assert!(
+            err.to_string().starts_with("Configuration error: "),
+            "{err}"
+        );
+    }
+
     #[tokio::test]
     async fn execute_returns_graphql_errors() {
         let server = MockServer::start().await;
@@ -862,7 +1006,8 @@ mod tests {
 
         let client = Client::from_token("token")
             .unwrap()
-            .with_base_url(server.uri());
+            .with_api_base(&server.uri())
+            .unwrap();
 
         let result = client
             .execute::<serde_json::Value>("query { foo }", serde_json::json!({}), "foo")
@@ -883,7 +1028,8 @@ mod tests {
 
         let client = Client::from_token("token")
             .unwrap()
-            .with_base_url(server.uri());
+            .with_api_base(&server.uri())
+            .unwrap();
 
         let result = client
             .execute::<serde_json::Value>(
@@ -913,7 +1059,8 @@ mod tests {
 
         let client = Client::from_token("token")
             .unwrap()
-            .with_base_url(server.uri());
+            .with_api_base(&server.uri())
+            .unwrap();
 
         let result = client
             .execute::<serde_json::Value>(
@@ -945,7 +1092,8 @@ mod tests {
 
         let client = Client::from_token("token")
             .unwrap()
-            .with_base_url(server.uri());
+            .with_api_base(&server.uri())
+            .unwrap();
 
         let result: serde_json::Value = client
             .execute("query { viewer { id } }", serde_json::json!({}), "viewer")
@@ -979,7 +1127,8 @@ mod tests {
 
         let client = Client::from_token("token")
             .unwrap()
-            .with_base_url(server.uri());
+            .with_api_base(&server.uri())
+            .unwrap();
 
         let conn: Connection<serde_json::Value> = client
             .execute_connection(
@@ -1009,7 +1158,8 @@ mod tests {
 
         let client = Client::from_token("my-secret-token")
             .unwrap()
-            .with_base_url(server.uri());
+            .with_api_base(&server.uri())
+            .unwrap();
 
         let result: serde_json::Value = client
             .execute("query { viewer { id } }", serde_json::json!({}), "viewer")

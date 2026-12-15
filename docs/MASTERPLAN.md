@@ -150,7 +150,7 @@ let created = client.issue_create(IssueCreateInput {
 - `LinearError::Authentication { message, errors }` — invalid or expired token
 - `LinearError::RateLimited { retry_after, message, errors, status }` — rate limited
 - `LinearError::Forbidden { message, errors }` — insufficient permissions
-- `LinearError::Network(reqwest::Error)` — transport error
+- `LinearError::Network(NetworkError)` — transport error (lineark's own type; the reqwest error is its `source()`, #194)
 - `LinearError::GraphQL { errors, query_name, status }` — other GraphQL-level errors (includes query name for diagnostics)
 - `LinearError::MutationFailed { operation, payload }` — a mutation returned `success: false`
 - `LinearError::HttpError { status, body }` — non-2xx HTTP responses without GraphQL errors

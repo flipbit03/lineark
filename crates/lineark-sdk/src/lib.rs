@@ -3,6 +3,7 @@
 pub mod auth;
 pub mod client;
 mod document;
+pub mod endpoints;
 pub mod error;
 pub mod field_selection;
 pub mod field_update;
@@ -12,10 +13,13 @@ pub mod pagination;
 mod retry;
 
 // Re-export key types at crate root for convenience.
-pub use client::Client;
-pub use error::LinearError;
+pub use client::{http_client_builder, Client};
+pub use endpoints::Endpoints;
+pub use error::{LinearError, NetworkError};
 pub use field_selection::FieldCompatible;
 pub use field_selection::GraphQLFields;
 pub use field_update::MaybeUndefined;
 pub use lineark_derive::GraphQLFields;
 pub use pagination::{Connection, PageInfo};
+/// The reqwest version lineark uses, to build a client for [`Client::with_http_client`].
+pub use reqwest;

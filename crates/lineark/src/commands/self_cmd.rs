@@ -76,7 +76,7 @@ async fn update_binary(version: &str) -> Result<()> {
 
     println!("Downloading from GitHub Releases...");
 
-    let client = reqwest::Client::new();
+    let client = version_check::github_http()?;
     let bytes = client
         .get(&url)
         .header("User-Agent", "lineark-self-update")
