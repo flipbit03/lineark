@@ -32,7 +32,9 @@ pub struct Client {
     /// Whether `http` came from the caller ([`Client::with_http_client`]): then
     /// lineark never rebuilds it.
     custom_http: bool,
-    token: String,
+    /// Where each request's credential comes from; shared by clones, so a renewal
+    /// is seen everywhere.
+    auth: std::sync::Arc<dyn auth::TokenProvider>,
     endpoints: Endpoints,
     timeout: Duration,
     max_retries: u32,
@@ -79,7 +81,7 @@ fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
 impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
-            .field("token", &"<redacted>")
+            .field("auth", &self.auth)
             .field("endpoints", &self.endpoints)
             .field("timeout", &self.timeout)
             .field("max_retries", &self.max_retries)
@@ -179,16 +181,42 @@ fn value_at(data: serde_json::Value, path: &[&str]) -> Result<serde_json::Value,
 }
 
 impl Client {
-    /// Create a client with an explicit API token.
+    /// Create a client with an explicit API key, sent as is (`Authorization: <key>`).
     pub fn from_token(token: impl Into<String>) -> Result<Self, LinearError> {
         let token = token.into();
         if token.is_empty() {
             return Err(LinearError::AuthConfig("Token cannot be empty".to_string()));
         }
+        Self::from_token_provider(std::sync::Arc::new(auth::StaticToken::new(
+            auth::Credential::api_key(token),
+        )))
+    }
+
+    /// Create a client with an OAuth access token minted elsewhere, sent as
+    /// `Authorization: Bearer <token>`. It isn't renewed; for that, use a provider
+    /// ([`from_token_provider`](Self::from_token_provider)).
+    pub fn from_oauth_token(token: impl Into<String>) -> Result<Self, LinearError> {
+        let token = token.into();
+        if token.is_empty() {
+            return Err(LinearError::AuthConfig("Token cannot be empty".to_string()));
+        }
+        Self::from_token_provider(std::sync::Arc::new(auth::StaticToken::new(
+            auth::Credential::bearer(token),
+        )))
+    }
+
+    /// Create a client that asks `provider` for the credential before every request.
+    /// Clones share it. When Linear refuses a credential and the provider's
+    /// [`refused`](auth::TokenProvider::refused) says it can renew, the request is sent
+    /// once more with the new credential (mutations too: a refused request wasn't run),
+    /// outside [`with_max_retries`](Self::with_max_retries).
+    pub fn from_token_provider(
+        provider: std::sync::Arc<dyn auth::TokenProvider>,
+    ) -> Result<Self, LinearError> {
         Ok(Self {
             http: build_http(DEFAULT_TIMEOUT)?,
             custom_http: false,
-            token,
+            auth: provider,
             endpoints: Endpoints::linear(),
             timeout: DEFAULT_TIMEOUT,
             max_retries: 0,
@@ -419,12 +447,24 @@ impl Client {
         let mut last = None;
         let attempts = async {
             let mut attempt = 0;
+            // One more request after the provider renewed a refused credential.
+            let mut auth_retried = false;
             loop {
-                let err = match self
-                    .execute_once(&mut last, name, query, &variables, path)
-                    .await
-                {
-                    Ok(v) => return (attempt + 1, Ok(v)),
+                let sent = attempt + 1 + u32::from(auth_retried);
+                let err = match self.auth.credential().await {
+                    Ok(cred) => match self
+                        .execute_once(&cred, &mut last, name, query, &variables, path)
+                        .await
+                    {
+                        Ok(v) => return (sent, Ok(v)),
+                        Err(LinearError::Authentication { .. })
+                            if !auth_retried && self.auth.refused(&cred) =>
+                        {
+                            auth_retried = true;
+                            continue;
+                        }
+                        Err(e) => e,
+                    },
                     Err(e) => e,
                 };
                 let wait = retry::retry_decision(&err, kind, attempt)
@@ -435,8 +475,8 @@ impl Client {
                         self.wait(wait).await;
                         attempt += 1;
                     }
-                    None if self.max_retries == 0 => return (attempt + 1, Err(err)),
-                    None => return (attempt + 1, Err(retry::annotate(err, attempt + 1, kind))),
+                    None if self.max_retries == 0 => return (sent, Err(err)),
+                    None => return (sent, Err(retry::annotate(err, attempt + 1, kind))),
                 }
             }
         };
@@ -475,6 +515,7 @@ impl Client {
     /// Send one GraphQL request, without retries, and deserialize the value at `path`.
     async fn execute_once<T: DeserializeOwned>(
         &self,
+        cred: &auth::Credential,
         last: &mut Option<(u16, Option<crate::RateLimitInfo>)>,
         name: Option<&str>,
         query: &str,
@@ -493,7 +534,7 @@ impl Client {
         let mut request = self
             .http
             .post(self.endpoints.graphql().clone())
-            .header("Authorization", &self.token)
+            .header("Authorization", cred.header_value())
             .header("Content-Type", "application/json")
             .header(
                 "User-Agent",
@@ -726,8 +767,9 @@ impl Client {
         &self.http
     }
 
-    pub(crate) fn token(&self) -> &str {
-        &self.token
+    /// The token provider (for file downloads, which renew the same way).
+    pub(crate) fn auth(&self) -> &dyn auth::TokenProvider {
+        self.auth.as_ref()
     }
 }
 
@@ -782,7 +824,7 @@ mod tests {
     #[test]
     fn from_token_valid() {
         let client = Client::from_token("lin_api_test123").unwrap();
-        assert_eq!(client.token, "lin_api_test123");
+        assert!(format!("{client:?}").contains("ApiKey"));
         assert_eq!(client.endpoints(), &Endpoints::linear());
     }
 
@@ -1628,5 +1670,294 @@ mod tests {
             .unwrap();
 
         assert_eq!(result["id"], "1");
+    }
+}
+
+#[cfg(test)]
+mod auth_tests {
+    use super::*;
+    use crate::auth::{BoxFuture, Credential, TokenProvider};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+    use wiremock::matchers::{header, method};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    /// Hands out `t1` until Linear refuses it, then `t2`; counts calls.
+    #[derive(Debug, Default)]
+    struct RotatingProvider {
+        renewed: Mutex<bool>,
+        renewals: AtomicUsize,
+        credential_calls: AtomicUsize,
+        refused_calls: AtomicUsize,
+    }
+
+    impl TokenProvider for RotatingProvider {
+        fn credential(&self) -> BoxFuture<'_, Result<Credential, LinearError>> {
+            self.credential_calls.fetch_add(1, Ordering::SeqCst);
+            let token = if *self.renewed.lock().unwrap() {
+                "t2"
+            } else {
+                "t1"
+            };
+            Box::pin(async move { Ok(Credential::bearer(token)) })
+        }
+
+        fn refused(&self, rejected: &Credential) -> bool {
+            self.refused_calls.fetch_add(1, Ordering::SeqCst);
+            let mut renewed = self.renewed.lock().unwrap();
+            match rejected.secret() {
+                // Renew once; a stale report for t1 after that just retries.
+                "t1" => {
+                    if !*renewed {
+                        *renewed = true;
+                        self.renewals.fetch_add(1, Ordering::SeqCst);
+                    }
+                    true
+                }
+                _ => false,
+            }
+        }
+    }
+
+    #[derive(Debug)]
+    struct FailingProvider;
+
+    impl TokenProvider for FailingProvider {
+        fn credential(&self) -> BoxFuture<'_, Result<Credential, LinearError>> {
+            Box::pin(async { Err(LinearError::AuthConfig("no credentials".into())) })
+        }
+    }
+
+    fn ok() -> ResponseTemplate {
+        ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "data": { "viewer": { "id": "u" }, "issueCreate": { "success": true } }
+        }))
+    }
+
+    fn unauthorized() -> ResponseTemplate {
+        ResponseTemplate::new(401).set_body_string("Unauthorized")
+    }
+
+    async fn server(t1: ResponseTemplate, t2: ResponseTemplate) -> MockServer {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(header("authorization", "Bearer t1"))
+            .respond_with(t1)
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .and(header("authorization", "Bearer t2"))
+            .respond_with(t2)
+            .mount(&server)
+            .await;
+        server
+    }
+
+    fn rotating(server: &MockServer) -> (Arc<RotatingProvider>, Client) {
+        let provider = Arc::new(RotatingProvider::default());
+        let client = Client::from_token_provider(provider.clone())
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        (provider, client)
+    }
+
+    async fn query(client: &Client) -> Result<serde_json::Value, LinearError> {
+        client
+            .execute::<serde_json::Value>(
+                "query { viewer { id } }",
+                serde_json::json!({}),
+                "viewer",
+            )
+            .await
+    }
+
+    async fn requests(server: &MockServer) -> usize {
+        server.received_requests().await.unwrap().len()
+    }
+
+    #[tokio::test]
+    async fn from_oauth_token_sends_bearer() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(header("authorization", "Bearer my-oauth-token"))
+            .respond_with(ok())
+            .mount(&server)
+            .await;
+        let client = Client::from_oauth_token("my-oauth-token")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        query(&client).await.unwrap();
+    }
+
+    #[test]
+    fn client_debug_hides_oauth_token() {
+        let debug = format!(
+            "{:?}",
+            Client::from_oauth_token("lin_oauth_secret").unwrap()
+        );
+        assert!(!debug.contains("lin_oauth_secret"), "{debug}");
+        assert!(debug.contains("<redacted>"), "{debug}");
+    }
+
+    #[tokio::test]
+    async fn auth_error_renews_and_retries_once() {
+        let server = server(unauthorized(), ok()).await;
+        let (provider, client) = rotating(&server);
+        query(&client).await.unwrap();
+        assert_eq!(requests(&server).await, 2);
+        assert_eq!(provider.renewals.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn auth_error_retry_applies_to_mutations() {
+        let server = server(unauthorized(), ok()).await;
+        let (_, client) = rotating(&server);
+        client
+            .execute::<serde_json::Value>(
+                "mutation M { issueCreate { success } }",
+                serde_json::json!({}),
+                "issueCreate",
+            )
+            .await
+            .unwrap();
+        assert_eq!(requests(&server).await, 2);
+    }
+
+    #[tokio::test]
+    async fn second_auth_error_is_returned() {
+        let server = server(unauthorized(), unauthorized()).await;
+        let (_, client) = rotating(&server);
+        let err = query(&client).await.unwrap_err();
+        assert!(matches!(err, LinearError::Authentication { .. }), "{err:?}");
+        assert_eq!(requests(&server).await, 2);
+    }
+
+    #[tokio::test]
+    async fn static_token_auth_error_is_not_retried() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(unauthorized())
+            .mount(&server)
+            .await;
+        let client = Client::from_token("k")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        let err = query(&client).await.unwrap_err();
+        assert!(matches!(err, LinearError::Authentication { .. }), "{err:?}");
+        assert_eq!(requests(&server).await, 1);
+    }
+
+    #[tokio::test]
+    async fn stale_refusal_does_not_renew_twice() {
+        let server = server(unauthorized(), ok()).await;
+        let (provider, client) = rotating(&server);
+        let other = client.clone();
+        let (a, b) = tokio::join!(query(&client), query(&other));
+        a.unwrap();
+        b.unwrap();
+        assert_eq!(provider.renewals.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn graphql_auth_error_renews() {
+        let coded = ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "errors": [{ "message": "Authentication required", "extensions": { "code": "AUTHENTICATION_ERROR" } }]
+        }));
+        let server = server(coded, ok()).await;
+        let (provider, client) = rotating(&server);
+        query(&client).await.unwrap();
+        assert_eq!(provider.renewals.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn unauthorized_message_without_code_is_not_renewed() {
+        let uncoded = ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "errors": [{ "message": "You are unauthorized to delete this comment" }]
+        }));
+        let server = server(uncoded, ok()).await;
+        let (provider, client) = rotating(&server);
+        let err = query(&client).await.unwrap_err();
+        assert!(matches!(err, LinearError::GraphQL { .. }), "{err:?}");
+        assert_eq!(provider.refused_calls.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn forbidden_is_not_renewed() {
+        let server = server(ResponseTemplate::new(403).set_body_string("no"), ok()).await;
+        let (provider, client) = rotating(&server);
+        let err = query(&client).await.unwrap_err();
+        assert!(matches!(err, LinearError::Forbidden { .. }), "{err:?}");
+        assert_eq!(requests(&server).await, 1);
+        assert_eq!(provider.refused_calls.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn provider_error_is_returned() {
+        let server = MockServer::start().await;
+        let client = Client::from_token_provider(Arc::new(FailingProvider))
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        let err = query(&client).await.unwrap_err();
+        assert!(matches!(err, LinearError::AuthConfig(_)), "{err:?}");
+        assert_eq!(requests(&server).await, 0);
+    }
+
+    // ── File downloads ──────────────────────────────────────────────────────
+
+    fn uploads_client(server: &MockServer, client: Client) -> Client {
+        let endpoints = crate::Endpoints::linear()
+            .with_uploads_origin(&server.uri())
+            .unwrap();
+        client.with_endpoints(endpoints)
+    }
+
+    #[tokio::test]
+    async fn download_sends_bearer_for_oauth_token() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(header("authorization", "Bearer oauth-tok"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![1, 2, 3]))
+            .mount(&server)
+            .await;
+        let client = uploads_client(&server, Client::from_oauth_token("oauth-tok").unwrap());
+        let url = format!("{}/f", server.uri());
+        assert_eq!(
+            client.download(&url).bytes().await.unwrap().bytes,
+            vec![1, 2, 3]
+        );
+        let mut out = Vec::new();
+        client.download(&url).to_writer(&mut out).await.unwrap();
+        assert_eq!(out, vec![1, 2, 3]);
+    }
+
+    #[tokio::test]
+    async fn download_auth_error_renews_once() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(header("authorization", "Bearer t1"))
+            .respond_with(unauthorized())
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(header("authorization", "Bearer t2"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![9]))
+            .mount(&server)
+            .await;
+        let provider = Arc::new(RotatingProvider::default());
+        let client = uploads_client(
+            &server,
+            Client::from_token_provider(provider.clone()).unwrap(),
+        );
+        let r = client
+            .download(&format!("{}/f", server.uri()))
+            .bytes()
+            .await
+            .unwrap();
+        assert_eq!(r.bytes, vec![9]);
+        assert_eq!(requests(&server).await, 2);
     }
 }

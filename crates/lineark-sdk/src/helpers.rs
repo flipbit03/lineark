@@ -186,19 +186,38 @@ impl Download<'_> {
                 allowed: uploads.origin().ascii_serialization(),
             });
         }
-        let mut request = self.client.http().get(&self.url);
-        if to_uploads {
-            request = request.header("Authorization", self.client.token());
-        }
-        let response = request.send().await?;
-        let status = response.status();
-        telemetry::record_transfer(span, status.as_u16(), None);
-        if !status.is_success() {
-            return Err(LinearError::HttpError {
-                status: status.as_u16(),
-                body: error_body(response).await,
-            });
-        }
+        // Only the uploads origin gets the credential; a refused one is renewed and
+        // sent once more, as for GraphQL requests.
+        let mut auth_retried = false;
+        let response = loop {
+            let cred = if to_uploads {
+                Some(self.client.auth().credential().await?)
+            } else {
+                None
+            };
+            let mut request = self.client.http().get(&self.url);
+            if let Some(cred) = &cred {
+                request = request.header("Authorization", cred.header_value());
+            }
+            let response = request.send().await?;
+            let status = response.status();
+            telemetry::record_transfer(span, status.as_u16(), None);
+            if status == reqwest::StatusCode::UNAUTHORIZED && !auth_retried {
+                if let Some(cred) = &cred {
+                    if self.client.auth().refused(cred) {
+                        auth_retried = true;
+                        continue;
+                    }
+                }
+            }
+            if !status.is_success() {
+                return Err(LinearError::HttpError {
+                    status: status.as_u16(),
+                    body: error_body(response).await,
+                });
+            }
+            break response;
+        };
         let limit = self.max_size.unwrap_or(self.client.max_download_size());
         if let Some(len) = response.content_length().filter(|len| *len > limit) {
             return Err(LinearError::DownloadTooLarge {

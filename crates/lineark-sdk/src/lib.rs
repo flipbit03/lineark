@@ -15,6 +15,7 @@ mod retry;
 mod telemetry;
 
 // Re-export key types at crate root for convenience.
+pub use auth::{AuthScheme, Credential, StaticToken, TokenProvider};
 pub use client::{http_client_builder, Client};
 pub use endpoints::Endpoints;
 pub use error::{LinearError, NetworkError, PartialData};

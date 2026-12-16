@@ -1,10 +1,121 @@
-//! API token resolution.
+//! Authentication: token resolution and token providers.
 //!
-//! Supports three sources (in precedence order): explicit token, the
-//! `LINEAR_API_TOKEN` environment variable, and a token file at any path.
+//! A [`Client`](crate::Client) asks its [`TokenProvider`] for a [`Credential`] before
+//! every request. [`StaticToken`] holds a fixed one (an API key, or an OAuth token
+//! minted elsewhere); a provider that can renew its token (e.g. OAuth client
+//! credentials) implements [`TokenProvider::refused`], and the client then retries a
+//! refused request once with the renewed credential.
+//!
+//! Token resolution supports three sources (in precedence order): explicit token,
+//! the `LINEAR_API_TOKEN` environment variable, and a token file at any path.
 
 use crate::error::LinearError;
+use std::fmt;
+use std::future::Future;
 use std::path::Path;
+use std::pin::Pin;
+
+/// A boxed, `Send` future: what [`TokenProvider::credential`] returns (`async fn` in a
+/// trait isn't object-safe, and the client stores `Arc<dyn TokenProvider>`).
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// Where a [`Client`](crate::Client) gets the credential for each request.
+///
+/// Called before every request, from every clone of the client (they share the
+/// provider): implementations cache and renew internally.
+pub trait TokenProvider: Send + Sync + fmt::Debug + 'static {
+    /// The credential for the next request.
+    fn credential(&self) -> BoxFuture<'_, Result<Credential, LinearError>>;
+
+    /// Linear refused `rejected` (an authentication error). Return `true` when a later
+    /// [`credential`](Self::credential) call may return a different credential; the
+    /// client then retries the request once. Called with the credential that was sent,
+    /// so a provider can tell a stale report (it already renewed) from a fresh one.
+    /// Default: `false` (nothing to renew).
+    fn refused(&self, rejected: &Credential) -> bool {
+        let _ = rejected;
+        false
+    }
+}
+
+/// How a credential goes in the `Authorization` header.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum AuthScheme {
+    /// `Authorization: <key>`: a Linear API key (sent byte for byte).
+    ApiKey,
+    /// `Authorization: Bearer <token>`: an OAuth access token.
+    Bearer,
+}
+
+/// A secret and how to send it. Its `Debug` output never shows the secret.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Credential {
+    secret: String,
+    scheme: AuthScheme,
+}
+
+impl Credential {
+    /// An API key: `Authorization: <secret>`, byte for byte.
+    pub fn api_key(secret: impl Into<String>) -> Self {
+        Self {
+            secret: secret.into(),
+            scheme: AuthScheme::ApiKey,
+        }
+    }
+
+    /// An OAuth access token: `Authorization: Bearer <secret>`.
+    pub fn bearer(secret: impl Into<String>) -> Self {
+        Self {
+            secret: secret.into(),
+            scheme: AuthScheme::Bearer,
+        }
+    }
+
+    /// How it's sent.
+    pub fn scheme(&self) -> AuthScheme {
+        self.scheme
+    }
+
+    /// The secret itself (e.g. to revoke it).
+    pub fn secret(&self) -> &str {
+        &self.secret
+    }
+
+    /// The `Authorization` header value.
+    pub(crate) fn header_value(&self) -> String {
+        match self.scheme {
+            AuthScheme::ApiKey => self.secret.clone(),
+            AuthScheme::Bearer => format!("Bearer {}", self.secret),
+        }
+    }
+}
+
+impl fmt::Debug for Credential {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Credential")
+            .field("scheme", &self.scheme)
+            .field("secret", &"<redacted>")
+            .finish()
+    }
+}
+
+/// A fixed credential: never renewed ([`TokenProvider::refused`] is `false`).
+#[derive(Debug, Clone)]
+pub struct StaticToken(Credential);
+
+impl StaticToken {
+    pub fn new(credential: Credential) -> Self {
+        Self(credential)
+    }
+}
+
+impl TokenProvider for StaticToken {
+    fn credential(&self) -> BoxFuture<'_, Result<Credential, LinearError>> {
+        let credential = self.0.clone();
+        Box::pin(async move { Ok(credential) })
+    }
+}
 
 /// Resolve a Linear API token from a file at the given path.
 pub fn token_from_file(path: &Path) -> Result<String, LinearError> {
@@ -38,6 +149,35 @@ pub fn token_from_env() -> Result<String, LinearError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn credential_header_values() {
+        assert_eq!(Credential::api_key("k").header_value(), "k");
+        assert_eq!(Credential::bearer("t").header_value(), "Bearer t");
+        assert_eq!(
+            Credential::api_key("Bearer xyz").header_value(),
+            "Bearer xyz"
+        );
+        assert_eq!(Credential::bearer("t").scheme(), AuthScheme::Bearer);
+        assert_eq!(Credential::bearer("t").secret(), "t");
+    }
+
+    #[test]
+    fn credential_debug_hides_secret() {
+        let debug = format!("{:?}", Credential::bearer("secret-xyz"));
+        assert!(!debug.contains("secret-xyz"), "{debug}");
+        assert!(debug.contains("Bearer"), "{debug}");
+        let debug = format!("{:?}", StaticToken::new(Credential::api_key("secret-xyz")));
+        assert!(!debug.contains("secret-xyz"), "{debug}");
+    }
+
+    #[tokio::test]
+    async fn static_token_never_renews() {
+        let t = StaticToken::new(Credential::api_key("k"));
+        let c = t.credential().await.unwrap();
+        assert_eq!(c, Credential::api_key("k"));
+        assert!(!t.refused(&c));
+    }
     use std::sync::Mutex;
 
     /// Guards all tests that manipulate the `LINEAR_API_TOKEN` env var.
