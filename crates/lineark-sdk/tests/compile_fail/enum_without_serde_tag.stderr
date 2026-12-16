@@ -1,0 +1,5 @@
+error: a GraphQLFields enum needs `#[serde(tag = "__typename")]`: the selection asks for `__typename` and serde picks the variant by it (without it, serde expects externally tagged JSON and every response fails)
+  --> tests/compile_fail/enum_without_serde_tag.rs:15:6
+   |
+15 | enum Inbox {
+   |      ^^^^^

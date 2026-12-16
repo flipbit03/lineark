@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: variant tag must equal the GraphQL type name of its full_type (name the variant after the type, or add #[serde(rename = "<TypeName>")])
+  --> tests/compile_fail/enum_tag_mismatch.rs:16:5
+   |
+16 |     Project(ProjectNotifRow),
+   |     ^^^^^^^ evaluation of `_` failed here
