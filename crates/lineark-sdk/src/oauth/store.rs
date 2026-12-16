@@ -23,20 +23,22 @@ pub const STORED_TOKEN_VERSION: u32 = 1;
 /// Where a [`ClientCredentials`](super::ClientCredentials) keeps its token. A store
 /// holds one token: one store per provider.
 ///
-/// Several instances of one app may share a store (a database row, a file): tokens
-/// with the same scopes coexist at Linear, so the last writer wins and every
-/// instance's token stays valid.
+/// Several instances of one app may share a store (a database row, a file): an
+/// instance that starts after another loads its token, so they share it. When one
+/// renews it, the replaced token is revoked, and each other instance pays one refused
+/// request (it renews and retries at once). Calls time out after 10 s.
 ///
 /// A sketch over a database table:
 ///
 /// ```ignore
+/// // create table linear_token (id int primary key, json text not null)
 /// #[derive(Debug)]
 /// struct DbStore(sqlx::PgPool);
 ///
 /// impl TokenStore for DbStore {
 ///     fn load(&self) -> BoxFuture<'_, Result<Option<StoredToken>, LinearError>> {
 ///         Box::pin(async move {
-///             let row: Option<(String,)> = sqlx::query_as("select json from linear_token")
+///             let row: Option<(String,)> = sqlx::query_as("select json from linear_token where id = 1")
 ///                 .fetch_optional(&self.0).await.map_err(|e| LinearError::Internal(e.to_string()))?;
 ///             Ok(row.and_then(|(json,)| serde_json::from_str(&json).ok()))
 ///         })
@@ -44,14 +46,14 @@ pub const STORED_TOKEN_VERSION: u32 = 1;
 ///     fn save(&self, token: &StoredToken) -> BoxFuture<'_, Result<(), LinearError>> {
 ///         let json = serde_json::to_string(token).unwrap();
 ///         Box::pin(async move {
-///             sqlx::query("insert into linear_token values ($1) on conflict do update set json = $1")
+///             sqlx::query("insert into linear_token values (1, $1) on conflict (id) do update set json = $1")
 ///                 .bind(json).execute(&self.0).await.map_err(|e| LinearError::Internal(e.to_string()))?;
 ///             Ok(())
 ///         })
 ///     }
 ///     fn clear(&self) -> BoxFuture<'_, Result<(), LinearError>> {
 ///         Box::pin(async move {
-///             sqlx::query("delete from linear_token").execute(&self.0).await
+///             sqlx::query("delete from linear_token where id = 1").execute(&self.0).await
 ///                 .map_err(|e| LinearError::Internal(e.to_string()))?;
 ///             Ok(())
 ///         })
@@ -164,7 +166,7 @@ fn load_file(path: &Path) -> Result<Option<StoredToken>, LinearError> {
         use std::os::unix::fs::PermissionsExt;
         if meta.permissions().mode() & 0o077 != 0 {
             return Err(LinearError::AuthConfig(format!(
-                "{} is readable by other users; chmod 600 it",
+                "{} is accessible by other users; chmod 600 it",
                 path.display()
             )));
         }
@@ -199,11 +201,15 @@ fn save_file(path: &Path, token: &StoredToken) -> Result<(), LinearError> {
     use std::io::Write;
     let json = serde_json::to_string_pretty(token)
         .map_err(|e| LinearError::Internal(format!("Could not encode the token: {e}")))?;
+    // A fresh name per save (two providers in one process may save at once), created
+    // exclusively: an existing file or symlink planted there is never written through.
+    static SAVES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = SAVES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut tmp_name = path.as_os_str().to_owned();
-    tmp_name.push(format!(".tmp-{}", std::process::id()));
+    tmp_name.push(format!(".tmp-{}-{n}", std::process::id()));
     let tmp = PathBuf::from(tmp_name);
     let mut options = std::fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
+    options.write(true).create_new(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;

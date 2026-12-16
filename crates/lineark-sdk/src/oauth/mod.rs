@@ -38,6 +38,8 @@ const DEFAULT_LIFETIME: Duration = Duration::from_secs(24 * 60 * 60);
 /// before trying again; a token fetched less than this long ago isn't renewed on a
 /// refusal either.
 const COOL_DOWN: Duration = Duration::from_secs(60);
+/// Longest wait for a token store call: a hung store must not block requests.
+const STORE_TIMEOUT: Duration = Duration::from_secs(10);
 /// Longest error body kept from the token endpoint.
 const MAX_ERROR_TEXT: usize = 500;
 
@@ -144,6 +146,8 @@ struct Cached {
     scopes: Vec<String>,
     /// Linear refused it: fetch a new one on the next call.
     stale: bool,
+    /// Loaded from the store: its age is uncertain, so a refusal always renews it.
+    from_store: bool,
 }
 
 #[derive(serde::Deserialize)]
@@ -205,7 +209,8 @@ impl ClientCredentials {
     /// [`credential`](TokenProvider::credential) call (and used when it belongs to this
     /// client id, hasn't expired, and covers one of the configured scope sets), and
     /// every new token is saved, before the one it replaces is revoked. [`revoke`]
-    /// clears it. A failing store never fails a request; see [`store`].
+    /// clears it (when a token is cached). A failing or hung store (calls time out
+    /// after 10 s) never fails a request; see [`store`].
     ///
     /// [`revoke`]: Self::revoke
     pub fn with_store(mut self, store: std::sync::Arc<dyn TokenStore>) -> Self {
@@ -245,8 +250,13 @@ impl ClientCredentials {
             }
         }
         if let Some(store) = &self.store {
-            if let Err(e) = store.clear().await {
-                crate::telemetry::warn("could not clear the stored OAuth token", &e);
+            match tokio::time::timeout(STORE_TIMEOUT, store.clear()).await {
+                Ok(Ok(())) => {}
+                Ok(Err(e)) => crate::telemetry::warn("could not clear the stored OAuth token", &e),
+                Err(_) => crate::telemetry::warn(
+                    "could not clear the stored OAuth token",
+                    &LinearError::Internal("the token store timed out".into()),
+                ),
             }
         }
         Ok(())
@@ -326,7 +336,13 @@ impl ClientCredentials {
                 // Save before revoking the old one: a crash in between leaves the store
                 // with the new token (the old one just expires).
                 if let Some(store) = &self.store {
-                    if let Err(e) = store.save(&stored).await {
+                    let saved = tokio::time::timeout(STORE_TIMEOUT, store.save(&stored)).await;
+                    let err = match saved {
+                        Ok(Ok(())) => None,
+                        Ok(Err(e)) => Some(e),
+                        Err(_) => Some(LinearError::Internal("the token store timed out".into())),
+                    };
+                    if let Some(e) = err {
                         crate::telemetry::warn("could not save the OAuth token", &e);
                     }
                 }
@@ -371,20 +387,32 @@ impl ClientCredentials {
         let Some(store) = &self.store else {
             return false;
         };
-        if self.lock().loaded {
-            return false;
+        {
+            // Only before the first token: the one in memory is always newer than the
+            // stored one (and may be refused, which a reload must not undo).
+            let st = self.lock();
+            if st.loaded || st.cached.is_some() {
+                return false;
+            }
         }
-        let stored = match store.load().await {
-            Ok(t) => t,
-            Err(e) => {
+        let stored = match tokio::time::timeout(STORE_TIMEOUT, store.load()).await {
+            Ok(Ok(t)) => t,
+            Ok(Err(e)) => {
                 crate::telemetry::warn("could not load the stored OAuth token", &e);
+                return false;
+            }
+            Err(_) => {
+                crate::telemetry::warn(
+                    "could not load the stored OAuth token",
+                    &LinearError::Internal("the token store timed out".into()),
+                );
                 return false;
             }
         };
         let mut st = self.lock();
         st.loaded = true;
         let Some(t) = stored else { return false };
-        if t.client_id != self.client_id {
+        if t.version != store::STORED_TOKEN_VERSION || t.client_id != self.client_id {
             return false;
         }
         let covers = self
@@ -461,6 +489,7 @@ impl ClientCredentials {
                         issued_at_wall: SystemTime::now(),
                         scopes,
                         stale: false,
+                        from_store: false,
                     });
                 }
                 401 => {
@@ -538,15 +567,25 @@ fn unix_secs(t: SystemTime) -> u64 {
 impl Cached {
     /// A stored token in this process's clock, or `None` when it has expired.
     fn from_stored(t: &StoredToken, now: Instant) -> Option<Self> {
+        // Clamped like a fetched token's lifetime: corrupt times must not overflow.
+        const MAX: Duration = Duration::from_secs(10 * 365 * 24 * 3600);
         let wall_now = SystemTime::now();
-        let expires_at_wall = SystemTime::UNIX_EPOCH + Duration::from_secs(t.expires_at);
-        let remaining = expires_at_wall.duration_since(wall_now).ok()?;
+        let expires_at_wall =
+            SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(t.expires_at))?;
+        let remaining = expires_at_wall.duration_since(wall_now).ok()?.min(MAX);
+        let expires_at_wall = wall_now + remaining;
         let issued_at_wall = if t.issued_at > 0 {
-            SystemTime::UNIX_EPOCH + Duration::from_secs(t.issued_at)
+            SystemTime::UNIX_EPOCH
+                .checked_add(Duration::from_secs(t.issued_at))
+                .filter(|t| *t <= wall_now)
+                .unwrap_or(wall_now)
         } else {
             wall_now
         };
-        let age = wall_now.duration_since(issued_at_wall).unwrap_or_default();
+        let age = wall_now
+            .duration_since(issued_at_wall)
+            .unwrap_or_default()
+            .min(MAX);
         let fetched_at = now.checked_sub(age).unwrap_or(now);
         let lifetime = age + remaining;
         Some(Self {
@@ -558,6 +597,7 @@ impl Cached {
             issued_at_wall,
             scopes: t.scopes.clone(),
             stale: false,
+            from_store: true,
         })
     }
 
@@ -599,8 +639,9 @@ impl TokenProvider for ClientCredentials {
         let mut st = self.lock();
         match st.cached.as_mut() {
             Some(c) if &c.credential == rejected => {
-                // A brand-new token being refused won't be fixed by another one.
-                if now.saturating_duration_since(c.fetched_at) < COOL_DOWN {
+                // A brand-new token being refused won't be fixed by another one (a
+                // stored one may be long dead: always renew it).
+                if !c.from_store && now.saturating_duration_since(c.fetched_at) < COOL_DOWN {
                     return false;
                 }
                 c.stale = true;
@@ -1257,8 +1298,52 @@ mod tests {
         p.advance(Duration::from_secs(901));
         assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-2"));
         assert_eq!(store.saves.load(std::sync::atomic::Ordering::SeqCst), 2);
-        // A failed load is retried at the next fetch.
-        assert_eq!(store.loads.load(std::sync::atomic::Ordering::SeqCst), 2);
+        // A failed load isn't retried once a token is in memory (it's newer than
+        // anything stored).
+        assert_eq!(store.loads.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn refused_stored_token_renews_at_once() {
+        let server = server_with(tokens(Some(3600))).await;
+        let store = Arc::new(MemoryStore::default());
+        // issued_at unknown (0): its age can't be told.
+        let mut t = stored("my-client", "saved", 0, 3000, &["read", "write"]);
+        t.issued_at = 0;
+        *store.token.lock().unwrap() = Some(t);
+        let p = with_memory(&server, store.clone());
+        let c = p.credential().await.unwrap();
+        assert_eq!(c, Credential::bearer("saved"));
+        assert!(
+            p.refused(&c),
+            "a stored token is always renewed on a refusal"
+        );
+        // The reload must not bring the refused token back.
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-1"));
+        assert_eq!(store.loads.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn unknown_version_from_a_custom_store_is_ignored() {
+        let server = server_with(tokens(Some(3600))).await;
+        let store = Arc::new(MemoryStore::default());
+        let mut t = stored("my-client", "saved", 60, 3000, &["read", "write"]);
+        t.version = 7;
+        *store.token.lock().unwrap() = Some(t);
+        let p = with_memory(&server, store);
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-1"));
+    }
+
+    #[tokio::test]
+    async fn corrupt_stored_times_do_not_panic() {
+        let server = server_with(tokens(Some(3600))).await;
+        let store = Arc::new(MemoryStore::default());
+        let mut t = stored("my-client", "saved", 60, 3000, &["read", "write"]);
+        t.expires_at = u64::MAX;
+        t.issued_at = u64::MAX;
+        *store.token.lock().unwrap() = Some(t);
+        let p = with_memory(&server, store);
+        p.credential().await.unwrap();
     }
 
     #[tokio::test]

@@ -84,7 +84,7 @@ let auth = Arc::new(
 
 - The token is loaded at the first `credential()` call (used when it's this app's, unexpired, and covers a configured scope set) and every new token is saved, before the one it replaces is revoked. `revoke()` clears the store.
 - The file holds a live token: it's written atomically with mode `0600`, a file readable by others is refused, and it must not be committed or baked into an image. The parent directory must exist.
-- Several instances may share one store (the last writer wins; tokens with the same scopes coexist at Linear).
+- Several instances may share one store: a later instance loads the running one's token; when one renews, the replaced token is revoked and each other instance pays one refused request (renewed and retried at once). Store calls time out after 10 s.
 - A failing store never fails a request: the provider works as without one, and reports it with a `WARN` event (feature `tracing`). Implement `TokenStore` for a database or a secrets manager.
 
 ### Custom token providers
