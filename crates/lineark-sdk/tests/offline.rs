@@ -1865,11 +1865,18 @@ struct OnIssueLabels {
 }
 
 #[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = ProjectLabel)]
+#[allow(dead_code)]
+struct ProjectLabelRow {
+    name: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
 #[graphql(full_type = Node)]
 #[allow(dead_code)]
 struct OnProjectLabels {
     #[graphql(on = Project, nested, args(first = 3))]
-    labels: Option<Connection<LabelRow>>,
+    labels: Option<Connection<ProjectLabelRow>>,
 }
 
 #[test]
@@ -2141,4 +2148,178 @@ fn enum_variant_with_empty_selection_has_no_fragment() {
     let project: KindsOnly =
         serde_json::from_value(serde_json::json!({ "__typename": "ProjectNotification" })).unwrap();
     assert!(matches!(project, KindsOnly::Other), "{project:?}");
+}
+
+// ── Nested fields are checked against the field's schema type (#216) ────────────
+//
+// The derive rebuilds a nested field's type with its leaf replaced by the leaf's
+// full type, and checks it against the full type's field with `FieldCompatible`.
+// These must compile (the wrong-type cases are in `tests/compile_fail/nested_*`)
+// and select as before.
+
+/// `Issue.parent` is `Option<Box<Issue>>`: a lean `Option<IssueRef>`,
+/// `Option<Box<IssueRef>>` or bare `IssueRef` (full type `Issue`) all match.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct ParentAsOption {
+    #[graphql(nested)]
+    parent: Option<IssueRef>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct ParentAsOptionBox {
+    #[graphql(nested)]
+    parent: std::option::Option<std::boxed::Box<IssueRef>>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct ParentBare {
+    #[graphql(nested)]
+    parent: IssueRef,
+}
+
+#[test]
+fn nested_check_accepts_option_box() {
+    assert_eq!(
+        <ParentAsOption as GraphQLFields>::selection(),
+        "parent { id }"
+    );
+    assert_eq!(
+        <ParentAsOptionBox as GraphQLFields>::selection(),
+        "parent { id }"
+    );
+    assert_eq!(<ParentBare as GraphQLFields>::selection(), "parent { id }");
+}
+
+/// `IssueHistory.addedLabels` is `Option<Vec<IssueLabel>>`: `Option<Vec<LabelRow>>`
+/// and `Vec<LabelRow>` (full type `IssueLabel`) match.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueHistory)]
+#[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
+struct HistoryLabels {
+    #[graphql(nested)]
+    added_labels: Option<Vec<LabelRow>>,
+    #[graphql(nested)]
+    removed_labels: Vec<LabelRow>,
+}
+
+#[test]
+fn nested_check_accepts_vec_in_option() {
+    assert_eq!(
+        <HistoryLabels as GraphQLFields>::selection(),
+        "addedLabels { name } removedLabels { name }"
+    );
+}
+
+/// `Issue.labels` is `Option<IssueLabelConnection>`, the full type of
+/// `Connection<LabelRow>`; `Issue.children` is `Option<IssueConnection>`.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct IssueConnections {
+    #[graphql(nested)]
+    labels: Connection<LabelRow>,
+    #[graphql(nested)]
+    children: std::option::Option<lineark_sdk::Connection<IssueRef>>,
+}
+
+#[test]
+fn nested_check_accepts_connection() {
+    let page_info = "pageInfo { hasNextPage endCursor hasPreviousPage startCursor }";
+    assert_eq!(
+        <IssueConnections as GraphQLFields>::selection(),
+        format!(
+            "labels {{ nodes {{ name }} {page_info} }} children {{ nodes {{ id }} {page_info} }}"
+        )
+    );
+}
+
+/// `NotificationEdge.node` is `Option<Notification>`, the full type of the enum
+/// `Inbox`.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = NotificationEdge)]
+#[allow(dead_code)]
+struct InboxEdge {
+    #[graphql(nested)]
+    node: Option<Inbox>,
+}
+
+#[test]
+fn nested_check_accepts_enum_over_interface() {
+    assert_eq!(
+        <InboxEdge as GraphQLFields>::selection(),
+        format!("node {{ {} }}", <Inbox as GraphQLFields>::selection())
+    );
+}
+
+/// The derive names every path it emits in full (`::lineark_sdk::GraphQLFields`,
+/// `::std::string::String`, …): it works in a module that imports neither the
+/// trait nor the prelude.
+#[allow(dead_code)]
+mod derive_without_imports {
+    #![no_implicit_prelude]
+
+    #[derive(::lineark_sdk::GraphQLFields, ::serde::Deserialize)]
+    #[graphql(full_type = ::lineark_sdk::generated::types::IssueLabel)]
+    pub struct Label {
+        name: ::std::option::Option<::std::string::String>,
+    }
+
+    #[derive(::lineark_sdk::GraphQLFields, ::serde::Deserialize)]
+    #[graphql(full_type = ::lineark_sdk::generated::types::Notification)]
+    pub struct Row {
+        id: ::std::option::Option<::std::string::String>,
+        #[graphql(typename)]
+        #[serde(rename = "__typename")]
+        typename: ::std::option::Option<::std::string::String>,
+        #[graphql(nested, on = ::lineark_sdk::generated::types::IssueNotification)]
+        issue: ::std::option::Option<Labels>,
+    }
+
+    #[derive(::lineark_sdk::GraphQLFields, ::serde::Deserialize)]
+    #[graphql(full_type = ::lineark_sdk::generated::types::Issue)]
+    pub struct Labels {
+        #[graphql(nested, args(first = 3))]
+        labels: ::lineark_sdk::Connection<Label>,
+    }
+
+    #[derive(::lineark_sdk::GraphQLFields, ::serde::Deserialize)]
+    #[graphql(full_type = ::lineark_sdk::generated::types::IssueNotification)]
+    pub struct IssueNotif {
+        id: ::std::option::Option<::std::string::String>,
+    }
+
+    #[derive(::lineark_sdk::GraphQLFields, ::serde::Deserialize)]
+    #[graphql(full_type = ::lineark_sdk::generated::types::Notification)]
+    #[serde(tag = "__typename")]
+    pub enum Kinds {
+        IssueNotification(IssueNotif),
+        #[serde(other)]
+        Other,
+    }
+}
+
+#[test]
+fn derive_needs_no_trait_import() {
+    assert_eq!(
+        <derive_without_imports::Label as GraphQLFields>::selection(),
+        "name"
+    );
+    let labels = <derive_without_imports::Labels as GraphQLFields>::selection();
+    assert!(labels.starts_with("labels(first: $labels_"), "{labels}");
+    let row = <derive_without_imports::Row as GraphQLFields>::selection();
+    assert_eq!(
+        row,
+        format!("id __typename ... on IssueNotification {{ issue {{ {labels} }} }}")
+    );
+    assert_eq!(
+        <derive_without_imports::Kinds as GraphQLFields>::selection(),
+        "__typename ... on IssueNotification { id }"
+    );
 }

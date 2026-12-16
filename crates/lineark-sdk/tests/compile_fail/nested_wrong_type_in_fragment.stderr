@@ -1,0 +1,23 @@
+error[E0277]: field type `Option<lineark_sdk::generated::types::User>` does not match the schema type `Option<lineark_sdk::generated::types::Issue>`
+  --> tests/compile_fail/nested_wrong_type_in_fragment.rs:17:12
+   |
+17 |     issue: Option<UserLean>,
+   |            ^^^^^^ unsatisfied trait bound
+   |
+   = help: the trait `FieldCompatible<Option<lineark_sdk::generated::types::User>>` is not implemented for `Option<lineark_sdk::generated::types::Issue>`
+   = note: for a `#[graphql(nested)]` field, the nested struct's `full_type` must be the schema type of this field
+   = help: the following other types implement trait `FieldCompatible<Custom>`:
+             `Option<Box<T>>` implements `FieldCompatible<Option<T>>`
+             `Option<Box<T>>` implements `FieldCompatible<T>`
+             `Option<DateTimeOrDuration>` implements `FieldCompatible<Option<String>>`
+             `Option<DateTimeOrDuration>` implements `FieldCompatible<String>`
+             `Option<IsoDuration>` implements `FieldCompatible<Option<String>>`
+             `Option<IsoDuration>` implements `FieldCompatible<String>`
+             `Option<T>` implements `FieldCompatible<T>`
+             `Option<TimelessDateOrDuration>` implements `FieldCompatible<Option<String>>`
+           and $N others
+note: required by a bound in `__graphql_validate_on_0::__check`
+  --> tests/compile_fail/nested_wrong_type_in_fragment.rs:17:12
+   |
+17 |     issue: Option<UserLean>,
+   |            ^^^^^^ required by this bound in `__check`
