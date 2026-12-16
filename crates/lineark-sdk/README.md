@@ -301,7 +301,7 @@ let json = serde_json::json!({ "team": { "id": { "eqq": "team-uuid" } } });
 match strict::from_value::<IssueFilter>(json) {
     Ok(filter) => { /* use it */ }
     Err(StrictError::UnknownFields(keys)) => eprintln!("unknown: {keys:?}"), // ["team.id.eqq"]
-    Err(StrictError::Invalid(e)) => eprintln!("invalid: {e}"),               // wrong type, bad enum, ...
+    Err(StrictError::Invalid(e)) => eprintln!("invalid: {e}"),               // wrong type, missing field, ... (an unknown enum value parses as `Unknown`)
 }
 ```
 

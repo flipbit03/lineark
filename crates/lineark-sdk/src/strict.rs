@@ -30,8 +30,13 @@ use std::fmt;
 /// Why [`from_value`] or [`from_str`] refused the JSON.
 #[derive(Debug)]
 pub enum StrictError {
-    /// Not valid for the type: malformed JSON, a wrong value type, an unknown
-    /// enum variant, a missing required field. serde's usual error.
+    /// Not valid for the type: malformed JSON, a wrong value type, a missing
+    /// required field. serde's usual error.
+    ///
+    /// An unknown value of a generated enum is *not* an error: every generated
+    /// enum has an `Unknown` catch-all (so new values Linear adds still parse),
+    /// which strict deserialization keeps. Check for `Unknown` yourself where an
+    /// enum value comes from untrusted JSON.
     Invalid(serde_json::Error),
     /// Valid for the type, but these keys aren't fields of it. Every unknown
     /// key is listed, as a dotted path from the root, in the order serde met
@@ -55,8 +60,9 @@ impl fmt::Display for StrictError {
 impl std::error::Error for StrictError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            StrictError::Invalid(e) => Some(e),
-            StrictError::UnknownFields(_) => None,
+            // `Display` already prints `e`; returning it here too would print the
+            // message twice in an error chain (`{:#}`).
+            StrictError::Invalid(_) | StrictError::UnknownFields(_) => None,
         }
     }
 }
@@ -200,6 +206,25 @@ mod tests {
         assert!(matches!(err, StrictError::Invalid(_)), "{err:?}");
         let err = from_str::<IssueFilter>(r#"{"team": {}} trailing"#).unwrap_err();
         assert!(matches!(err, StrictError::Invalid(_)), "{err:?}");
+    }
+
+    #[test]
+    fn unknown_enum_value_is_kept_as_unknown() {
+        // Documented on `StrictError::Invalid`: the generated `Unknown` catch-all wins.
+        let input: crate::generated::inputs::IssueRelationCreateInput = from_value(json!({
+            "issueId": "a", "relatedIssueId": "b", "type": "blokcs"
+        }))
+        .unwrap();
+        assert_eq!(
+            input.r#type,
+            crate::generated::enums::IssueRelationType::Unknown
+        );
+    }
+
+    #[test]
+    fn invalid_message_is_not_repeated_in_chains() {
+        let err = from_str::<IssueFilter>(r#"{"team": {}} trailing"#).unwrap_err();
+        assert!(std::error::Error::source(&err).is_none());
     }
 
     #[test]
