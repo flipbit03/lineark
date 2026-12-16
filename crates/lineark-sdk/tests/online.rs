@@ -1581,6 +1581,43 @@ mod online {
         })
     }
 
+    // ── OAuth app (client credentials) ───────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_app_credentials)]
+    fn client_credentials_lifecycle() {
+        block_on(async {
+            use lineark_sdk::{ClientCredentials, LinearError, TokenProvider};
+            use std::sync::Arc;
+            let (id, secret) = test_app_credentials();
+            // `admin` isn't allowed for app actors: the narrower set is the fallback.
+            let auth = Arc::new(
+                ClientCredentials::new(id, secret, ["read", "write", "admin"])
+                    .or_scopes(["read", "write"]),
+            );
+            let client = Client::from_token_provider(auth.clone()).unwrap();
+
+            let me = client.whoami::<User>().await.unwrap();
+            assert_eq!(me.app, Some(true), "the token acts as the app");
+            let scopes = auth.granted_scopes().expect("a token was fetched");
+            assert!(!scopes.iter().any(|s| s == "admin"), "{scopes:?}");
+
+            // A revoked token is refused.
+            let old = auth.credential().await.unwrap();
+            auth.revoke().await.unwrap();
+            let err = Client::from_oauth_token(old.secret())
+                .unwrap()
+                .whoami::<User>()
+                .await
+                .expect_err("a revoked token must be refused");
+            assert!(matches!(err, LinearError::Authentication { .. }), "{err:?}");
+
+            // The provider fetches a new one, and the test revokes it too.
+            client.whoami::<User>().await.unwrap();
+            assert_ne!(auth.credential().await.unwrap(), old);
+            auth.revoke().await.unwrap();
+        })
+    }
+
     // ── Error classification ─────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]

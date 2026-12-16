@@ -110,9 +110,103 @@ fn pseudo_random_index(len: usize) -> usize {
     ((nanos ^ pid).wrapping_mul(6364136223846793005)) as usize % len
 }
 
+// ── OAuth app credentials (client credentials grant) ────────────────────────
+
+const APP_CREDENTIALS_FILE: &str = ".linear_app_credentials_test";
+
+/// Returns `Some(reason)` if `~/.linear_app_credentials_test` is missing, `None` if
+/// present. Used with `test_with::runtime_ignore_if` to skip the OAuth app tests.
+pub fn no_online_test_app_credentials() -> Option<String> {
+    match home::home_dir() {
+        Some(home) => no_app_credentials_in(&home),
+        None => Some("no home directory".to_string()),
+    }
+}
+
+/// [`no_online_test_app_credentials`] for a given home directory.
+pub fn no_app_credentials_in(home: &std::path::Path) -> Option<String> {
+    if home.join(APP_CREDENTIALS_FILE).exists() {
+        None
+    } else {
+        Some(format!("~/{APP_CREDENTIALS_FILE} not found"))
+    }
+}
+
+/// The test OAuth app's `(client_id, client_secret)` from
+/// `~/.linear_app_credentials_test` (`client_id:client_secret` entries, separated by
+/// `;` or newlines, `#` comment lines ignored). With several entries (one per
+/// workspace), one is picked at random per process.
+pub fn test_app_credentials() -> (String, String) {
+    static CHOSEN: OnceLock<(String, String)> = OnceLock::new();
+    CHOSEN
+        .get_or_init(|| {
+            let home = home::home_dir().expect("could not determine home directory");
+            let path = home.join(APP_CREDENTIALS_FILE);
+            let raw = std::fs::read_to_string(&path)
+                .unwrap_or_else(|e| panic!("could not read {}: {e}", path.display()));
+            let entries =
+                parse_app_credentials(&raw).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            assert!(
+                !entries.is_empty(),
+                "no app credentials in {}",
+                path.display()
+            );
+            entries[pseudo_random_index(entries.len())].clone()
+        })
+        .clone()
+}
+
+/// Parse `client_id:client_secret` entries separated by `;` or newlines, skipping
+/// blank and `#` comment lines. An entry without `:` is an error naming its line.
+pub fn parse_app_credentials(raw: &str) -> Result<Vec<(String, String)>, String> {
+    let mut out = Vec::new();
+    for (n, line) in raw.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        for entry in line.split(';').map(str::trim).filter(|e| !e.is_empty()) {
+            let (id, secret) = entry.split_once(':').ok_or_else(|| {
+                format!(
+                    "line {}: expected client_id:client_secret, got an entry without ':'",
+                    n + 1
+                )
+            })?;
+            out.push((id.trim().to_string(), secret.trim().to_string()));
+        }
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn no_app_credentials_without_file() {
+        let dir = std::env::temp_dir().join(format!("lineark-appcreds-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let reason = no_app_credentials_in(&dir).expect("missing file");
+        assert!(reason.contains(".linear_app_credentials_test"), "{reason}");
+        std::fs::write(dir.join(".linear_app_credentials_test"), "id:secret").unwrap();
+        assert_eq!(no_app_credentials_in(&dir), None);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn parse_app_credentials_formats() {
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+        assert_eq!(
+            parse_app_credentials("id1:s1;id2:s2").unwrap(),
+            vec![pair("id1", "s1"), pair("id2", "s2")]
+        );
+        assert_eq!(
+            parse_app_credentials("# test app\nid1:s1\n\nid2:s2;\n").unwrap(),
+            vec![pair("id1", "s1"), pair("id2", "s2")]
+        );
+        let err = parse_app_credentials("id1:s1\nbroken").unwrap_err();
+        assert!(err.contains("line 2"), "{err}");
+    }
 
     #[test]
     fn parse_single_token() {

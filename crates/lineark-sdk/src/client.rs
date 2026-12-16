@@ -71,7 +71,7 @@ pub fn http_client_builder() -> reqwest::ClientBuilder {
 /// stalled transfer (GraphQL, upload or download) can't hang forever. The overall
 /// limit is set per GraphQL request, so a large upload or download that keeps
 /// making progress isn't cut off.
-fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
+pub(crate) fn build_http(read_timeout: Duration) -> Result<reqwest::Client, LinearError> {
     http_client_builder()
         .read_timeout(read_timeout)
         .build()
@@ -142,6 +142,11 @@ fn short_type_name<T: ?Sized>() -> String {
         }
     }
     out.trim_matches('_').to_string()
+}
+
+/// The `User-Agent` of every request the SDK sends.
+pub(crate) fn user_agent() -> String {
+    format!("lineark-sdk/{}", env!("CARGO_PKG_VERSION"))
 }
 
 /// The value at `path` in `data` (`&[]` is `data` itself). A missing key or a `null`
@@ -540,10 +545,7 @@ impl Client {
             .post(self.endpoints.graphql().clone())
             .header("Authorization", cred.header_value())
             .header("Content-Type", "application/json")
-            .header(
-                "User-Agent",
-                format!("lineark-sdk/{}", env!("CARGO_PKG_VERSION")),
-            )
+            .header("User-Agent", user_agent())
             .timeout(self.timeout);
         if let Some(expires_in) = self.signed_file_urls {
             let secs = expires_in

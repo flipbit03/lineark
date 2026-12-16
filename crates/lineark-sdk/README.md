@@ -48,6 +48,29 @@ Create a [Linear API token](https://linear.app/settings/account/security) and pr
 
 API keys are sent as is (`Authorization: lin_api_…`); OAuth access tokens as `Bearer`.
 
+### Acting as an OAuth app (client credentials)
+
+A service that acts as a Linear OAuth app (actor=app) authenticates with the client credentials grant. Enable **Client credentials** in the app's settings in Linear first, then:
+
+```rust
+use lineark_sdk::{Client, ClientCredentials};
+use std::sync::Arc;
+
+let auth = Arc::new(
+    ClientCredentials::new(client_id, client_secret, ["read", "write", "app:mentionable", "app:assignable"])
+        .or_scopes(["read", "write"]),
+);
+let client = Client::from_token_provider(auth.clone())?.with_max_retries(3);
+// … the service runs for months; tokens renew on their own …
+auth.revoke().await?; // at shutdown
+```
+
+- Tokens (30 days) renew at 90% of their lifetime, inside `credential()` (no background task); the replaced token is revoked. A token Linear refuses early is renewed and the request retried once.
+- A failed renewal keeps the old token while it's still valid (and retries after 60 s); the error only surfaces when no valid token is left.
+- `or_scopes` adds narrower scope sets, tried in order when Linear refuses one (HTTP 400/403). Every renewal starts again at the first set, so scopes an admin allows later are picked up, and several instances of one app ask for the same scopes (Linear replaces an app's tokens when it asks for *different* ones).
+- `granted_scopes()` and `expires_at()` report the current token; `revoke()` at shutdown revokes it.
+- Rotating the client secret invalidates the app's tokens at once: restart the service with the new secret.
+
 ### Custom token providers
 
 A client asks a `TokenProvider` for its credential before every request; `from_token` and `from_oauth_token` use a fixed one (`StaticToken`). To renew tokens (an OAuth app's token expires, or Linear revokes it early), implement the trait and pass it with `Client::from_token_provider(Arc::new(provider))`:

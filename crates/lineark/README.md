@@ -50,6 +50,21 @@ lineark --profile work issues list --mine  # uses ~/.linear_api_token_work
 lineark --profile freelance whoami         # uses ~/.linear_api_token_freelance
 ```
 
+
+### Acting as an OAuth app
+
+An app token (OAuth client credentials) works like an API key: in `--api-token`, `$LINEAR_API_TOKEN` or a profile file. It lasts 30 days, and the app needs **Client credentials** turned on in its Linear settings. Mint one with:
+
+```sh
+curl -s -u "$LINEAR_CLIENT_ID:$LINEAR_CLIENT_SECRET" \
+  -d grant_type=client_credentials -d scope=read,write \
+  https://api.linear.app/oauth/token | jq -r .access_token > ~/.linear_api_token_app
+chmod 600 ~/.linear_api_token_app
+lineark --profile app whoami
+```
+
+and revoke it with `curl -s -X POST -H "Authorization: Bearer $(cat ~/.linear_api_token_app)" https://api.linear.app/oauth/revoke`.
+
 ## Usage
 
 Most flags accept human-readable names or UUIDs — `--team` accepts key, name (or a unique prefix of it), or UUID, `--assignee` accepts user name/display name, `--labels` accepts label names, `--project` and `--cycle` accept names. `me` is a special alias that resolves to the authenticated user on `--assignee`, `--lead`, and `--members`.
