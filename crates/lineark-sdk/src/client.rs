@@ -209,6 +209,35 @@ fn value_at(data: serde_json::Value, path: &[&str]) -> Result<serde_json::Value,
     Ok(value)
 }
 
+/// The response of a batch as `{ data, errors, status }`, when it holds data, or
+/// GraphQL errors that all belong to parts: each error's `path` starts with a part's
+/// alias, and none is a rate limit or a refused credential, with a status that
+/// isn't 401, 403, 429 or 5xx (those stay the whole request's, retried and renewed
+/// as usual). `None` otherwise: the response is classified as the whole request's.
+fn batch_envelope(
+    status: u16,
+    response: &crate::error::GraphQLResponse,
+    parts: usize,
+) -> Option<serde_json::Value> {
+    let errors = response.errors.as_deref().unwrap_or_default();
+    let routed = if errors.is_empty() {
+        (200..300).contains(&status) && response.data.as_ref().is_some_and(|d| !d.is_null())
+    } else {
+        status < 500
+            && !matches!(status, 401 | 403 | 429)
+            && errors
+                .iter()
+                .all(|e| !e.is_request_level() && crate::batch::part_of(e, parts).is_some())
+    };
+    routed.then(|| {
+        serde_json::json!({
+            "data": response.data,
+            "errors": errors,
+            "status": status,
+        })
+    })
+}
+
 impl Client {
     /// Create a client with an explicit API key, sent as is (`Authorization: <key>`).
     pub fn from_token(token: impl Into<String>) -> Result<Self, LinearError> {
@@ -465,6 +494,7 @@ impl Client {
             query,
             variables,
             &[data_path],
+            0,
         )
         .await
     }
@@ -479,6 +509,11 @@ impl Client {
     /// - `path` is the data path to deserialize: `&["issue"]` for a root field,
     ///   `&["issue", "history"]` for a connection nested in a root lookup,
     ///   `&[]` for the whole `data` object (a document with several root fields).
+    /// - `parts` is the number of parts of a [`Batch`](crate::Batch) (aliased `q0`…),
+    ///   `0` otherwise. In a batch, a response whose errors all belong to parts
+    ///   (see `batch_envelope`) is not an error: it comes back as the envelope
+    ///   `{ data, errors, status }` (with `path` `&[]`), for the batch to give each
+    ///   part its own. Single requests are unaffected.
     pub(crate) async fn execute_at<T: DeserializeOwned>(
         &self,
         kind: OperationKind,
@@ -486,6 +521,7 @@ impl Client {
         query: &str,
         variables: serde_json::Value,
         path: &[&str],
+        parts: usize,
     ) -> Result<T, LinearError> {
         // A document the scanner can't read (e.g. a hand-written selection with
         // unbalanced braces) goes to the server, which reports the syntax error.
@@ -515,7 +551,7 @@ impl Client {
                 let mut nothing_sent = false;
                 let err = match self.auth.credential().await {
                     Ok(cred) => match self
-                        .execute_once(&cred, &mut last, name, query, &variables, path)
+                        .execute_once(&cred, &mut last, name, query, &variables, path, parts)
                         .await
                     {
                         Ok(v) => return (sent, Ok(v)),
@@ -584,6 +620,7 @@ impl Client {
     }
 
     /// Send one GraphQL request, without retries, and deserialize the value at `path`.
+    #[allow(clippy::too_many_arguments)] // `execute_at`'s arguments, plus the credential and span state.
     async fn execute_once<T: DeserializeOwned>(
         &self,
         cred: &auth::Credential,
@@ -592,6 +629,7 @@ impl Client {
         query: &str,
         variables: &serde_json::Value,
         path: &[&str],
+        parts: usize,
     ) -> Result<T, LinearError> {
         *last = None;
         let mut body = serde_json::json!({
@@ -634,6 +672,18 @@ impl Client {
         let parsed = serde_json::from_slice::<GraphQLResponse>(&bytes);
         let has_errors =
             matches!(&parsed, Ok(r) if r.errors.as_ref().is_some_and(|e| !e.is_empty()));
+        // A batch gets its parts' errors before they're classified as the whole
+        // request's (an entity one part can't access is that part's `Forbidden`,
+        // not the batch's), and before retries or a credential renewal see them.
+        if parts > 0 {
+            if let Ok(response) = &parsed {
+                if let Some(envelope) = batch_envelope(status.as_u16(), response, parts) {
+                    return serde_json::from_value(envelope).map_err(|e| {
+                        LinearError::MissingData(format!("Failed to deserialize 'data': {e}"))
+                    });
+                }
+            }
+        }
         if has_errors || !status.is_success() {
             let mut err = error::classify(status.as_u16(), &bytes, name.map(str::to_string));
             if let LinearError::RateLimited {
@@ -1075,6 +1125,7 @@ mod tests {
                 "query History { issue(id: \"x\") { history { nodes { id } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } }",
                 serde_json::json!({}),
                 &["issue", "history"],
+                0,
             )
             .await
             .unwrap();
@@ -1100,6 +1151,7 @@ mod tests {
                 "query Both { viewer { id } organization { id } }",
                 serde_json::json!({}),
                 &[],
+                0,
             )
             .await
             .unwrap();
@@ -1117,6 +1169,7 @@ mod tests {
                 "query History { issue(id: \"x\") { history { nodes { id } } } }",
                 serde_json::json!({}),
                 &["issue", "history"],
+                0,
             )
             .await
             .unwrap_err();
@@ -1132,6 +1185,7 @@ mod tests {
                 "{ issue(id: \"x\") { id } }",
                 serde_json::json!({}),
                 &["issue"],
+                0,
             )
             .await
             .unwrap();
@@ -1150,6 +1204,7 @@ mod tests {
                 "query B { x }",
                 serde_json::json!({}),
                 &["x"],
+                0,
             )
             .await;
     }
@@ -1388,6 +1443,7 @@ mod tests {
                 "query H { issue(id: \"x\") { history { nodes { id actor { id } } } } }",
                 serde_json::json!({}),
                 &["issue", "history"],
+                0,
             )
             .await
             .unwrap_err();

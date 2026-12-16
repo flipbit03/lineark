@@ -3945,37 +3945,139 @@ async fn batch_shares_nested_argument_variables() {
 
 #[tokio::test]
 async fn batch_part_error_by_path() {
+    // A nested field of q2 failed: Linear nulls that field, `data` stays.
     let (_server, client) = answering(serde_json::json!({
-        "data": { "q0": { "id": "me" }, "q1": null, "q2": { "id": "ENG-2", "title": null } },
-        "errors": [
-            { "message": "Entity not found", "path": ["q1"],
-              "extensions": { "code": "INPUT_ERROR" } },
-            { "message": "title failed", "path": ["q2", "title"] }
-        ]
+        "data": { "q0": { "id": "me" }, "q1": batch_issue("ENG-1"),
+                  "q2": { "id": "ENG-2", "title": null } },
+        "errors": [{ "message": "title failed", "path": ["q2", "title"],
+                     "extensions": { "code": "INTERNAL_ERROR" } }]
+    }))
+    .await;
+    let mut batch = client.query_batch();
+    let me = batch.add(client.whoami::<BatchMe>());
+    let ok = batch.add(client.issue::<BatchIssue>("ENG-1".to_string()));
+    let partial = batch.add(client.issue::<BatchIssue>("ENG-2".to_string()));
+    let mut out = batch.send().await.unwrap();
+
+    assert_eq!(out.take(me).unwrap().id, "me");
+    assert_eq!(out.take(ok).unwrap().id, "ENG-1");
+    let err = out.take(partial).unwrap_err();
+    assert!(
+        matches!(err, lineark_sdk::LinearError::GraphQL { status: 200, .. }),
+        "{err:?}"
+    );
+    assert_eq!(err.graphql_errors().len(), 1);
+    assert_eq!(err.graphql_errors()[0].message, "title failed");
+    assert_eq!(err.code(), Some("INTERNAL_ERROR"));
+    let issue = err.partial_data::<BatchIssue>().unwrap().unwrap();
+    assert_eq!(issue.id, "ENG-2");
+    assert_eq!(issue.title, None);
+}
+
+/// Linear's root fields are non-null: an error on one part's root nulls the whole
+/// `data`. The failing part gets its error, the others say why they're missing.
+#[tokio::test]
+async fn batch_null_data_routes_errors_to_parts() {
+    let (_server, client) = answering(serde_json::json!({
+        "data": null,
+        "errors": [{ "message": "Entity not found: Issue", "path": ["q1"],
+                     "extensions": { "code": "INPUT_ERROR" } }]
     }))
     .await;
     let mut batch = client.query_batch();
     let me = batch.add(client.whoami::<BatchMe>());
     let missing = batch.add(client.issue::<BatchIssue>("NOPE-1".to_string()));
-    let partial = batch.add(client.issue::<BatchIssue>("ENG-2".to_string()));
     let mut out = batch.send().await.unwrap();
 
-    assert_eq!(out.take(me).unwrap().id, "me");
-    match out.take(missing).unwrap_err() {
-        err @ lineark_sdk::LinearError::GraphQL { .. } => {
-            assert_eq!(err.graphql_errors().len(), 1);
-            assert_eq!(err.graphql_errors()[0].message, "Entity not found");
-            assert_eq!(err.code(), Some("INPUT_ERROR"));
-            assert!(err.is_not_found(), "{err}");
-            assert!(err.partial_data::<BatchIssue>().is_none());
-        }
-        other => panic!("expected GraphQL, got {other:?}"),
+    let err = out.take(missing).unwrap_err();
+    assert!(
+        matches!(err, lineark_sdk::LinearError::GraphQL { status: 200, .. }),
+        "{err:?}"
+    );
+    assert!(err.is_not_found(), "{err}");
+    assert_eq!(err.code(), Some("INPUT_ERROR"));
+    assert!(err.partial_data::<BatchIssue>().is_none());
+
+    match out.take(me).unwrap_err() {
+        lineark_sdk::LinearError::MissingData(message) => assert_eq!(
+            message,
+            "'q0' not returned: the response's data was nulled by an error in q1"
+        ),
+        other => panic!("expected MissingData, got {other:?}"),
     }
-    let err = out.take(partial).unwrap_err();
-    assert_eq!(err.graphql_errors()[0].message, "title failed");
-    let issue = err.partial_data::<BatchIssue>().unwrap().unwrap();
-    assert_eq!(issue.id, "ENG-2");
-    assert_eq!(issue.title, None);
+}
+
+/// An entity one part can't access is that part's `Forbidden`, with the response's
+/// real status, not the whole batch's (and no credential renewal).
+#[tokio::test]
+async fn batch_forbidden_part_is_the_parts() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(serde_json::json!({
+            "data": null,
+            "errors": [{ "message": "You don't have access to this team", "path": ["q0"],
+                         "extensions": { "code": "FORBIDDEN" } }]
+        })))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("t")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap()
+        .with_max_retries(3);
+    let mut batch = client.query_batch();
+    let team = batch.add(client.team::<BatchTeam>("t-1".to_string()));
+    let me = batch.add(client.whoami::<BatchMe>());
+    let mut out = batch.send().await.unwrap();
+    match out.take(team).unwrap_err() {
+        err @ lineark_sdk::LinearError::Forbidden { .. } => {
+            assert_eq!(
+                err.graphql_errors()[0].message,
+                "You don't have access to this team"
+            );
+        }
+        other => panic!("expected Forbidden, got {other:?}"),
+    }
+    assert!(matches!(
+        out.take(me).unwrap_err(),
+        lineark_sdk::LinearError::MissingData(_)
+    ));
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+
+    // The status `take` reports is the response's.
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(serde_json::json!({
+            "data": null,
+            "errors": [{ "message": "Argument Validation Error", "path": ["q0"] }]
+        })))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("t")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
+    let mut batch = client.query_batch();
+    let team = batch.add(client.team::<BatchTeam>("t-1".to_string()));
+    let err = batch.send().await.unwrap().take(team).unwrap_err();
+    assert!(
+        matches!(err, lineark_sdk::LinearError::GraphQL { status: 400, .. }),
+        "{err:?}"
+    );
+
+    // Without a part's path, FORBIDDEN is the whole request's.
+    let (_server, client) = answering(serde_json::json!({
+        "data": null,
+        "errors": [{ "message": "Forbidden", "extensions": { "code": "FORBIDDEN" } }]
+    }))
+    .await;
+    let mut batch = client.query_batch();
+    batch.add(client.whoami::<BatchMe>());
+    let err = batch.send().await.unwrap_err();
+    assert!(
+        matches!(err, lineark_sdk::LinearError::Forbidden { .. }),
+        "{err:?}"
+    );
 }
 
 #[tokio::test]
@@ -3994,11 +4096,11 @@ async fn batch_error_without_path_fails_send() {
     let err = batch.send().await.unwrap_err();
     assert_eq!(err.graphql_errors().len(), 2, "{err:?}");
 
-    // An HTTP error fails it too.
+    // So does an invalid document (validation errors have no path) and a rate limit.
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .respond_with(ResponseTemplate::new(400).set_body_json(serde_json::json!({
-            "errors": [{ "message": "Cannot query field", "path": ["q0"],
+            "errors": [{ "message": "Cannot query field",
                          "extensions": { "code": "GRAPHQL_VALIDATION_FAILED" } }]
         })))
         .mount(&server)
@@ -4011,6 +4113,18 @@ async fn batch_error_without_path_fails_send() {
     batch.add(client.whoami::<BatchMe>());
     let err = batch.send().await.unwrap_err();
     assert_eq!(err.status(), Some(400), "{err:?}");
+
+    // A rate limit is the whole request's, even with a part's path.
+    let (_server, client) = answering(serde_json::json!({
+        "data": null,
+        "errors": [{ "message": "Rate limit exceeded", "path": ["q0"],
+                     "extensions": { "code": "RATELIMITED" } }]
+    }))
+    .await;
+    let mut batch = client.query_batch();
+    batch.add(client.whoami::<BatchMe>());
+    let err = batch.send().await.unwrap_err();
+    assert!(err.is_rate_limited(), "{err:?}");
 }
 
 #[tokio::test]

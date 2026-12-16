@@ -229,6 +229,7 @@ async fn send_rendered(
             &query,
             Value::Object(rendered.variables),
             &[root],
+            0,
         )
         .await
         .map_err(|mut err| {
@@ -374,6 +375,13 @@ impl<K: Kind> Batch<K> {
     /// Add an operation (a generated request value, not awaited) and return the
     /// handle of its result. Adding a mutation to a query batch, or a query to a
     /// mutation batch, doesn't compile.
+    ///
+    /// # Panics
+    ///
+    /// If one nested-argument variable (`$labels_<hash>_first`) gets two
+    /// different values from two parts. Those names are unique per lean type and
+    /// module, and argument values in `#[graphql(args(…))]` are constants, so this
+    /// means a hand-written `GraphQLFields` impl reusing a name with another value.
     pub fn add<O: Operation<Kind = K>>(&mut self, operation: O) -> Handle<O::Output> {
         let index = self.fields.len();
         let rendered = operation.render(&format!("q{index}_"));
@@ -421,18 +429,30 @@ impl<K: Kind> Batch<K> {
     /// Send every part in one request.
     ///
     /// A GraphQL error whose `path` starts with a part's alias belongs to that part:
-    /// its [`take`](BatchResult::take) returns it (as [`LinearError::GraphQL`]), and
-    /// the other parts decode normally. Any other failure (a non-200 status, an
-    /// error without a path, a refused credential, a rate limit) fails the whole
-    /// `send`. An empty batch sends nothing.
+    /// its [`take`](BatchResult::take) returns it, classified like the errors of a
+    /// request of its own (a `FORBIDDEN` entity is that part's
+    /// [`LinearError::Forbidden`]), and the other parts decode normally.
+    ///
+    /// Almost every root field of Linear's schema is non-null, so an error on a
+    /// part's root field nulls the whole `data` (GraphQL's null propagation): then
+    /// every other part's `take` is [`LinearError::MissingData`] naming the part
+    /// that caused it. In a mutation batch, Linear stops at the failing mutation:
+    /// the parts before it may have been applied and their results are lost, so
+    /// check before retrying.
+    ///
+    /// Anything else fails the whole `send`: an HTTP error, an error without a
+    /// part's path, a rate limit or a refused credential (retried and renewed like
+    /// any request). An empty batch sends nothing.
     pub async fn send(self) -> Result<BatchResult, LinearError> {
         let parts = self.fields.len();
         let name = self.client.op_name_plain("Batch");
         let mut result = BatchResult {
             batch: self.id,
             name: name.clone(),
+            status: 200,
             data: Map::new(),
             errors: vec![Vec::new(); parts],
+            nulled_by: Vec::new(),
             taken: vec![false; parts],
         };
         if parts == 0 {
@@ -440,55 +460,55 @@ impl<K: Kind> Batch<K> {
         }
         let (kind, keyword) = operation_kind::<K>();
         let query = document(keyword, &name, &self.declarations, &self.fields.join(" "));
-        let sent = self
+        // The envelope `{ data, errors, status }`: `execute_at` returns it (instead
+        // of an error) only when every error belongs to a part. Retries happen
+        // inside, so a retried batch's note ("after N attempts") never lands on a
+        // part's error.
+        let envelope: Envelope = self
             .client
-            .execute_at::<Value>(
+            .execute_at(
                 kind,
                 Some(&name),
                 &query,
                 Value::Object(self.variables),
                 &[],
+                parts,
             )
-            .await;
-        match sent {
-            Ok(Value::Object(data)) => result.data = data,
-            Ok(_) => {
+            .await?;
+        result.status = envelope.status;
+        for error in envelope.errors {
+            if let Some(owner) = part_of(&error, parts) {
+                result.errors[owner].push(error);
+            }
+        }
+        match envelope.data {
+            Some(Value::Object(data)) => result.data = data,
+            None | Some(Value::Null) => {
+                result.nulled_by = (0..parts)
+                    .filter(|&i| !result.errors[i].is_empty())
+                    .map(|i| format!("q{i}"))
+                    .collect();
+            }
+            Some(_) => {
                 return Err(LinearError::MissingData(
                     "Response data is not an object".to_string(),
                 ))
             }
-            Err(LinearError::GraphQL {
-                errors,
-                query_name,
-                status,
-                partial,
-            }) => {
-                let owners: Option<Vec<usize>> = errors.iter().map(|e| part_of(e, parts)).collect();
-                match (owners, partial.map(|p| p.0)) {
-                    (Some(owners), Some(Value::Object(data))) if !errors.is_empty() => {
-                        for (error, owner) in errors.into_iter().zip(owners) {
-                            result.errors[owner].push(error);
-                        }
-                        result.data = data;
-                    }
-                    (_, partial) => {
-                        return Err(LinearError::GraphQL {
-                            errors,
-                            query_name,
-                            status,
-                            partial: partial.map(|v| Box::new(PartialData(v))),
-                        })
-                    }
-                }
-            }
-            Err(e) => return Err(e),
         }
         Ok(result)
     }
 }
 
+/// A batch's response as `execute_at` returns it.
+#[derive(serde::Deserialize)]
+struct Envelope {
+    data: Option<Value>,
+    errors: Vec<GraphQLError>,
+    status: u16,
+}
+
 /// The part an error belongs to: `path[0]` is `q<i>` with `i < parts`.
-fn part_of(error: &GraphQLError, parts: usize) -> Option<usize> {
+pub(crate) fn part_of(error: &GraphQLError, parts: usize) -> Option<usize> {
     let first = error.path.as_ref()?.first()?.as_str()?;
     let index: usize = first.strip_prefix('q')?.parse().ok()?;
     (index < parts && first == format!("q{index}")).then_some(index)
@@ -524,8 +544,12 @@ impl<T> std::fmt::Debug for Handle<T> {
 pub struct BatchResult {
     batch: u64,
     name: String,
+    /// The HTTP status of the response.
+    status: u16,
     data: Map<String, Value>,
     errors: Vec<Vec<GraphQLError>>,
+    /// The parts whose errors nulled `data`, when they did.
+    nulled_by: Vec<String>,
     taken: Vec<bool>,
 }
 
@@ -540,10 +564,13 @@ impl std::fmt::Debug for BatchResult {
 }
 
 impl BatchResult {
-    /// The result of the part `handle` was returned for: its value, or the
-    /// [`LinearError::GraphQL`] of the errors Linear reported for it (with the
-    /// part's partial data, if any). Each part can be taken once; a second
-    /// `take`, or a handle of another batch, is [`LinearError::Internal`].
+    /// The result of the part `handle` was returned for: its value, or the error
+    /// of the GraphQL errors Linear reported for it, classified like a request's
+    /// own ([`LinearError::GraphQL`] with the part's partial data, if any, or
+    /// [`LinearError::Forbidden`], …). When another part's error nulled the whole
+    /// response's `data`, it is [`LinearError::MissingData`] naming that part.
+    /// Each part can be taken once; a second `take`, or a handle of another
+    /// batch, is [`LinearError::Internal`].
     pub fn take<T>(&mut self, handle: Handle<T>) -> Result<T, LinearError> {
         if handle.batch != self.batch {
             return Err(LinearError::Internal(
@@ -567,17 +594,31 @@ impl BatchResult {
         let value = self.data.remove(&alias);
         let errors = std::mem::take(&mut self.errors[handle.index]);
         if !errors.is_empty() {
-            return Err(LinearError::GraphQL {
-                errors,
-                query_name: Some(self.name.clone()),
-                status: 200,
-                partial: value
+            let mut err =
+                crate::error::classify_errors(self.status, errors, Some(self.name.clone()));
+            // A partial result, like a request's own: HTTP 2xx only.
+            if let LinearError::GraphQL {
+                partial,
+                status: 200..=299,
+                ..
+            } = &mut err
+            {
+                *partial = value
                     .and_then(handle.partial)
-                    .map(|v| Box::new(PartialData(v))),
-            });
+                    .map(|v| Box::new(PartialData(v)));
+            }
+            return Err(err);
         }
-        let value = value
-            .ok_or_else(|| LinearError::MissingData(format!("No '{alias}' in response data")))?;
+        let value = value.ok_or_else(|| {
+            LinearError::MissingData(if self.nulled_by.is_empty() {
+                format!("No '{alias}' in response data")
+            } else {
+                format!(
+                    "'{alias}' not returned: the response's data was nulled by an error in {}",
+                    self.nulled_by.join(", ")
+                )
+            })
+        })?;
         (handle.decode)(value)
     }
 }
