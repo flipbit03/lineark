@@ -16,7 +16,9 @@ binary-release = []
 test-hooks = []
 
 [dependencies]
-lineark-sdk = { path = "../lineark-sdk", version = "0.0.0" }
+lineark-sdk = { path = "../lineark-sdk", version = "0.0.0", features = ["tracing"] }
+# LINEARK_DEBUG=1: prints the SDK's request spans to stderr.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "registry"] }
 clap = { version = "4", features = ["derive"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs"] }
 serde_json = "1"

@@ -988,6 +988,7 @@ dependencies = [
  "tempfile",
  "test-with",
  "tokio",
+ "tracing-subscriber",
  "uuid",
  "wiremock",
 ]

@@ -2543,3 +2543,11 @@ fn not_found_errors_are_typed() {
         "\"not found\" errors must use crate::exit::not_found (exit 5): {hits:?}"
     );
 }
+
+#[test]
+fn help_mentions_lineark_debug() {
+    let output = lineark().arg("--help").output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Environment:"), "{stdout}");
+    assert!(stdout.contains("LINEARK_DEBUG=1"), "{stdout}");
+}

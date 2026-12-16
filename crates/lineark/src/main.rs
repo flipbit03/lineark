@@ -68,11 +68,50 @@ enum Command {
     SelfCmd(commands::self_cmd::SelfCmd),
 }
 
-/// The `--help` footer: the exit codes, then the update hint. clap shows
+/// The environment variables, for `--help`.
+const ENVIRONMENT_HELP: &str = "\
+Environment:
+  LINEAR_API_TOKEN       API token (after --api-token, before ~/.linear_api_token)
+  LINEARK_MAX_RETRIES    retries for transient failures (default 3; 0 turns them off)
+  LINEARK_TIMEOUT_SECS   time limit per request, in seconds (default 60)
+  LINEARK_DEBUG=1        print each request (name, status, cost, retries) to stderr";
+
+/// `LINEARK_DEBUG=1` (or `true`): print the SDK's request spans to stderr, one line
+/// per finished request plus one per retry. Off otherwise (no subscriber at all).
+fn init_debug() {
+    let on = std::env::var("LINEARK_DEBUG")
+        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true"))
+        .unwrap_or(false);
+    if !on {
+        return;
+    }
+    use std::io::IsTerminal;
+    use tracing_subscriber::fmt::format::FmtSpan;
+    use tracing_subscriber::layer::SubscriberExt;
+    use tracing_subscriber::util::SubscriberInitExt;
+    let layer = tracing_subscriber::fmt::layer()
+        .with_writer(std::io::stderr)
+        .with_span_events(FmtSpan::CLOSE)
+        .without_time()
+        .compact()
+        .with_ansi(std::io::stderr().is_terminal());
+    let filter = tracing_subscriber::filter::Targets::new().with_target(
+        "lineark_sdk",
+        tracing_subscriber::filter::LevelFilter::DEBUG,
+    );
+    tracing_subscriber::registry()
+        .with(layer)
+        .with(filter)
+        .init();
+}
+
+/// The `--help` footer: the exit codes, the environment, then the update hint. clap shows
 /// `after_long_help` instead of `after_help` for `--help`, so every section of the
 /// long help's footer goes here, never in a second `after_*` attribute.
 fn long_help_footer(update_hint: &str) -> String {
     let mut footer = exit::EXIT_CODES_HELP.to_string();
+    footer.push_str("\n\n");
+    footer.push_str(ENVIRONMENT_HELP);
     if !update_hint.is_empty() {
         footer.push_str("\n\n");
         footer.push_str(update_hint.trim_start_matches('\n'));
@@ -112,6 +151,7 @@ fn home_dir() -> PathBuf {
 
 #[tokio::main]
 async fn main() {
+    init_debug();
     let cli = Cli::parse();
     let format = output::resolve_format(cli.format);
 
@@ -237,11 +277,11 @@ mod tests {
     #[test]
     fn long_help_footer_keeps_update_hint() {
         let footer = long_help_footer("\nUpdate available: 1.0 → 2.0\n");
-        assert!(footer.contains("Exit codes"), "{footer}");
-        assert!(
-            footer.contains("new numbers.\n\nUpdate available: 1.0 → 2.0"),
-            "{footer}"
-        );
+        let exit = footer.find("Exit codes").expect("exit codes");
+        let env = footer.find("Environment:").expect("environment");
+        let hint = footer.find("Update available").expect("hint");
+        assert!(exit < env && env < hint, "{footer}");
+        assert!(footer.contains("LINEARK_DEBUG=1"), "{footer}");
         assert!(!long_help_footer("").ends_with('\n'));
     }
 }
