@@ -1824,3 +1824,279 @@ async fn issues_unlink_reports_deleted_before_a_failure() {
         "stderr: {stderr}"
     );
 }
+
+// ── Notifications ───────────────────────────────────────────────────────────
+
+const NOTIF_1: &str = "0b7f1c2e-1111-4a6e-9a51-6f3f0d8e1a01";
+const NOTIF_2: &str = "0b7f1c2e-2222-4a6e-9a51-6f3f0d8e1a02";
+const NOTIF_3: &str = "0b7f1c2e-3333-4a6e-9a51-6f3f0d8e1a03";
+
+/// A notification as a mutation returns it.
+fn notification_node(id: &str, read_at: Value) -> Value {
+    json!({
+        "__typename": "IssueNotification", "id": id, "type": "issueMention",
+        "createdAt": "2026-12-01T10:00:00.000Z", "readAt": read_at,
+        "actor": { "id": "u-2", "name": "Grace", "email": "g@example.com" },
+        "botActor": null, "externalUserActor": null,
+        "issue": { "id": "i-1", "identifier": "ENG-1", "title": "Fix it" },
+        "comment": null
+    })
+}
+
+/// Answer `root` for the notification `id`: `inboxNotificationUpdate` (matched on
+/// its `id` variable) or `notificationArchiveAll` (matched on `input.id`); success
+/// with the requested notification, or Linear's not-found error.
+async fn answer_notification_mutation(server: &MockServer, root: &'static str, id: &str, ok: bool) {
+    let archive = root == "notificationArchiveAll";
+    let node = notification_node(id, json!("2026-12-02T00:00:00.000Z"));
+    let response = match (ok, archive) {
+        (false, _) => graphql_error(200, "INPUT_ERROR", "Entity not found: Notification"),
+        // The whole group: another notification first, so the CLI must pick by id.
+        (true, true) => graphql_ok(
+            root,
+            json!({ "success": true, "notifications": [
+                notification_node("n-same-group", json!("2026-12-02T00:00:00.000Z")),
+                node
+            ] }),
+        ),
+        (true, false) => graphql_ok(root, json!({ "success": true, "notification": node })),
+    };
+    let vars = if archive {
+        json!({ "variables": { "input": { "id": id } } })
+    } else {
+        json!({ "variables": { "id": id } })
+    };
+    Mock::given(method("POST"))
+        .and(wiremock::matchers::path("/graphql"))
+        .and(gql_body_matches(root))
+        .and(wiremock::matchers::body_partial_json(vars))
+        .respond_with(response)
+        .mount(server)
+        .await;
+}
+
+#[tokio::test]
+async fn notifications_list_maps_issue_and_project_rows() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "inboxNotifications",
+        graphql_ok(
+            "inboxNotifications",
+            json!({
+                "nodes": [
+                    {
+                        "__typename": "IssueNotification", "id": "n-1", "type": "issueNewComment",
+                        "createdAt": "2026-12-01T10:00:00.000Z", "readAt": null,
+                        "actor": { "id": "u-2", "name": "Grace", "email": "g@example.com" },
+                        "botActor": null, "externalUserActor": null,
+                        "issue": { "id": "i-1", "identifier": "ENG-1", "title": "Fix it" },
+                        "comment": { "id": "c-1", "body": "line one\nline two" }
+                    },
+                    {
+                        "__typename": "ProjectNotification", "id": "n-2", "type": "projectUpdateCreated",
+                        "createdAt": "2026-12-01T09:00:00.000Z", "readAt": "2026-12-01T11:00:00.000Z",
+                        "actor": null, "botActor": { "name": "GitHub", "type": "github" },
+                        "externalUserActor": null,
+                        "project": { "id": "p-1", "name": "Apollo" },
+                        "projectComment": { "id": "c-2", "body": "On the update" }
+                    },
+                    {
+                        "__typename": "DocumentNotification", "id": "n-3", "type": "documentMention",
+                        "createdAt": "2026-12-01T08:00:00.000Z", "readAt": null,
+                        "actor": null, "botActor": null,
+                        "externalUserActor": { "displayName": "slack.person", "name": "Slack Person" }
+                    }
+                ],
+                "pageInfo": { "hasNextPage": false, "endCursor": null }
+            }),
+        ),
+    )
+    .await;
+
+    let output = lineark_at(&server)
+        .args(["notifications", "list", "--unread", "--limit", "7"])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(
+        json,
+        json!([
+            {
+                "id": "n-1", "kind": "IssueNotification", "type": "issueNewComment",
+                "at": "2026-12-01T10:00:00.000Z", "read_at": null, "actor": "Grace",
+                "issue": { "id": "i-1", "identifier": "ENG-1", "title": "Fix it" },
+                // Never trimmed: the whole body.
+                "comment": { "id": "c-1", "body": "line one\nline two" }
+            },
+            {
+                "id": "n-2", "kind": "ProjectNotification", "type": "projectUpdateCreated",
+                "at": "2026-12-01T09:00:00.000Z", "read_at": "2026-12-01T11:00:00.000Z",
+                "actor": "GitHub", "project": { "id": "p-1", "name": "Apollo" },
+                "comment": { "id": "c-2", "body": "On the update" }
+            },
+            {
+                // A type the CLI doesn't know keeps its kind and the common fields.
+                "id": "n-3", "kind": "DocumentNotification", "type": "documentMention",
+                "at": "2026-12-01T08:00:00.000Z", "read_at": null, "actor": "slack.person"
+            }
+        ])
+    );
+    let vars = variables_of(&server, "inboxNotifications").await;
+    assert_eq!(vars["unreadOnly"], json!(true), "{vars}");
+    assert_eq!(vars["first"], json!(7), "{vars}");
+    let requests = server.received_requests().await.unwrap();
+    let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    let query = body["query"].as_str().unwrap();
+    assert!(query.contains("... on IssueNotification"), "{query}");
+    assert!(query.contains("... on ProjectNotification"), "{query}");
+    assert!(query.contains("projectComment: comment"), "{query}");
+}
+
+#[tokio::test]
+async fn notifications_read_sends_read_at() {
+    // The inbox group (inboxNotificationUpdate), not the single notification.
+    let server = mock_linear().await;
+    answer_notification_mutation(&server, "inboxNotificationUpdate", NOTIF_1, true).await;
+    answer_notification_mutation(&server, "inboxNotificationUpdate", NOTIF_2, true).await;
+
+    let output = lineark_at(&server)
+        .args(["notifications", "read", NOTIF_1, NOTIF_2])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json.as_array().map(Vec::len), Some(2), "{json}");
+    assert_eq!(json[0]["id"], NOTIF_1);
+    assert_eq!(json[1]["id"], NOTIF_2);
+    let sent = all_variables_of(&server, "inboxNotificationUpdate").await;
+    assert_eq!(sent.len(), 2);
+    for (vars, id) in sent.iter().zip([NOTIF_1, NOTIF_2]) {
+        assert_eq!(vars["id"], id, "{vars}");
+        // Only the read state: nothing else of the group changes.
+        assert_eq!(vars["input"], json!({ "read": true }), "{vars}");
+    }
+    assert!(all_variables_of(&server, "notificationUpdate")
+        .await
+        .is_empty());
+}
+
+#[tokio::test]
+async fn notifications_read_undo_sends_null() {
+    // `--undo` marks the group unread: `read: false` (inboxNotificationUpdate has
+    // no readAt; false is its "unread").
+    let server = mock_linear().await;
+    answer_notification_mutation(&server, "inboxNotificationUpdate", NOTIF_1, true).await;
+
+    let output = lineark_at(&server)
+        .args(["notifications", "read", "--undo", NOTIF_1])
+        .output()
+        .unwrap();
+    stdout_json(&output);
+    let vars = variables_of(&server, "inboxNotificationUpdate").await;
+    assert_eq!(vars["id"], NOTIF_1);
+    assert_eq!(vars["input"], json!({ "read": false }), "{vars}");
+}
+
+#[tokio::test]
+async fn notifications_read_stops_at_first_failure() {
+    let server = mock_linear().await;
+    answer_notification_mutation(&server, "inboxNotificationUpdate", NOTIF_1, true).await;
+    answer_notification_mutation(&server, "inboxNotificationUpdate", NOTIF_2, false).await;
+    answer_notification_mutation(&server, "inboxNotificationUpdate", NOTIF_3, true).await;
+
+    let output = lineark_at(&server)
+        .args(["notifications", "read", NOTIF_1, NOTIF_2, NOTIF_3])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(5), "stderr: {stderr}");
+    assert!(
+        stderr.contains(&format!("marked read before the error: {NOTIF_1}.")),
+        "stderr: {stderr}"
+    );
+    assert!(
+        stderr.contains(&format!("Not sent: {NOTIF_3}.")),
+        "stderr: {stderr}"
+    );
+    assert!(
+        stderr.contains(&format!("notification {NOTIF_2}")),
+        "stderr: {stderr}"
+    );
+    assert!(output.stdout.is_empty());
+    let ids: Vec<Value> = all_variables_of(&server, "inboxNotificationUpdate")
+        .await
+        .into_iter()
+        .map(|v| v["id"].clone())
+        .collect();
+    assert_eq!(ids, [json!(NOTIF_1), json!(NOTIF_2)]);
+}
+
+#[tokio::test]
+async fn notifications_archive_sends_each_id() {
+    // The inbox group (notificationArchiveAll with the notification's id), not the
+    // single notification; the row is the requested one, picked by id.
+    let server = mock_linear().await;
+    answer_notification_mutation(&server, "notificationArchiveAll", NOTIF_1, true).await;
+    answer_notification_mutation(&server, "notificationArchiveAll", NOTIF_2, true).await;
+
+    // One argument may hold several IDs.
+    let output = lineark_at(&server)
+        .args(["notifications", "archive", &format!("{NOTIF_1},{NOTIF_2}")])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json.as_array().map(Vec::len), Some(2), "{json}");
+    assert_eq!(json[0]["id"], NOTIF_1, "{json}");
+    assert_eq!(json[0]["issue"]["identifier"], "ENG-1", "{json}");
+    assert_eq!(json[1]["id"], NOTIF_2, "{json}");
+    let inputs: Vec<Value> = all_variables_of(&server, "notificationArchiveAll")
+        .await
+        .into_iter()
+        .map(|v| v["input"].clone())
+        .collect();
+    assert_eq!(inputs, [json!({ "id": NOTIF_1 }), json!({ "id": NOTIF_2 })]);
+    assert!(all_variables_of(&server, "notificationArchive")
+        .await
+        .is_empty());
+}
+
+#[tokio::test]
+async fn notifications_archive_empty_answer_prints_the_id() {
+    // A group with nothing left to archive: success with no notifications, not an
+    // error; the row is just the id.
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "notificationArchiveAll",
+        graphql_ok(
+            "notificationArchiveAll",
+            json!({ "success": true, "notifications": [] }),
+        ),
+    )
+    .await;
+
+    let output = lineark_at(&server)
+        .args(["notifications", "archive", NOTIF_1])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json.as_array().map(Vec::len), Some(1), "{json}");
+    assert_eq!(json[0]["id"], NOTIF_1, "{json}");
+}
+
+#[tokio::test]
+async fn notifications_read_unknown_id_exits_5() {
+    let server = mock_linear().await;
+    answer_notification_mutation(&server, "inboxNotificationUpdate", NOTIF_1, false).await;
+
+    let output = lineark_at(&server)
+        .args(["notifications", "read", NOTIF_1])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(5), "stderr: {stderr}");
+    assert!(stderr.contains("Entity not found"), "stderr: {stderr}");
+    // One id: no progress note.
+    assert!(!stderr.contains("before the error"), "stderr: {stderr}");
+    assert!(output.stdout.is_empty());
+}

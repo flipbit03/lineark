@@ -126,6 +126,7 @@ COMMANDS:
   lineark reactions add|remove <EMOJI>             React to a comment/issue
     --comment ID|--issue ID                        Exactly one target
   lineark relations create|delete ...              Issue relations (--help for flags)
+  lineark notifications list|read|archive ...      Your inbox (--unread); mark read, archive
   lineark documents list [--limit N]               List documents (lean output)
     [--project NAME-OR-ID] [--issue ID]            Filter by project or issue
   lineark documents read <ID>                      Read document (includes content)

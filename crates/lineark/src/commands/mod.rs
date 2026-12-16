@@ -7,6 +7,7 @@ pub mod issue_edit;
 pub mod issues;
 pub mod labels;
 pub mod milestones;
+pub mod notifications;
 pub mod projects;
 pub mod reactions;
 pub mod relations;

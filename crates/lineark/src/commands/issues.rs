@@ -884,6 +884,13 @@ pub struct BotRef {
     pub r#type: Option<String>,
 }
 
+/// Who did something, for output: the user's name, else the bot's (an app or
+/// integration acting without a user). Takes the names of the record's `actor` and
+/// `botActor`.
+pub fn actor_name(user: Option<&str>, bot: Option<&str>) -> Option<String> {
+    user.or(bot).map(str::to_string)
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = lineark_sdk::generated::types::Attachment)]
 #[serde(rename_all = "camelCase", default)]
@@ -1041,11 +1048,10 @@ fn history_rows(entries: Vec<HistoryEntry>) -> Vec<HistoryRow> {
     }
     let mut rows = Vec::new();
     for e in entries {
-        let actor = e
-            .actor
-            .as_ref()
-            .and_then(|u| u.name.clone())
-            .or_else(|| e.bot_actor.as_ref().and_then(|b| b.name.clone()));
+        let actor = actor_name(
+            e.actor.as_ref().and_then(|u| u.name.as_deref()),
+            e.bot_actor.as_ref().and_then(|b| b.name.as_deref()),
+        );
         let mut push = |change: &'static str, from: Value, to: Value| {
             rows.push(HistoryRow {
                 at: e.created_at.clone(),
@@ -1661,7 +1667,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             cycle,
             clear_cycle,
         } => {
-            let identifiers = split_ids(identifiers)?;
+            let identifiers = split_ids(identifiers, "issue")?;
             if status.is_none()
                 && priority.is_none()
                 && labels.is_none()
@@ -2002,7 +2008,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             field,
             set_priority,
         } => {
-            let identifiers = split_ids(identifiers)?;
+            let identifiers = split_ids(identifiers, "issue")?;
             // --parent --field manual has its own error in reorder_sub_issues.
             if set_priority.is_some()
                 && (field == Some(OrderField::SubIssue)
