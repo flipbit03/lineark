@@ -71,7 +71,7 @@ enum Command {
 /// The environment variables, for `--help`.
 const ENVIRONMENT_HELP: &str = "\
 Environment:
-  LINEAR_API_TOKEN       API token (after --api-token, before ~/.linear_api_token)
+  LINEAR_API_TOKEN       API token (after --api-token/--profile, before ~/.linear_api_token)
   LINEARK_MAX_RETRIES    retries for transient failures (default 3; 0 turns them off)
   LINEARK_TIMEOUT_SECS   time limit per request, in seconds (default 60)
   LINEARK_DEBUG=1        print each request (name, status, cost, retries) to stderr";
@@ -89,11 +89,17 @@ fn init_debug() {
     use tracing_subscriber::fmt::format::FmtSpan;
     use tracing_subscriber::layer::SubscriberExt;
     use tracing_subscriber::util::SubscriberInitExt;
+    // `without_time` on the event format only: on the layer it would also drop the
+    // span timing (`time.busy`/`time.idle`), i.e. each request's duration.
     let layer = tracing_subscriber::fmt::layer()
         .with_writer(std::io::stderr)
         .with_span_events(FmtSpan::CLOSE)
-        .without_time()
-        .compact()
+        .event_format(
+            tracing_subscriber::fmt::format()
+                .without_time()
+                .with_target(false)
+                .compact(),
+        )
         .with_ansi(std::io::stderr().is_terminal());
     let filter = tracing_subscriber::filter::Targets::new().with_target(
         "lineark_sdk",

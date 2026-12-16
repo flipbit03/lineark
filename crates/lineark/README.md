@@ -203,8 +203,10 @@ Set `LINEARK_DEBUG=1` (or `true`) to print one line per Linear request to stderr
 
 ```
 $ LINEARK_DEBUG=1 lineark issues list --limit 5 >/dev/null
-DEBUG lineark.graphql{graphql.operation.name=Issues_IssueRow graphql.operation.type=query http.response.status_code=200 lineark.attempts=1 lineark.complexity=56 lineark.rate_limit.complexity_remaining=1998112}: close time.busy=412ms
+DEBUG lineark.graphql: close time.busy=918µs time.idle=412ms graphql.operation.name=Issues_IssueSummary graphql.operation.type=query http.response.status_code=200 lineark.complexity=56 lineark.rate_limit.complexity_remaining=1998112 lineark.attempts=1
 ```
+
+The request's duration is `time.busy` + `time.idle` (waiting on the network counts as idle).
 
 ## Exit codes
 
