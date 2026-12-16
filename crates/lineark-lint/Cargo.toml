@@ -9,4 +9,4 @@ description = "Column alignment checker for lineark command reference sections"
 publish = false
 
 [dependencies]
-tabled = "0.17"
+tabled = "0.22"

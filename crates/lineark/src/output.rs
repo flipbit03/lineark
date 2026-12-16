@@ -40,10 +40,14 @@ pub fn print_table<T: Serialize + Tabled>(items: &[T], format: Format) {
                 println!("No results.");
                 return;
             }
-            let table = Table::new(items).with(Style::blank()).to_string();
-            println!("{}", table);
+            println!("{}", render_table(items));
         }
     }
+}
+
+/// The human table of `items`: a header row from the `Tabled` field names, no borders.
+pub fn render_table<T: Tabled>(items: &[T]) -> String {
+    Table::new(items).with(Style::blank()).to_string()
 }
 
 /// Print a single item, adding the paths of any backups written before the update
@@ -88,7 +92,7 @@ pub fn delete_result(success: Option<bool>, entity_id: Option<String>) -> serde_
 
 /// Display helper for `Option<T>` fields in `#[derive(Tabled)]` structs.
 ///
-/// Usage: `#[tabled(display_with = "output::display_opt")]`
+/// Usage: `#[tabled(display = "output::display_opt")]`
 pub fn display_opt<T: Display>(o: &Option<T>) -> String {
     match o {
         Some(v) => v.to_string(),
@@ -202,6 +206,57 @@ mod tests {
         assert_eq!(
             <Nodes<Row> as GraphQLFields>::selection(),
             <Connection<Row> as GraphQLFields>::selection()
+        );
+    }
+
+    #[derive(Tabled)]
+    struct TableRow {
+        id: String,
+        #[tabled(rename = "status")]
+        state: &'static str,
+        #[tabled(skip)]
+        #[allow(dead_code)]
+        hidden: u8,
+        #[tabled(display = "display_opt")]
+        priority: Option<f64>,
+        title: String,
+    }
+
+    /// Pins the human table text byte for byte: tabled upgrades must not change it.
+    #[test]
+    fn render_table_is_stable() {
+        let rows = [
+            TableRow {
+                id: "ENG-1".into(),
+                state: "In Progress",
+                hidden: 0,
+                priority: Some(2.0),
+                title: "Fix the login bug".into(),
+            },
+            TableRow {
+                id: "ENG-12345".into(),
+                state: "",
+                hidden: 1,
+                priority: None,
+                title: "Ünïcödé, 日本語 and 🚀 emoji".into(),
+            },
+            TableRow {
+                id: "ENG-3".into(),
+                state: "Done",
+                hidden: 2,
+                priority: Some(0.5),
+                title: "two\nlines".into(),
+            },
+        ];
+        assert_eq!(
+            render_table(&rows),
+            concat!(
+                " id          status        priority   title                        \n",
+                " ENG-1       In Progress   2          Fix the login bug            \n",
+                " ENG-12345                            Ünïcödé, 日本語 and 🚀 emoji \n",
+                " ENG-3       Done          0.5        two                          \n",
+                "                                      lines                        ",
+            )
         );
     }
 
