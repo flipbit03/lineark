@@ -114,6 +114,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Every root query and mutation of Linear's schema has a generated method (deprecated ones carry `#[deprecated]`). All query methods are generic over `T: DeserializeOwned + GraphQLFields` — define custom lean structs with `#[derive(GraphQLFields)]` to fetch only the fields you need. Interfaces and unions are supported too: notifications (`client.notifications::<T>()`), with `#[graphql(on = IssueNotification)]` inline fragments and `#[graphql(typename)]`, or as an enum with one variant per concrete type; see the [SDK README](crates/lineark-sdk/README.md#interfaces-and-unions). Several operations can go in one HTTP request, each with its typed result (`client.query_batch()`; see [Batching](crates/lineark-sdk/README.md#batching)).
 
+It acts as a Linear OAuth app too (client credentials, tokens kept across restarts); see the [long-running service example](crates/lineark-sdk/examples/app_service.rs) and its [walkthrough](crates/lineark-sdk/README.md#running-in-a-long-running-service).
+
 ## Architecture
 
 lineark is four crates:
