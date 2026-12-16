@@ -289,6 +289,24 @@ Scalar arguments use the same Rust types as everywhere else: a `DateTime` argume
 
 **Migrating from v6.** Mutations with optional arguments return a builder: `client.issue_delete::<T>(Some(true), id).await` becomes `client.issue_delete::<T>(id).permanently_delete(true).send().await` (`comment_update`, `comment_resolve`, `project_create`, `document_delete`, `file_upload`, `issue_label_create`, `issue_label_update`, `issue_relation_create`, `issue_archive`, `issue_delete`, `team_membership_delete`, `team_create`, `team_update`). Mutations without an entity return their typed payload instead of `serde_json::Value` (`comment_delete`, `issue_label_delete`, `issue_relation_delete`, `project_milestone_delete`, `team_delete`, `team_membership_delete`, `image_upload_from_url`); `file_upload` is generic over the `UploadFile` selection. `issue_relation_create`'s `override_created_at` is `chrono::DateTime<Utc>` instead of `serde_json::Value`. Date filter comparators take `DateTimeOrDuration` / `TimelessDateOrDuration` / `IsoDuration` instead of `serde_json::Value`: `gte: json!("-P7D").into()` becomes `gte: DateTimeOrDuration::from(IsoDuration::days(-7)).into()` (or `"-P7D".parse::<DateTimeOrDuration>()?.into()`); filters deserialized from JSON keep working.
 
+### Inputs from untrusted JSON
+
+Inputs deserialize leniently, as serde does by default: a key the type doesn't know is dropped. For JSON you don't control (config files, saved filters, an LLM's tool call), that hides typos: `{"tema": {...}}` becomes an empty `IssueFilter`, which matches every issue, and `{"assigneId": "..."}` becomes an update that succeeds and changes nothing. `lineark_sdk::strict::from_value` / `from_str` deserialize any type and make every unknown key, at any depth, an error that names its path:
+
+```rust
+use lineark_sdk::generated::inputs::IssueFilter;
+use lineark_sdk::strict::{self, StrictError};
+
+let json = serde_json::json!({ "team": { "id": { "eqq": "team-uuid" } } });
+match strict::from_value::<IssueFilter>(json) {
+    Ok(filter) => { /* use it */ }
+    Err(StrictError::UnknownFields(keys)) => eprintln!("unknown: {keys:?}"), // ["team.id.eqq"]
+    Err(StrictError::Invalid(e)) => eprintln!("invalid: {e}"),               // wrong type, missing field, ... (an unknown enum value parses as `Unknown`)
+}
+```
+
+The default (`serde_json::from_value`) doesn't change.
+
 ### Three-state fields on update/create inputs
 
 Nullable input fields use [`MaybeUndefined<T>`](crate::MaybeUndefined) so you

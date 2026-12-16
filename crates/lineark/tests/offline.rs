@@ -2447,10 +2447,10 @@ fn usage_lists_exit_codes() {
     );
 }
 
-/// Line numbers (1-based) of `anyhow!(`/`bail!(` calls outside `#[cfg(test)] mod … { … }`
-/// bodies whose line or next 3 lines say "not found": such errors must be typed
-/// (`crate::exit::not_found`) so they exit 5.
-fn untyped_not_found(src: &str) -> Vec<usize> {
+/// For each line of `src`, whether it belongs to a `#[cfg(test)] mod … { … }`: the
+/// attribute through the module's matching `}`, counting braces. Code after a test
+/// module (helpers.rs has several, with real code between them) is not test code.
+fn test_module_lines(src: &str) -> Vec<bool> {
     let lines: Vec<&str> = src.lines().collect();
     let mut in_test = vec![false; lines.len()];
     let mut i = 0;
@@ -2485,6 +2485,15 @@ fn untyped_not_found(src: &str) -> Vec<usize> {
         }
         i += 1;
     }
+    in_test
+}
+
+/// Line numbers (1-based) of `anyhow!(`/`bail!(` calls outside `#[cfg(test)] mod … { … }`
+/// bodies whose line or next 3 lines say "not found": such errors must be typed
+/// (`crate::exit::not_found`) so they exit 5.
+fn untyped_not_found(src: &str) -> Vec<usize> {
+    let lines: Vec<&str> = src.lines().collect();
+    let in_test = test_module_lines(src);
     (0..lines.len())
         .filter(|&i| !in_test[i])
         .filter(|&i| lines[i].contains("anyhow!(") || lines[i].contains("bail!("))
@@ -2543,6 +2552,75 @@ fn not_found_errors_are_typed() {
     assert!(
         hits.is_empty(),
         "\"not found\" errors must use crate::exit::not_found (exit 5): {hits:?}"
+    );
+}
+
+/// Line numbers (1-based) of lenient `from_value` calls (anything but
+/// `strict::from_value`) outside `#[cfg(test)] mod … { … }` bodies and comments.
+fn lenient_from_value(src: &str) -> Vec<usize> {
+    let in_test = test_module_lines(src);
+    src.lines()
+        .enumerate()
+        .filter(|&(i, _)| !in_test[i])
+        .filter(|(_, l)| !l.trim_start().starts_with("//"))
+        .filter(|(_, l)| l.contains("from_value") && !l.contains("strict::from_value"))
+        .map(|(i, _)| i + 1)
+        .collect()
+}
+
+#[test]
+fn strict_guard_sees_code_after_test_module() {
+    let src = r#"
+fn real() -> anyhow::Result<IssueFilter> {
+    // serde_json::from_value would drop unknown keys.
+    lineark_sdk::strict::from_value(json!({}))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn t() {
+        let _: IssueFilter = serde_json::from_value(json!({})).unwrap();
+    }
+}
+
+fn after() -> IssueFilter {
+    serde_json::from_value(json!({})).expect("valid IssueFilter")
+}
+"#;
+    assert_eq!(lenient_from_value(src), vec![16]);
+}
+
+/// The CLI builds filters with `helpers::filter` (strict: an unknown key is an error),
+/// never `serde_json::from_value`, which drops a misspelled key and widens the filter.
+#[test]
+fn cli_filters_are_built_strictly() {
+    fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                rust_files(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path);
+            }
+        }
+    }
+    let mut files = Vec::new();
+    rust_files(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut files,
+    );
+    assert!(files.len() > 10, "found only {files:?}");
+    let mut hits = Vec::new();
+    for path in files {
+        let src = std::fs::read_to_string(&path).unwrap();
+        for line in lenient_from_value(&src) {
+            hits.push(format!("{}:{line}", path.display()));
+        }
+    }
+    assert!(
+        hits.is_empty(),
+        "build filters with commands::helpers::filter, not serde_json::from_value: {hits:?}"
     );
 }
 

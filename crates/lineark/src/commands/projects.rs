@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{
-    ensure_single_stdin, parse_priority, read_text_arg, resolve_archived_project_id,
+    ensure_single_stdin, filter, parse_priority, read_text_arg, resolve_archived_project_id,
     resolve_project_id, resolve_project_label_ids, resolve_project_status_id, resolve_team_ids,
     resolve_user_id_or_me, resolve_user_ids_or_me, viewer_id,
 };
@@ -324,10 +324,8 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
 
             if led_by_me {
                 let viewer_id = viewer_id(client).await?;
-                let filter: ProjectFilter = serde_json::from_value(
-                    serde_json::json!({ "lead": { "id": { "eq": viewer_id } } }),
-                )
-                .expect("valid ProjectFilter");
+                let filter: ProjectFilter =
+                    filter(serde_json::json!({ "lead": { "id": { "eq": viewer_id } } }))?;
                 builder = builder.filter(filter);
             }
 

@@ -6,7 +6,7 @@ use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{read_text_arg, resolve_issue_id, resolve_project_id};
+use super::helpers::{filter, read_text_arg, resolve_issue_id, resolve_project_id};
 use crate::output::{self, Format};
 
 /// Manage documents.
@@ -176,9 +176,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
                     );
                 }
 
-                let filter: DocumentFilter =
-                    serde_json::from_value(serde_json::Value::Object(filter_json))
-                        .expect("valid DocumentFilter");
+                let filter: DocumentFilter = filter(serde_json::Value::Object(filter_json))?;
                 query = query.filter(filter);
             }
 
