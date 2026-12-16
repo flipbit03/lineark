@@ -5,4 +5,4 @@ error[E0277]: `lineark_sdk::generated::types::Team` is not a possible type of `N
    |                    ^^^^ not a possible type of `Notification`
    |
    = help: the trait `PossibleType<Notification>` is not implemented for `lineark_sdk::generated::types::Team`
-   = note: `#[graphql(on = X)]` needs `X` to be a possible type of `Notification`: a type that implements the interface, or a member of the union, in Linear's schema
+   = note: `#[graphql(on = X)]`, and an enum variant whose lean type has `full_type = X`, need `X` to be a possible type of `Notification`: a type that implements the interface, or a member of the union, in Linear's schema

@@ -1,0 +1,5 @@
+error: struct variant `IssueNotification` isn't supported: a variant of a GraphQLFields enum is either a one-field tuple variant holding a lean type (`IssueNotification(IssueRow)`), or one unit variant marked `#[serde(other)]` (`#[serde(other)] Other`)
+  --> tests/compile_fail/enum_struct_variant.rs:10:5
+   |
+10 |     IssueNotification { id: Option<String> },
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

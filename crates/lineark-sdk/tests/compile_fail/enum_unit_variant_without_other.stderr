@@ -1,0 +1,5 @@
+error: unit variant `ProjectNotification` needs `#[serde(other)]` (it gets the types the enum doesn't list): a variant of a GraphQLFields enum is either a one-field tuple variant holding a lean type (`IssueNotification(IssueRow)`), or one unit variant marked `#[serde(other)]` (`#[serde(other)] Other`)
+  --> tests/compile_fail/enum_unit_variant_without_other.rs:17:5
+   |
+17 |     ProjectNotification,
+   |     ^^^^^^^^^^^^^^^^^^^

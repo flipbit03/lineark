@@ -11,7 +11,8 @@
 //!
 //! Fields of one possible type of an interface or union
 //! (`#[graphql(on = IssueNotification)]`) are selected in an inline fragment
-//! (`... on IssueNotification { … }`); [`PossibleType`] links the two.
+//! (`... on IssueNotification { … }`); [`PossibleType`] links the two. A derived
+//! enum over an interface or union selects one such fragment per variant.
 //!
 //! Arguments on nested fields (`#[graphql(nested, args(first = 250))]`) are sent
 //! as GraphQL variables: [`GraphQLFields::arguments`] lists them, and every
@@ -65,6 +66,13 @@ pub trait GraphQLFields {
     fn arguments() -> Vec<Argument> {
         Vec::new()
     }
+
+    /// Whether this type reads `__typename` itself (a `#[graphql(typename)]`
+    /// field, or a derived enum's tag). A derived enum's variant can't: the enum's
+    /// serde tag consumes `__typename` before the variant sees it, and the
+    /// derive checks this at compile time. Default: `false`.
+    #[doc(hidden)]
+    const READS_TYPENAME: bool = false;
 }
 
 /// A GraphQL variable used by an argument on a nested field: its name (without
@@ -199,16 +207,58 @@ pub trait ConnectionOf {
 /// type of the struct's `full_type` (else this trait's compile error), and
 /// [`TYPE_NAME`](Self::TYPE_NAME) is what it writes in `... on <TYPE_NAME> { … }`,
 /// whatever path or alias names `X` in the source.
+///
+/// A derived enum over an interface or union uses it the same way for each
+/// variant's lean type's `FullType`, and also checks the variant's serde tag
+/// against `TYPE_NAME`.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a possible type of `{A}`",
     label = "not a possible type of `{A}`",
-    note = "`#[graphql(on = X)]` needs `X` to be a possible type of `{A}`: a type that implements \
-            the interface, or a member of the union, in Linear's schema"
+    note = "`#[graphql(on = X)]`, and an enum variant whose lean type has `full_type = X`, need `X` \
+            to be a possible type of `{A}`: a type that implements the interface, or a member of \
+            the union, in Linear's schema"
 )]
 pub trait PossibleType<A> {
     /// The GraphQL name of `Self` (`"IssueNotification"`), as `__typename`
     /// returns it.
     const TYPE_NAME: &'static str;
+}
+
+/// A concrete object type of the schema (`IssueNotification`), not an interface or
+/// union. Codegen implements it for every object type. A derived enum's variant
+/// needs one as its lean type's full type: `__typename` always names a concrete
+/// type, so a variant for an interface would never match.
+#[doc(hidden)]
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a concrete object type of Linear's schema",
+    label = "the full type of this variant's lean type",
+    note = "a variant of a GraphQLFields enum needs a lean type whose `full_type` is a concrete \
+            object type (`IssueNotification`), not an interface or union: `__typename` always \
+            names the concrete type, so such a variant would never match"
+)]
+pub trait ObjectType {}
+
+/// Helpers for the code `#[derive(GraphQLFields)]` generates. Not a public API.
+#[doc(hidden)]
+pub mod __private {
+    /// The derive's check, for an enum over an interface or union, that a variant's
+    /// serde tag equals the GraphQL name of its lean type's full type. Called in a
+    /// `const _: () = …` item, so a mismatch is a compile error (with `message`,
+    /// which names the variant and its tag): serde would put every node of that
+    /// type in the `#[serde(other)]` variant at runtime.
+    #[track_caller]
+    pub const fn assert_tag(type_name: &str, tag: &str, message: &str) {
+        let (a, b) = (type_name.as_bytes(), tag.as_bytes());
+        let mut equal = a.len() == b.len();
+        let mut i = 0;
+        while equal && i < a.len() {
+            equal = a[i] == b[i];
+            i += 1;
+        }
+        if !equal {
+            panic!("{}", message);
+        }
+    }
 }
 
 // Nullable queries: Option<T> delegates to T's selection.

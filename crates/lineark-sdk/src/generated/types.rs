@@ -5,6 +5,8 @@
 use super::enums::*;
 use crate::field_selection::GraphQLFields;
 #[allow(unused_imports)]
+use crate::field_selection::ObjectType;
+#[allow(unused_imports)]
 use crate::field_selection::PossibleType;
 use serde::{Deserialize, Serialize};
 /// An access key for CI/CD integrations. Unlike personal API keys, access keys are not tied to a specific user's permissions but are scoped to an organization with specific capabilities and resource access (e.g., specific release pipelines). They support revocation with a grace period, allowing existing deployments to complete before the key becomes fully invalid.
@@ -14093,3 +14095,919 @@ impl crate::field_selection::ConnectionOf for WorkflowDefinition {
 impl crate::field_selection::ConnectionOf for WorkflowState {
     type Connection = WorkflowStateConnection;
 }
+#[diagnostic::do_not_recommend]
+impl ObjectType for AccessKey {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AccessKeyRelease {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AccessKeyReleasePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AccessKeyReleasePipeline {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AccessKeyReleaseStage {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ActorBot {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivity {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivityActionContent {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivityConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivityEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivityElicitationContent {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivityErrorContent {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivityPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivityPromptContent {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivityResponseContent {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentActivityThoughtContent {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSession {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSessionConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSessionEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSessionExternalLink {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSessionNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSessionPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSkill {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSkillConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSkillEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AgentSkillPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AiPromptRules {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Application {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ArchiveResponse {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ArchivedIntegrationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AsksChannelConnectPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Attachment {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AttachmentConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AttachmentEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AttachmentPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AttachmentSourcesPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AuditEntry {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AuditEntryConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AuditEntryEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AuditEntryType {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AuthOrganization {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AuthResolverResponse {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AuthUser {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for AuthenticationSessionResponse {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CodeRepository {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Comment {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CommentConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CommentEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CommentPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ContactPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CreateCsvExportReportPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomView {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomViewConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomViewEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomViewHasSubscribersPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomViewNotificationSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomViewPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Customer {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerNeed {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerNeedArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerNeedConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerNeedEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerNeedNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerNeedPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerNeedUpdatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerNotificationSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerStatus {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerStatusConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerStatusEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerStatusPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerTier {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerTierConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerTierEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CustomerTierPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Cycle {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CycleArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CycleConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CycleEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CycleNotificationSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for CyclePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DeletePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DependencyPackageMetadataResult {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Document {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentContent {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentContentDraft {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentContentHistory {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentContentHistoryPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentContentHistoryType {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentContentRevision {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentSearchPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentSearchResult {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DocumentSearchResultEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Draft {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DraftConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DraftEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for DraftGenerationMetadata {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmailIntakeAddress {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmailIntakeAddressConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmailIntakeAddressEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmailIntakeAddressPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmailIntakeAddressRefreshSesDomainStatusPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmailUnsubscribePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmailUserAccountAuthChallengeResponse {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Emoji {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmojiConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmojiEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EmojiPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EntityExternalLink {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EntityExternalLinkConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EntityExternalLinkEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EntityExternalLinkPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for EventTrackingPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ExternalEntityInfo {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ExternalEntityInfoGithubMetadata {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ExternalEntityInfoJiraMetadata {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ExternalEntitySlackMetadata {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ExternalUser {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ExternalUserConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ExternalUserEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Facet {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Favorite {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for FavoriteConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for FavoriteEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for FavoritePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for FileUploadDeletePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for FrontAttachmentPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitAutomationState {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitAutomationStateConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitAutomationStateEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitAutomationStatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitAutomationTargetBranch {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitAutomationTargetBranchPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitHubCommitIntegrationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitHubEnterpriseServerInstallVerificationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitHubEnterpriseServerPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitHubIntegrationConnectDetails {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitLabIntegrationCreatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GitLabTestConnectionPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for GithubTeam {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IdentityProvider {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ImageUploadFromUrlPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InboxNotificationUpdatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Initiative {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeFilterSuggestionPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeHistory {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeHistoryConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeHistoryEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeLabel {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeLabelConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeLabelEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeLabelPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeNotificationSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeRelation {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeRelationConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeRelationEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeRelationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeToProject {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeToProjectConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeToProjectEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeToProjectPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeUpdate {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeUpdateArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeUpdateConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeUpdateEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeUpdatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for InitiativeUpdateReminderPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Integration {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationGithubRemoveCodeAccessPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationHasScopesPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationRequestPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationSlackWorkspaceNamePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationTemplate {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationTemplateConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationTemplateEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationTemplatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationsSettings {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IntegrationsSettingsPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Issue {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueBatchPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueFilterSuggestionPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueHistory {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueHistoryConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueHistoryEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueImport {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueImportCheckPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueImportDeletePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueImportJqlCheckPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueImportPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueImportSyncCheckPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueLabel {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueLabelConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueLabelEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueLabelPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssuePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssuePriorityValue {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueRelation {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueRelationConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueRelationEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueRelationHistoryPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueRelationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueSearchPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueSearchResult {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueSearchResultEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueSharedAccess {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueStateSpan {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueStateSpanConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueStateSpanEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueTitleSuggestionFromCustomerRequestPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueToRelease {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueToReleaseConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueToReleaseEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for IssueToReleasePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for JiraProject {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for JiraProjectBatchMigratePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for JiraProjectConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for JiraProjectEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for JiraProjectMigrationError {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for JiraProjectMigrationResult {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for LabelNotificationSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for LogoutResponse {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationBatchActionPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationCategoryPreferences {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationChannelPreferences {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationDeliveryPreferences {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationDeliveryPreferencesChannel {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationDeliveryPreferencesDay {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationDeliveryPreferencesSchedule {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationSubscriptionConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationSubscriptionEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for NotificationSubscriptionPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OAuthApplication {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OAuthApplicationArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OAuthApplicationCodingSessionTrustedSource {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OAuthApplicationCreatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OAuthApplicationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OAuthApplicationRotateSecretPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OAuthApplicationRotateWebhookSecretPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OauthClientApproval {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OauthClientApprovalNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Organization {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationAcceptedOrExpiredInviteDetailsPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationCancelDeletePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationDeletePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationDomain {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationExistsPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationInvite {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationInviteConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationInviteEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationInviteFullDetailsPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationInvitePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationQuota {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationQuotaConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationQuotaEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for OrganizationStartTrialPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PageInfo {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PaidSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PostNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProductAnnouncement {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProductAnnouncementNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Project {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectAttachment {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectAttachmentConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectAttachmentEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectFilterSuggestionPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectHistory {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectHistoryConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectHistoryEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectLabel {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectLabelConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectLabelEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectLabelPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectMilestone {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectMilestoneConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectMilestoneEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectMilestoneMoveIssueToTeam {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectMilestoneMovePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectMilestoneMoveProjectTeams {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectMilestonePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectNotificationSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectRelation {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectRelationConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectRelationEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectRelationPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectSearchPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectSearchResult {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectSearchResultEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectStatus {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectStatusArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectStatusConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectStatusEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectStatusPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectUpdate {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectUpdateArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectUpdateConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectUpdateEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectUpdatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ProjectUpdateReminderPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PullRequestComment {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PullRequestFileReview {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PullRequestNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PullRequestPendingReview {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PullRequestUserState {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PushSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PushSubscriptionPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for PushSubscriptionTestPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RateLimitPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RateLimitResultPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Reaction {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReactionPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Release {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseHistory {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseHistoryConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseHistoryEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseNote {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseNoteConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseNoteEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseNotePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleasePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleasePipeline {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleasePipelineArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleasePipelineConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleasePipelineEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleasePipelinePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseStage {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseStageArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseStageConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseStageEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ReleaseStagePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RepositorySuggestion {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RepositorySuggestionsPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Roadmap {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RoadmapArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RoadmapConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RoadmapEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RoadmapPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RoadmapToProject {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RoadmapToProjectConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RoadmapToProjectEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for RoadmapToProjectPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SemanticSearchPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SemanticSearchResult {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SesDomainIdentity {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SesDomainIdentityDnsRecord {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SlaConfiguration {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SlackAsksTeamSettings {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SlackChannelConnectPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SlackChannelNameMapping {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SsoUrlFromEmailResponse {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Subscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SuccessPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Summary {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for SyncedExternalThread {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Team {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamMembership {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamMembershipConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamMembershipEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamMembershipPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamNotificationSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamPinnedResource {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TeamResourceSection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Template {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TemplateConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TemplateEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TemplatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TimeSchedule {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TimeScheduleConfig {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TimeScheduleConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TimeScheduleEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TimeScheduleEntry {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TimeSchedulePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TimeScheduleUser {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TriageResponsibility {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TriageResponsibilityConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TriageResponsibilityEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TriageResponsibilityManualSelection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for TriageResponsibilityPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UploadFile {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UploadFileHeader {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UploadPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UsageAlert {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UsageAlertConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UsageAlertEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UsageAlertNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for User {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserAdminPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserNotificationSubscription {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserSettings {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserSettingsCustomSidebarTheme {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserSettingsCustomTheme {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserSettingsFlagPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserSettingsFlagsResetPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserSettingsPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for UserSettingsTheme {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ViewPreferences {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ViewPreferencesInitiativeLabelGroupColumn {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ViewPreferencesPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ViewPreferencesProjectLabelGroupColumn {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for ViewPreferencesValues {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for Webhook {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WebhookConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WebhookEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WebhookFailureEvent {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WebhookPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WebhookRotateSecretPayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WelcomeMessage {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WelcomeMessageNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowCronJobDefinition {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowDefinition {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowDefinitionConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowDefinitionEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowDefinitionNotification {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowState {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowStateArchivePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowStateConnection {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowStateEdge {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkflowStatePayload {}
+#[diagnostic::do_not_recommend]
+impl ObjectType for WorkspaceAnnouncementNotification {}

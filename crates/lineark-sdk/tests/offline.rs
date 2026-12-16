@@ -1878,3 +1878,267 @@ fn same_field_on_two_fragment_types_gets_two_names() {
     let b = <OnProjectLabels as GraphQLFields>::arguments();
     assert_ne!(a[0].name, b[0].name);
 }
+
+// ── Enums over interfaces and unions (#215) ─────────────────────────────────────
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueNotification)]
+struct IssueNotifRow {
+    id: String,
+    #[graphql(nested)]
+    issue: Option<MentionIssue>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = ProjectNotification)]
+#[serde(rename_all = "camelCase")]
+struct ProjectNotifRow {
+    id: String,
+    project_id: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+#[serde(tag = "__typename")]
+enum Inbox {
+    IssueNotification(IssueNotifRow),
+    #[serde(rename = "ProjectNotification")]
+    Project(ProjectNotifRow),
+    #[serde(other)]
+    Other,
+}
+
+#[test]
+fn enum_over_interface_selects_one_fragment_per_variant() {
+    assert_eq!(
+        <Inbox as GraphQLFields>::selection(),
+        "__typename ... on IssueNotification { id issue { identifier } } \
+         ... on ProjectNotification { id projectId }"
+    );
+    assert!(<Inbox as GraphQLFields>::arguments().is_empty());
+    fn full_type<T: GraphQLFields<FullType = Notification>>() {}
+    full_type::<Inbox>();
+}
+
+#[tokio::test]
+async fn enum_over_interface_deserializes_by_typename() {
+    let (server, client) = answering(serde_json::json!({ "data": { "notifications": {
+        "nodes": [
+            {
+                "__typename": "IssueNotification",
+                "id": "n-1",
+                "issue": { "identifier": "ENG-1" }
+            },
+            { "__typename": "ProjectNotification", "id": "n-2", "projectId": "p-1" },
+            { "__typename": "PostNotification" }
+        ],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    } } }))
+    .await;
+    let page = client
+        .notifications::<Inbox>()
+        .first(10)
+        .send()
+        .await
+        .unwrap();
+
+    let query = sent_query(&server).await;
+    assert!(
+        query.contains(&format!("nodes {{ {} }}", Inbox::selection())),
+        "{query}"
+    );
+
+    assert_eq!(page.nodes.len(), 3);
+    match &page.nodes[0] {
+        Inbox::IssueNotification(n) => {
+            assert_eq!(n.id, "n-1");
+            assert_eq!(
+                n.issue.as_ref().unwrap().identifier.as_deref(),
+                Some("ENG-1")
+            );
+        }
+        other => panic!("expected an issue notification, got {other:?}"),
+    }
+    match &page.nodes[1] {
+        Inbox::Project(n) => {
+            assert_eq!(n.id, "n-2");
+            assert_eq!(n.project_id.as_deref(), Some("p-1"));
+        }
+        other => panic!("expected a project notification, got {other:?}"),
+    }
+    assert!(matches!(page.nodes[2], Inbox::Other), "{:?}", page.nodes[2]);
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = AgentActivityResponseContent)]
+struct ResponseRow {
+    body: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = AgentActivityActionContent)]
+struct ActionRow {
+    action: Option<String>,
+    result: Option<String>,
+}
+
+/// A lean enum over the `AgentActivityContent` union.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = AgentActivityContent)]
+#[serde(tag = "__typename")]
+enum ContentRow {
+    #[serde(rename(deserialize = "AgentActivityResponseContent"))]
+    Response(ResponseRow),
+    AgentActivityActionContent(ActionRow),
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = AgentActivity)]
+struct ActivityRow {
+    id: Option<String>,
+    #[graphql(nested)]
+    content: Option<ContentRow>,
+}
+
+#[test]
+fn enum_over_union_deserializes() {
+    assert_eq!(
+        <ContentRow as GraphQLFields>::selection(),
+        "__typename ... on AgentActivityResponseContent { body } \
+         ... on AgentActivityActionContent { action result }"
+    );
+    assert_eq!(
+        <ActivityRow as GraphQLFields>::selection(),
+        format!("id content {{ {} }}", ContentRow::selection())
+    );
+
+    let response: ContentRow = serde_json::from_value(serde_json::json!({
+        "__typename": "AgentActivityResponseContent",
+        "body": "Done."
+    }))
+    .unwrap();
+    assert!(
+        matches!(&response, ContentRow::Response(r) if r.body.as_deref() == Some("Done.")),
+        "{response:?}"
+    );
+    let action: ContentRow = serde_json::from_value(serde_json::json!({
+        "__typename": "AgentActivityActionContent",
+        "action": "Searching",
+        "result": null
+    }))
+    .unwrap();
+    assert!(
+        matches!(&action, ContentRow::AgentActivityActionContent(a)
+            if a.action.as_deref() == Some("Searching") && a.result.is_none()),
+        "{action:?}"
+    );
+    // A member the enum doesn't list (the selection sends only its `__typename`).
+    let thought: ContentRow = serde_json::from_value(serde_json::json!({
+        "__typename": "AgentActivityThoughtContent"
+    }))
+    .unwrap();
+    assert!(matches!(thought, ContentRow::Other), "{thought:?}");
+
+    let activity: ActivityRow = serde_json::from_value(serde_json::json!({
+        "id": "a-1",
+        "content": { "__typename": "AgentActivityResponseContent", "body": "Hi" }
+    }))
+    .unwrap();
+    assert_eq!(activity.id.as_deref(), Some("a-1"));
+    assert!(
+        matches!(activity.content, Some(ContentRow::Response(_))),
+        "{activity:?}"
+    );
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct IssueFewLabels {
+    identifier: Option<String>,
+    #[graphql(nested, args(first = 3))]
+    labels: Connection<LabelRow>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueNotification)]
+#[allow(dead_code)]
+struct IssueNotifWithLabels {
+    id: String,
+    #[graphql(nested)]
+    issue: Option<IssueFewLabels>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+#[serde(tag = "__typename")]
+#[allow(dead_code)]
+enum LabelledInbox {
+    IssueNotification(IssueNotifWithLabels),
+    #[serde(other)]
+    Other,
+}
+
+/// A variant's lean type's nested arguments are declared and sent.
+#[tokio::test]
+async fn enum_forwards_nested_arguments() {
+    let args = <LabelledInbox as GraphQLFields>::arguments();
+    assert_eq!(args, <IssueNotifWithLabels as GraphQLFields>::arguments());
+    assert_eq!(args.len(), 1, "{args:?}");
+
+    let (server, client) = answering(serde_json::json!({ "data": { "notifications": {
+        "nodes": [],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    } } }))
+    .await;
+    client
+        .notifications::<LabelledInbox>()
+        .send()
+        .await
+        .unwrap();
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let var = nested_var(&body["variables"], "labels", "first");
+    assert_eq!(body["variables"][&var], 3);
+    assert!(header(query).contains(&format!("${var}: Int")), "{query}");
+    assert!(
+        query.contains(&format!(
+            "... on IssueNotification {{ id issue {{ identifier labels(first: ${var}) {{ "
+        )),
+        "{query}"
+    );
+}
+
+/// A variant whose lean type selects nothing.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = PostNotification)]
+struct PostSeen {}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+#[serde(tag = "__typename")]
+#[allow(dead_code)]
+enum KindsOnly {
+    PostNotification(PostSeen),
+    IssueNotification(IssueNotifRow),
+    #[serde(other)]
+    Other,
+}
+
+/// A variant with an empty selection gets no fragment (`... on X { }` isn't
+/// GraphQL), and still deserializes from its tag alone.
+#[test]
+fn enum_variant_with_empty_selection_has_no_fragment() {
+    assert_eq!(
+        <KindsOnly as GraphQLFields>::selection(),
+        "__typename ... on IssueNotification { id issue { identifier } }"
+    );
+    let post: KindsOnly =
+        serde_json::from_value(serde_json::json!({ "__typename": "PostNotification" })).unwrap();
+    assert!(matches!(post, KindsOnly::PostNotification(_)), "{post:?}");
+    let project: KindsOnly =
+        serde_json::from_value(serde_json::json!({ "__typename": "ProjectNotification" })).unwrap();
+    assert!(matches!(project, KindsOnly::Other), "{project:?}");
+}

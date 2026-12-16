@@ -403,6 +403,63 @@ match activity.content {
 
 A union's full selection is `__typename ... on M { <M's scalar fields> }` for each member. Serializing `Unknown` gives `{"__typename":"Unknown"}`: the member's real name isn't kept. And `strict::from_value` can't see unknown keys inside a union variant (serde buffers an internally tagged enum's content before picking the variant), so strict deserialization of a union checks only the tag.
 
+### One variant per concrete type
+
+When the code handles each concrete type differently (the usual case for a union, or for a service that reacts to notifications by kind), derive `GraphQLFields` on an enum instead. Each variant holds the lean type of one concrete type, and serde picks the variant by `__typename`:
+
+```rust
+use lineark_sdk::generated::types::{IssueNotification, Notification, ProjectNotification};
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+#[serde(tag = "__typename")]
+enum Inbox {
+    IssueNotification(IssueNotifRow),
+    #[serde(rename = "ProjectNotification")]
+    Project(ProjectNotifRow),
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueNotification)]
+struct IssueNotifRow {
+    id: String,
+    #[graphql(nested)]
+    issue: Option<IssueRow>,
+}
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = ProjectNotification)]
+#[serde(rename_all = "camelCase")]
+struct ProjectNotifRow {
+    id: String,
+    project_id: Option<String>,
+}
+
+let page = client.notifications::<Inbox>().first(50).send().await?;
+for n in &page.nodes {
+    match n {
+        Inbox::IssueNotification(n) => { /* n.issue */ }
+        Inbox::Project(n) => { /* n.project_id */ }
+        Inbox::Other => { /* a type the enum doesn't list */ }
+    }
+}
+```
+
+This selects `__typename ... on IssueNotification { id issue { identifier } } ... on ProjectNotification { id projectId }`, and forwards the variants' nested arguments. The rules, all checked at compile time:
+
+- The enum has `#[graphql(full_type = …)]` (an interface or union, and its only `graphql` key) and `#[serde(tag = "__typename")]`; without the tag serde expects externally tagged JSON and every response would fail.
+- A variant is either a one-field tuple variant holding a lean type, or the one unit variant marked `#[serde(other)]`. Struct variants, several fields, and other unit variants are refused.
+- A variant's concrete type is its lean type's `full_type`, which must be a possible type of the enum's `full_type` (the same `PossibleType` error as `on`).
+- A variant's serde tag must equal that type's GraphQL name: name the variant after the type, or add `#[serde(rename = "<TypeName>")]` (or `rename(deserialize = …)`). Otherwise every node of that type would land in `Other` at runtime. An enum-level `rename_all` other than `PascalCase` is refused, since it would change the tags.
+- A variant's lean type can't read `__typename` (no `#[graphql(typename)]` field): the enum's tag consumes it. The variant tells you the type.
+- A variant's lean type must have a concrete object type as its `full_type` (`IssueNotification`, not the `Notification` interface): `__typename` always names the concrete type, so a variant for an interface would never match.
+- A variant whose lean type selects nothing gets no fragment; it's still chosen by `__typename`.
+- `Other` can't carry data: serde's `#[serde(other)]` must be a unit variant. To keep the common fields of every type (`id`, `createdAt`, …) whatever the type, use the struct form above, where fields without `on` are the interface's own.
+
+As with a generated union, `strict::from_value` can't see unknown keys inside a variant's payload (serde buffers an internally tagged enum's content), so strict deserialization of a derived enum checks only the tag.
+
 ## Mutations
 
 Mutations follow the same rule as queries. A mutation whose arguments are all required is an `async fn`; one with optional arguments returns a builder: required arguments in the call, optional ones as setters, then `.send()`. Mutations whose payload has an entity are generic over its selection — use turbofish or let the type be inferred:

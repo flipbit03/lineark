@@ -1420,7 +1420,8 @@ mod online {
     // ── Interfaces and unions (#214) ──────────────────────────────────────
 
     /// Linear accepts `__typename` and an inline fragment on the `Notification`
-    /// interface. Needs no setup: an empty inbox passes too.
+    /// interface, and a derived enum's one fragment per variant (#215). Needs no
+    /// setup: an empty inbox passes too.
     #[test_with::runtime_ignore_if(no_online_test_token)]
     fn notifications_with_inline_fragments() {
         block_on(async {
@@ -1454,6 +1455,36 @@ mod online {
                 issue: Option<IssueRow>,
             }
 
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = IssueNotification)]
+            #[allow(dead_code)]
+            struct IssueNotifRow {
+                id: String,
+                #[graphql(nested)]
+                issue: Option<IssueRow>,
+            }
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = ProjectNotification)]
+            #[serde(rename_all = "camelCase")]
+            #[allow(dead_code)]
+            struct ProjectNotifRow {
+                id: String,
+                project_id: Option<String>,
+            }
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Notification)]
+            #[serde(tag = "__typename")]
+            #[allow(dead_code)]
+            enum Inbox {
+                IssueNotification(IssueNotifRow),
+                #[serde(rename = "ProjectNotification")]
+                Project(ProjectNotifRow),
+                #[serde(other)]
+                Other,
+            }
+
             let client = test_client();
             let page = client
                 .notifications::<MentionRow>()
@@ -1466,6 +1497,21 @@ mod online {
                 assert!(!n.id.is_empty(), "{n:?}");
                 if n.kind != "IssueNotification" {
                     assert!(n.comment.is_none() && n.issue.is_none(), "{n:?}");
+                }
+            }
+
+            // The same inbox as an enum: one variant per listed type, the rest `Other`.
+            let inbox = client
+                .notifications::<Inbox>()
+                .first(10)
+                .send()
+                .await
+                .unwrap();
+            for n in &inbox.nodes {
+                match n {
+                    Inbox::IssueNotification(n) => assert!(!n.id.is_empty(), "{n:?}"),
+                    Inbox::Project(n) => assert!(!n.id.is_empty(), "{n:?}"),
+                    Inbox::Other => {}
                 }
             }
         })

@@ -10,7 +10,8 @@ use quote::quote;
 use std::collections::{HashMap, HashSet};
 
 /// `generated/types.rs` for a whole schema: object and interface structs, union
-/// enums, and the `PossibleType` and `ConnectionOf` links between them.
+/// enums, the `PossibleType` and `ConnectionOf` links between them, and the
+/// `ObjectType` marker on object types.
 pub fn emit_schema(schema: &ParsedSchema) -> TokenStream {
     emit_all(
         &schema.objects,
@@ -74,6 +75,14 @@ pub fn emit_all(
         .collect();
     let possible_types = emit_possible_type_impls(objects, interfaces, unions);
     let connection_links = emit_connection_of_impls(objects, type_kind_map);
+    // Concrete types only: a derived enum's variant must name one.
+    let object_markers = objects.iter().filter(|o| !o.name.is_empty()).map(|o| {
+        let ident = quote::format_ident!("{}", o.name);
+        quote! {
+            #[diagnostic::do_not_recommend]
+            impl ObjectType for #ident {}
+        }
+    });
 
     quote! {
         //! GraphQL object types, interfaces (as structs) and unions (as enums
@@ -85,6 +94,8 @@ pub fn emit_all(
         use crate::field_selection::GraphQLFields;
         #[allow(unused_imports)]
         use crate::field_selection::PossibleType;
+        #[allow(unused_imports)]
+        use crate::field_selection::ObjectType;
         use super::enums::*;
 
         #(#items)*
@@ -92,6 +103,8 @@ pub fn emit_all(
         #(#possible_types)*
 
         #(#connection_links)*
+
+        #(#object_markers)*
     }
 }
 
@@ -1088,6 +1101,25 @@ mod tests {
             assert!(code.contains(&expected), "missing {expected}: {code}");
         }
         assert_eq!(code.matches("PossibleType<").count(), 8, "{code}");
+    }
+
+    #[test]
+    fn marks_object_types_only() {
+        let code = emit_abstract();
+        for object in ["IssueNotification", "AgentActivityThoughtContent", "User"] {
+            assert!(
+                code.contains(&format!(
+                    "#[diagnostic::do_not_recommend]implObjectTypefor{object}{{}}"
+                )),
+                "missing ObjectType for {object}: {code}"
+            );
+        }
+        for abstract_type in ["Notification", "Entity", "Node", "AgentActivityContent"] {
+            assert!(
+                !code.contains(&format!("implObjectTypefor{abstract_type}{{}}")),
+                "{abstract_type} is not an object type: {code}"
+            );
+        }
     }
 
     #[test]
