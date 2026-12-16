@@ -1594,6 +1594,17 @@ mod online {
                 ClientCredentials::new(id, secret, ["read", "write", "admin"])
                     .or_scopes(["read", "write"]),
             );
+            // Revokes whatever token is cached, even when an assert below panics.
+            struct RevokeOnDrop(Arc<ClientCredentials>);
+            impl Drop for RevokeOnDrop {
+                fn drop(&mut self) {
+                    let auth = self.0.clone();
+                    let _ =
+                        std::thread::spawn(move || block_on(async move { auth.revoke().await }))
+                            .join();
+                }
+            }
+            let _revoke = RevokeOnDrop(auth.clone());
             let client = Client::from_token_provider(auth.clone()).unwrap();
 
             let me = client.whoami::<User>().await.unwrap();
@@ -1604,12 +1615,20 @@ mod online {
             // A revoked token is refused.
             let old = auth.credential().await.unwrap();
             auth.revoke().await.unwrap();
-            let err = Client::from_oauth_token(old.secret())
-                .unwrap()
-                .whoami::<User>()
-                .await
-                .expect_err("a revoked token must be refused");
-            assert!(matches!(err, LinearError::Authentication { .. }), "{err:?}");
+            // Revocation may take a moment to propagate.
+            let stale = Client::from_oauth_token(old.secret()).unwrap();
+            let mut refused = None;
+            for wait in [0, 2, 5, 10] {
+                tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
+                match stale.whoami::<User>().await {
+                    Err(LinearError::Authentication { .. }) => {
+                        refused = Some(());
+                        break;
+                    }
+                    other => eprintln!("revoked token not refused yet: {other:?}"),
+                }
+            }
+            assert!(refused.is_some(), "a revoked token must be refused");
 
             // The provider fetches a new one, and the test revokes it too.
             client.whoami::<User>().await.unwrap();

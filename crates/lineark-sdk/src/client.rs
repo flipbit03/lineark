@@ -459,6 +459,9 @@ impl Client {
                 // error's "after N attempts").
                 let sent = attempt + 1 + u32::from(auth_retried);
                 last = None;
+                // A failure getting the credential sent nothing: it's retried like a
+                // read, and never reported as a write that may have been applied.
+                let mut nothing_sent = false;
                 let err = match self.auth.credential().await {
                     Ok(cred) => match self
                         .execute_once(&cred, &mut last, name, query, &variables, path)
@@ -474,7 +477,15 @@ impl Client {
                         }
                         Err(e) => e,
                     },
-                    Err(e) => e,
+                    Err(e) => {
+                        nothing_sent = true;
+                        e
+                    }
+                };
+                let kind = if nothing_sent {
+                    OperationKind::Query
+                } else {
+                    kind
                 };
                 let wait = retry::retry_decision(&err, kind, attempt)
                     .filter(|_| attempt < self.max_retries);
@@ -1901,6 +1912,46 @@ mod auth_tests {
         assert!(matches!(err, LinearError::Forbidden { .. }), "{err:?}");
         assert_eq!(requests(&server).await, 1);
         assert_eq!(provider.refused_calls.load(Ordering::SeqCst), 0);
+    }
+
+    /// Fails with a 503 once, then hands out `t1`.
+    #[derive(Debug, Default)]
+    struct FlakyProvider(AtomicUsize);
+
+    impl TokenProvider for FlakyProvider {
+        fn credential(&self) -> BoxFuture<'_, Result<Credential, LinearError>> {
+            let n = self.0.fetch_add(1, Ordering::SeqCst);
+            Box::pin(async move {
+                if n == 0 {
+                    Err(LinearError::HttpError {
+                        status: 503,
+                        body: "token endpoint down".into(),
+                    })
+                } else {
+                    Ok(Credential::bearer("t1"))
+                }
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn provider_failure_on_a_mutation_is_retried_as_nothing_was_sent() {
+        let server = server(ok(), ok()).await;
+        let client = Client::from_token_provider(Arc::new(FlakyProvider::default()))
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap()
+            .with_max_retries(1)
+            .recording_waits();
+        client
+            .execute::<serde_json::Value>(
+                "mutation M { issueCreate { success } }",
+                serde_json::json!({}),
+                "issueCreate",
+            )
+            .await
+            .unwrap();
+        assert_eq!(requests(&server).await, 1);
     }
 
     #[tokio::test]

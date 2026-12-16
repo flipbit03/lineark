@@ -56,10 +56,9 @@ lineark --profile freelance whoami         # uses ~/.linear_api_token_freelance
 An app token (OAuth client credentials) works like an API key: in `--api-token`, `$LINEAR_API_TOKEN` or a profile file. It lasts 30 days, and the app needs **Client credentials** turned on in its Linear settings. Mint one with:
 
 ```sh
-curl -s -u "$LINEAR_CLIENT_ID:$LINEAR_CLIENT_SECRET" \
+(umask 077; curl -fsS -u "$LINEAR_CLIENT_ID:$LINEAR_CLIENT_SECRET" \
   -d grant_type=client_credentials -d scope=read,write \
-  https://api.linear.app/oauth/token | jq -r .access_token > ~/.linear_api_token_app
-chmod 600 ~/.linear_api_token_app
+  https://api.linear.app/oauth/token | jq -er .access_token > ~/.linear_api_token_app)
 lineark --profile app whoami
 ```
 

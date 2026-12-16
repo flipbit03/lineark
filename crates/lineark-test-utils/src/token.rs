@@ -172,7 +172,11 @@ pub fn parse_app_credentials(raw: &str) -> Result<Vec<(String, String)>, String>
                     n + 1
                 )
             })?;
-            out.push((id.trim().to_string(), secret.trim().to_string()));
+            let (id, secret) = (id.trim(), secret.trim());
+            if id.is_empty() || secret.is_empty() {
+                return Err(format!("line {}: empty client_id or client_secret", n + 1));
+            }
+            out.push((id.to_string(), secret.to_string()));
         }
     }
     Ok(out)

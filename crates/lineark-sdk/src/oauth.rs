@@ -45,6 +45,8 @@ pub struct ClientCredentials {
     scope_sets: Vec<Vec<String>>,
     endpoints: Endpoints,
     http: Option<reqwest::Client>,
+    /// The default HTTP client, built once.
+    default_http: std::sync::OnceLock<reqwest::Client>,
     state: std::sync::Mutex<State>,
     /// Serializes fetches: concurrent callers wait for one fetch and read its result.
     fetch_lock: tokio::sync::Mutex<()>,
@@ -58,6 +60,69 @@ struct State {
     cached: Option<Cached>,
     /// After a failed renewal, no new attempt before this.
     next_attempt: Option<Instant>,
+    /// Counts finished fetches; with `last_failure`, callers that waited for a fetch
+    /// that failed get its error instead of fetching again one after another.
+    fetches: u64,
+    last_failure: Option<(u64, Failure)>,
+}
+
+/// A failed fetch, kept to hand to the callers that were waiting for it
+/// (`LinearError` isn't `Clone`).
+#[derive(Clone)]
+struct Failure {
+    class: FailureClass,
+    message: String,
+}
+
+#[derive(Clone)]
+enum FailureClass {
+    AuthConfig,
+    RateLimited(Option<f64>, u16),
+    Http(u16),
+    Other,
+}
+
+impl Failure {
+    fn of(err: &LinearError) -> Self {
+        let class = match err {
+            LinearError::AuthConfig(_) => FailureClass::AuthConfig,
+            LinearError::RateLimited {
+                retry_after,
+                status,
+                ..
+            } => FailureClass::RateLimited(*retry_after, *status),
+            LinearError::HttpError { status, .. } => FailureClass::Http(*status),
+            _ => FailureClass::Other,
+        };
+        let message = match err {
+            LinearError::AuthConfig(m) => m.clone(),
+            LinearError::RateLimited { message, .. } => message.clone(),
+            LinearError::HttpError { body, .. } => body.clone(),
+            other => other.to_string(),
+        };
+        Self { class, message }
+    }
+
+    fn to_error(&self) -> LinearError {
+        let message = self.message.clone();
+        match self.class {
+            FailureClass::AuthConfig => LinearError::AuthConfig(message),
+            FailureClass::RateLimited(retry_after, status) => LinearError::RateLimited {
+                retry_after,
+                message,
+                errors: Vec::new(),
+                status,
+                info: None,
+            },
+            FailureClass::Http(status) => LinearError::HttpError {
+                status,
+                body: message,
+            },
+            FailureClass::Other => {
+                LinearError::Internal(format!("Fetching the OAuth token failed: {message}"))
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -100,6 +165,7 @@ impl ClientCredentials {
             scope_sets: vec![scopes.into_iter().map(Into::into).collect()],
             endpoints: Endpoints::linear(),
             http: None,
+            default_http: Default::default(),
             state: Default::default(),
             fetch_lock: tokio::sync::Mutex::new(()),
             #[cfg(test)]
@@ -146,11 +212,15 @@ impl ClientCredentials {
     /// none, or Linear says it's already revoked.
     pub async fn revoke(&self) -> Result<(), LinearError> {
         let _fetching = self.fetch_lock.lock().await;
-        let cached = self.lock().cached.take();
-        match cached {
-            Some(c) => self.revoke_token(&c.credential).await,
-            None => Ok(()),
+        let cached = self.lock().cached.clone();
+        let Some(c) = cached else { return Ok(()) };
+        // Forget it only once Linear confirms: on an error the caller can try again.
+        self.revoke_token(&c.credential).await?;
+        let mut st = self.lock();
+        if st.cached.as_ref().map(|x| &x.credential) == Some(&c.credential) {
+            st.cached = None;
         }
+        Ok(())
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
@@ -165,10 +235,14 @@ impl ClientCredentials {
     }
 
     fn http(&self) -> Result<reqwest::Client, LinearError> {
-        match &self.http {
-            Some(http) => Ok(http.clone()),
-            None => crate::client::build_http(crate::client::DEFAULT_TIMEOUT),
+        if let Some(http) = &self.http {
+            return Ok(http.clone());
         }
+        if let Some(http) = self.default_http.get() {
+            return Ok(http.clone());
+        }
+        let http = crate::client::build_http(crate::client::DEFAULT_TIMEOUT)?;
+        Ok(self.default_http.get_or_init(|| http).clone())
     }
 
     /// The cached credential when it can be used without a fetch: fresh, or (inside
@@ -187,22 +261,35 @@ impl ClientCredentials {
         if let Some(c) = self.usable(self.now()) {
             return Ok(c);
         }
-        let _fetching = self.fetch_lock.lock().await;
+        let seen = self.lock().fetches;
+        let fetching = self.fetch_lock.lock().await;
         // Another caller may have fetched while this one waited.
         if let Some(c) = self.usable(self.now()) {
             return Ok(c);
         }
+        // …or failed: share its error instead of fetching again, one after another.
+        let shared = match &self.lock().last_failure {
+            Some((n, failure)) if *n > seen => Some(failure.to_error()),
+            _ => None,
+        };
+        if let Some(err) = shared {
+            return Err(err);
+        }
         let sent_at = self.now();
-        match self.fetch(sent_at).await {
+        let fetched = self.fetch(sent_at).await;
+        match fetched {
             Ok(new) => {
                 let credential = new.credential.clone();
                 let old = {
                     let mut st = self.lock();
+                    st.fetches += 1;
                     st.next_attempt = None;
+                    st.last_failure = None;
                     st.cached.replace(new)
                 };
-                // Renewed before expiry: revoke the replaced token (best effort; a
-                // refused one is already dead).
+                drop(fetching);
+                // Renewed before expiry: revoke the replaced token, outside the fetch
+                // lock (best effort; a refused one is already dead).
                 if let Some(old) = old {
                     if !old.stale && sent_at < old.expires_at && old.credential != credential {
                         let _ = self.revoke_token(&old.credential).await;
@@ -211,19 +298,24 @@ impl ClientCredentials {
                 Ok(credential)
             }
             Err(err) => {
+                let now = self.now();
                 let mut st = self.lock();
+                st.fetches += 1;
                 let valid = st
                     .cached
                     .as_ref()
-                    .filter(|c| !c.stale && sent_at < c.expires_at)
+                    .filter(|c| !c.stale && now < c.expires_at)
                     .map(|c| c.credential.clone());
                 match valid {
                     // A blip at the token endpoint: keep the old token while it works.
                     Some(credential) => {
-                        st.next_attempt = Some(sent_at + COOL_DOWN);
+                        st.next_attempt = Some(now + COOL_DOWN);
                         Ok(credential)
                     }
-                    None => Err(err),
+                    None => {
+                        st.last_failure = Some((st.fetches, Failure::of(&err)));
+                        Err(err)
+                    }
                 }
             }
         }
@@ -240,6 +332,7 @@ impl ClientCredentials {
                 .finish();
             let response = http
                 .post(self.endpoints.oauth_token())
+                .timeout(crate::client::DEFAULT_TIMEOUT)
                 .basic_auth(&self.client_id, Some(&self.client_secret))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .header("User-Agent", crate::client::user_agent())
@@ -261,13 +354,19 @@ impl ClientCredentials {
                             self.endpoints.oauth_token()
                         ))
                     })?;
+                    // Clamped to 10 years: a huge `expires_in` must not overflow the clock.
                     let lifetime = token
                         .expires_in
                         .map(Duration::from_secs)
-                        .unwrap_or(DEFAULT_LIFETIME);
-                    // Renew at 90% of the lifetime, and at least 60 s before expiry.
-                    let renew_after =
-                        (lifetime.mul_f64(0.9)).min(lifetime.saturating_sub(COOL_DOWN));
+                        .unwrap_or(DEFAULT_LIFETIME)
+                        .min(Duration::from_secs(10 * 365 * 24 * 3600));
+                    // Renew at 90% of the lifetime, and at least 60 s before expiry; a
+                    // lifetime of 2 min or less renews at half (no token per request).
+                    let renew_after = if lifetime <= 2 * COOL_DOWN {
+                        lifetime / 2
+                    } else {
+                        lifetime.mul_f64(0.9).min(lifetime - COOL_DOWN)
+                    };
                     let scopes = token
                         .scope
                         .map(|s| {
@@ -327,13 +426,14 @@ impl ClientCredentials {
         let response = self
             .http()?
             .post(self.endpoints.oauth_revoke())
+            .timeout(crate::client::DEFAULT_TIMEOUT)
             .header("Authorization", credential.header_value())
             .header("User-Agent", crate::client::user_agent())
             .send()
             .await?;
         match response.status().as_u16() {
-            // 400: already revoked.
-            200..=299 | 400 => Ok(()),
+            // 400/401: already revoked (or otherwise dead).
+            200..=299 | 400 | 401 => Ok(()),
             status => Err(LinearError::HttpError {
                 status,
                 body: describe(&response.text().await.unwrap_or_default()),
@@ -345,12 +445,13 @@ impl ClientCredentials {
 /// An error body from the token endpoint: `error: error_description` when it's
 /// OAuth JSON, else the text, cut at 500 characters.
 fn describe(text: &str) -> String {
-    if let Ok(e) = serde_json::from_str::<TokenError>(text) {
-        return match e.error_description {
+    let text = &match serde_json::from_str::<TokenError>(text) {
+        Ok(e) => match e.error_description {
             Some(d) => format!("{}: {d}", e.error),
             None => e.error,
-        };
-    }
+        },
+        Err(_) => text.to_string(),
+    };
     let mut t: String = text.chars().take(MAX_ERROR_TEXT).collect();
     if t.len() < text.len() {
         t.push('…');
@@ -762,6 +863,65 @@ mod tests {
         let p = provider(&server);
         p.credential().await.unwrap();
         p.revoke().await.unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn queued_callers_share_a_failed_fetch() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(503).set_delay(Duration::from_millis(300)))
+            .mount(&server)
+            .await;
+        let p = Arc::new(provider(&server));
+        let tasks: Vec<_> = (0..10)
+            .map(|_| {
+                let p = p.clone();
+                tokio::spawn(async move { p.credential().await })
+            })
+            .collect();
+        for t in tasks {
+            let err = t.await.unwrap().unwrap_err();
+            assert!(
+                matches!(err, LinearError::HttpError { status: 503, .. }),
+                "{err:?}"
+            );
+        }
+        // Far fewer than one fetch per caller.
+        let n = server.received_requests().await.unwrap().len();
+        assert!(n <= 2, "{n} token requests");
+    }
+
+    #[tokio::test]
+    async fn failed_revoke_keeps_the_token() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/token"))
+            .respond_with(tokens(Some(3600)))
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/revoke"))
+            .respond_with(ResponseTemplate::new(503))
+            .mount(&server)
+            .await;
+        let p = provider(&server);
+        p.credential().await.unwrap();
+        assert!(p.revoke().await.is_err());
+        // Still cached: a later revoke() can try again, and no new token is minted.
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-1"));
+        assert_eq!(requests_to(&server, "/oauth/token").await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn short_lifetime_does_not_mint_per_call() {
+        let server = server_with(tokens(Some(30))).await;
+        let p = provider(&server);
+        p.credential().await.unwrap();
+        p.credential().await.unwrap();
+        assert_eq!(requests_to(&server, "/oauth/token").await.len(), 1);
+        p.advance(Duration::from_secs(16));
+        p.credential().await.unwrap();
+        assert_eq!(requests_to(&server, "/oauth/token").await.len(), 2);
     }
 
     #[tokio::test]
