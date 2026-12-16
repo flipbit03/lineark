@@ -58,7 +58,7 @@
 //! Generates: `"__typename ... on IssueNotification { <IssueNotifRow::selection()> }
 //! ... on ProjectNotification { <ProjectNotifRow::selection()> }"`.
 
-use heck::{ToLowerCamelCase, ToSnakeCase};
+use heck::ToSnakeCase;
 use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::{format_ident, quote, quote_spanned};
@@ -122,8 +122,11 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 ///
 /// # Aliases
 ///
-/// A field's response key is its Rust name in camelCase (`r#type` → `type`), the
-/// key serde reads with `rename_all = "camelCase"`. `#[graphql(field = "<name>")]`
+/// A field's response key is its Rust name as serde's `rename_all = "camelCase"`
+/// writes it (each `_` dropped and the next letter uppercased: `open_children` →
+/// `openChildren`, `r#type` → `type`), so serde reads it with that attribute.
+/// Without `field` the key is also the schema field, and must be its exact name.
+/// `#[graphql(field = "<name>")]`
 /// names the schema field to select, as the schema writes it (a string: it may be a
 /// Rust keyword); when it differs from the key, the selection is `<key>: <name>`, a
 /// GraphQL alias. So one schema field can be selected twice with different
@@ -137,8 +140,10 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 /// ```
 ///
 /// The checks (existence and type, the nested check, `args(…)`) are the schema
-/// field's: its Rust name on the generated struct is codegen's (snake_case, `r#`
-/// for a keyword). Two fields with one response key (`foo_bar` and `fooBar`, or a
+/// field's. Its exact name is checked through the hidden `__field_<name>` marker
+/// codegen emits on every object and interface type (so `assigned_issues` or
+/// `TYPE` is a compile error at the string), and its type through its field on
+/// the generated struct (codegen's name: snake_case, `r#` for a keyword). Two fields with one response key (`foo_bar` and `fooBar`, or a
 /// `typename` field and another `__typename`) are a compile error at the second,
 /// and so is a field-level `#[serde(rename = "x")]` other than the key (serde would
 /// read another key than the selection asks for). Keys of different variants of a
@@ -280,11 +285,11 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     for field in fields {
         let field_name = field.ident.as_ref().expect("named field should have ident");
 
-        // The response key is the Rust field name in camelCase (raw identifiers
-        // too: r#type → type), the name serde reads with `rename_all = "camelCase"`.
+        // The response key: the name serde reads the field from with `rename_all =
+        // "camelCase"` (raw identifiers too: r#type → type).
         let rust_name = field_name.to_string();
         let clean_name = rust_name.strip_prefix("r#").unwrap_or(&rust_name);
-        let key = clean_name.to_lower_camel_case();
+        let key = serde_camel_case(clean_name);
 
         let attrs = parse_field_attrs(field)?;
         let field_serde = parse_serde_attrs(&field.attrs);
@@ -364,14 +369,6 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         } else {
             format!("{key}: {schema_name}")
         };
-        // The schema field's Rust name on the generated struct (codegen's rule), at
-        // the `field` string if there is one, so a misspelling is reported there.
-        // Only the location is the string's: rustc would suggest replacing the
-        // string by a bare identifier.
-        let accessor_span = attrs.field.as_ref().map_or(field_name.span(), |f| {
-            Span::call_site().located_at(f.span())
-        });
-        let accessor = field_accessor(&schema_name, accessor_span)?;
 
         // `on = X`: the field is X's, in X's fragment; its arguments are X's field's.
         if let Some(on) = &attrs.on {
@@ -410,8 +407,13 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                     ));
                 };
                 let helper = format_ident!("__lineark_args_{}", clean_name);
-                let ctor =
-                    format_ident!("__args_{}", schema_name.to_snake_case(), span = *args_span);
+                // Located at `args`, with the derive's context: rustc would otherwise
+                // suggest replacing `args` by a similarly named `__field_…` marker.
+                let ctor = format_ident!(
+                    "__args_{}",
+                    schema_name.to_snake_case(),
+                    span = Span::call_site().located_at(*args_span)
+                );
                 let sets = args.iter().map(|(arg, value)| {
                     let into = quote_spanned! {value.span()=>
                         ::core::option::Option::Some(::core::convert::Into::into(#value))
@@ -485,19 +487,35 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         } else {
             field.ty.span()
         });
-        let check = quote_spanned! {check_span=>
-            {
-                fn __check<__F: ::lineark_sdk::FieldCompatible<__C>, __C>(_: &__F) {}
-                __check::<_, #expected_ty>(&__v.#accessor);
+        //
+        // The owner's hidden `__field_<name>` marker (codegen emits one per field,
+        // named as the schema writes it) makes the name exact: `assigned_issues`
+        // or `TYPE` would still find the snake_case struct field. Both are named at
+        // the `field` string if there is one, so a misspelling is reported there;
+        // only the location is the string's (rustc would suggest replacing the
+        // string by a bare identifier).
+        let check = match owner_type {
+            None => None,
+            Some(owner) => {
+                let name_span = attrs.field.as_ref().map_or(field_name.span(), |f| {
+                    Span::call_site().located_at(f.span())
+                });
+                let accessor = field_accessor(&schema_name, name_span)?;
+                let marker = Ident::new(&format!("__field_{schema_name}"), name_span);
+                Some(quote_spanned! {check_span=>
+                    {
+                        let _: () = <#owner>::#marker;
+                        fn __check<__F: ::lineark_sdk::FieldCompatible<__C>, __C>(_: &__F) {}
+                        __check::<_, #expected_ty>(&__v.#accessor);
+                    }
+                })
             }
         };
 
         match &attrs.on {
             None => {
                 entries.push(Entry::Field(part));
-                if full_type_path.is_some() {
-                    validation_checks.push(check);
-                }
+                validation_checks.extend(check);
             }
             Some(on) => {
                 let key = quote!(#on).to_string();
@@ -513,6 +531,7 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                         parts: vec![part],
                     }),
                 }
+                let check = check.expect("`on` needs `full_type`, checked above");
                 match on_checks.iter_mut().find(|(k, _, _)| *k == key) {
                     Some((_, _, checks)) => checks.push(check),
                     None => on_checks.push((key, on.clone(), vec![check])),
@@ -1205,6 +1224,29 @@ fn claim_key<'a>(
     Ok(())
 }
 
+/// `field` as serde's `rename_all = "camelCase"` names it: drop each `_` and
+/// uppercase the letter after it, then lowercase the first letter; other letters
+/// are kept (`subscribed_to_dpa` → `subscribedToDpa`, `subscribedToDPA` stays).
+fn serde_camel_case(field: &str) -> String {
+    let mut pascal = String::with_capacity(field.len());
+    let mut capitalize = true;
+    for ch in field.chars() {
+        if ch == '_' {
+            capitalize = true;
+        } else if capitalize {
+            pascal.push(ch.to_ascii_uppercase());
+            capitalize = false;
+        } else {
+            pascal.push(ch);
+        }
+    }
+    let mut chars = pascal.chars();
+    match chars.next() {
+        Some(first) => first.to_ascii_lowercase().to_string() + chars.as_str(),
+        None => pascal,
+    }
+}
+
 /// Whether `name` is a GraphQL name a lean type may select or alias:
 /// `[_A-Za-z][_0-9A-Za-z]*`, not starting with `__` (reserved for introspection).
 fn is_graphql_name(name: &str) -> bool {
@@ -1236,6 +1278,13 @@ fn parse_field_name(input: syn::parse::ParseStream) -> syn::Result<syn::LitStr> 
         return Err(syn::Error::new_spanned(
             lit,
             "select `__typename` with `#[graphql(typename)]`",
+        ));
+    }
+    if lit.value() == "typename" {
+        return Err(syn::Error::new_spanned(
+            lit,
+            "no Linear type has a field `typename` (generated types' `typename` is \
+             `__typename`): select `__typename` with `#[graphql(typename)]`",
         ));
     }
     if !is_graphql_name(&lit.value()) {
@@ -1481,6 +1530,22 @@ mod tests {
     }
 
     #[test]
+    fn response_key_is_serde_camel_case() {
+        for (field, key) in [
+            ("issue_count", "issueCount"),
+            ("type", "type"),
+            ("id", "id"),
+            ("subscribed_to_dpa", "subscribedToDpa"),
+            ("subscribedToDPA", "subscribedToDPA"),
+            ("url_v2", "urlV2"),
+            ("issue_2fa", "issue2fa"),
+            ("_private", "private"),
+        ] {
+            assert_eq!(serde_camel_case(field), key, "{field}");
+        }
+    }
+
+    #[test]
     fn graphql_names() {
         for ok in ["children", "_x", "issueCount", "a1"] {
             assert!(is_graphql_name(ok), "{ok}");
@@ -1516,6 +1581,10 @@ mod tests {
             (
                 syn::parse_quote! { #[graphql(field = "__typename")] a: Option<String> },
                 "select `__typename` with `#[graphql(typename)]`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(field = "typename")] a: Option<String> },
+                "no Linear type has a field `typename`",
             ),
             (
                 syn::parse_quote! { #[graphql(field = "a", field = "b")] a: Option<String> },
@@ -1578,7 +1647,7 @@ mod tests {
             ),
             (
                 syn::parse_quote! {
-                    struct S { #[graphql(field = "typename")] a: Option<String> }
+                    struct S { typename: Option<String> }
                 },
                 "add `#[graphql(typename)]`",
             ),
@@ -1592,6 +1661,16 @@ mod tests {
             struct S { #[serde(rename = "issueCount")] issue_count: Option<i64> }
         };
         assert!(expand(&ok).is_ok());
+    }
+
+    // Without `full_type` nothing is checked, so no accessor is needed: `self_`
+    // has none (`r#self` isn't an identifier) and still derives.
+    #[test]
+    fn unchecked_fields_need_no_accessor() {
+        let input: DeriveInput = syn::parse_quote! {
+            struct S { self_: Option<String>, crate_: Option<String>, super_: Option<String> }
+        };
+        assert!(expand(&input).is_ok());
     }
 
     #[test]

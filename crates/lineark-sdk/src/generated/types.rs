@@ -36,6 +36,18 @@ impl GraphQLFields for AccessKey {
         "id createdAt updatedAt archivedAt lastUsedAt revokedAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AccessKey {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_lastUsedAt: () = ();
+    pub const __field_revokedAt: () = ();
+}
 /// A release returned using a release pipeline access key.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -65,6 +77,19 @@ impl GraphQLFields for AccessKeyRelease {
         "id name createdAt commitSha version completedAt archivedAt url".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AccessKeyRelease {
+    pub const __field_id: () = ();
+    pub const __field_name: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_commitSha: () = ();
+    pub const __field_version: () = ();
+    pub const __field_completedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_stage: () = ();
+    pub const __field_url: () = ();
+}
 /// The result of a release mutation using a release pipeline access key.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -82,6 +107,13 @@ impl GraphQLFields for AccessKeyReleasePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AccessKeyReleasePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_release: () = ();
+    pub const __field_success: () = ();
+}
 /// A release pipeline returned using a release pipeline access key.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -97,6 +129,12 @@ impl GraphQLFields for AccessKeyReleasePipeline {
         "id includePathPatterns".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AccessKeyReleasePipeline {
+    pub const __field_id: () = ();
+    pub const __field_includePathPatterns: () = ();
+}
 /// A release stage returned using a release pipeline access key.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -111,6 +149,12 @@ impl GraphQLFields for AccessKeyReleaseStage {
     fn selection() -> String {
         "name type".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AccessKeyReleaseStage {
+    pub const __field_name: () = ();
+    pub const __field_type: () = ();
 }
 /// Display identity for an integration, application, or automation credited with an action. type and subType identify its source; userDisplayName can identify the person who triggered it externally. Built-in AI and workflow actions can use the shared Linear actor rather than a separate user account.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -134,6 +178,16 @@ impl GraphQLFields for ActorBot {
     fn selection() -> String {
         "id type subType name userDisplayName avatarUrl".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ActorBot {
+    pub const __field_id: () = ();
+    pub const __field_type: () = ();
+    pub const __field_subType: () = ();
+    pub const __field_name: () = ();
+    pub const __field_userDisplayName: () = ();
+    pub const __field_avatarUrl: () = ();
 }
 /// One message or action in an agent session. Use activities to show what your agent is doing and to read messages from users. The content type distinguishes progress updates, tool actions, responses, errors, and requests for input; a signal can modify how Linear handles that content. Access to an activity follows access to its session.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -172,6 +226,23 @@ impl GraphQLFields for AgentActivity {
         "id createdAt updatedAt archivedAt sourceMetadata signal ephemeral signalMetadata".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivity {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_agentSession: () = ();
+    pub const __field_content: () = ();
+    pub const __field_sourceComment: () = ();
+    pub const __field_user: () = ();
+    pub const __field_sourceMetadata: () = ();
+    pub const __field_signal: () = ();
+    pub const __field_ephemeral: () = ();
+    pub const __field_promptAuthor: () = ();
+    pub const __field_signalMetadata: () = ();
+}
 /// A tool call or other action reported by the agent. action names the work and parameter describes its target or input. result is optional Markdown output from that action; this record describes work reported by the agent and does not invoke the tool itself.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -191,6 +262,14 @@ impl GraphQLFields for AgentActivityActionContent {
         "type action parameter result".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivityActionContent {
+    pub const __field_type: () = ();
+    pub const __field_action: () = ();
+    pub const __field_parameter: () = ();
+    pub const __field_result: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -208,6 +287,13 @@ impl GraphQLFields for AgentActivityConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivityConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -223,6 +309,12 @@ impl GraphQLFields for AgentActivityEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivityEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// A Markdown request for information or a decision from the user. Publishing it moves the session to awaiting input. The activity's signal and signalMetadata may specify an authentication request or a set of choices.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -237,6 +329,12 @@ impl GraphQLFields for AgentActivityElicitationContent {
     fn selection() -> String {
         "type body".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivityElicitationContent {
+    pub const __field_type: () = ();
+    pub const __field_body: () = ();
 }
 /// A failure reported by the agent, with a Markdown message and an optional reason code for specialized handling. Publishing this activity puts the session in its error state.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -255,6 +353,13 @@ impl GraphQLFields for AgentActivityErrorContent {
         "type body reasonCode".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivityErrorContent {
+    pub const __field_type: () = ();
+    pub const __field_body: () = ();
+    pub const __field_reasonCode: () = ();
+}
 /// The result of an agent activity mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -271,6 +376,13 @@ impl GraphQLFields for AgentActivityPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivityPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_agentActivity: () = ();
+    pub const __field_success: () = ();
 }
 /// A message sent by a user to the agent.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -289,6 +401,13 @@ impl GraphQLFields for AgentActivityPromptContent {
         "type body title".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivityPromptContent {
+    pub const __field_type: () = ();
+    pub const __field_body: () = ();
+    pub const __field_title: () = ();
+}
 /// A Markdown response from the agent to the user. Publishing a response completes the current turn unless the activity has the continue signal, which keeps the agent active while showing the message.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -304,6 +423,12 @@ impl GraphQLFields for AgentActivityResponseContent {
         "type body".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivityResponseContent {
+    pub const __field_type: () = ();
+    pub const __field_body: () = ();
+}
 /// A progress message from the agent while it works.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -318,6 +443,12 @@ impl GraphQLFields for AgentActivityThoughtContent {
     fn selection() -> String {
         "type body".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentActivityThoughtContent {
+    pub const __field_type: () = ();
+    pub const __field_body: () = ();
 }
 /// A record of an agent’s work and its conversation with users. A session belongs to one app user and may be linked to an issue or comment thread. Your agent publishes activities to report progress and results, and can attach external links and a plan. status reflects the latest activity, so the same session can complete a turn, receive more input, and become active again.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -387,6 +518,35 @@ impl AgentSession {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSession {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_appUser: () = ();
+    pub const __field_comment: () = ();
+    pub const __field_sourceComment: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_status: () = ();
+    pub const __field_startedAt: () = ();
+    pub const __field_endedAt: () = ();
+    pub const __field_dismissedAt: () = ();
+    pub const __field_dismissedBy: () = ();
+    pub const __field_activities: () = ();
+    pub const __field_externalLink: () = ();
+    pub const __field_summary: () = ();
+    pub const __field_sourceMetadata: () = ();
+    pub const __field_plan: () = ();
+    pub const __field_context: () = ();
+    pub const __field_type: () = ();
+    pub const __field_url: () = ();
+    pub const __field_externalLinks: () = ();
+    pub const __field_externalUrls: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -404,6 +564,13 @@ impl GraphQLFields for AgentSessionConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSessionConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -419,6 +586,12 @@ impl GraphQLFields for AgentSessionEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSessionEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// An external link associated with an agent session.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -433,6 +606,12 @@ impl GraphQLFields for AgentSessionExternalLink {
     fn selection() -> String {
         "url label".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSessionExternalLink {
+    pub const __field_url: () = ();
+    pub const __field_label: () = ();
 }
 /// A notification about an agent session awaiting input, failing, or completing a turn.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -478,6 +657,26 @@ impl GraphQLFields for AgentSessionNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSessionNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_agentSessionId: () = ();
+    pub const __field_agentActivityId: () = ();
+}
 /// The agent session created or updated by a mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -494,6 +693,13 @@ impl GraphQLFields for AgentSessionPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSessionPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_agentSession: () = ();
 }
 /// Reusable instructions that guide the Linear Agent when a user selects the skill. body contains the instructions, while title, icon, and color identify the skill in Linear. A skill may be personal, shared with a team, or shared with the workspace. Teams can inherit skills from a parent team; edit the source skill to change inherited copies.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -543,6 +749,28 @@ impl GraphQLFields for AgentSkill {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSkill {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_teamId: () = ();
+    pub const __field_inheritedFrom: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_shared: () = ();
+    pub const __field_body: () = ();
+    pub const __field_description: () = ();
+    pub const __field_title: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_color: () = ();
+    pub const __field_lastUpdatedBy: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_lastUsedAt: () = ();
+    pub const __field_recentUsageCount: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -560,6 +788,13 @@ impl GraphQLFields for AgentSkillConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSkillConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -574,6 +809,12 @@ impl GraphQLFields for AgentSkillEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSkillEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of an agent skill mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -591,6 +832,13 @@ impl GraphQLFields for AgentSkillPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AgentSkillPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_agentSkill: () = ();
+    pub const __field_success: () = ();
 }
 /// Saved guidance used when Linear prepares AI prompts for a workspace, team, project, integration, or user. This record identifies the guidance configuration and who last edited it; it is separate from an agent skill or an individual agent session.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -612,6 +860,15 @@ impl GraphQLFields for AiPromptRules {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AiPromptRules {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_updatedBy: () = ();
 }
 /// Public display information for an OAuth application, including its developer and branding. id identifies the application record; clientId is the identifier used in OAuth authorization requests. This object contains no client secret or access token.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -638,6 +895,17 @@ impl GraphQLFields for Application {
         "id clientId name description developer developerUrl imageUrl".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Application {
+    pub const __field_id: () = ();
+    pub const __field_clientId: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_developer: () = ();
+    pub const __field_developerUrl: () = ();
+    pub const __field_imageUrl: () = ();
+}
 /// Archived search results and related records serialized for Linear's client. External integrations can read the search connection's nodes instead.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -656,6 +924,14 @@ impl GraphQLFields for ArchiveResponse {
     fn selection() -> String {
         "archive totalCount databaseVersion includesDependencies".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ArchiveResponse {
+    pub const __field_archive: () = ();
+    pub const __field_totalCount: () = ();
+    pub const __field_databaseVersion: () = ();
+    pub const __field_includesDependencies: () = ();
 }
 /// A recently archived integration.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -684,6 +960,18 @@ impl GraphQLFields for ArchivedIntegrationPayload {
         "id service archivedAt orgLogin externalOrgId orgAvatarUrl enterpriseUrl codeAccess".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ArchivedIntegrationPayload {
+    pub const __field_id: () = ();
+    pub const __field_service: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_orgLogin: () = ();
+    pub const __field_externalOrgId: () = ();
+    pub const __field_orgAvatarUrl: () = ();
+    pub const __field_enterpriseUrl: () = ();
+    pub const __field_codeAccess: () = ();
+}
 /// Connected Asks channel and whether the bot needs a manual invitation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -706,6 +994,16 @@ impl GraphQLFields for AsksChannelConnectPayload {
     fn selection() -> String {
         "lastSyncId success addBot".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AsksChannelConnectPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_success: () = ();
+    pub const __field_gitHub: () = ();
+    pub const __field_mapping: () = ();
+    pub const __field_addBot: () = ();
 }
 /// A link from an issue to an external resource, such as a pull request, support ticket, design, or web page. The same URL can be attached to several issues, but only once per issue. Integration-created attachments can carry source-specific metadata and sync behavior beyond a basic link.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -751,6 +1049,26 @@ impl GraphQLFields for Attachment {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Attachment {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_title: () = ();
+    pub const __field_subtitle: () = ();
+    pub const __field_url: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_externalUserCreator: () = ();
+    pub const __field_metadata: () = ();
+    pub const __field_source: () = ();
+    pub const __field_sourceType: () = ();
+    pub const __field_groupBySource: () = ();
+    pub const __field_originalIssue: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_bodyData: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -768,6 +1086,13 @@ impl GraphQLFields for AttachmentConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AttachmentConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -782,6 +1107,12 @@ impl GraphQLFields for AttachmentEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AttachmentEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of an attachment mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -800,6 +1131,13 @@ impl GraphQLFields for AttachmentPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AttachmentPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_attachment: () = ();
+    pub const __field_success: () = ();
+}
 /// The result of an attachment sources query.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -812,6 +1150,11 @@ impl GraphQLFields for AttachmentSourcesPayload {
     fn selection() -> String {
         "sources".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AttachmentSourcesPayload {
+    pub const __field_sources: () = ();
 }
 /// A workspace audit event, such as a sign-in, permission change, or export. Records the actor, request details, and action-specific metadata; requires audit log access.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -849,6 +1192,22 @@ impl GraphQLFields for AuditEntry {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AuditEntry {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_actorId: () = ();
+    pub const __field_ip: () = ();
+    pub const __field_countryCode: () = ();
+    pub const __field_metadata: () = ();
+    pub const __field_requestInformation: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -866,6 +1225,13 @@ impl GraphQLFields for AuditEntryConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AuditEntryConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -881,6 +1247,12 @@ impl GraphQLFields for AuditEntryEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AuditEntryEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// An audit event identifier and its meaning.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -895,6 +1267,12 @@ impl GraphQLFields for AuditEntryType {
     fn selection() -> String {
         "type description".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AuditEntryType {
+    pub const __field_type: () = ();
+    pub const __field_description: () = ();
 }
 /// A workspace as seen during sign-in and workspace discovery. Its ID identifies the workspace, while urlKey identifies its URL. Sign-in settings explain how an account may gain access; appearing in discovery results does not mean the account already has a membership.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -946,6 +1324,29 @@ impl GraphQLFields for AuthOrganization {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AuthOrganization {
+    pub const __field_createdAt: () = ();
+    pub const __field_id: () = ();
+    pub const __field_name: () = ();
+    pub const __field_enabled: () = ();
+    pub const __field_urlKey: () = ();
+    pub const __field_previousUrlKeys: () = ();
+    pub const __field_logoUrl: () = ();
+    pub const __field_deletionRequestedAt: () = ();
+    pub const __field_releaseChannel: () = ();
+    pub const __field_samlEnabled: () = ();
+    pub const __field_allowedAuthServices: () = ();
+    pub const __field_authSettings: () = ();
+    pub const __field_scimEnabled: () = ();
+    pub const __field_serviceId: () = ();
+    pub const __field_region: () = ();
+    pub const __field_cell: () = ();
+    pub const __field_approximateUserCount: () = ();
+    pub const __field_hideNonPrimaryOrganizations: () = ();
+    pub const __field_userCount: () = ();
+}
 /// A signed-in account and the workspaces it can access or join. One account can have a separate user identity in each workspace: id is the account ID, while each users entry has its own workspace user ID. Locked entries require a different sign-in method. Authentication is carried by the session cookie, not the deprecated token field.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -976,6 +1377,20 @@ impl GraphQLFields for AuthResolverResponse {
     fn selection() -> String {
         "id email allowDomainAccess lastUsedOrganizationId service token".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AuthResolverResponse {
+    pub const __field_id: () = ();
+    pub const __field_email: () = ();
+    pub const __field_allowDomainAccess: () = ();
+    pub const __field_users: () = ();
+    pub const __field_lockedUsers: () = ();
+    pub const __field_availableOrganizations: () = ();
+    pub const __field_lockedOrganizations: () = ();
+    pub const __field_lastUsedOrganizationId: () = ();
+    pub const __field_service: () = ();
+    pub const __field_token: () = ();
 }
 /// An account's user identity in one workspace, including its role and profile there. Use id when referring to this workspace membership; userAccountId links the same person's identities across workspaces. The organization field identifies the workspace for this user.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1010,6 +1425,21 @@ impl GraphQLFields for AuthUser {
         "createdAt id name displayName email avatarUrl role oauthClientId active userAccountId"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AuthUser {
+    pub const __field_createdAt: () = ();
+    pub const __field_id: () = ();
+    pub const __field_name: () = ();
+    pub const __field_displayName: () = ();
+    pub const __field_email: () = ();
+    pub const __field_avatarUrl: () = ();
+    pub const __field_role: () = ();
+    pub const __field_oauthClientId: () = ();
+    pub const __field_active: () = ();
+    pub const __field_userAccountId: () = ();
+    pub const __field_organization: () = ();
 }
 /// A sign-in session for the authenticated account, with device details and the most recently recorded location and activity. Location is inferred from request IP information, and activity timestamps may lag the latest request. Use isCurrentSession to distinguish this request's session and id with logoutSession to revoke one.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1063,6 +1493,30 @@ impl GraphQLFields for AuthenticationSessionResponse {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl AuthenticationSessionResponse {
+    pub const __field_createdAt: () = ();
+    pub const __field_id: () = ();
+    pub const __field_type: () = ();
+    pub const __field_ip: () = ();
+    pub const __field_locationCountry: () = ();
+    pub const __field_locationCountryCode: () = ();
+    pub const __field_countryCodes: () = ();
+    pub const __field_locationRegionCode: () = ();
+    pub const __field_locationCity: () = ();
+    pub const __field_userAgent: () = ();
+    pub const __field_browserType: () = ();
+    pub const __field_service: () = ();
+    pub const __field_lastActiveAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_location: () = ();
+    pub const __field_operatingSystem: () = ();
+    pub const __field_client: () = ();
+    pub const __field_name: () = ();
+    pub const __field_detailedName: () = ();
+    pub const __field_isCurrentSession: () = ();
+}
 /// `ALPHA` A code repository connected to the workspace from a supported version control provider (e.g., GitHub, GitLab). Normalizes repository metadata that was previously stored as JSONB on individual pull requests, providing a single source of truth for repository owner, name, visibility, and default branch.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1098,6 +1552,22 @@ impl GraphQLFields for CodeRepository {
         "id createdAt updatedAt archivedAt owner name externalRepositoryId externalOwnerId visibility baseUrl defaultBranch fullPath"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CodeRepository {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_name: () = ();
+    pub const __field_externalRepositoryId: () = ();
+    pub const __field_externalOwnerId: () = ();
+    pub const __field_visibility: () = ();
+    pub const __field_baseUrl: () = ();
+    pub const __field_defaultBranch: () = ();
+    pub const __field_fullPath: () = ();
 }
 /// A message in a discussion on an issue, document, project, initiative, or update. A thread consists of a root comment and replies whose parent points to that root. Resolution belongs to the root comment; replies do not form additional nested threads.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1195,6 +1665,47 @@ impl Comment {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Comment {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_body: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_issueId: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_documentContentId: () = ();
+    pub const __field_projectUpdate: () = ();
+    pub const __field_projectUpdateId: () = ();
+    pub const __field_initiativeUpdate: () = ();
+    pub const __field_initiativeUpdateId: () = ();
+    pub const __field_project: () = ();
+    pub const __field_projectId: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_initiativeId: () = ();
+    pub const __field_parent: () = ();
+    pub const __field_parentId: () = ();
+    pub const __field_resolvingUser: () = ();
+    pub const __field_resolvedAt: () = ();
+    pub const __field_resolvingComment: () = ();
+    pub const __field_resolvingCommentId: () = ();
+    pub const __field_user: () = ();
+    pub const __field_externalUser: () = ();
+    pub const __field_editedAt: () = ();
+    pub const __field_quotedText: () = ();
+    pub const __field_reactionData: () = ();
+    pub const __field_url: () = ();
+    pub const __field_children: () = ();
+    pub const __field_agentSession: () = ();
+    pub const __field_createdIssues: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_onBehalfOf: () = ();
+    pub const __field_externalThread: () = ();
+    pub const __field_reactions: () = ();
+    pub const __field_syncedWith: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1212,6 +1723,13 @@ impl GraphQLFields for CommentConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CommentConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1226,6 +1744,12 @@ impl GraphQLFields for CommentEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CommentEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a comment mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1244,6 +1768,13 @@ impl GraphQLFields for CommentPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CommentPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_comment: () = ();
+    pub const __field_success: () = ();
+}
 /// Return type for contact mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1257,6 +1788,11 @@ impl GraphQLFields for ContactPayload {
         "success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ContactPayload {
+    pub const __field_success: () = ();
+}
 /// Result of queuing a workspace CSV export. Success confirms scheduling; the download link is sent by email when ready.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1269,6 +1805,11 @@ impl GraphQLFields for CreateCsvExportReportPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CreateCsvExportReportPayload {
+    pub const __field_success: () = ();
 }
 /// A saved set of filters for issues, projects, initiatives, or updates. A view can be personal or shared and can be placed in a team, project, or initiative. Its filters choose the matching items; separate view preferences control how those items are grouped, sorted, and displayed.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1350,6 +1891,37 @@ impl CustomView {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomView {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_color: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_updatedBy: () = ();
+    pub const __field_filters: () = ();
+    pub const __field_filterData: () = ();
+    pub const __field_projectFilterData: () = ();
+    pub const __field_initiativeFilterData: () = ();
+    pub const __field_feedItemFilterData: () = ();
+    pub const __field_shared: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_modelName: () = ();
+    pub const __field_team: () = ();
+    pub const __field_projects: () = ();
+    pub const __field_issues: () = ();
+    pub const __field_userViewPreferences: () = ();
+    pub const __field_organizationViewPreferences: () = ();
+    pub const __field_viewPreferencesValues: () = ();
+    pub const __field_initiatives: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1367,6 +1939,13 @@ impl GraphQLFields for CustomViewConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomViewConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1382,6 +1961,12 @@ impl GraphQLFields for CustomViewEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomViewEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// The result of a custom view subscribers check.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1394,6 +1979,11 @@ impl GraphQLFields for CustomViewHasSubscribersPayload {
     fn selection() -> String {
         "hasSubscribers".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomViewHasSubscribersPayload {
+    pub const __field_hasSubscribers: () = ();
 }
 /// A notification subscription scoped to a specific custom view. The subscriber receives notifications for events matching the custom view's filter criteria.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1443,6 +2033,28 @@ impl GraphQLFields for CustomViewNotificationSubscription {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomViewNotificationSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_subscriber: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_label: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_team: () = ();
+    pub const __field_user: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_active: () = ();
+    pub const __field_includeSubInitiativeUpdates: () = ();
+    pub const __field_notificationSubscriptionTypes: () = ();
+}
 /// The result of a custom view mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1459,6 +2071,13 @@ impl GraphQLFields for CustomViewPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomViewPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_success: () = ();
 }
 /// A customer company whose requests help you prioritize work. Customer needs link its feedback to issues or projects, while status, tier, revenue, and size describe the account. Domains and external IDs match incoming requests and integration records to the same customer.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1512,6 +2131,30 @@ impl GraphQLFields for Customer {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Customer {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_logoUrl: () = ();
+    pub const __field_domains: () = ();
+    pub const __field_externalIds: () = ();
+    pub const __field_slackChannelId: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_status: () = ();
+    pub const __field_revenue: () = ();
+    pub const __field_size: () = ();
+    pub const __field_tier: () = ();
+    pub const __field_approximateNeedCount: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_mainSourceId: () = ();
+    pub const __field_needs: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_url: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1529,6 +2172,13 @@ impl GraphQLFields for CustomerConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1543,6 +2193,12 @@ impl GraphQLFields for CustomerEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A request or piece of feedback optionally associated with a customer and linked to work. It can include a written message, priority, and an attachment pointing to the original conversation. Multiple needs can connect the same customer to the same work, preserving each source of feedback.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1587,6 +2243,26 @@ impl GraphQLFields for CustomerNeed {
         "id createdAt updatedAt archivedAt priority body url content".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerNeed {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_project: () = ();
+    pub const __field_comment: () = ();
+    pub const __field_attachment: () = ();
+    pub const __field_projectAttachment: () = ();
+    pub const __field_priority: () = ();
+    pub const __field_body: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_originalIssue: () = ();
+    pub const __field_url: () = ();
+    pub const __field_content: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1603,6 +2279,13 @@ impl GraphQLFields for CustomerNeedArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerNeedArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1621,6 +2304,13 @@ impl GraphQLFields for CustomerNeedConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerNeedConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1635,6 +2325,12 @@ impl GraphQLFields for CustomerNeedEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerNeedEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A notification related to a customer need (request), such as creation, resolution, or being marked as important.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1684,6 +2380,28 @@ impl GraphQLFields for CustomerNeedNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerNeedNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_customerNeedId: () = ();
+    pub const __field_relatedIssue: () = ();
+    pub const __field_relatedProject: () = ();
+    pub const __field_customerNeed: () = ();
+}
 /// Return type for customer need mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1700,6 +2418,13 @@ impl GraphQLFields for CustomerNeedPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerNeedPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_need: () = ();
+    pub const __field_success: () = ();
 }
 /// Return type for customer need update mutations, including any related needs that were also updated.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1719,6 +2444,14 @@ impl GraphQLFields for CustomerNeedUpdatePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerNeedUpdatePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_need: () = ();
+    pub const __field_success: () = ();
+    pub const __field_updatedRelatedNeeds: () = ();
 }
 /// A notification related to a customer, such as being added as the customer owner.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1763,6 +2496,26 @@ impl GraphQLFields for CustomerNotification {
         "id createdAt updatedAt archivedAt type readAt emailedAt snoozedUntilAt unsnoozedAt category customerId"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_customerId: () = ();
+    pub const __field_customer: () = ();
 }
 /// A notification subscription scoped to a specific customer. The subscriber receives notifications for events related to this customer, such as new customer needs or ownership changes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1812,6 +2565,28 @@ impl GraphQLFields for CustomerNotificationSubscription {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerNotificationSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_subscriber: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_label: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_team: () = ();
+    pub const __field_user: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_active: () = ();
+    pub const __field_includeSubInitiativeUpdates: () = ();
+    pub const __field_notificationSubscriptionTypes: () = ();
+}
 /// Return type for customer mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1828,6 +2603,13 @@ impl GraphQLFields for CustomerPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_success: () = ();
 }
 /// A stage in your customer lifecycle, such as Trial, Active, or Churned. These statuses are defined for the workspace and assigned to customer records. The first status by position is the default for customers created without an explicit status.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1860,6 +2642,20 @@ impl GraphQLFields for CustomerStatus {
         "id createdAt updatedAt archivedAt name color description position displayName type".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerStatus {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_color: () = ();
+    pub const __field_description: () = ();
+    pub const __field_position: () = ();
+    pub const __field_displayName: () = ();
+    pub const __field_type: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1877,6 +2673,13 @@ impl GraphQLFields for CustomerStatusConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerStatusConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1891,6 +2694,12 @@ impl GraphQLFields for CustomerStatusEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerStatusEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Return type for customer status mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1908,6 +2717,13 @@ impl GraphQLFields for CustomerStatusPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerStatusPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_status: () = ();
+    pub const __field_success: () = ();
 }
 /// A workspace-defined customer segment, such as a service tier or account category. Assign tiers to customers to filter and prioritize their requests. Names identify the tiers, while position controls their display order.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1938,6 +2754,19 @@ impl GraphQLFields for CustomerTier {
         "id createdAt updatedAt archivedAt name color description position displayName".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerTier {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_color: () = ();
+    pub const __field_description: () = ();
+    pub const __field_position: () = ();
+    pub const __field_displayName: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1955,6 +2784,13 @@ impl GraphQLFields for CustomerTierConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerTierConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1969,6 +2805,12 @@ impl GraphQLFields for CustomerTierEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerTierEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Return type for customer tier mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1986,6 +2828,13 @@ impl GraphQLFields for CustomerTierPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CustomerTierPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_tier: () = ();
+    pub const __field_success: () = ();
 }
 /// A scheduled period of work for a team. Issues can belong to one cycle at a time, and unfinished work can move into the next cycle when the current one closes. Use the history arrays to track scope and completion over time, and progress for the cycle’s current progress.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2062,6 +2911,36 @@ impl Cycle {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Cycle {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_number: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_startsAt: () = ();
+    pub const __field_endsAt: () = ();
+    pub const __field_completedAt: () = ();
+    pub const __field_autoArchivedAt: () = ();
+    pub const __field_issueCountHistory: () = ();
+    pub const __field_completedIssueCountHistory: () = ();
+    pub const __field_scopeHistory: () = ();
+    pub const __field_completedScopeHistory: () = ();
+    pub const __field_inProgressScopeHistory: () = ();
+    pub const __field_team: () = ();
+    pub const __field_inheritedFrom: () = ();
+    pub const __field_isActive: () = ();
+    pub const __field_isFuture: () = ();
+    pub const __field_isPast: () = ();
+    pub const __field_issues: () = ();
+    pub const __field_uncompletedIssuesUponClose: () = ();
+    pub const __field_progress: () = ();
+    pub const __field_isNext: () = ();
+    pub const __field_isPrevious: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2078,6 +2957,13 @@ impl GraphQLFields for CycleArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CycleArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2096,6 +2982,13 @@ impl GraphQLFields for CycleConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CycleConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2110,6 +3003,12 @@ impl GraphQLFields for CycleEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CycleEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A notification subscription scoped to a specific cycle. The subscriber receives notifications for events related to issues in this cycle.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2159,6 +3058,28 @@ impl GraphQLFields for CycleNotificationSubscription {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CycleNotificationSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_subscriber: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_label: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_team: () = ();
+    pub const __field_user: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_active: () = ();
+    pub const __field_includeSubInitiativeUpdates: () = ();
+    pub const __field_notificationSubscriptionTypes: () = ();
+}
 /// The payload returned by cycle mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2176,6 +3097,13 @@ impl GraphQLFields for CyclePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl CyclePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_success: () = ();
+}
 /// The result of a delete mutation. The mutation determines whether the resource is deleted immediately or scheduled for deletion.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2192,6 +3120,13 @@ impl GraphQLFields for DeletePayload {
     fn selection() -> String {
         "lastSyncId success entityId".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DeletePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entityId: () = ();
 }
 /// Registry metadata for one dependency package version.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2213,6 +3148,15 @@ impl GraphQLFields for DependencyPackageMetadataResult {
     fn selection() -> String {
         "name version license publishedAt weeklyDownloads".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DependencyPackageMetadataResult {
+    pub const __field_name: () = ();
+    pub const __field_version: () = ();
+    pub const __field_license: () = ();
+    pub const __field_publishedAt: () = ();
+    pub const __field_weeklyDownloads: () = ();
 }
 /// A document for longer-form context, such as a project brief or an issue’s supporting notes. Its metadata identifies the owner and containing resource, while content returns the body as Markdown. Access depends on both its location and any document sharing restrictions.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2286,6 +3230,35 @@ impl Document {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Document {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_title: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_color: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_updatedBy: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_release: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_lastAppliedTemplate: () = ();
+    pub const __field_hiddenAt: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_comments: () = ();
+    pub const __field_subscribers: () = ();
+    pub const __field_content: () = ();
+    pub const __field_documentContentId: () = ();
+    pub const __field_url: () = ();
+    pub const __field_workspaceAccess: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2303,6 +3276,13 @@ impl GraphQLFields for DocumentArchivePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2319,6 +3299,13 @@ impl GraphQLFields for DocumentConnection {
     fn selection() -> String {
         "".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
 }
 /// The rich-text content of a resource, such as an issue description or document body, stored separately from that resource’s metadata. Read content for Markdown that your integration can display or process. contentState is the serialized collaborative-editing state and is not Markdown.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2359,6 +3346,24 @@ impl GraphQLFields for DocumentContent {
         "id createdAt updatedAt archivedAt content contentState restoredAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentContent {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_content: () = ();
+    pub const __field_contentState: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_projectMilestone: () = ();
+    pub const __field_document: () = ();
+    pub const __field_aiPromptRules: () = ();
+    pub const __field_welcomeMessage: () = ();
+    pub const __field_restoredAt: () = ();
+}
 /// A user’s unpublished changes to a DocumentContent record. Each user can have one active draft for the same content, and the live body stays unchanged until the draft is applied. Use documentContentId to associate the draft with the resource being edited.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2388,6 +3393,19 @@ impl GraphQLFields for DocumentContentDraft {
         "id createdAt updatedAt archivedAt documentContentId contentState userId".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentContentDraft {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_documentContentId: () = ();
+    pub const __field_contentState: () = ();
+    pub const __field_user: () = ();
+    pub const __field_userId: () = ();
+}
 /// A saved version of rich-text content, with its capture time and contributors.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2413,6 +3431,17 @@ impl GraphQLFields for DocumentContentHistory {
         "id createdAt updatedAt archivedAt actorIds contentDataSnapshotAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentContentHistory {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_actorIds: () = ();
+    pub const __field_contentDataSnapshotAt: () = ();
+}
 /// Saved-version metadata for one DocumentContent record, ordered newest first. An empty history means no accessible saved versions were found.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2427,6 +3456,12 @@ impl GraphQLFields for DocumentContentHistoryPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentContentHistoryPayload {
+    pub const __field_history: () = ();
+    pub const __field_success: () = ();
 }
 /// Metadata for a saved version of rich-text content. The capture time identifies the content state, while actorIds identifies users whose edits contributed to it. This public type does not include the historical body.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2448,6 +3483,15 @@ impl GraphQLFields for DocumentContentHistoryType {
     fn selection() -> String {
         "id documentContentId createdAt contentDataSnapshotAt actorIds".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentContentHistoryType {
+    pub const __field_id: () = ();
+    pub const __field_documentContentId: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_contentDataSnapshotAt: () = ();
+    pub const __field_actorIds: () = ();
 }
 /// Unpublished changes to rich-text content contributed by automations. The live body stays unchanged until the revision is applied. The base and revision states let a compatible editor compare the proposal with the live content it was based on.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2485,6 +3529,22 @@ impl GraphQLFields for DocumentContentRevision {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentContentRevision {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_documentContentId: () = ();
+    pub const __field_contentState: () = ();
+    pub const __field_baseContentState: () = ();
+    pub const __field_contributorWorkflowDefinitionIds: () = ();
+    pub const __field_summary: () = ();
+    pub const __field_contentHash: () = ();
+    pub const __field_summaryContentHash: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2499,6 +3559,12 @@ impl GraphQLFields for DocumentEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A notification related to a document, such as comments, mentions, content changes, or document lifecycle events.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2548,6 +3614,28 @@ impl GraphQLFields for DocumentNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentNotification {
+    pub const __field_commentId: () = ();
+    pub const __field_parentCommentId: () = ();
+    pub const __field_reactionEmoji: () = ();
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_documentId: () = ();
+}
 /// The result of a document mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2564,6 +3652,13 @@ impl GraphQLFields for DocumentPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_document: () = ();
+    pub const __field_success: () = ();
 }
 /// A page of document search results. Read nodes for the matched documents and pageInfo to continue paging. totalCount is the size of the limited candidate set, not an exact workspace-wide match count.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2585,6 +3680,15 @@ impl GraphQLFields for DocumentSearchPayload {
     fn selection() -> String {
         "totalCount".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentSearchPayload {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+    pub const __field_archivePayload: () = ();
+    pub const __field_totalCount: () = ();
 }
 /// A document returned by search, with the same fields as Document plus search metadata. The meaning of metadata.score depends on the query’s ordering.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2660,6 +3764,36 @@ impl DocumentSearchResult {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentSearchResult {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_title: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_color: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_updatedBy: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_release: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_lastAppliedTemplate: () = ();
+    pub const __field_hiddenAt: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_comments: () = ();
+    pub const __field_subscribers: () = ();
+    pub const __field_content: () = ();
+    pub const __field_documentContentId: () = ();
+    pub const __field_url: () = ();
+    pub const __field_workspaceAccess: () = ();
+    pub const __field_metadata: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2674,6 +3808,12 @@ impl GraphQLFields for DocumentSearchResultEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DocumentSearchResultEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Unpublished content owned by a user and linked to one parent. Drafts are private to their owner and are removed when the corresponding content is published.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2722,6 +3862,28 @@ impl GraphQLFields for Draft {
         "id createdAt updatedAt archivedAt bodyData data updateHealth isAutogenerated".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Draft {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_bodyData: () = ();
+    pub const __field_data: () = ();
+    pub const __field_updateHealth: () = ();
+    pub const __field_generationMetadata: () = ();
+    pub const __field_isAutogenerated: () = ();
+    pub const __field_user: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_project: () = ();
+    pub const __field_projectUpdate: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_initiativeUpdate: () = ();
+    pub const __field_parentComment: () = ();
+    pub const __field_customerNeed: () = ();
+    pub const __field_team: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2739,6 +3901,13 @@ impl GraphQLFields for DraftConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DraftConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2753,6 +3922,12 @@ impl GraphQLFields for DraftEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DraftEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Metadata about AI-generated draft content.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2770,6 +3945,13 @@ impl GraphQLFields for DraftGenerationMetadata {
     fn selection() -> String {
         "generatedContent generatedAt generationCount".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl DraftGenerationMetadata {
+    pub const __field_generatedContent: () = ();
+    pub const __field_generatedAt: () = ();
+    pub const __field_generationCount: () = ();
 }
 /// An address that routes incoming email into Linear issues. Team addresses use a team directly; template addresses use an issue template; Asks addresses add a request workflow with replies and optional automatic messages. Use emailAddress when configuring email forwarding or sending requests. address is only the routing token, and forwardingEmailAddress records the customer-facing address rather than configuring your mail provider.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2835,6 +4017,36 @@ impl GraphQLFields for EmailIntakeAddress {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmailIntakeAddress {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_address: () = ();
+    pub const __field_type: () = ();
+    pub const __field_forwardingEmailAddress: () = ();
+    pub const __field_senderName: () = ();
+    pub const __field_enabled: () = ();
+    pub const __field_repliesEnabled: () = ();
+    pub const __field_useUserNamesInReplies: () = ();
+    pub const __field_template: () = ();
+    pub const __field_team: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_sesDomainIdentity: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_customerRequestsEnabled: () = ();
+    pub const __field_issueCreatedAutoReply: () = ();
+    pub const __field_issueCreatedAutoReplyEnabled: () = ();
+    pub const __field_issueCompletedAutoReplyEnabled: () = ();
+    pub const __field_issueCompletedAutoReply: () = ();
+    pub const __field_issueCanceledAutoReplyEnabled: () = ();
+    pub const __field_issueCanceledAutoReply: () = ();
+    pub const __field_reopenOnReply: () = ();
+    pub const __field_lastUsedAt: () = ();
+    pub const __field_emailAddress: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2852,6 +4064,13 @@ impl GraphQLFields for EmailIntakeAddressConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmailIntakeAddressConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2866,6 +4085,12 @@ impl GraphQLFields for EmailIntakeAddressEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmailIntakeAddressEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of an email intake address mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2884,6 +4109,13 @@ impl GraphQLFields for EmailIntakeAddressPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmailIntakeAddressPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_emailIntakeAddress: () = ();
+    pub const __field_success: () = ();
+}
 /// The result of requesting custom sending domain verification.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2897,6 +4129,11 @@ impl GraphQLFields for EmailIntakeAddressRefreshSesDomainStatusPayload {
         "success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmailIntakeAddressRefreshSesDomainStatusPayload {
+    pub const __field_success: () = ();
+}
 /// The result of an email unsubscribe mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2909,6 +4146,11 @@ impl GraphQLFields for EmailUnsubscribePayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmailUnsubscribePayload {
+    pub const __field_success: () = ();
 }
 /// Acknowledges an email sign-in challenge. The authentication token is sent by email and is not returned in this payload. A successful request does not by itself sign the account in.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2924,6 +4166,12 @@ impl GraphQLFields for EmailUserAccountAuthChallengeResponse {
     fn selection() -> String {
         "success authType".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmailUserAccountAuthChallengeResponse {
+    pub const __field_success: () = ();
+    pub const __field_authType: () = ();
 }
 /// A custom image emoji available throughout a workspace. Use its name in reactions and its url to display the image. Standard Unicode emoji do not have Emoji records.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -2954,6 +4202,19 @@ impl GraphQLFields for Emoji {
         "id createdAt updatedAt archivedAt name url source".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Emoji {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_url: () = ();
+    pub const __field_source: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_organization: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2971,6 +4232,13 @@ impl GraphQLFields for EmojiConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmojiConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2985,6 +4253,12 @@ impl GraphQLFields for EmojiEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmojiEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a custom emoji mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3002,6 +4276,13 @@ impl GraphQLFields for EmojiPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EmojiPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_emoji: () = ();
+    pub const __field_success: () = ();
 }
 /// A resource link that points from a Linear entity to content hosted elsewhere, such as a design file, dashboard, or external document. label is the text shown in Linear and url is the destination. Each link belongs to one parent, and sortOrder positions it alongside that parent’s other links and documents. Removing the link does not delete the external resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3034,6 +4315,20 @@ impl GraphQLFields for EntityExternalLink {
         "id createdAt updatedAt archivedAt url label sortOrder".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EntityExternalLink {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_url: () = ();
+    pub const __field_label: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_project: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3051,6 +4346,13 @@ impl GraphQLFields for EntityExternalLinkConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EntityExternalLinkConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3065,6 +4367,12 @@ impl GraphQLFields for EntityExternalLinkEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EntityExternalLinkEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of an entity external link mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3083,6 +4391,13 @@ impl GraphQLFields for EntityExternalLinkPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EntityExternalLinkPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_entityExternalLink: () = ();
+    pub const __field_success: () = ();
+}
 /// Result of accepting an anonymous analytics event; success does not confirm delivery.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3095,6 +4410,11 @@ impl GraphQLFields for EventTrackingPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl EventTrackingPayload {
+    pub const __field_success: () = ();
 }
 /// A reference from a Linear entity to a Jira issue or epic, GitHub issue, or Slack message. id belongs to the external service; metadata provides the identifiers or links needed to interpret it. This is a reference, not a full copy of the external record or a guarantee that it is still accessible.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3113,6 +4433,13 @@ impl GraphQLFields for ExternalEntityInfo {
         "id service".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ExternalEntityInfo {
+    pub const __field_id: () = ();
+    pub const __field_service: () = ();
+    pub const __field_metadata: () = ();
+}
 /// Repository and issue number for a linked GitHub issue.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3130,6 +4457,13 @@ impl GraphQLFields for ExternalEntityInfoGithubMetadata {
         "repo owner number".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ExternalEntityInfoGithubMetadata {
+    pub const __field_repo: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_number: () = ();
+}
 /// Identifiers for a linked Jira issue or epic.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3146,6 +4480,13 @@ impl GraphQLFields for ExternalEntityInfoJiraMetadata {
     fn selection() -> String {
         "issueKey projectId issueTypeId".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ExternalEntityInfoJiraMetadata {
+    pub const __field_issueKey: () = ();
+    pub const __field_projectId: () = ();
+    pub const __field_issueTypeId: () = ();
 }
 /// Channel and message details for a linked Slack message.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3165,6 +4506,14 @@ impl GraphQLFields for ExternalEntitySlackMetadata {
     fn selection() -> String {
         "isFromSlack channelId channelName messageUrl".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ExternalEntitySlackMetadata {
+    pub const __field_isFromSlack: () = ();
+    pub const __field_channelId: () = ();
+    pub const __field_channelName: () = ();
+    pub const __field_messageUrl: () = ();
 }
 /// A person or bot identified through an external service, such as Slack, Jira, or GitHub. Scoped to a workspace and used to attribute issues, comments, and reactions received through integrations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3197,6 +4546,20 @@ impl GraphQLFields for ExternalUser {
         "id createdAt updatedAt archivedAt name displayName email avatarUrl lastSeen".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ExternalUser {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_displayName: () = ();
+    pub const __field_email: () = ();
+    pub const __field_avatarUrl: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_lastSeen: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3214,6 +4577,13 @@ impl GraphQLFields for ExternalUserConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ExternalUserConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3228,6 +4598,12 @@ impl GraphQLFields for ExternalUserEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ExternalUserEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A facet representing a join between entities. Facets connect a custom view to an owning entity such as a project, initiative, team page, workspace page, or user feed. They control the order of views within their parent via the sortOrder field. Exactly one source entity and one target entity must be set.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3263,6 +4639,22 @@ impl GraphQLFields for Facet {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt sortOrder sourcePage".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Facet {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_sourceOrganization: () = ();
+    pub const __field_sourceTeam: () = ();
+    pub const __field_sourceProject: () = ();
+    pub const __field_sourceInitiative: () = ();
+    pub const __field_sourceFeedUser: () = ();
+    pub const __field_sourcePage: () = ();
+    pub const __field_targetCustomView: () = ();
 }
 /// A personal sidebar bookmark or folder. The type identifies the target, and the corresponding relation contains the bookmarked entity. Folders organize favorites without changing the underlying entities or other users’ sidebars.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3350,6 +4742,44 @@ impl Favorite {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Favorite {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_parent: () = ();
+    pub const __field_folderName: () = ();
+    pub const __field_liveFolderPreset: () = ();
+    pub const __field_liveFolderDefinition: () = ();
+    pub const __field_projectTab: () = ();
+    pub const __field_predefinedViewType: () = ();
+    pub const __field_initiativeTab: () = ();
+    pub const __field_pipelineTab: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_children: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_project: () = ();
+    pub const __field_projectTeam: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_predefinedViewTeam: () = ();
+    pub const __field_document: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_label: () = ();
+    pub const __field_projectLabel: () = ();
+    pub const __field_user: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_release: () = ();
+    pub const __field_releasePipeline: () = ();
+    pub const __field_releaseNote: () = ();
+    pub const __field_team: () = ();
+    pub const __field_workflowDefinition: () = ();
+    pub const __field_url: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3367,6 +4797,13 @@ impl GraphQLFields for FavoriteConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl FavoriteConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3381,6 +4818,12 @@ impl GraphQLFields for FavoriteEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl FavoriteEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Return type for favorite mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3399,6 +4842,13 @@ impl GraphQLFields for FavoritePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl FavoritePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_favorite: () = ();
+    pub const __field_success: () = ();
+}
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct FileUploadDeletePayload {
@@ -3410,6 +4860,11 @@ impl GraphQLFields for FileUploadDeletePayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl FileUploadDeletePayload {
+    pub const __field_success: () = ();
 }
 /// The result of a Front attachment mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3427,6 +4882,13 @@ impl GraphQLFields for FrontAttachmentPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl FrontAttachmentPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_attachment: () = ();
+    pub const __field_success: () = ();
 }
 /// A team rule that moves linked issues to an issue status after a Git event. A rule for a matching target branch overrides the team’s default rule for that event. A branch-specific rule can have a null status to explicitly take no action.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3457,6 +4919,19 @@ impl GraphQLFields for GitAutomationState {
         "id createdAt updatedAt archivedAt event branchPattern".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitAutomationState {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_state: () = ();
+    pub const __field_team: () = ();
+    pub const __field_targetBranch: () = ();
+    pub const __field_event: () = ();
+    pub const __field_branchPattern: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3474,6 +4949,13 @@ impl GraphQLFields for GitAutomationStateConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitAutomationStateConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3488,6 +4970,12 @@ impl GraphQLFields for GitAutomationStateEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitAutomationStateEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a git automation state mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3505,6 +4993,13 @@ impl GraphQLFields for GitAutomationStatePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitAutomationStatePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_gitAutomationState: () = ();
+    pub const __field_success: () = ();
 }
 /// A team’s target-branch rule for Git automation. Exact names or regular expressions select pull request target branches; matching rules override defaults for the same event.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3540,6 +5035,18 @@ impl GitAutomationTargetBranch {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitAutomationTargetBranch {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_team: () = ();
+    pub const __field_branchPattern: () = ();
+    pub const __field_isRegex: () = ();
+    pub const __field_automationStates: () = ();
+}
 /// The result of a git automation target branch mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3556,6 +5063,13 @@ impl GraphQLFields for GitAutomationTargetBranchPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitAutomationTargetBranchPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_targetBranch: () = ();
+    pub const __field_success: () = ();
 }
 /// GitHub commit connection and its webhook verification secret.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3578,6 +5092,15 @@ impl GraphQLFields for GitHubCommitIntegrationPayload {
         "lastSyncId success webhookSecret".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitHubCommitIntegrationPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_success: () = ();
+    pub const __field_gitHub: () = ();
+    pub const __field_webhookSecret: () = ();
+}
 /// Whether the GitHub Enterprise Server app has connected during setup.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3590,6 +5113,11 @@ impl GraphQLFields for GitHubEnterpriseServerInstallVerificationPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitHubEnterpriseServerInstallVerificationPayload {
+    pub const __field_success: () = ();
 }
 /// Connection record and URLs needed to finish GitHub Enterprise Server setup.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3616,6 +5144,17 @@ impl GraphQLFields for GitHubEnterpriseServerPayload {
         "lastSyncId success setupUrl installUrl webhookSecret".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitHubEnterpriseServerPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_success: () = ();
+    pub const __field_gitHub: () = ();
+    pub const __field_setupUrl: () = ();
+    pub const __field_installUrl: () = ();
+    pub const __field_webhookSecret: () = ();
+}
 /// GitHub-specific details that some integration mutations may return alongside the standard payload. Populated only by GitHub-related mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3628,6 +5167,11 @@ impl GraphQLFields for GitHubIntegrationConnectDetails {
     fn selection() -> String {
         "lostRepositoryNames".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitHubIntegrationConnectDetails {
+    pub const __field_lostRepositoryNames: () = ();
 }
 /// Result of connecting GitLab. On success, use webhookSecret to configure the GitLab webhook. If success is false, the integration was not created and error fields explain the failed token or connectivity check; webhookSecret is then an empty string.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3659,6 +5203,19 @@ impl GraphQLFields for GitLabIntegrationCreatePayload {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitLabIntegrationCreatePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_success: () = ();
+    pub const __field_gitHub: () = ();
+    pub const __field_webhookSecret: () = ();
+    pub const __field_error: () = ();
+    pub const __field_errorResponseBody: () = ();
+    pub const __field_errorResponseHeaders: () = ();
+    pub const __field_errorRequest: () = ();
+}
 /// GitLab connectivity check result, with diagnostic details when the check fails.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3685,6 +5242,18 @@ impl GraphQLFields for GitLabTestConnectionPayload {
     fn selection() -> String {
         "lastSyncId success error errorResponseBody errorResponseHeaders errorRequest".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GitLabTestConnectionPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_success: () = ();
+    pub const __field_gitHub: () = ();
+    pub const __field_error: () = ();
+    pub const __field_errorResponseBody: () = ();
+    pub const __field_errorResponseHeaders: () = ();
+    pub const __field_errorRequest: () = ();
 }
 /// A GitHub team discovered through Linear's GitHub integration. GitHub teams can be requested as PR reviewers and mentioned in comments. Tracked separately from external users but shaped compatibly so the UI can render teams alongside users in assignment, review, and mention surfaces.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3716,6 +5285,20 @@ impl GraphQLFields for GithubTeam {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt name slug description avatarUrl lastSeen".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl GithubTeam {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_slug: () = ();
+    pub const __field_description: () = ();
+    pub const __field_avatarUrl: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_lastSeen: () = ();
 }
 /// A SAML/SSO or web forms identity provider configuration for a workspace. Identity providers enable single sign-on authentication via SAML 2.0 and can optionally support SCIM for automated user provisioning and group-based role mapping. Each workspace can have a default general-purpose identity provider and additional web forms identity providers for Asks web authentication.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3763,6 +5346,27 @@ impl GraphQLFields for IdentityProvider {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IdentityProvider {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_defaultMigrated: () = ();
+    pub const __field_type: () = ();
+    pub const __field_samlEnabled: () = ();
+    pub const __field_ssoEndpoint: () = ();
+    pub const __field_ssoBinding: () = ();
+    pub const __field_ssoSignAlgo: () = ();
+    pub const __field_ssoSigningCert: () = ();
+    pub const __field_issuerEntityId: () = ();
+    pub const __field_spEntityId: () = ();
+    pub const __field_priority: () = ();
+    pub const __field_ssoVerifiedAt: () = ();
+    pub const __field_scimEnabled: () = ();
+    pub const __field_allowNameChange: () = ();
+}
 /// The result of copying an external image into Linear storage.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3779,6 +5383,13 @@ impl GraphQLFields for ImageUploadFromUrlPayload {
     fn selection() -> String {
         "lastSyncId url success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ImageUploadFromUrlPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_url: () = ();
+    pub const __field_success: () = ();
 }
 /// Return type for inbox notification updates.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3798,6 +5409,14 @@ impl GraphQLFields for InboxNotificationUpdatePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InboxNotificationUpdatePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_notification: () = ();
+    pub const __field_updatedNotifications: () = ();
+    pub const __field_success: () = ();
 }
 /// A strategic goal supported by projects and, optionally, sub-initiatives. An initiative has its own owner, lifecycle status, target date, and written updates. Linking a project to an initiative does not change the project’s teams or issue workflow.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3929,6 +5548,54 @@ impl Initiative {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Initiative {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_updateReminderFrequencyInWeeks: () = ();
+    pub const __field_updateReminderFrequency: () = ();
+    pub const __field_frequencyResolution: () = ();
+    pub const __field_updateRemindersDay: () = ();
+    pub const __field_updateRemindersHour: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_leadTeam: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_color: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_targetDate: () = ();
+    pub const __field_targetDateResolution: () = ();
+    pub const __field_status: () = ();
+    pub const __field_lastUpdate: () = ();
+    pub const __field_health: () = ();
+    pub const __field_healthUpdatedAt: () = ();
+    pub const __field_startedAt: () = ();
+    pub const __field_completedAt: () = ();
+    pub const __field_labelIds: () = ();
+    pub const __field_priority: () = ();
+    pub const __field_prioritySortOrder: () = ();
+    pub const __field_url: () = ();
+    pub const __field_visibility: () = ();
+    pub const __field_projects: () = ();
+    pub const __field_links: () = ();
+    pub const __field_integrationsSettings: () = ();
+    pub const __field_history: () = ();
+    pub const __field_initiativeUpdates: () = ();
+    pub const __field_subInitiatives: () = ();
+    pub const __field_parentInitiative: () = ();
+    pub const __field_content: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_documents: () = ();
+    pub const __field_labels: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3945,6 +5612,13 @@ impl GraphQLFields for InitiativeArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -3963,6 +5637,13 @@ impl GraphQLFields for InitiativeConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3978,6 +5659,12 @@ impl GraphQLFields for InitiativeEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// The result of an AI-generated initiative filter suggestion based on a text prompt.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3992,6 +5679,12 @@ impl GraphQLFields for InitiativeFilterSuggestionPayload {
     fn selection() -> String {
         "filter logId".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeFilterSuggestionPayload {
+    pub const __field_filter: () = ();
+    pub const __field_logId: () = ();
 }
 /// A group of recorded changes to an initiative, including its properties and hierarchy. The entries JSON contains individual events ordered by event time. A record can gain entries over time, so use the entry timestamps when interpreting individual changes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4016,6 +5709,16 @@ impl GraphQLFields for InitiativeHistory {
         "id createdAt updatedAt archivedAt entries".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeHistory {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_entries: () = ();
+    pub const __field_initiative: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4033,6 +5736,13 @@ impl GraphQLFields for InitiativeHistoryConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeHistoryConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4047,6 +5757,12 @@ impl GraphQLFields for InitiativeHistoryEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeHistoryEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A workspace label for categorizing initiatives. Labels can belong to groups; the group’s selection mode controls how many child labels can be applied together.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4102,6 +5818,26 @@ impl InitiativeLabel {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeLabel {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_color: () = ();
+    pub const __field_isGroup: () = ();
+    pub const __field_lastAppliedAt: () = ();
+    pub const __field_groupType: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_retiredBy: () = ();
+    pub const __field_parent: () = ();
+    pub const __field_initiatives: () = ();
+    pub const __field_children: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4119,6 +5855,13 @@ impl GraphQLFields for InitiativeLabelConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeLabelConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4133,6 +5876,12 @@ impl GraphQLFields for InitiativeLabelEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeLabelEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of an initiative label mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4150,6 +5899,13 @@ impl GraphQLFields for InitiativeLabelPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeLabelPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_initiativeLabel: () = ();
+    pub const __field_success: () = ();
 }
 /// A notification related to an initiative, such as being added as owner, initiative updates, comments, or mentions.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4211,6 +5967,34 @@ impl GraphQLFields for InitiativeNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeNotification {
+    pub const __field_commentId: () = ();
+    pub const __field_parentCommentId: () = ();
+    pub const __field_reactionEmoji: () = ();
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_initiativeId: () = ();
+    pub const __field_initiativeUpdateId: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_document: () = ();
+    pub const __field_initiativeUpdate: () = ();
+    pub const __field_comment: () = ();
+    pub const __field_parentComment: () = ();
+}
 /// A notification subscription scoped to a specific initiative. The subscriber receives notifications for events related to this initiative, such as updates, comments, and ownership changes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4259,6 +6043,28 @@ impl GraphQLFields for InitiativeNotificationSubscription {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeNotificationSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_subscriber: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_label: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_team: () = ();
+    pub const __field_user: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_active: () = ();
+    pub const __field_includeSubInitiativeUpdates: () = ();
+    pub const __field_notificationSubscriptionTypes: () = ();
+}
 /// The payload returned by the initiative mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4275,6 +6081,13 @@ impl GraphQLFields for InitiativePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_success: () = ();
 }
 /// A parent-child relation between two initiatives, forming a hierarchy. The initiative field is the parent and relatedInitiative is the child. Cycles and excessive nesting depth are prevented.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4303,6 +6116,18 @@ impl GraphQLFields for InitiativeRelation {
         "id createdAt updatedAt archivedAt sortOrder".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeRelation {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_relatedInitiative: () = ();
+    pub const __field_user: () = ();
+    pub const __field_sortOrder: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4320,6 +6145,13 @@ impl GraphQLFields for InitiativeRelationConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeRelationConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4334,6 +6166,12 @@ impl GraphQLFields for InitiativeRelationEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeRelationEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of an initiative relation mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4351,6 +6189,13 @@ impl GraphQLFields for InitiativeRelationPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeRelationPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_initiativeRelation: () = ();
+    pub const __field_success: () = ();
 }
 /// The association that includes a project in an initiative and stores its manual ordering there. A project can support multiple initiatives, but cannot be linked to both an initiative and one of its ancestors or descendants.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4377,6 +6222,17 @@ impl GraphQLFields for InitiativeToProject {
         "id createdAt updatedAt archivedAt sortOrder".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeToProject {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_sortOrder: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4394,6 +6250,13 @@ impl GraphQLFields for InitiativeToProjectConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeToProjectConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4408,6 +6271,12 @@ impl GraphQLFields for InitiativeToProjectEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeToProjectEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of an initiative-to-project mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4425,6 +6294,13 @@ impl GraphQLFields for InitiativeToProjectPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeToProjectPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_initiativeToProject: () = ();
+    pub const __field_success: () = ();
 }
 /// A published status report for an initiative. It combines a written message and reported health with a snapshot of the initiative’s projects, so readers can see what changed since the previous update.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4482,6 +6358,29 @@ impl InitiativeUpdate {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeUpdate {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_body: () = ();
+    pub const __field_editedAt: () = ();
+    pub const __field_reactionData: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_user: () = ();
+    pub const __field_health: () = ();
+    pub const __field_isDiffHidden: () = ();
+    pub const __field_url: () = ();
+    pub const __field_isStale: () = ();
+    pub const __field_diff: () = ();
+    pub const __field_diffMarkdown: () = ();
+    pub const __field_reactions: () = ();
+    pub const __field_comments: () = ();
+    pub const __field_commentCount: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4498,6 +6397,13 @@ impl GraphQLFields for InitiativeUpdateArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeUpdateArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4516,6 +6422,13 @@ impl GraphQLFields for InitiativeUpdateConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeUpdateConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4530,6 +6443,12 @@ impl GraphQLFields for InitiativeUpdateEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeUpdateEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of an initiative update mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4548,6 +6467,13 @@ impl GraphQLFields for InitiativeUpdatePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeUpdatePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_initiativeUpdate: () = ();
+    pub const __field_success: () = ();
+}
 /// The result of an initiative update reminder mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4562,6 +6488,12 @@ impl GraphQLFields for InitiativeUpdateReminderPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl InitiativeUpdateReminderPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
 }
 /// A configured connection between Linear and an external service. The service value distinguishes workspace connections, personal account connections, and destinations such as Slack notification channels. Connections can belong to a workspace, user, team, project, initiative, or view; the same provider can therefore have several integration records with different purposes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4590,6 +6522,18 @@ impl GraphQLFields for Integration {
         "id createdAt updatedAt archivedAt service".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Integration {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_service: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_team: () = ();
+    pub const __field_creator: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4607,6 +6551,13 @@ impl GraphQLFields for IntegrationConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4621,6 +6572,12 @@ impl GraphQLFields for IntegrationEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Next step after removing GitHub code access.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4637,6 +6594,12 @@ impl GraphQLFields for IntegrationGithubRemoveCodeAccessPayload {
         "lastSyncId action".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationGithubRemoveCodeAccessPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_action: () = ();
+}
 /// Result of comparing requested scopes with the scopes stored for an integration. This does not contact the provider or test whether its token is still valid.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4651,6 +6614,12 @@ impl GraphQLFields for IntegrationHasScopesPayload {
     fn selection() -> String {
         "hasAllScopes missingScopes".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationHasScopesPayload {
+    pub const __field_hasAllScopes: () = ();
+    pub const __field_missingScopes: () = ();
 }
 /// Result of an integration operation. Check success and any service-specific details before continuing setup. The integration can be absent on success, for example when the operation only disconnects a service or schedules work.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4671,6 +6640,14 @@ impl GraphQLFields for IntegrationPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_success: () = ();
+    pub const __field_gitHub: () = ();
+}
 /// The result of an integration request mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4683,6 +6660,11 @@ impl GraphQLFields for IntegrationRequestPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationRequestPayload {
+    pub const __field_success: () = ();
 }
 /// Slack workspace name refreshed from Slack.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4698,6 +6680,12 @@ impl GraphQLFields for IntegrationSlackWorkspaceNamePayload {
     fn selection() -> String {
         "name success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationSlackWorkspaceNamePayload {
+    pub const __field_name: () = ();
+    pub const __field_success: () = ();
 }
 /// A link that makes an existing issue template available through an integration. foreignEntityId can restrict the link to a provider resource such as a Slack channel. This record does not copy the template; removing the link leaves the template and integration in place.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4724,6 +6712,17 @@ impl GraphQLFields for IntegrationTemplate {
         "id createdAt updatedAt archivedAt foreignEntityId".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationTemplate {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_template: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_foreignEntityId: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4741,6 +6740,13 @@ impl GraphQLFields for IntegrationTemplateConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationTemplateConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4755,6 +6761,12 @@ impl GraphQLFields for IntegrationTemplateEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationTemplateEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of an integration template mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4772,6 +6784,13 @@ impl GraphQLFields for IntegrationTemplatePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationTemplatePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_integrationTemplate: () = ();
+    pub const __field_success: () = ();
 }
 /// Notification preferences for one team, project, initiative, or custom view. These settings decide which events are sent through that destination's Slack or Microsoft Teams connection; they do not establish the connection themselves. A team can also have separate preferences for a particular context view.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -4831,6 +6850,33 @@ impl GraphQLFields for IntegrationsSettings {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationsSettings {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_slackIssueCreated: () = ();
+    pub const __field_slackIssueNewComment: () = ();
+    pub const __field_slackIssueStatusChangedDone: () = ();
+    pub const __field_slackIssueAddedToView: () = ();
+    pub const __field_slackIssueStatusChangedAll: () = ();
+    pub const __field_slackProjectUpdateCreated: () = ();
+    pub const __field_slackProjectCommentCreated: () = ();
+    pub const __field_microsoftTeamsProjectUpdateCreated: () = ();
+    pub const __field_slackProjectUpdateCreatedToTeam: () = ();
+    pub const __field_slackProjectUpdateCreatedToWorkspace: () = ();
+    pub const __field_slackInitiativeUpdateCreated: () = ();
+    pub const __field_slackInitiativeCommentCreated: () = ();
+    pub const __field_slackIssueAddedToTriage: () = ();
+    pub const __field_slackIssueSlaHighRisk: () = ();
+    pub const __field_slackIssueSlaBreached: () = ();
+    pub const __field_team: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+}
 /// The created or updated integration notification preferences.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -4847,6 +6893,13 @@ impl GraphQLFields for IntegrationsSettingsPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IntegrationsSettingsPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_integrationsSettings: () = ();
+    pub const __field_success: () = ();
 }
 /// An issue is a work item owned by a team, with a title and a status in that team’s workflow. Use projects to group related work, cycles to plan when to work on it, and parent issues to organize sub-issues. The UUID stays the same when an issue moves between teams; its human-readable identifier changes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5072,6 +7125,87 @@ impl Issue {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Issue {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_number: () = ();
+    pub const __field_title: () = ();
+    pub const __field_priority: () = ();
+    pub const __field_estimate: () = ();
+    pub const __field_boardOrder: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_prioritySortOrder: () = ();
+    pub const __field_startedAt: () = ();
+    pub const __field_completedAt: () = ();
+    pub const __field_startedTriageAt: () = ();
+    pub const __field_triagedAt: () = ();
+    pub const __field_canceledAt: () = ();
+    pub const __field_autoClosedAt: () = ();
+    pub const __field_autoArchivedAt: () = ();
+    pub const __field_dueDate: () = ();
+    pub const __field_slaStartedAt: () = ();
+    pub const __field_slaMediumRiskAt: () = ();
+    pub const __field_slaHighRiskAt: () = ();
+    pub const __field_slaBreachesAt: () = ();
+    pub const __field_slaType: () = ();
+    pub const __field_addedToProjectAt: () = ();
+    pub const __field_addedToCycleAt: () = ();
+    pub const __field_addedToTeamAt: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_labelIds: () = ();
+    pub const __field_team: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_project: () = ();
+    pub const __field_projectMilestone: () = ();
+    pub const __field_lastAppliedTemplate: () = ();
+    pub const __field_recurringIssueTemplate: () = ();
+    pub const __field_previousIdentifiers: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_externalUserCreator: () = ();
+    pub const __field_assignee: () = ();
+    pub const __field_delegate: () = ();
+    pub const __field_snoozedBy: () = ();
+    pub const __field_state: () = ();
+    pub const __field_subIssueSortOrder: () = ();
+    pub const __field_reactionData: () = ();
+    pub const __field_priorityLabel: () = ();
+    pub const __field_sourceComment: () = ();
+    pub const __field_integrationSourceType: () = ();
+    pub const __field_inheritsSharedAccess: () = ();
+    pub const __field_documents: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_favorite: () = ();
+    pub const __field_identifier: () = ();
+    pub const __field_url: () = ();
+    pub const __field_branchName: () = ();
+    pub const __field_sharedAccess: () = ();
+    pub const __field_customerTicketCount: () = ();
+    pub const __field_subscribers: () = ();
+    pub const __field_parent: () = ();
+    pub const __field_children: () = ();
+    pub const __field_comments: () = ();
+    pub const __field_history: () = ();
+    pub const __field_labels: () = ();
+    pub const __field_relations: () = ();
+    pub const __field_inverseRelations: () = ();
+    pub const __field_attachments: () = ();
+    pub const __field_formerAttachments: () = ();
+    pub const __field_description: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_reactions: () = ();
+    pub const __field_needs: () = ();
+    pub const __field_formerNeeds: () = ();
+    pub const __field_releases: () = ();
+    pub const __field_syncedWith: () = ();
+    pub const __field_asksRequester: () = ();
+    pub const __field_asksExternalUserRequester: () = ();
+    pub const __field_stateHistory: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5088,6 +7222,13 @@ impl GraphQLFields for IssueArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// The result of creating or updating a batch of issues. The issues array contains the resulting issues, so you can read assigned identifiers and any values set by team defaults.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5106,6 +7247,13 @@ impl GraphQLFields for IssueBatchPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueBatchPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_issues: () = ();
+    pub const __field_success: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5123,6 +7271,13 @@ impl GraphQLFields for IssueConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5138,6 +7293,12 @@ impl GraphQLFields for IssueEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// Suggested issue-view filters generated from a natural-language prompt. A suggestion can be absent when the prompt does not produce a filter.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5152,6 +7313,12 @@ impl GraphQLFields for IssueFilterSuggestionPayload {
     fn selection() -> String {
         "filter logId".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueFilterSuggestionPayload {
+    pub const __field_filter: () = ();
+    pub const __field_logId: () = ();
 }
 /// A recorded change to an issue. Nearby changes can be grouped into one entry, and each from/to pair describes the previous and new value of a changed property. These entries are not full issue snapshots: null can mean the property did not change or that one side of a change was unset. Related records may also be unavailable after deletion.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5319,6 +7486,87 @@ impl GraphQLFields for IssueHistory {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueHistory {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_actorId: () = ();
+    pub const __field_updatedDescription: () = ();
+    pub const __field_fromTitle: () = ();
+    pub const __field_toTitle: () = ();
+    pub const __field_fromAssigneeId: () = ();
+    pub const __field_toAssigneeId: () = ();
+    pub const __field_fromPriority: () = ();
+    pub const __field_toPriority: () = ();
+    pub const __field_fromTeamId: () = ();
+    pub const __field_toTeamId: () = ();
+    pub const __field_fromParentId: () = ();
+    pub const __field_toParentId: () = ();
+    pub const __field_fromStateId: () = ();
+    pub const __field_toStateId: () = ();
+    pub const __field_fromCycleId: () = ();
+    pub const __field_toCycleId: () = ();
+    pub const __field_toConvertedProjectId: () = ();
+    pub const __field_fromProjectId: () = ();
+    pub const __field_toProjectId: () = ();
+    pub const __field_fromEstimate: () = ();
+    pub const __field_toEstimate: () = ();
+    pub const __field_archived: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_attachmentId: () = ();
+    pub const __field_addedLabelIds: () = ();
+    pub const __field_removedLabelIds: () = ();
+    pub const __field_addedToReleaseIds: () = ();
+    pub const __field_removedFromReleaseIds: () = ();
+    pub const __field_relationChanges: () = ();
+    pub const __field_autoClosed: () = ();
+    pub const __field_autoArchived: () = ();
+    pub const __field_fromDueDate: () = ();
+    pub const __field_toDueDate: () = ();
+    pub const __field_customerNeedId: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_actors: () = ();
+    pub const __field_descriptionUpdatedBy: () = ();
+    pub const __field_fromAssignee: () = ();
+    pub const __field_toAssignee: () = ();
+    pub const __field_fromCycle: () = ();
+    pub const __field_toCycle: () = ();
+    pub const __field_toConvertedProject: () = ();
+    pub const __field_fromDelegate: () = ();
+    pub const __field_toDelegate: () = ();
+    pub const __field_fromProject: () = ();
+    pub const __field_toProject: () = ();
+    pub const __field_fromState: () = ();
+    pub const __field_toState: () = ();
+    pub const __field_fromTeam: () = ();
+    pub const __field_toTeam: () = ();
+    pub const __field_fromParent: () = ();
+    pub const __field_toParent: () = ();
+    pub const __field_attachment: () = ();
+    pub const __field_issueImport: () = ();
+    pub const __field_triageResponsibilityNotifiedUsers: () = ();
+    pub const __field_triageResponsibilityAutoAssigned: () = ();
+    pub const __field_triageResponsibilityTeam: () = ();
+    pub const __field_fromProjectMilestone: () = ();
+    pub const __field_toProjectMilestone: () = ();
+    pub const __field_fromSlaStartedAt: () = ();
+    pub const __field_toSlaStartedAt: () = ();
+    pub const __field_fromSlaBreachesAt: () = ();
+    pub const __field_toSlaBreachesAt: () = ();
+    pub const __field_fromSlaBreached: () = ();
+    pub const __field_toSlaBreached: () = ();
+    pub const __field_fromSlaType: () = ();
+    pub const __field_toSlaType: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_addedLabels: () = ();
+    pub const __field_removedLabels: () = ();
+    pub const __field_addedToReleases: () = ();
+    pub const __field_removedFromReleases: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5336,6 +7584,13 @@ impl GraphQLFields for IssueHistoryConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueHistoryConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5350,6 +7605,12 @@ impl GraphQLFields for IssueHistoryEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueHistoryEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A job that brings issues and related data from another service into Linear. Import creation fetches the source data; mappings then choose how to create the Linear records. Processing continues asynchronously, so use status, progress, and error to follow the job rather than treating a mutation’s success flag as completion.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5393,6 +7654,25 @@ impl GraphQLFields for IssueImport {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueImport {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_teamName: () = ();
+    pub const __field_creatorId: () = ();
+    pub const __field_service: () = ();
+    pub const __field_status: () = ();
+    pub const __field_mapping: () = ();
+    pub const __field_error: () = ();
+    pub const __field_progress: () = ();
+    pub const __field_csvFileUrl: () = ();
+    pub const __field_errorMetadata: () = ();
+    pub const __field_serviceMetadata: () = ();
+    pub const __field_displayName: () = ();
+}
 /// The result of checking whether an import from an external service can proceed.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5405,6 +7685,11 @@ impl GraphQLFields for IssueImportCheckPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueImportCheckPayload {
+    pub const __field_success: () = ();
 }
 /// The import job scheduled for deletion, including removal of the data it created.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5423,6 +7708,13 @@ impl GraphQLFields for IssueImportDeletePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueImportDeletePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_issueImport: () = ();
+    pub const __field_success: () = ();
+}
 /// The result of validating a custom JQL query for a Jira import.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5439,6 +7731,13 @@ impl GraphQLFields for IssueImportJqlCheckPayload {
     fn selection() -> String {
         "success count error".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueImportJqlCheckPayload {
+    pub const __field_success: () = ();
+    pub const __field_count: () = ();
+    pub const __field_error: () = ();
 }
 /// The result of an issue import mutation, containing the import job and a success indicator.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5457,6 +7756,13 @@ impl GraphQLFields for IssueImportPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueImportPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_issueImport: () = ();
+    pub const __field_success: () = ();
+}
 /// The result of checking whether an issue import can be synced with its source service after import completes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5471,6 +7777,12 @@ impl GraphQLFields for IssueImportSyncCheckPayload {
     fn selection() -> String {
         "canSync error".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueImportSyncCheckPayload {
+    pub const __field_canSync: () = ();
+    pub const __field_error: () = ();
 }
 /// A label for categorizing issues, such as Bug or Customer request. Labels can be available across the workspace or limited to a team, and can belong to groups that control whether one or several labels may be selected. Inherited labels are managed at their workspace or parent-team source.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5530,6 +7842,28 @@ impl IssueLabel {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueLabel {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_color: () = ();
+    pub const __field_isGroup: () = ();
+    pub const __field_lastAppliedAt: () = ();
+    pub const __field_groupType: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_team: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_retiredBy: () = ();
+    pub const __field_parent: () = ();
+    pub const __field_inheritedFrom: () = ();
+    pub const __field_issues: () = ();
+    pub const __field_children: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5547,6 +7881,13 @@ impl GraphQLFields for IssueLabelConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueLabelConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5561,6 +7902,12 @@ impl GraphQLFields for IssueLabelEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueLabelEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a label mutation, containing the created or updated label and a success indicator.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5578,6 +7925,13 @@ impl GraphQLFields for IssueLabelPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueLabelPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_issueLabel: () = ();
+    pub const __field_success: () = ();
 }
 /// A notification related to an issue, such as assignment, comment, mention, status change, or priority change.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5637,6 +7991,33 @@ impl GraphQLFields for IssueNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueNotification {
+    pub const __field_commentId: () = ();
+    pub const __field_parentCommentId: () = ();
+    pub const __field_reactionEmoji: () = ();
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_issueId: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_comment: () = ();
+    pub const __field_parentComment: () = ();
+    pub const __field_team: () = ();
+    pub const __field_subscriptions: () = ();
+}
 /// The result of an issue mutation. Read issue for the resulting values when the operation returns an issue; reminder creation can return success without an issue.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5654,6 +8035,13 @@ impl GraphQLFields for IssuePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssuePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_success: () = ();
+}
 /// A mapping of an issue priority value to its human-readable label.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5668,6 +8056,12 @@ impl GraphQLFields for IssuePriorityValue {
     fn selection() -> String {
         "priority label".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssuePriorityValue {
+    pub const __field_priority: () = ();
+    pub const __field_label: () = ();
 }
 /// A relationship between two issues, with issue as the source and relatedIssue as the target. For blocks, the source blocks the target; for duplicate, the source is a duplicate of the target. Related links have no meaningful direction, so read both an issue’s relations and inverseRelations to find all its links.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5694,6 +8088,17 @@ impl GraphQLFields for IssueRelation {
         "id createdAt updatedAt archivedAt type".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueRelation {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_relatedIssue: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5711,6 +8116,13 @@ impl GraphQLFields for IssueRelationConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueRelationConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5726,6 +8138,12 @@ impl GraphQLFields for IssueRelationEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueRelationEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// A relation change and the identifier of the other issue.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5740,6 +8158,12 @@ impl GraphQLFields for IssueRelationHistoryPayload {
     fn selection() -> String {
         "identifier type".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueRelationHistoryPayload {
+    pub const __field_identifier: () = ();
+    pub const __field_type: () = ();
 }
 /// The issue relation created, updated, or reused by a mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5757,6 +8181,13 @@ impl GraphQLFields for IssueRelationPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueRelationPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_issueRelation: () = ();
+    pub const __field_success: () = ();
 }
 /// A page of issue search results. Read nodes for the matched issues and pageInfo to continue paging. totalCount describes the retrieved candidate set and can be larger than the results remaining after an issue filter is applied.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5778,6 +8209,15 @@ impl GraphQLFields for IssueSearchPayload {
     fn selection() -> String {
         "totalCount".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueSearchPayload {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+    pub const __field_archivePayload: () = ();
+    pub const __field_totalCount: () = ();
 }
 /// An issue returned by search, with the same fields as Issue plus search metadata. The meaning of metadata.score depends on the query’s ordering.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6005,6 +8445,88 @@ impl IssueSearchResult {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueSearchResult {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_number: () = ();
+    pub const __field_title: () = ();
+    pub const __field_priority: () = ();
+    pub const __field_estimate: () = ();
+    pub const __field_boardOrder: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_prioritySortOrder: () = ();
+    pub const __field_startedAt: () = ();
+    pub const __field_completedAt: () = ();
+    pub const __field_startedTriageAt: () = ();
+    pub const __field_triagedAt: () = ();
+    pub const __field_canceledAt: () = ();
+    pub const __field_autoClosedAt: () = ();
+    pub const __field_autoArchivedAt: () = ();
+    pub const __field_dueDate: () = ();
+    pub const __field_slaStartedAt: () = ();
+    pub const __field_slaMediumRiskAt: () = ();
+    pub const __field_slaHighRiskAt: () = ();
+    pub const __field_slaBreachesAt: () = ();
+    pub const __field_slaType: () = ();
+    pub const __field_addedToProjectAt: () = ();
+    pub const __field_addedToCycleAt: () = ();
+    pub const __field_addedToTeamAt: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_labelIds: () = ();
+    pub const __field_team: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_project: () = ();
+    pub const __field_projectMilestone: () = ();
+    pub const __field_lastAppliedTemplate: () = ();
+    pub const __field_recurringIssueTemplate: () = ();
+    pub const __field_previousIdentifiers: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_externalUserCreator: () = ();
+    pub const __field_assignee: () = ();
+    pub const __field_delegate: () = ();
+    pub const __field_snoozedBy: () = ();
+    pub const __field_state: () = ();
+    pub const __field_subIssueSortOrder: () = ();
+    pub const __field_reactionData: () = ();
+    pub const __field_priorityLabel: () = ();
+    pub const __field_sourceComment: () = ();
+    pub const __field_integrationSourceType: () = ();
+    pub const __field_inheritsSharedAccess: () = ();
+    pub const __field_documents: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_favorite: () = ();
+    pub const __field_identifier: () = ();
+    pub const __field_url: () = ();
+    pub const __field_branchName: () = ();
+    pub const __field_sharedAccess: () = ();
+    pub const __field_customerTicketCount: () = ();
+    pub const __field_subscribers: () = ();
+    pub const __field_parent: () = ();
+    pub const __field_children: () = ();
+    pub const __field_comments: () = ();
+    pub const __field_history: () = ();
+    pub const __field_labels: () = ();
+    pub const __field_relations: () = ();
+    pub const __field_inverseRelations: () = ();
+    pub const __field_attachments: () = ();
+    pub const __field_formerAttachments: () = ();
+    pub const __field_description: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_reactions: () = ();
+    pub const __field_needs: () = ();
+    pub const __field_formerNeeds: () = ();
+    pub const __field_releases: () = ();
+    pub const __field_syncedWith: () = ();
+    pub const __field_asksRequester: () = ();
+    pub const __field_asksExternalUserRequester: () = ();
+    pub const __field_stateHistory: () = ();
+    pub const __field_metadata: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6019,6 +8541,12 @@ impl GraphQLFields for IssueSearchResultEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueSearchResultEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Metadata about an issue's shared access state, including which users the issue is shared with and any field restrictions for shared-only viewers.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6041,6 +8569,15 @@ impl GraphQLFields for IssueSharedAccess {
         "isShared viewerHasOnlySharedAccess sharedWithCount disallowedIssueFields".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueSharedAccess {
+    pub const __field_isShared: () = ();
+    pub const __field_viewerHasOnlySharedAccess: () = ();
+    pub const __field_sharedWithCount: () = ();
+    pub const __field_sharedWithUsers: () = ();
+    pub const __field_disallowedIssueFields: () = ();
+}
 /// One continuous period during which an issue stayed in a particular status. Returning to the same status produces a separate span. Use startedAt and endedAt to calculate time spent in the status; the current span has no end time.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6062,6 +8599,15 @@ impl GraphQLFields for IssueStateSpan {
         "id stateId startedAt endedAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueStateSpan {
+    pub const __field_id: () = ();
+    pub const __field_stateId: () = ();
+    pub const __field_startedAt: () = ();
+    pub const __field_endedAt: () = ();
+    pub const __field_state: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6079,6 +8625,13 @@ impl GraphQLFields for IssueStateSpanConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueStateSpanConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6094,6 +8647,12 @@ impl GraphQLFields for IssueStateSpanEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueStateSpanEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// Return type for AI-generated issue title suggestions based on customer request content.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6108,6 +8667,12 @@ impl GraphQLFields for IssueTitleSuggestionFromCustomerRequestPayload {
     fn selection() -> String {
         "lastSyncId title".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueTitleSuggestionFromCustomerRequestPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_title: () = ();
 }
 /// The association between one issue and one release. An issue can belong to several releases, with a separate link for each pair. The link’s UUID is distinct from both the issue and release UUIDs.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6132,6 +8697,16 @@ impl GraphQLFields for IssueToRelease {
         "id createdAt updatedAt archivedAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueToRelease {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_release: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6149,6 +8724,13 @@ impl GraphQLFields for IssueToReleaseConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueToReleaseConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6163,6 +8745,12 @@ impl GraphQLFields for IssueToReleaseEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueToReleaseEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The created link between an issue and a release.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6180,6 +8768,13 @@ impl GraphQLFields for IssueToReleasePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl IssueToReleasePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_issueToRelease: () = ();
+    pub const __field_success: () = ();
 }
 /// A Linear record of a project on a connected Jira site that has been imported, synced with a team, or both. id is the Linear UUID; externalId and key identify the project in Jira. team describes the active sync destination, while linearTeam can also identify the destination of the latest import. Projects never imported or synced are not listed.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6231,6 +8826,29 @@ impl GraphQLFields for JiraProject {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl JiraProject {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_externalId: () = ();
+    pub const __field_key: () = ();
+    pub const __field_name: () = ();
+    pub const __field_team: () = ();
+    pub const __field_syncDirection: () = ();
+    pub const __field_isDefault: () = ();
+    pub const __field_syncEnabledAt: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_linearTeam: () = ();
+    pub const __field_syncStatus: () = ();
+    pub const __field_importStatus: () = ();
+    pub const __field_latestImport: () = ();
+    pub const __field_importedIssueCount: () = ();
+    pub const __field_configurationError: () = ();
+}
 /// Results of starting a batch of Jira project migrations. Each project is checked independently, so successful projects can start even when success is false for the batch. Follow each project's jiraProject and issueImport to track the background work; retry only the failed projects.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6247,6 +8865,13 @@ impl GraphQLFields for JiraProjectBatchMigratePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl JiraProjectBatchMigratePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_projects: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6265,6 +8890,13 @@ impl GraphQLFields for JiraProjectConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl JiraProjectConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6280,6 +8912,12 @@ impl GraphQLFields for JiraProjectEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl JiraProjectEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// Why one project of a Jira project migration failed its checks.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6294,6 +8932,12 @@ impl GraphQLFields for JiraProjectMigrationError {
     fn selection() -> String {
         "code message".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl JiraProjectMigrationError {
+    pub const __field_code: () = ();
+    pub const __field_message: () = ();
 }
 /// The result for one project in a Jira migration request, identified by its zero-based index. success means the requested migration is running or was already running with the same settings, not that the import finished. error explains a failed check, and the returned records let you track progress.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6323,6 +8967,19 @@ impl GraphQLFields for JiraProjectMigrationResult {
     fn selection() -> String {
         "index externalId key name success issueCount".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl JiraProjectMigrationResult {
+    pub const __field_index: () = ();
+    pub const __field_externalId: () = ();
+    pub const __field_key: () = ();
+    pub const __field_name: () = ();
+    pub const __field_success: () = ();
+    pub const __field_error: () = ();
+    pub const __field_issueCount: () = ();
+    pub const __field_jiraProject: () = ();
+    pub const __field_issueImport: () = ();
 }
 /// A notification subscription scoped to a specific issue label. The subscriber receives notifications for events related to issues with this label.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6372,6 +9029,28 @@ impl GraphQLFields for LabelNotificationSubscription {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl LabelNotificationSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_subscriber: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_label: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_team: () = ();
+    pub const __field_user: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_active: () = ();
+    pub const __field_includeSubInitiativeUpdates: () = ();
+    pub const __field_notificationSubscriptionTypes: () = ();
+}
 /// Result of signing out one or more sessions.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6384,6 +9063,11 @@ impl GraphQLFields for LogoutResponse {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl LogoutResponse {
+    pub const __field_success: () = ();
 }
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6402,6 +9086,13 @@ impl GraphQLFields for NotificationArchivePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
+}
 /// Return type for batch notification mutations that operate on multiple notifications at once.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6418,6 +9109,13 @@ impl GraphQLFields for NotificationBatchActionPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationBatchActionPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_notifications: () = ();
+    pub const __field_success: () = ();
 }
 /// Effective notification preferences for each category and delivery channel, including defaults for preferences you have not set. A category must be enabled for its channel, and the channel itself must also be enabled, for delivery.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6464,6 +9162,27 @@ impl GraphQLFields for NotificationCategoryPreferences {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationCategoryPreferences {
+    pub const __field_assignments: () = ();
+    pub const __field_statusChanges: () = ();
+    pub const __field_commentsAndReplies: () = ();
+    pub const __field_mentions: () = ();
+    pub const __field_reactions: () = ();
+    pub const __field_subscriptions: () = ();
+    pub const __field_documentChanges: () = ();
+    pub const __field_postsAndUpdates: () = ();
+    pub const __field_reminders: () = ();
+    pub const __field_reviews: () = ();
+    pub const __field_loops: () = ();
+    pub const __field_appsAndIntegrations: () = ();
+    pub const __field_system: () = ();
+    pub const __field_triage: () = ();
+    pub const __field_customers: () = ();
+    pub const __field_feed: () = ();
+    pub const __field_billing: () = ();
+}
 /// Whether each delivery channel is enabled. A notification also needs its category enabled for that channel.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6483,6 +9202,14 @@ impl GraphQLFields for NotificationChannelPreferences {
         "mobile desktop email slack".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationChannelPreferences {
+    pub const __field_mobile: () = ();
+    pub const __field_desktop: () = ();
+    pub const __field_email: () = ();
+    pub const __field_slack: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6500,6 +9227,13 @@ impl GraphQLFields for NotificationConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// Mobile notification delivery preferences. Other channels do not support delivery schedules.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6512,6 +9246,11 @@ impl GraphQLFields for NotificationDeliveryPreferences {
     fn selection() -> String {
         "".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationDeliveryPreferences {
+    pub const __field_mobile: () = ();
 }
 /// Delivery timing for a notification channel. A schedule limits when delivery is allowed; notificationChannelPreferences controls whether the channel is enabled.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6528,6 +9267,12 @@ impl GraphQLFields for NotificationDeliveryPreferencesChannel {
         "notificationsDisabled".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationDeliveryPreferencesChannel {
+    pub const __field_notificationsDisabled: () = ();
+    pub const __field_schedule: () = ();
+}
 /// Notification delivery window for one day, in the user's time zone. An empty object disables delivery for that day.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6542,6 +9287,12 @@ impl GraphQLFields for NotificationDeliveryPreferencesDay {
     fn selection() -> String {
         "start end".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationDeliveryPreferencesDay {
+    pub const __field_start: () = ();
+    pub const __field_end: () = ();
 }
 /// A weekly mobile notification schedule in your user time zone. Supply all seven days, using an empty object for days without delivery. Days with delivery must use the same start and end times. Set disabled to true to allow delivery at any time.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6570,6 +9321,18 @@ impl GraphQLFields for NotificationDeliveryPreferencesSchedule {
         "disabled".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationDeliveryPreferencesSchedule {
+    pub const __field_disabled: () = ();
+    pub const __field_sunday: () = ();
+    pub const __field_monday: () = ();
+    pub const __field_tuesday: () = ();
+    pub const __field_wednesday: () = ();
+    pub const __field_thursday: () = ();
+    pub const __field_friday: () = ();
+    pub const __field_saturday: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6584,6 +9347,12 @@ impl GraphQLFields for NotificationEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Return type for notification mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6602,6 +9371,13 @@ impl GraphQLFields for NotificationPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_notification: () = ();
+    pub const __field_success: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6619,6 +9395,13 @@ impl GraphQLFields for NotificationSubscriptionConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationSubscriptionConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6633,6 +9416,12 @@ impl GraphQLFields for NotificationSubscriptionEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationSubscriptionEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a notification subscription mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6650,6 +9439,13 @@ impl GraphQLFields for NotificationSubscriptionPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationSubscriptionPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_notificationSubscription: () = ();
+    pub const __field_success: () = ();
 }
 /// An OAuth application created and managed by another OAuth application through this API. id identifies the record for management mutations, while clientId identifies it in OAuth flows. The returned object includes branding, redirect URIs, grant capabilities, and webhook settings, but no secrets. Applications created here start private to the current workspace.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6695,6 +9491,26 @@ impl GraphQLFields for OAuthApplication {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OAuthApplication {
+    pub const __field_id: () = ();
+    pub const __field_clientId: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_developer: () = ();
+    pub const __field_developerUrl: () = ();
+    pub const __field_imageUrl: () = ();
+    pub const __field_redirectUris: () = ();
+    pub const __field_distribution: () = ();
+    pub const __field_webhookResourceTypes: () = ();
+    pub const __field_webhookUrl: () = ();
+    pub const __field_webhookEnabled: () = ();
+    pub const __field_grantTypes: () = ();
+    pub const __field_requireTokenBinding: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+}
 /// The result of archiving an OAuth application.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6707,6 +9523,11 @@ impl GraphQLFields for OAuthApplicationArchivePayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OAuthApplicationArchivePayload {
+    pub const __field_success: () = ();
 }
 /// The authenticated OAuth application's trusted-source status for Coding Sessions in the token's workspace. Combines workspace availability with the application's trust setting. This status does not grant permissions or account for team and repository access.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6722,6 +9543,12 @@ impl GraphQLFields for OAuthApplicationCodingSessionTrustedSource {
     fn selection() -> String {
         "enabled disabledReason".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OAuthApplicationCodingSessionTrustedSource {
+    pub const __field_enabled: () = ();
+    pub const __field_disabledReason: () = ();
 }
 /// The result of creating an OAuth application.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6742,6 +9569,14 @@ impl GraphQLFields for OAuthApplicationCreatePayload {
         "success clientSecret webhookSecret".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OAuthApplicationCreatePayload {
+    pub const __field_success: () = ();
+    pub const __field_application: () = ();
+    pub const __field_clientSecret: () = ();
+    pub const __field_webhookSecret: () = ();
+}
 /// The result of an OAuth application mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6756,6 +9591,12 @@ impl GraphQLFields for OAuthApplicationPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OAuthApplicationPayload {
+    pub const __field_success: () = ();
+    pub const __field_application: () = ();
 }
 /// The result of rotating an OAuth application's client secret.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6772,6 +9613,12 @@ impl GraphQLFields for OAuthApplicationRotateSecretPayload {
         "success clientSecret".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OAuthApplicationRotateSecretPayload {
+    pub const __field_success: () = ();
+    pub const __field_clientSecret: () = ();
+}
 /// The result of rotating an OAuth application's webhook signing secret.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -6786,6 +9633,12 @@ impl GraphQLFields for OAuthApplicationRotateWebhookSecretPayload {
     fn selection() -> String {
         "success webhookSecret".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OAuthApplicationRotateWebhookSecretPayload {
+    pub const __field_success: () = ();
+    pub const __field_webhookSecret: () = ();
 }
 /// A request for a workspace administrator to approve installing an OAuth application with specified scopes. status records the decision on scopes; newlyRequestedScopes tracks additional permissions requested after an earlier approval. Approval permits the installation flow to continue but does not itself return an OAuth token.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6822,6 +9675,22 @@ impl GraphQLFields for OauthClientApproval {
         "id createdAt updatedAt archivedAt oauthClientId requesterId responderId status scopes requestReason denyReason newlyRequestedScopes"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OauthClientApproval {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_oauthClientId: () = ();
+    pub const __field_requesterId: () = ();
+    pub const __field_responderId: () = ();
+    pub const __field_status: () = ();
+    pub const __field_scopes: () = ();
+    pub const __field_requestReason: () = ();
+    pub const __field_denyReason: () = ();
+    pub const __field_newlyRequestedScopes: () = ();
 }
 /// A notification related to an OAuth client approval request, sent to workspace admins when an application requests access.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -6866,6 +9735,26 @@ impl GraphQLFields for OauthClientApprovalNotification {
         "id createdAt updatedAt archivedAt type readAt emailedAt snoozedUntilAt unsnoozedAt category oauthClientApprovalId"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OauthClientApprovalNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_oauthClientApprovalId: () = ();
+    pub const __field_oauthClientApproval: () = ();
 }
 /// Your Linear workspace, named Organization in the API. It contains teams, members, projects, and shared configuration such as security settings, integrations, and update schedules. The organization query returns the workspace associated with your credentials.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7039,6 +9928,75 @@ impl Organization {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Organization {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_urlKey: () = ();
+    pub const __field_logoUrl: () = ();
+    pub const __field_periodUploadVolume: () = ();
+    pub const __field_gitBranchFormat: () = ();
+    pub const __field_gitLinkbackMessagesEnabled: () = ();
+    pub const __field_gitPublicLinkbackMessagesEnabled: () = ();
+    pub const __field_gitLinkbackDescriptionsEnabled: () = ();
+    pub const __field_suggestedBranchNameEnabled: () = ();
+    pub const __field_roadmapEnabled: () = ();
+    pub const __field_projectUpdateReminderFrequencyInWeeks: () = ();
+    pub const __field_projectUpdateRemindersDay: () = ();
+    pub const __field_projectUpdateRemindersHour: () = ();
+    pub const __field_initiativeUpdateReminderFrequencyInWeeks: () = ();
+    pub const __field_initiativeUpdateRemindersDay: () = ();
+    pub const __field_initiativeUpdateRemindersHour: () = ();
+    pub const __field_fiscalYearStartMonth: () = ();
+    pub const __field_defaultHomeView: () = ();
+    pub const __field_defaultHomeViewTargetId: () = ();
+    pub const __field_samlEnabled: () = ();
+    pub const __field_scimEnabled: () = ();
+    pub const __field_securitySettings: () = ();
+    pub const __field_authSettings: () = ();
+    pub const __field_allowedAuthServices: () = ();
+    pub const __field_allowedFileUploadContentTypes: () = ();
+    pub const __field_deletionRequestedAt: () = ();
+    pub const __field_trialEndsAt: () = ();
+    pub const __field_trialStartsAt: () = ();
+    pub const __field_previousUrlKeys: () = ();
+    pub const __field_hipaaComplianceEnabled: () = ();
+    pub const __field_themeSettings: () = ();
+    pub const __field_releaseChannel: () = ();
+    pub const __field_customersConfiguration: () = ();
+    pub const __field_defaultFeedSummarySchedule: () = ();
+    pub const __field_feedEnabled: () = ();
+    pub const __field_hideNonPrimaryOrganizations: () = ();
+    pub const __field_aiThreadSummariesEnabled: () = ();
+    pub const __field_aiDiscussionSummariesEnabled: () = ();
+    pub const __field_pullRequestTourEnabled: () = ();
+    pub const __field_pullRequestIssueMode: () = ();
+    pub const __field_slaDayCount: () = ();
+    pub const __field_projectUpdatesReminderFrequency: () = ();
+    pub const __field_users: () = ();
+    pub const __field_loops: () = ();
+    pub const __field_teams: () = ();
+    pub const __field_projectStatuses: () = ();
+    pub const __field_integrations: () = ();
+    pub const __field_slackProjectChannelIntegration: () = ();
+    pub const __field_slackProjectChannelPrefix: () = ();
+    pub const __field_subscription: () = ();
+    pub const __field_userCount: () = ();
+    pub const __field_createdIssueCount: () = ();
+    pub const __field_templates: () = ();
+    pub const __field_labels: () = ();
+    pub const __field_projectLabels: () = ();
+    pub const __field_customerCount: () = ();
+    pub const __field_customersEnabled: () = ();
+    pub const __field_releasesEnabled: () = ();
+    pub const __field_allowMembersToInvite: () = ();
+    pub const __field_restrictTeamCreationToAdmins: () = ();
+    pub const __field_restrictLabelManagementToAdmins: () = ();
+}
 /// Status of an invitation that can no longer be accepted.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7051,6 +10009,11 @@ impl GraphQLFields for OrganizationAcceptedOrExpiredInviteDetailsPayload {
     fn selection() -> String {
         "status".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationAcceptedOrExpiredInviteDetailsPayload {
+    pub const __field_status: () = ();
 }
 /// Workspace deletion cancellation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7065,6 +10028,11 @@ impl GraphQLFields for OrganizationCancelDeletePayload {
         "success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationCancelDeletePayload {
+    pub const __field_success: () = ();
+}
 /// Workspace deletion operation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7077,6 +10045,11 @@ impl GraphQLFields for OrganizationDeletePayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationDeletePayload {
+    pub const __field_success: () = ();
 }
 /// An email domain added to a workspace for sign-in and membership settings. Check verified and claimed to determine its verification state.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7114,6 +10087,22 @@ impl GraphQLFields for OrganizationDomain {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationDomain {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_identityProvider: () = ();
+    pub const __field_name: () = ();
+    pub const __field_verified: () = ();
+    pub const __field_verificationEmail: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_authType: () = ();
+    pub const __field_claimed: () = ();
+    pub const __field_disableOrganizationCreation: () = ();
+}
 /// Response for checking whether a workspace exists.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7128,6 +10117,12 @@ impl GraphQLFields for OrganizationExistsPayload {
     fn selection() -> String {
         "success exists".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationExistsPayload {
+    pub const __field_success: () = ();
+    pub const __field_exists: () = ();
 }
 /// An invitation for an email address to join the workspace with a role and optional team memberships. acceptedAt records acceptance; an unaccepted invitation is pending only while it has not expired. Revoking the invite prevents later acceptance.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7166,6 +10161,23 @@ impl GraphQLFields for OrganizationInvite {
         "id createdAt updatedAt archivedAt email role external acceptedAt expiresAt metadata".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationInvite {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_email: () = ();
+    pub const __field_role: () = ();
+    pub const __field_external: () = ();
+    pub const __field_acceptedAt: () = ();
+    pub const __field_expiresAt: () = ();
+    pub const __field_metadata: () = ();
+    pub const __field_inviter: () = ();
+    pub const __field_invitee: () = ();
+    pub const __field_organization: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7183,6 +10195,13 @@ impl GraphQLFields for OrganizationInviteConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationInviteConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7197,6 +10216,12 @@ impl GraphQLFields for OrganizationInviteEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationInviteEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Details returned while a workspace invitation is pending. The email identifies the invited account and role is the membership role the invitation grants on acceptance. Use allowedAuthServices when choosing the sign-in flow.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7232,6 +10257,21 @@ impl GraphQLFields for OrganizationInviteFullDetailsPayload {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationInviteFullDetailsPayload {
+    pub const __field_status: () = ();
+    pub const __field_inviter: () = ();
+    pub const __field_email: () = ();
+    pub const __field_role: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_organizationName: () = ();
+    pub const __field_organizationId: () = ();
+    pub const __field_organizationLogoUrl: () = ();
+    pub const __field_accepted: () = ();
+    pub const __field_expired: () = ();
+    pub const __field_allowedAuthServices: () = ();
+}
 /// Workspace invite operation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7249,6 +10289,13 @@ impl GraphQLFields for OrganizationInvitePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationInvitePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_organizationInvite: () = ();
+    pub const __field_success: () = ();
+}
 /// Workspace update operation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7265,6 +10312,13 @@ impl GraphQLFields for OrganizationPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_success: () = ();
 }
 /// A limit on the number of a particular resource that can be created. The scope tells you whether it applies to the whole workspace or separately to each team, project, or initiative. The effective limit includes workspace-specific overrides.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7289,6 +10343,16 @@ impl GraphQLFields for OrganizationQuota {
         "id key scope limit name description".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationQuota {
+    pub const __field_id: () = ();
+    pub const __field_key: () = ();
+    pub const __field_scope: () = ();
+    pub const __field_limit: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7306,6 +10370,13 @@ impl GraphQLFields for OrganizationQuotaConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationQuotaConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7321,6 +10392,12 @@ impl GraphQLFields for OrganizationQuotaEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationQuotaEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// Workspace trial start response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7333,6 +10410,11 @@ impl GraphQLFields for OrganizationStartTrialPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl OrganizationStartTrialPayload {
+    pub const __field_success: () = ();
 }
 /// Cursors and continuation flags for this page. To paginate forward, pass `endCursor` as `after` with `first` until `hasNextPage` is false. Use `hasPreviousPage` when paginating backward with `last`; connections do not always calculate availability in the opposite direction.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7352,6 +10434,14 @@ impl GraphQLFields for PageInfo {
     fn selection() -> String {
         "hasPreviousPage hasNextPage startCursor endCursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PageInfo {
+    pub const __field_hasPreviousPage: () = ();
+    pub const __field_hasNextPage: () = ();
+    pub const __field_startCursor: () = ();
+    pub const __field_endCursor: () = ();
 }
 /// A workspace’s billing subscription, including its plan, seat count, billing schedule, and pending cancellation or plan changes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7394,6 +10484,25 @@ impl GraphQLFields for PaidSubscription {
         "id createdAt updatedAt archivedAt type seats seatsMinimum seatsMaximum collectionMethod canceledAt cancelAt pendingChangeType nextBillingAt"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PaidSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_seats: () = ();
+    pub const __field_seatsMinimum: () = ();
+    pub const __field_seatsMaximum: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_collectionMethod: () = ();
+    pub const __field_canceledAt: () = ();
+    pub const __field_cancelAt: () = ();
+    pub const __field_pendingChangeType: () = ();
+    pub const __field_nextBillingAt: () = ();
 }
 /// A notification related to a post, such as new comments or reactions.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7443,6 +10552,28 @@ impl GraphQLFields for PostNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PostNotification {
+    pub const __field_commentId: () = ();
+    pub const __field_parentCommentId: () = ();
+    pub const __field_reactionEmoji: () = ();
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_postId: () = ();
+}
 /// A product announcement shown in targeted workspace inbox notifications. Product announcements store reusable launch copy and are sent to specific recipients through related notifications.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7471,6 +10602,19 @@ impl GraphQLFields for ProductAnnouncement {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt campaignId kind title headline description".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProductAnnouncement {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_campaignId: () = ();
+    pub const __field_kind: () = ();
+    pub const __field_title: () = ();
+    pub const __field_headline: () = ();
+    pub const __field_description: () = ();
 }
 /// A notification related to a product announcement sent by Linear.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7515,6 +10659,26 @@ impl GraphQLFields for ProductAnnouncementNotification {
         "id createdAt updatedAt archivedAt type readAt emailedAt snoozedUntilAt unsnoozedAt category productAnnouncementId"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProductAnnouncementNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_productAnnouncementId: () = ();
+    pub const __field_productAnnouncement: () = ();
 }
 /// A group of issues that work toward a shared outcome. A project belongs to one or more teams and can be included in initiatives. Use its overview, milestones, status updates, and progress to plan and communicate work across those teams.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7740,6 +10904,83 @@ impl Project {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Project {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_updateReminderFrequencyInWeeks: () = ();
+    pub const __field_updateReminderFrequency: () = ();
+    pub const __field_frequencyResolution: () = ();
+    pub const __field_updateRemindersDay: () = ();
+    pub const __field_updateRemindersHour: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_color: () = ();
+    pub const __field_status: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_lead: () = ();
+    pub const __field_projectUpdateRemindersPausedUntilAt: () = ();
+    pub const __field_startDate: () = ();
+    pub const __field_startDateResolution: () = ();
+    pub const __field_targetDate: () = ();
+    pub const __field_targetDateResolution: () = ();
+    pub const __field_startedAt: () = ();
+    pub const __field_completedAt: () = ();
+    pub const __field_canceledAt: () = ();
+    pub const __field_autoArchivedAt: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_prioritySortOrder: () = ();
+    pub const __field_convertedFromIssue: () = ();
+    pub const __field_lastAppliedTemplate: () = ();
+    pub const __field_priority: () = ();
+    pub const __field_lastUpdate: () = ();
+    pub const __field_health: () = ();
+    pub const __field_healthUpdatedAt: () = ();
+    pub const __field_issueCountHistory: () = ();
+    pub const __field_completedIssueCountHistory: () = ();
+    pub const __field_scopeHistory: () = ();
+    pub const __field_completedScopeHistory: () = ();
+    pub const __field_inProgressScopeHistory: () = ();
+    pub const __field_slackNewIssue: () = ();
+    pub const __field_slackIssueComments: () = ();
+    pub const __field_slackIssueStatuses: () = ();
+    pub const __field_labelIds: () = ();
+    pub const __field_favorite: () = ();
+    pub const __field_url: () = ();
+    pub const __field_initiatives: () = ();
+    pub const __field_initiativeToProjects: () = ();
+    pub const __field_teams: () = ();
+    pub const __field_members: () = ();
+    pub const __field_projectUpdates: () = ();
+    pub const __field_documents: () = ();
+    pub const __field_projectMilestones: () = ();
+    pub const __field_issues: () = ();
+    pub const __field_externalLinks: () = ();
+    pub const __field_attachments: () = ();
+    pub const __field_resourceCount: () = ();
+    pub const __field_history: () = ();
+    pub const __field_labels: () = ();
+    pub const __field_progress: () = ();
+    pub const __field_scope: () = ();
+    pub const __field_integrationsSettings: () = ();
+    pub const __field_slackChannelId: () = ();
+    pub const __field_microsoftTeamsChannelId: () = ();
+    pub const __field_content: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_comments: () = ();
+    pub const __field_relations: () = ();
+    pub const __field_inverseRelations: () = ();
+    pub const __field_needs: () = ();
+    pub const __field_state: () = ();
+    pub const __field_priorityLabel: () = ();
+    pub const __field_syncedWith: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7756,6 +10997,13 @@ impl GraphQLFields for ProjectArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// An external resource attached to a project, such as a link or an item from an integration. The title and subtitle describe it in Linear, while url opens the resource and metadata can provide additional display details.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7790,6 +11038,21 @@ impl GraphQLFields for ProjectAttachment {
         "id createdAt updatedAt archivedAt title subtitle url metadata source sourceType".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectAttachment {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_title: () = ();
+    pub const __field_subtitle: () = ();
+    pub const __field_url: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_metadata: () = ();
+    pub const __field_source: () = ();
+    pub const __field_sourceType: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7807,6 +11070,13 @@ impl GraphQLFields for ProjectAttachmentConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectAttachmentConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7821,6 +11091,12 @@ impl GraphQLFields for ProjectAttachmentEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectAttachmentEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7839,6 +11115,13 @@ impl GraphQLFields for ProjectConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7854,6 +11137,12 @@ impl GraphQLFields for ProjectEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// The result of a project filter suggestion query.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7868,6 +11157,12 @@ impl GraphQLFields for ProjectFilterSuggestionPayload {
     fn selection() -> String {
         "filter logId".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectFilterSuggestionPayload {
+    pub const __field_filter: () = ();
+    pub const __field_logId: () = ();
 }
 /// A group of recorded changes to a project, such as status, members, dates, or labels. The entries JSON contains individual events ordered by event time. A record can gain entries over time, so its creation time is not the time of every event it contains.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7892,6 +11187,16 @@ impl GraphQLFields for ProjectHistory {
         "id createdAt updatedAt archivedAt entries".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectHistory {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_entries: () = ();
+    pub const __field_project: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7909,6 +11214,13 @@ impl GraphQLFields for ProjectHistoryConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectHistoryConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7923,6 +11235,12 @@ impl GraphQLFields for ProjectHistoryEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectHistoryEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A label for organizing and filtering projects. Labels can apply across the workspace or be scoped to a team. A label group contains related labels; projects use the labels within the group, rather than the group itself.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -7982,6 +11300,28 @@ impl ProjectLabel {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectLabel {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_color: () = ();
+    pub const __field_isGroup: () = ();
+    pub const __field_lastAppliedAt: () = ();
+    pub const __field_groupType: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_team: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_retiredBy: () = ();
+    pub const __field_parent: () = ();
+    pub const __field_inheritedFrom: () = ();
+    pub const __field_projects: () = ();
+    pub const __field_children: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7999,6 +11339,13 @@ impl GraphQLFields for ProjectLabelConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectLabelConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8013,6 +11360,12 @@ impl GraphQLFields for ProjectLabelEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectLabelEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a project label mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8030,6 +11383,13 @@ impl GraphQLFields for ProjectLabelPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectLabelPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_projectLabel: () = ();
+    pub const __field_success: () = ();
 }
 /// A checkpoint within a project, with a name, optional description, and target date. Assign project issues to a milestone to track its progress. Milestones are ordered within the project, and their status is calculated from that order, their target dates, and issue progress.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8075,6 +11435,23 @@ impl ProjectMilestone {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectMilestone {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_targetDate: () = ();
+    pub const __field_project: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_description: () = ();
+    pub const __field_status: () = ();
+    pub const __field_progress: () = ();
+    pub const __field_issues: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8092,6 +11469,13 @@ impl GraphQLFields for ProjectMilestoneConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectMilestoneConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8107,6 +11491,12 @@ impl GraphQLFields for ProjectMilestoneEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectMilestoneEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ProjectMilestoneMoveIssueToTeam {
@@ -8120,6 +11510,12 @@ impl GraphQLFields for ProjectMilestoneMoveIssueToTeam {
     fn selection() -> String {
         "issueId teamId".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectMilestoneMoveIssueToTeam {
+    pub const __field_issueId: () = ();
+    pub const __field_teamId: () = ();
 }
 /// The result of a project milestone move mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8142,6 +11538,15 @@ impl GraphQLFields for ProjectMilestoneMovePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectMilestoneMovePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_projectMilestone: () = ();
+    pub const __field_success: () = ();
+    pub const __field_previousIssueTeamIds: () = ();
+    pub const __field_previousProjectTeamIds: () = ();
+}
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ProjectMilestoneMoveProjectTeams {
@@ -8155,6 +11560,12 @@ impl GraphQLFields for ProjectMilestoneMoveProjectTeams {
     fn selection() -> String {
         "projectId teamIds".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectMilestoneMoveProjectTeams {
+    pub const __field_projectId: () = ();
+    pub const __field_teamIds: () = ();
 }
 /// The result of a project milestone mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8172,6 +11583,13 @@ impl GraphQLFields for ProjectMilestonePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectMilestonePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_projectMilestone: () = ();
+    pub const __field_success: () = ();
 }
 /// A notification related to a project, such as being added as a member or lead, project updates, comments, or mentions on the project or its milestones.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8235,6 +11653,35 @@ impl GraphQLFields for ProjectNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectNotification {
+    pub const __field_commentId: () = ();
+    pub const __field_parentCommentId: () = ();
+    pub const __field_reactionEmoji: () = ();
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_projectId: () = ();
+    pub const __field_projectMilestoneId: () = ();
+    pub const __field_projectUpdateId: () = ();
+    pub const __field_project: () = ();
+    pub const __field_document: () = ();
+    pub const __field_projectUpdate: () = ();
+    pub const __field_comment: () = ();
+    pub const __field_parentComment: () = ();
+}
 /// A notification subscription scoped to a specific project. The subscriber receives notifications for events related to this project, such as updates, comments, and membership changes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8283,6 +11730,28 @@ impl GraphQLFields for ProjectNotificationSubscription {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectNotificationSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_subscriber: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_label: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_team: () = ();
+    pub const __field_user: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_active: () = ();
+    pub const __field_includeSubInitiativeUpdates: () = ();
+    pub const __field_notificationSubscriptionTypes: () = ();
+}
 /// The result of a project mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8299,6 +11768,13 @@ impl GraphQLFields for ProjectPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_project: () = ();
+    pub const __field_success: () = ();
 }
 /// A dependency connecting two projects at their start dates, target dates, or milestones. The source and related anchor types define the dependency’s direction and meaning. The relation describes the connection without merging the projects or their issues.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8335,6 +11811,22 @@ impl GraphQLFields for ProjectRelation {
         "id createdAt updatedAt archivedAt type anchorType relatedAnchorType".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectRelation {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_project: () = ();
+    pub const __field_projectMilestone: () = ();
+    pub const __field_anchorType: () = ();
+    pub const __field_relatedProject: () = ();
+    pub const __field_relatedProjectMilestone: () = ();
+    pub const __field_relatedAnchorType: () = ();
+    pub const __field_user: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8352,6 +11844,13 @@ impl GraphQLFields for ProjectRelationConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectRelationConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8366,6 +11865,12 @@ impl GraphQLFields for ProjectRelationEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectRelationEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a project relation mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8383,6 +11888,13 @@ impl GraphQLFields for ProjectRelationPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectRelationPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_projectRelation: () = ();
+    pub const __field_success: () = ();
 }
 /// A page of project search results. Read nodes for the matched projects and pageInfo to continue paging. totalCount is the size of the limited candidate set, not an exact workspace-wide match count.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8404,6 +11916,15 @@ impl GraphQLFields for ProjectSearchPayload {
     fn selection() -> String {
         "totalCount".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectSearchPayload {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+    pub const __field_archivePayload: () = ();
+    pub const __field_totalCount: () = ();
 }
 /// A project returned by search, with the same fields as Project plus search metadata. The meaning of metadata.score depends on the query’s ordering.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8632,6 +12153,84 @@ impl ProjectSearchResult {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectSearchResult {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_updateReminderFrequencyInWeeks: () = ();
+    pub const __field_updateReminderFrequency: () = ();
+    pub const __field_frequencyResolution: () = ();
+    pub const __field_updateRemindersDay: () = ();
+    pub const __field_updateRemindersHour: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_color: () = ();
+    pub const __field_status: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_lead: () = ();
+    pub const __field_projectUpdateRemindersPausedUntilAt: () = ();
+    pub const __field_startDate: () = ();
+    pub const __field_startDateResolution: () = ();
+    pub const __field_targetDate: () = ();
+    pub const __field_targetDateResolution: () = ();
+    pub const __field_startedAt: () = ();
+    pub const __field_completedAt: () = ();
+    pub const __field_canceledAt: () = ();
+    pub const __field_autoArchivedAt: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_prioritySortOrder: () = ();
+    pub const __field_convertedFromIssue: () = ();
+    pub const __field_lastAppliedTemplate: () = ();
+    pub const __field_priority: () = ();
+    pub const __field_lastUpdate: () = ();
+    pub const __field_health: () = ();
+    pub const __field_healthUpdatedAt: () = ();
+    pub const __field_issueCountHistory: () = ();
+    pub const __field_completedIssueCountHistory: () = ();
+    pub const __field_scopeHistory: () = ();
+    pub const __field_completedScopeHistory: () = ();
+    pub const __field_inProgressScopeHistory: () = ();
+    pub const __field_slackNewIssue: () = ();
+    pub const __field_slackIssueComments: () = ();
+    pub const __field_slackIssueStatuses: () = ();
+    pub const __field_labelIds: () = ();
+    pub const __field_favorite: () = ();
+    pub const __field_url: () = ();
+    pub const __field_initiatives: () = ();
+    pub const __field_initiativeToProjects: () = ();
+    pub const __field_teams: () = ();
+    pub const __field_members: () = ();
+    pub const __field_projectUpdates: () = ();
+    pub const __field_documents: () = ();
+    pub const __field_projectMilestones: () = ();
+    pub const __field_issues: () = ();
+    pub const __field_externalLinks: () = ();
+    pub const __field_attachments: () = ();
+    pub const __field_resourceCount: () = ();
+    pub const __field_history: () = ();
+    pub const __field_labels: () = ();
+    pub const __field_progress: () = ();
+    pub const __field_scope: () = ();
+    pub const __field_integrationsSettings: () = ();
+    pub const __field_slackChannelId: () = ();
+    pub const __field_microsoftTeamsChannelId: () = ();
+    pub const __field_content: () = ();
+    pub const __field_documentContent: () = ();
+    pub const __field_comments: () = ();
+    pub const __field_relations: () = ();
+    pub const __field_inverseRelations: () = ();
+    pub const __field_needs: () = ();
+    pub const __field_state: () = ();
+    pub const __field_priorityLabel: () = ();
+    pub const __field_syncedWith: () = ();
+    pub const __field_metadata: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8646,6 +12245,12 @@ impl GraphQLFields for ProjectSearchResultEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectSearchResultEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A named stage in a project’s lifecycle. Each status belongs to a category such as planned or started, with its own name, color, and position. Projects use statuses available in their lead team’s scope.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8678,6 +12283,20 @@ impl GraphQLFields for ProjectStatus {
         "id createdAt updatedAt archivedAt name color description position type indefinite".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectStatus {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_color: () = ();
+    pub const __field_description: () = ();
+    pub const __field_position: () = ();
+    pub const __field_type: () = ();
+    pub const __field_indefinite: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8694,6 +12313,13 @@ impl GraphQLFields for ProjectStatusArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectStatusArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8712,6 +12338,13 @@ impl GraphQLFields for ProjectStatusConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectStatusConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8726,6 +12359,12 @@ impl GraphQLFields for ProjectStatusEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectStatusEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a project status mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8743,6 +12382,13 @@ impl GraphQLFields for ProjectStatusPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectStatusPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_status: () = ();
+    pub const __field_success: () = ();
 }
 /// A published status report for a project. It combines a Markdown message and reported health with a snapshot of project details and issue progress, so readers can compare the project with its previous update.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8802,6 +12448,30 @@ impl ProjectUpdate {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectUpdate {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_body: () = ();
+    pub const __field_editedAt: () = ();
+    pub const __field_reactionData: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_shortSummary: () = ();
+    pub const __field_project: () = ();
+    pub const __field_health: () = ();
+    pub const __field_user: () = ();
+    pub const __field_isDiffHidden: () = ();
+    pub const __field_url: () = ();
+    pub const __field_isStale: () = ();
+    pub const __field_diff: () = ();
+    pub const __field_diffMarkdown: () = ();
+    pub const __field_reactions: () = ();
+    pub const __field_comments: () = ();
+    pub const __field_commentCount: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8818,6 +12488,13 @@ impl GraphQLFields for ProjectUpdateArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectUpdateArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8836,6 +12513,13 @@ impl GraphQLFields for ProjectUpdateConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectUpdateConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8850,6 +12534,12 @@ impl GraphQLFields for ProjectUpdateEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectUpdateEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a project update mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8868,6 +12558,13 @@ impl GraphQLFields for ProjectUpdatePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectUpdatePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_projectUpdate: () = ();
+    pub const __field_success: () = ();
+}
 /// The result of a project update reminder mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8882,6 +12579,12 @@ impl GraphQLFields for ProjectUpdateReminderPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ProjectUpdateReminderPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
 }
 /// A comment on a pull request, synced bidirectionally with the hosting provider (e.g., GitHub). Comments can be top-level or threaded replies, and may be associated with specific code locations via an anchor. Comments belonging to a pending review are not visible to other users or synced to the provider until the review is submitted.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8919,6 +12622,22 @@ impl GraphQLFields for PullRequestComment {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PullRequestComment {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_bodyData: () = ();
+    pub const __field_externalThreadId: () = ();
+    pub const __field_externalReviewId: () = ();
+    pub const __field_decision: () = ();
+    pub const __field_editedAt: () = ();
+    pub const __field_resolvedAt: () = ();
+    pub const __field_pendingReviewId: () = ();
+    pub const __field_reactionData: () = ();
+}
 /// The review state of a single file in a pull request, tracking whether the reviewer has reviewed it and whether it has changed since the last review.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8937,6 +12656,14 @@ impl GraphQLFields for PullRequestFileReview {
     fn selection() -> String {
         "path state reviewedAtSha reviewedAt".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PullRequestFileReview {
+    pub const __field_path: () = ();
+    pub const __field_state: () = ();
+    pub const __field_reviewedAtSha: () = ();
+    pub const __field_reviewedAt: () = ();
 }
 /// A notification related to a pull request, such as review requests, approvals, comments, check failures, or merge queue events.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -8982,6 +12709,26 @@ impl GraphQLFields for PullRequestNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PullRequestNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_pullRequestId: () = ();
+    pub const __field_pullRequestCommentId: () = ();
+}
 /// A pull request review that can contain multiple comments. A pending review collects comments locally before being submitted to the hosting provider as a batch. Only one pending (non-submitted) review is allowed per user per pull request. Once submitted, the review's decision and comments are synced to the external provider.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9007,6 +12754,17 @@ impl GraphQLFields for PullRequestPendingReview {
         "id createdAt updatedAt archivedAt decision submittedAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PullRequestPendingReview {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_decision: () = ();
+    pub const __field_submittedAt: () = ();
+    pub const __field_reviewedFiles: () = ();
+}
 /// User-specific pull request state.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9025,6 +12783,14 @@ impl GraphQLFields for PullRequestUserState {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PullRequestUserState {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
 }
 /// A browser or mobile device registered to receive push notifications for a user. Keep its ID if you need to unregister it with pushSubscriptionDelete. Registration identifies a delivery destination; the user's notification preferences and delivery state still determine which notifications arrive.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9045,6 +12811,14 @@ impl GraphQLFields for PushSubscription {
         "id createdAt updatedAt archivedAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PushSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+}
 /// Return type for push subscription mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9062,6 +12836,13 @@ impl GraphQLFields for PushSubscriptionPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PushSubscriptionPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_entity: () = ();
+    pub const __field_success: () = ();
+}
 /// Return type for the push subscription test query.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9074,6 +12855,11 @@ impl GraphQLFields for PushSubscriptionTestPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl PushSubscriptionTestPayload {
+    pub const __field_success: () = ();
 }
 /// The rate limits applied to the request that contains this query. identifier and kind tell you which caller or credential is being limited; limits reports request-count and query-complexity quotas. Values describe a snapshot after this request, so other requests using the same quota can change what remains.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9091,6 +12877,13 @@ impl GraphQLFields for RateLimitPayload {
     fn selection() -> String {
         "identifier kind".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RateLimitPayload {
+    pub const __field_identifier: () = ();
+    pub const __field_kind: () = ();
+    pub const __field_limits: () = ();
 }
 /// The state of a specific rate limit type, including remaining quota and reset timing.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9114,6 +12907,16 @@ impl GraphQLFields for RateLimitResultPayload {
     fn selection() -> String {
         "type requestedAmount allowedAmount period remainingAmount reset".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RateLimitResultPayload {
+    pub const __field_type: () = ();
+    pub const __field_requestedAmount: () = ();
+    pub const __field_allowedAmount: () = ();
+    pub const __field_period: () = ();
+    pub const __field_remainingAmount: () = ();
+    pub const __field_reset: () = ();
 }
 /// An emoji reaction from one user on an issue, comment, or update. The target’s reactionData groups reactions by emoji for display; each Reaction identifies a single user’s contribution and can be removed by its UUID.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9148,6 +12951,21 @@ impl GraphQLFields for Reaction {
         "id createdAt updatedAt archivedAt emoji".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Reaction {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_emoji: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_comment: () = ();
+    pub const __field_projectUpdate: () = ();
+    pub const __field_initiativeUpdate: () = ();
+    pub const __field_user: () = ();
+    pub const __field_externalUser: () = ();
+}
 /// The result of a reaction mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9164,6 +12982,13 @@ impl GraphQLFields for ReactionPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReactionPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_reaction: () = ();
+    pub const __field_success: () = ();
 }
 /// A software deployment or version tracked in a release pipeline. It groups the issues included in that release and records its stage, planned dates, and actual lifecycle times. Release notes and documents provide the written context for what shipped.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9255,6 +13080,38 @@ impl Release {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Release {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_version: () = ();
+    pub const __field_commitSha: () = ();
+    pub const __field_pipeline: () = ();
+    pub const __field_stage: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_startDate: () = ();
+    pub const __field_targetDate: () = ();
+    pub const __field_startedAt: () = ();
+    pub const __field_completedAt: () = ();
+    pub const __field_canceledAt: () = ();
+    pub const __field_autoArchivedAt: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_progressHistory: () = ();
+    pub const __field_currentProgress: () = ();
+    pub const __field_history: () = ();
+    pub const __field_url: () = ();
+    pub const __field_documents: () = ();
+    pub const __field_issues: () = ();
+    pub const __field_issueCount: () = ();
+    pub const __field_links: () = ();
+    pub const __field_releaseNotes: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9271,6 +13128,13 @@ impl GraphQLFields for ReleaseArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9289,6 +13153,13 @@ impl GraphQLFields for ReleaseConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9303,6 +13174,12 @@ impl GraphQLFields for ReleaseEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A group of recorded changes to a release, such as version, stage, or dates. The entries JSON contains individual events ordered by event time. A record can gain entries over time, so use the entry timestamps when interpreting individual changes.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9327,6 +13204,16 @@ impl GraphQLFields for ReleaseHistory {
         "id createdAt updatedAt archivedAt entries".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseHistory {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_entries: () = ();
+    pub const __field_release: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9344,6 +13231,13 @@ impl GraphQLFields for ReleaseHistoryConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseHistoryConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9358,6 +13252,12 @@ impl GraphQLFields for ReleaseHistoryEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseHistoryEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Written notes covering one or more releases in a single pipeline. The covered releases define the note’s range and default title, while the body is stored as document content. Scheduled pipelines allow a note to cover exactly one release.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9398,6 +13298,24 @@ impl GraphQLFields for ReleaseNote {
         "id createdAt updatedAt archivedAt slugId title releaseCount generationStatus url".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseNote {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_pipeline: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_title: () = ();
+    pub const __field_firstRelease: () = ();
+    pub const __field_lastRelease: () = ();
+    pub const __field_releaseCount: () = ();
+    pub const __field_generationStatus: () = ();
+    pub const __field_releases: () = ();
+    pub const __field_url: () = ();
+    pub const __field_documentContent: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9415,6 +13333,13 @@ impl GraphQLFields for ReleaseNoteConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseNoteConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9429,6 +13354,12 @@ impl GraphQLFields for ReleaseNoteEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseNoteEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a release note mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9447,6 +13378,13 @@ impl GraphQLFields for ReleaseNotePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseNotePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_releaseNote: () = ();
+    pub const __field_success: () = ();
+}
 /// The result of a release mutation, containing the release that was created or updated and a success indicator.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9463,6 +13401,13 @@ impl GraphQLFields for ReleasePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleasePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_release: () = ();
+    pub const __field_success: () = ();
 }
 /// A workflow for tracking releases of a product or environment. Continuous pipelines record completed releases as changes are synced, while scheduled pipelines collect issues in an open release until it is completed. Each pipeline defines its own stages, team associations, and release-note settings.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9528,6 +13473,29 @@ impl ReleasePipeline {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleasePipeline {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_type: () = ();
+    pub const __field_isProduction: () = ();
+    pub const __field_autoGenerateReleaseNotesOnCompletion: () = ();
+    pub const __field_rolloverIssuesOnCompletion: () = ();
+    pub const __field_includePathPatterns: () = ();
+    pub const __field_approximateReleaseCount: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_releaseNoteTemplate: () = ();
+    pub const __field_latestReleaseNote: () = ();
+    pub const __field_url: () = ();
+    pub const __field_teams: () = ();
+    pub const __field_stages: () = ();
+    pub const __field_releases: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9544,6 +13512,13 @@ impl GraphQLFields for ReleasePipelineArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleasePipelineArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9562,6 +13537,13 @@ impl GraphQLFields for ReleasePipelineConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleasePipelineConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9576,6 +13558,12 @@ impl GraphQLFields for ReleasePipelineEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleasePipelineEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a release pipeline mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9593,6 +13581,13 @@ impl GraphQLFields for ReleasePipelinePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleasePipelinePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_releasePipeline: () = ();
+    pub const __field_success: () = ();
 }
 /// A step in a release pipeline, such as a planned, started, completed, or canceled stage. The stage type controls the release’s lifecycle timestamps. Custom started stages can be frozen so untargeted syncs do not add new issues to their releases.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9633,6 +13628,21 @@ impl ReleaseStage {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseStage {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_color: () = ();
+    pub const __field_type: () = ();
+    pub const __field_position: () = ();
+    pub const __field_frozen: () = ();
+    pub const __field_pipeline: () = ();
+    pub const __field_releases: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9649,6 +13659,13 @@ impl GraphQLFields for ReleaseStageArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseStageArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9667,6 +13684,13 @@ impl GraphQLFields for ReleaseStageConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseStageConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9681,6 +13705,12 @@ impl GraphQLFields for ReleaseStageEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseStageEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a release stage mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9699,6 +13729,13 @@ impl GraphQLFields for ReleaseStagePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ReleaseStagePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_releaseStage: () = ();
+    pub const __field_success: () = ();
+}
 /// A suggested code repository that may be relevant for implementing an issue.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9716,6 +13753,13 @@ impl GraphQLFields for RepositorySuggestion {
         "repositoryFullName hostname confidence".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RepositorySuggestion {
+    pub const __field_repositoryFullName: () = ();
+    pub const __field_hostname: () = ();
+    pub const __field_confidence: () = ();
+}
 /// The result of a repository suggestions query, containing the list of suggested repositories.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9728,6 +13772,11 @@ impl GraphQLFields for RepositorySuggestionsPayload {
     fn selection() -> String {
         "".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RepositorySuggestionsPayload {
+    pub const __field_suggestions: () = ();
 }
 /// A legacy grouping of projects, superseded by initiatives. Use Initiative and initiative mutations for new integrations; roadmap lists are empty and roadmap mutations are no longer supported.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9774,6 +13823,24 @@ impl Roadmap {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Roadmap {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_color: () = ();
+    pub const __field_projects: () = ();
+    pub const __field_url: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9790,6 +13857,13 @@ impl GraphQLFields for RoadmapArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RoadmapArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9808,6 +13882,13 @@ impl GraphQLFields for RoadmapConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RoadmapConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9822,6 +13903,12 @@ impl GraphQLFields for RoadmapEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RoadmapEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a roadmap mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9839,6 +13926,13 @@ impl GraphQLFields for RoadmapPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RoadmapPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_roadmap: () = ();
+    pub const __field_success: () = ();
 }
 /// A legacy association between a roadmap and a project. Roadmap association operations are no longer supported. Use InitiativeToProject to include projects in initiatives and control their ordering.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9865,6 +13959,17 @@ impl GraphQLFields for RoadmapToProject {
         "id createdAt updatedAt archivedAt sortOrder".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RoadmapToProject {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_project: () = ();
+    pub const __field_roadmap: () = ();
+    pub const __field_sortOrder: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9882,6 +13987,13 @@ impl GraphQLFields for RoadmapToProjectConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RoadmapToProjectConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9896,6 +14008,12 @@ impl GraphQLFields for RoadmapToProjectEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RoadmapToProjectEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a roadmap-to-project mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9914,6 +14032,13 @@ impl GraphQLFields for RoadmapToProjectPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl RoadmapToProjectPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_roadmapToProject: () = ();
+    pub const __field_success: () = ();
+}
 /// A relevance-ordered set of matches across the requested resource types. This endpoint returns one bounded result list rather than a paginated connection; use the type-specific search queries when you need cursor pagination.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9928,6 +14053,12 @@ impl GraphQLFields for SemanticSearchPayload {
     fn selection() -> String {
         "enabled".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SemanticSearchPayload {
+    pub const __field_enabled: () = ();
+    pub const __field_results: () = ();
 }
 /// One match from a search across several resource types. id identifies the matched resource, and type tells you which of the issue, project, initiative, or document fields to select. The other resource fields return null.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9951,6 +14082,16 @@ impl GraphQLFields for SemanticSearchResult {
     fn selection() -> String {
         "id type".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SemanticSearchResult {
+    pub const __field_id: () = ();
+    pub const __field_type: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_document: () = ();
 }
 /// A custom domain that Linear can use to send Asks email on behalf of your workspace. Publish the returned dnsRecords in your domain’s DNS configuration, then wait for verification or request a refresh through the intake address. Domain ownership, DKIM, and MAIL FROM verification must all complete before canSendFromCustomDomain becomes true. A record may exist while setup is still pending.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -9983,6 +14124,20 @@ impl GraphQLFields for SesDomainIdentity {
         "id createdAt updatedAt archivedAt domain region canSendFromCustomDomain".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SesDomainIdentity {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_domain: () = ();
+    pub const __field_region: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_canSendFromCustomDomain: () = ();
+    pub const __field_dnsRecords: () = ();
+}
 /// A DNS record required to verify a custom email sending domain.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10001,6 +14156,14 @@ impl GraphQLFields for SesDomainIdentityDnsRecord {
     fn selection() -> String {
         "type name content isVerified".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SesDomainIdentityDnsRecord {
+    pub const __field_type: () = ();
+    pub const __field_name: () = ();
+    pub const __field_content: () = ();
+    pub const __field_isVerified: () = ();
 }
 /// An enabled SLA workflow that may apply to issues in the requested team. The rule either sets an SLA or removes one. Team and status conditions have been checked for the team, but other conditions still need to match an individual issue; this is configuration, not an issue's resolved deadline.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10027,6 +14190,17 @@ impl GraphQLFields for SlaConfiguration {
         "id name conditions sla slaType startMode removesSla".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SlaConfiguration {
+    pub const __field_id: () = ();
+    pub const __field_name: () = ();
+    pub const __field_conditions: () = ();
+    pub const __field_sla: () = ();
+    pub const __field_slaType: () = ();
+    pub const __field_startMode: () = ();
+    pub const __field_removesSla: () = ();
+}
 /// A Linear team offered as a destination for Asks created from a Slack channel. hasDefaultAsk controls whether that team's default Ask template is available in the channel; the team ID is a Linear UUID, not a Slack workspace ID.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10041,6 +14215,12 @@ impl GraphQLFields for SlackAsksTeamSettings {
     fn selection() -> String {
         "id hasDefaultAsk".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SlackAsksTeamSettings {
+    pub const __field_id: () = ();
+    pub const __field_hasDefaultAsk: () = ();
 }
 /// Connected Slack notification channel and any remaining setup steps.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10067,6 +14247,17 @@ impl GraphQLFields for SlackChannelConnectPayload {
         "lastSyncId success addBot nudgeToConnectMainSlackIntegration nudgeToUpdateMainSlackIntegration"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SlackChannelConnectPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_integration: () = ();
+    pub const __field_success: () = ();
+    pub const __field_gitHub: () = ();
+    pub const __field_addBot: () = ();
+    pub const __field_nudgeToConnectMainSlackIntegration: () = ();
+    pub const __field_nudgeToUpdateMainSlackIntegration: () = ();
 }
 /// An Asks intake destination in Slack, with the teams users can choose, automatic issue-creation settings, and updates posted back to the thread. The mapping may represent a connected channel or a built-in destination such as App home or all public channels. botAdded indicates whether the app has been added to the channel; creating a mapping does not always complete that step.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10112,6 +14303,26 @@ impl GraphQLFields for SlackChannelNameMapping {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SlackChannelNameMapping {
+    pub const __field_id: () = ();
+    pub const __field_name: () = ();
+    pub const __field_isPrivate: () = ();
+    pub const __field_isShared: () = ();
+    pub const __field_botAdded: () = ();
+    pub const __field_teams: () = ();
+    pub const __field_autoCreateOnMessage: () = ();
+    pub const __field_autoCreateOnEmoji: () = ();
+    pub const __field_autoCreateOnBotMention: () = ();
+    pub const __field_autoCreateTemplateId: () = ();
+    pub const __field_postCancellationUpdates: () = ();
+    pub const __field_postCompletionUpdates: () = ();
+    pub const __field_postAcceptedFromTriageUpdates: () = ();
+    pub const __field_aiTitles: () = ();
+    pub const __field_postAssignmentUpdates: () = ();
+    pub const __field_postSlaUpdates: () = ();
+}
 /// The SAML sign-in destination found for an email address. Use samlSsoUrl to start the identity-provider flow; resolving this URL does not authenticate the user.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10126,6 +14337,12 @@ impl GraphQLFields for SsoUrlFromEmailResponse {
     fn selection() -> String {
         "success samlSsoUrl".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SsoUrlFromEmailResponse {
+    pub const __field_success: () = ();
+    pub const __field_samlSsoUrl: () = ();
 }
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10303,6 +14520,88 @@ impl Subscription {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Subscription {
+    pub const __field_workflowStateCreated: () = ();
+    pub const __field_workflowStateUpdated: () = ();
+    pub const __field_workflowStateArchived: () = ();
+    pub const __field_issueHistoryCreated: () = ();
+    pub const __field_issueHistoryUpdated: () = ();
+    pub const __field_issueRelationCreated: () = ();
+    pub const __field_issueRelationUpdated: () = ();
+    pub const __field_issueRelationDeleted: () = ();
+    pub const __field_agentActivityCreated: () = ();
+    pub const __field_agentActivityUpdated: () = ();
+    pub const __field_agentActivityArchived: () = ();
+    pub const __field_projectLabelCreated: () = ();
+    pub const __field_projectLabelUpdated: () = ();
+    pub const __field_projectLabelDeleted: () = ();
+    pub const __field_userSettingsUpdated: () = ();
+    pub const __field_favoriteCreated: () = ();
+    pub const __field_favoriteUpdated: () = ();
+    pub const __field_favoriteDeleted: () = ();
+    pub const __field_documentContentRevisionCreated: () = ();
+    pub const __field_documentContentRevisionUpdated: () = ();
+    pub const __field_documentContentRevisionDeleted: () = ();
+    pub const __field_notificationCreated: () = ();
+    pub const __field_notificationUpdated: () = ();
+    pub const __field_notificationArchived: () = ();
+    pub const __field_notificationUnarchived: () = ();
+    pub const __field_notificationDeleted: () = ();
+    pub const __field_teamMembershipCreated: () = ();
+    pub const __field_teamMembershipUpdated: () = ();
+    pub const __field_teamMembershipDeleted: () = ();
+    pub const __field_issueLabelCreated: () = ();
+    pub const __field_issueLabelUpdated: () = ();
+    pub const __field_issueLabelDeleted: () = ();
+    pub const __field_projectUpdateCreated: () = ();
+    pub const __field_projectUpdateUpdated: () = ();
+    pub const __field_projectUpdateArchived: () = ();
+    pub const __field_projectUpdateDeleted: () = ();
+    pub const __field_draftCreated: () = ();
+    pub const __field_draftUpdated: () = ();
+    pub const __field_draftDeleted: () = ();
+    pub const __field_roadmapCreated: () = ();
+    pub const __field_roadmapUpdated: () = ();
+    pub const __field_roadmapDeleted: () = ();
+    pub const __field_initiativeCreated: () = ();
+    pub const __field_initiativeUpdated: () = ();
+    pub const __field_initiativeDeleted: () = ();
+    pub const __field_documentCreated: () = ();
+    pub const __field_documentUpdated: () = ();
+    pub const __field_documentArchived: () = ();
+    pub const __field_documentUnarchived: () = ();
+    pub const __field_cycleCreated: () = ();
+    pub const __field_cycleUpdated: () = ();
+    pub const __field_cycleArchived: () = ();
+    pub const __field_teamCreated: () = ();
+    pub const __field_teamUpdated: () = ();
+    pub const __field_teamDeleted: () = ();
+    pub const __field_commentCreated: () = ();
+    pub const __field_commentUpdated: () = ();
+    pub const __field_commentArchived: () = ();
+    pub const __field_commentUnarchived: () = ();
+    pub const __field_commentDeleted: () = ();
+    pub const __field_issueCreated: () = ();
+    pub const __field_issueUpdated: () = ();
+    pub const __field_issueArchived: () = ();
+    pub const __field_issueUnarchived: () = ();
+    pub const __field_userCreated: () = ();
+    pub const __field_userUpdated: () = ();
+    pub const __field_projectCreated: () = ();
+    pub const __field_projectUpdated: () = ();
+    pub const __field_projectArchived: () = ();
+    pub const __field_projectUnarchived: () = ();
+    pub const __field_documentContentCreated: () = ();
+    pub const __field_documentContentUpdated: () = ();
+    pub const __field_agentSessionCreated: () = ();
+    pub const __field_agentSessionUpdated: () = ();
+    pub const __field_organizationUpdated: () = ();
+    pub const __field_documentContentDraftCreated: () = ();
+    pub const __field_documentContentDraftUpdated: () = ();
+    pub const __field_documentContentDraftDeleted: () = ();
+}
 /// Result of an operation that returns a success flag.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10317,6 +14616,12 @@ impl GraphQLFields for SuccessPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SuccessPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
 }
 /// An AI-generated summary of an issue. Each issue can have at most one summary. The summary content is stored as ProseMirror data and tracks its generation status and timing.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10347,6 +14652,19 @@ impl GraphQLFields for Summary {
         "id createdAt updatedAt archivedAt content evalLogId generationStatus generatedAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Summary {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_issue: () = ();
+    pub const __field_content: () = ();
+    pub const __field_evalLogId: () = ();
+    pub const __field_generationStatus: () = ();
+    pub const __field_generatedAt: () = ();
+}
 /// A Linear comment thread associated with an external conversation, issue, or message. Use url to open the source when a link is available, isConnected to check the retained sync relation, and the personal-integration fields to determine whether the current user needs to connect an account before replying. These fields describe stored connection state, not a live delivery test.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10376,6 +14694,19 @@ impl GraphQLFields for SyncedExternalThread {
         "id type subType name displayName url isConnected isPersonalIntegrationConnected isPersonalIntegrationRequired"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl SyncedExternalThread {
+    pub const __field_id: () = ();
+    pub const __field_type: () = ();
+    pub const __field_subType: () = ();
+    pub const __field_name: () = ();
+    pub const __field_displayName: () = ();
+    pub const __field_url: () = ();
+    pub const __field_isConnected: () = ();
+    pub const __field_isPersonalIntegrationConnected: () = ();
+    pub const __field_isPersonalIntegrationRequired: () = ();
 }
 /// A group within a workspace that owns issues and defines their workflow. Teams have members, issue statuses, cycles, and settings, and can share projects with other teams. Sub-teams can inherit resources from a parent, while team visibility controls access.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10621,6 +14952,97 @@ impl Team {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Team {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_key: () = ();
+    pub const __field_description: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_color: () = ();
+    pub const __field_retiredAt: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_parent: () = ();
+    pub const __field_cyclesEnabled: () = ();
+    pub const __field_cycleStartDay: () = ();
+    pub const __field_cycleDuration: () = ();
+    pub const __field_cycleCooldownTime: () = ();
+    pub const __field_cycleIssueAutoAssignStarted: () = ();
+    pub const __field_cycleIssueAutoAssignCompleted: () = ();
+    pub const __field_cycleLockToActive: () = ();
+    pub const __field_upcomingCycleCount: () = ();
+    pub const __field_timezone: () = ();
+    pub const __field_inheritWorkflowStatuses: () = ();
+    pub const __field_inheritIssueEstimation: () = ();
+    pub const __field_issueEstimationType: () = ();
+    pub const __field_issueOrderingNoPriorityFirst: () = ();
+    pub const __field_issueEstimationAllowZero: () = ();
+    pub const __field_setIssueSortOrderOnStateChange: () = ();
+    pub const __field_issueEstimationExtended: () = ();
+    pub const __field_defaultIssueEstimate: () = ();
+    pub const __field_triageEnabled: () = ();
+    pub const __field_requirePriorityToLeaveTriage: () = ();
+    pub const __field_defaultIssueState: () = ();
+    pub const __field_defaultTemplateForMembers: () = ();
+    pub const __field_defaultTemplateForMembersId: () = ();
+    pub const __field_defaultTemplateForNonMembers: () = ();
+    pub const __field_defaultTemplateForNonMembersId: () = ();
+    pub const __field_defaultProjectTemplate: () = ();
+    pub const __field_triageIssueState: () = ();
+    pub const __field_private: () = ();
+    pub const __field_allMembersCanJoin: () = ();
+    pub const __field_securitySettings: () = ();
+    pub const __field_scimManaged: () = ();
+    pub const __field_scimGroupName: () = ();
+    pub const __field_draftWorkflowState: () = ();
+    pub const __field_startWorkflowState: () = ();
+    pub const __field_reviewWorkflowState: () = ();
+    pub const __field_mergeableWorkflowState: () = ();
+    pub const __field_mergeWorkflowState: () = ();
+    pub const __field_groupIssueHistory: () = ();
+    pub const __field_aiThreadSummariesEnabled: () = ();
+    pub const __field_aiDiscussionSummariesEnabled: () = ();
+    pub const __field_slackNewIssue: () = ();
+    pub const __field_slackIssueComments: () = ();
+    pub const __field_slackIssueStatuses: () = ();
+    pub const __field_autoClosePeriod: () = ();
+    pub const __field_autoCloseStateId: () = ();
+    pub const __field_autoArchivePeriod: () = ();
+    pub const __field_autoCloseParentIssues: () = ();
+    pub const __field_autoCloseChildIssues: () = ();
+    pub const __field_cycleCalenderUrl: () = ();
+    pub const __field_visibility: () = ();
+    pub const __field_markedAsDuplicateWorkflowState: () = ();
+    pub const __field_displayName: () = ();
+    pub const __field_issues: () = ();
+    pub const __field_issueCount: () = ();
+    pub const __field_ledInitiativeCount: () = ();
+    pub const __field_loops: () = ();
+    pub const __field_cycles: () = ();
+    pub const __field_activeCycle: () = ();
+    pub const __field_triageResponsibility: () = ();
+    pub const __field_members: () = ();
+    pub const __field_membership: () = ();
+    pub const __field_viewerCanJoin: () = ();
+    pub const __field_viewerMembership: () = ();
+    pub const __field_viewerCanLeave: () = ();
+    pub const __field_memberships: () = ();
+    pub const __field_projects: () = ();
+    pub const __field_releasePipelines: () = ();
+    pub const __field_states: () = ();
+    pub const __field_gitAutomationStates: () = ();
+    pub const __field_templates: () = ();
+    pub const __field_labels: () = ();
+    pub const __field_webhooks: () = ();
+    pub const __field_integrationsSettings: () = ();
+    pub const __field_initiativesEnabled: () = ();
+    pub const __field_issueSortOrderDefaultToBottom: () = ();
+    pub const __field_inviteHash: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10637,6 +15059,13 @@ impl GraphQLFields for TeamArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10655,6 +15084,13 @@ impl GraphQLFields for TeamConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10669,6 +15105,12 @@ impl GraphQLFields for TeamEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The relationship between a user and a team. It records whether the user owns the team and where the team appears in that user’s personal list. Team ownership is separate from a workspace admin or owner role.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10697,6 +15139,18 @@ impl GraphQLFields for TeamMembership {
         "id createdAt updatedAt archivedAt owner sortOrder".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamMembership {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_user: () = ();
+    pub const __field_team: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_sortOrder: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10714,6 +15168,13 @@ impl GraphQLFields for TeamMembershipConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamMembershipConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10728,6 +15189,12 @@ impl GraphQLFields for TeamMembershipEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamMembershipEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// Team membership operation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10745,6 +15212,13 @@ impl GraphQLFields for TeamMembershipPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamMembershipPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_teamMembership: () = ();
+    pub const __field_success: () = ();
 }
 /// A notification subscription scoped to a specific team. The subscriber receives notifications for events related to issues and activity in this team.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10794,6 +15268,28 @@ impl GraphQLFields for TeamNotificationSubscription {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamNotificationSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_subscriber: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_label: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_team: () = ();
+    pub const __field_user: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_active: () = ();
+    pub const __field_includeSubInitiativeUpdates: () = ();
+    pub const __field_notificationSubscriptionTypes: () = ();
+}
 /// Team operation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10810,6 +15306,13 @@ impl GraphQLFields for TeamPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_team: () = ();
+    pub const __field_success: () = ();
 }
 /// References a document or external link pinned to a team home for quick access. Pinning does not move the underlying resource; the same resource may be pinned on multiple teams.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10844,6 +15347,21 @@ impl GraphQLFields for TeamPinnedResource {
         "id createdAt updatedAt archivedAt sortOrder".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamPinnedResource {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_team: () = ();
+    pub const __field_section: () = ();
+    pub const __field_document: () = ();
+    pub const __field_entityExternalLink: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_updatedBy: () = ();
+}
 /// A titled section on a team home that groups pinned resources (documents and external links). Sections are specific to the team home and do not change where resources live in their source team or project.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10872,6 +15390,19 @@ impl GraphQLFields for TeamResourceSection {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt title sortOrder".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TeamResourceSection {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_team: () = ();
+    pub const __field_title: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_updatedBy: () = ();
 }
 /// Reusable defaults for creating issues, projects, documents, and other resources. The template’s name and description help people choose it; templateData holds the fields and content it applies. Templates can belong to the workspace, a team, or a release pipeline, and team templates can be inherited.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10925,6 +15456,30 @@ impl GraphQLFields for Template {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Template {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_color: () = ();
+    pub const __field_templateData: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_lastAppliedAt: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_team: () = ();
+    pub const __field_pipeline: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_lastUpdatedBy: () = ();
+    pub const __field_inheritedFrom: () = ();
+    pub const __field_content: () = ();
+    pub const __field_hasFormFields: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10942,6 +15497,13 @@ impl GraphQLFields for TemplateConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TemplateConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10956,6 +15518,12 @@ impl GraphQLFields for TemplateEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TemplateEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a template mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -10973,6 +15541,13 @@ impl GraphQLFields for TemplatePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TemplatePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_template: () = ();
+    pub const __field_success: () = ();
 }
 /// An on-call schedule that a team’s triage responsibility can use to choose who handles incoming issues. entries contains the actual shifts and determines who is on call now; config can describe upcoming shifts for display. A schedule can be maintained through the API or synced from an integration. Creating a schedule alone does not connect it to a team—reference it from the team’s triage responsibility.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11007,6 +15582,21 @@ impl GraphQLFields for TimeSchedule {
         "id createdAt updatedAt archivedAt name externalId externalUrl".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TimeSchedule {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_entries: () = ();
+    pub const __field_externalId: () = ();
+    pub const __field_externalUrl: () = ();
+    pub const __field_config: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_integration: () = ();
+}
 /// `ALPHA` The configuration of a time schedule.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11019,6 +15609,11 @@ impl GraphQLFields for TimeScheduleConfig {
     fn selection() -> String {
         "nextShiftByUserId".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TimeScheduleConfig {
+    pub const __field_nextShiftByUserId: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11037,6 +15632,13 @@ impl GraphQLFields for TimeScheduleConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TimeScheduleConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11051,6 +15653,12 @@ impl GraphQLFields for TimeScheduleEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TimeScheduleEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A single entry in a time schedule, defining a time range and the user responsible during that period.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11073,6 +15681,15 @@ impl GraphQLFields for TimeScheduleEntry {
         "userId userEmail startsAt endsAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TimeScheduleEntry {
+    pub const __field_userId: () = ();
+    pub const __field_userEmail: () = ();
+    pub const __field_startsAt: () = ();
+    pub const __field_endsAt: () = ();
+    pub const __field_overriddenUser: () = ();
+}
 /// The result of a time schedule mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11090,6 +15707,13 @@ impl GraphQLFields for TimeSchedulePayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TimeSchedulePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_timeSchedule: () = ();
+    pub const __field_success: () = ();
+}
 /// A reference to a user on a time schedule.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11104,6 +15728,12 @@ impl GraphQLFields for TimeScheduleUser {
     fn selection() -> String {
         "userId userEmail".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TimeScheduleUser {
+    pub const __field_userId: () = ();
+    pub const __field_userEmail: () = ();
 }
 /// The rule that chooses who handles issues entering a team’s triage queue. action either notifies responsible users or assigns the issue. Each team has at most one rule, with responsibility supplied by exactly one manual user list or time schedule. Eligible users must be active, available, and able to access the team’s issues.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11134,6 +15764,19 @@ impl GraphQLFields for TriageResponsibility {
         "id createdAt updatedAt archivedAt action".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TriageResponsibility {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_action: () = ();
+    pub const __field_manualSelection: () = ();
+    pub const __field_team: () = ();
+    pub const __field_timeSchedule: () = ();
+    pub const __field_currentUser: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11151,6 +15794,13 @@ impl GraphQLFields for TriageResponsibilityConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TriageResponsibilityConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11166,6 +15816,12 @@ impl GraphQLFields for TriageResponsibilityEdge {
         "cursor".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TriageResponsibilityEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
+}
 /// Manual triage responsibility configuration specifying a set of users to assign triaged issues to, with optional round-robin rotation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11178,6 +15834,11 @@ impl GraphQLFields for TriageResponsibilityManualSelection {
     fn selection() -> String {
         "userIds".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TriageResponsibilityManualSelection {
+    pub const __field_userIds: () = ();
 }
 /// The result of a triage responsibility mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11195,6 +15856,13 @@ impl GraphQLFields for TriageResponsibilityPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl TriageResponsibilityPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_triageResponsibility: () = ();
+    pub const __field_success: () = ();
 }
 /// Instructions for uploading one file directly to Linear’s storage. Send the raw file bytes in an HTTP PUT to uploadUrl, with every returned header and a Content-Type matching contentType. After that request succeeds, use assetUrl to reference the file in Linear. Preparing these instructions does not upload the file or attach it to an issue.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11221,6 +15889,17 @@ impl GraphQLFields for UploadFile {
         "filename contentType size uploadUrl assetUrl metaData".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UploadFile {
+    pub const __field_filename: () = ();
+    pub const __field_contentType: () = ();
+    pub const __field_size: () = ();
+    pub const __field_uploadUrl: () = ();
+    pub const __field_assetUrl: () = ();
+    pub const __field_metaData: () = ();
+    pub const __field_headers: () = ();
+}
 /// An HTTP header required by the signed upload request.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11235,6 +15914,12 @@ impl GraphQLFields for UploadFileHeader {
     fn selection() -> String {
         "key value".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UploadFileHeader {
+    pub const __field_key: () = ();
+    pub const __field_value: () = ();
 }
 /// The result of preparing a direct upload. success confirms that an upload destination was prepared, not that file bytes have reached storage. Read uploadFile, perform its PUT request, and only then use the asset URL in content or an attachment.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11252,6 +15937,13 @@ impl GraphQLFields for UploadPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UploadPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_uploadFile: () = ();
+    pub const __field_success: () = ();
 }
 /// A usage alert triggered when a workspace crosses a billing or consumption threshold.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11278,6 +15970,17 @@ impl GraphQLFields for UsageAlert {
         "id createdAt updatedAt archivedAt type metadata resolvedAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UsageAlert {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_metadata: () = ();
+    pub const __field_resolvedAt: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11295,6 +15998,13 @@ impl GraphQLFields for UsageAlertConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UsageAlertConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11309,6 +16019,12 @@ impl GraphQLFields for UsageAlertEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UsageAlertEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A notification related to a usage alert, sent to workspace billing admins.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11353,6 +16069,26 @@ impl GraphQLFields for UsageAlertNotification {
         "id createdAt updatedAt archivedAt type readAt emailedAt snoozedUntilAt unsnoozedAt category usageAlertId"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UsageAlertNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_usageAlertId: () = ();
+    pub const __field_usageAlert: () = ();
 }
 /// A person or application account in a workspace. Workspace roles and team memberships determine which data the account can access; guests are limited to teams they join. Use viewer to identify the account making the current request, including application accounts.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11476,6 +16212,50 @@ impl User {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl User {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_displayName: () = ();
+    pub const __field_email: () = ();
+    pub const __field_avatarUrl: () = ();
+    pub const __field_disableReason: () = ();
+    pub const __field_calendarHash: () = ();
+    pub const __field_description: () = ();
+    pub const __field_title: () = ();
+    pub const __field_statusEmoji: () = ();
+    pub const __field_statusLabel: () = ();
+    pub const __field_statusUntilAt: () = ();
+    pub const __field_timezone: () = ();
+    pub const __field_organization: () = ();
+    pub const __field_lastSeen: () = ();
+    pub const __field_initials: () = ();
+    pub const __field_avatarBackgroundColor: () = ();
+    pub const __field_guest: () = ();
+    pub const __field_app: () = ();
+    pub const __field_active: () = ();
+    pub const __field_drafts: () = ();
+    pub const __field_url: () = ();
+    pub const __field_assignedIssues: () = ();
+    pub const __field_delegatedIssues: () = ();
+    pub const __field_createdIssues: () = ();
+    pub const __field_createdIssueCount: () = ();
+    pub const __field_teams: () = ();
+    pub const __field_teamMemberships: () = ();
+    pub const __field_canAccessAnyPublicTeam: () = ();
+    pub const __field_isMe: () = ();
+    pub const __field_admin: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_isAssignable: () = ();
+    pub const __field_isMentionable: () = ();
+    pub const __field_supportsAgentSessions: () = ();
+    pub const __field_inviteHash: () = ();
+    pub const __field_gitHubUserId: () = ();
+}
 /// User admin operation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11488,6 +16268,11 @@ impl GraphQLFields for UserAdminPayload {
     fn selection() -> String {
         "success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserAdminPayload {
+    pub const __field_success: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11506,6 +16291,13 @@ impl GraphQLFields for UserConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11520,6 +16312,12 @@ impl GraphQLFields for UserEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A notification subscription scoped to a specific user view. The subscriber receives notifications for events in the context of a particular user's activity view.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11569,6 +16367,28 @@ impl GraphQLFields for UserNotificationSubscription {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserNotificationSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_subscriber: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_label: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_team: () = ();
+    pub const __field_user: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_active: () = ();
+    pub const __field_includeSubInitiativeUpdates: () = ();
+    pub const __field_notificationSubscriptionTypes: () = ();
+}
 /// User operation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11585,6 +16405,13 @@ impl GraphQLFields for UserPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_user: () = ();
+    pub const __field_success: () = ();
 }
 /// A user’s preferences for notifications and the Linear app within a workspace. Channel preferences enable delivery methods, category preferences choose which events use them, and delivery preferences control scheduling. These are separate from billing subscriptions.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11644,6 +16471,30 @@ impl UserSettings {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserSettings {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_notificationDeliveryPreferences: () = ();
+    pub const __field_unsubscribedFrom: () = ();
+    pub const __field_user: () = ();
+    pub const __field_calendarHash: () = ();
+    pub const __field_subscribedToChangelog: () = ();
+    pub const __field_subscribedToDPA: () = ();
+    pub const __field_subscribedToInviteAccepted: () = ();
+    pub const __field_subscribedToPrivacyLegalUpdates: () = ();
+    pub const __field_feedSummarySchedule: () = ();
+    pub const __field_showFullUserNames: () = ();
+    pub const __field_showCodeBlockLineNumbers: () = ();
+    pub const __field_feedLastSeenTime: () = ();
+    pub const __field_autoAssignToSelf: () = ();
+    pub const __field_notificationCategoryPreferences: () = ();
+    pub const __field_notificationChannelPreferences: () = ();
+    pub const __field_theme: () = ();
+}
 /// Custom sidebar theme definition with accent, base colors and contrast.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11660,6 +16511,13 @@ impl GraphQLFields for UserSettingsCustomSidebarTheme {
     fn selection() -> String {
         "accent base contrast".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserSettingsCustomSidebarTheme {
+    pub const __field_accent: () = ();
+    pub const __field_base: () = ();
+    pub const __field_contrast: () = ();
 }
 /// Custom theme definition with accent, base colors, contrast, and optional sidebar theme.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11680,6 +16538,14 @@ impl GraphQLFields for UserSettingsCustomTheme {
         "accent base contrast".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserSettingsCustomTheme {
+    pub const __field_accent: () = ();
+    pub const __field_base: () = ();
+    pub const __field_contrast: () = ();
+    pub const __field_sidebar: () = ();
+}
 /// User settings flag update response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11699,6 +16565,14 @@ impl GraphQLFields for UserSettingsFlagPayload {
         "lastSyncId flag value success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserSettingsFlagPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_flag: () = ();
+    pub const __field_value: () = ();
+    pub const __field_success: () = ();
+}
 /// User settings flags reset response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11713,6 +16587,12 @@ impl GraphQLFields for UserSettingsFlagsResetPayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserSettingsFlagsResetPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
 }
 /// User settings operation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11731,6 +16611,13 @@ impl GraphQLFields for UserSettingsPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserSettingsPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_userSettings: () = ();
+    pub const __field_success: () = ();
+}
 /// The user's resolved theme configuration for a specific color mode and device type.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11745,6 +16632,12 @@ impl GraphQLFields for UserSettingsTheme {
     fn selection() -> String {
         "preset".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl UserSettingsTheme {
+    pub const __field_preset: () = ();
+    pub const __field_custom: () = ();
 }
 /// A saved set of display settings for a particular view and scope. Workspace defaults and personal overrides are separate records; personal values take precedence when the view is displayed. These settings control presentation, while a custom view’s filters determine its matching items.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11771,6 +16664,17 @@ impl GraphQLFields for ViewPreferences {
         "id createdAt updatedAt archivedAt type viewType".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ViewPreferences {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_viewType: () = ();
+    pub const __field_preferences: () = ();
+}
 /// A label group column configuration for the initiative list view.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11785,6 +16689,12 @@ impl GraphQLFields for ViewPreferencesInitiativeLabelGroupColumn {
     fn selection() -> String {
         "id active".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ViewPreferencesInitiativeLabelGroupColumn {
+    pub const __field_id: () = ();
+    pub const __field_active: () = ();
 }
 /// The result of a view preferences mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -11803,6 +16713,13 @@ impl GraphQLFields for ViewPreferencesPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ViewPreferencesPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_viewPreferences: () = ();
+    pub const __field_success: () = ();
+}
 /// A label group column configuration for the project list view.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11817,6 +16734,12 @@ impl GraphQLFields for ViewPreferencesProjectLabelGroupColumn {
     fn selection() -> String {
         "id active".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ViewPreferencesProjectLabelGroupColumn {
+    pub const __field_id: () = ();
+    pub const __field_active: () = ();
 }
 /// Display settings shared by several kinds of views. Use the fields relevant to the viewType you are configuring; unrelated fields may have no effect there. A missing or null value is unset, so the displayed view can fall back to workspace or system defaults. These settings affect presentation, not the underlying records.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12340,6 +17263,265 @@ impl GraphQLFields for ViewPreferencesValues {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ViewPreferencesValues {
+    pub const __field_layout: () = ();
+    pub const __field_viewOrdering: () = ();
+    pub const __field_viewOrderingDirection: () = ();
+    pub const __field_issueGrouping: () = ();
+    pub const __field_issueSubGrouping: () = ();
+    pub const __field_issueNesting: () = ();
+    pub const __field_showCompletedIssues: () = ();
+    pub const __field_showParents: () = ();
+    pub const __field_showSubIssues: () = ();
+    pub const __field_showSubTeamIssues: () = ();
+    pub const __field_openInSplitView: () = ();
+    pub const __field_showSupervisedIssues: () = ();
+    pub const __field_showTriageIssues: () = ();
+    pub const __field_showSnoozedItems: () = ();
+    pub const __field_showOnlySnoozedItems: () = ();
+    pub const __field_showArchivedItems: () = ();
+    pub const __field_showReadItems: () = ();
+    pub const __field_showUnreadItemsFirst: () = ();
+    pub const __field_closedIssuesOrderedByRecency: () = ();
+    pub const __field_showEmptyGroups: () = ();
+    pub const __field_showEmptyGroupsBoard: () = ();
+    pub const __field_showEmptyGroupsList: () = ();
+    pub const __field_showEmptySubGroups: () = ();
+    pub const __field_showEmptySubGroupsBoard: () = ();
+    pub const __field_showEmptySubGroupsList: () = ();
+    pub const __field_issueGroupingLabelGroupId: () = ();
+    pub const __field_issueSubGroupingLabelGroupId: () = ();
+    pub const __field_fieldId: () = ();
+    pub const __field_fieldStatus: () = ();
+    pub const __field_fieldPriority: () = ();
+    pub const __field_fieldDateCreated: () = ();
+    pub const __field_fieldDateUpdated: () = ();
+    pub const __field_fieldDateArchived: () = ();
+    pub const __field_fieldDateMyActivity: () = ();
+    pub const __field_fieldAssignee: () = ();
+    pub const __field_fieldEstimate: () = ();
+    pub const __field_fieldPullRequests: () = ();
+    pub const __field_fieldPreviewLinks: () = ();
+    pub const __field_fieldSentryIssues: () = ();
+    pub const __field_fieldDueDate: () = ();
+    pub const __field_fieldLinkCount: () = ();
+    pub const __field_fieldCustomerCount: () = ();
+    pub const __field_fieldCustomerRevenue: () = ();
+    pub const __field_fieldSla: () = ();
+    pub const __field_fieldUserPresence: () = ();
+    pub const __field_fieldLabels: () = ();
+    pub const __field_fieldProject: () = ();
+    pub const __field_fieldCycle: () = ();
+    pub const __field_fieldMilestone: () = ();
+    pub const __field_fieldRelease: () = ();
+    pub const __field_fieldTimeInCurrentStatus: () = ();
+    pub const __field_hiddenColumns: () = ();
+    pub const __field_hiddenRows: () = ();
+    pub const __field_hiddenGroupsList: () = ();
+    pub const __field_columnOrderBoard: () = ();
+    pub const __field_columnOrderList: () = ();
+    pub const __field_projectLayout: () = ();
+    pub const __field_projectViewOrdering: () = ();
+    pub const __field_projectGrouping: () = ();
+    pub const __field_projectSubGrouping: () = ();
+    pub const __field_projectGroupOrdering: () = ();
+    pub const __field_groupOrderingMode: () = ();
+    pub const __field_projectGroupingDateResolution: () = ();
+    pub const __field_showCompletedProjects: () = ();
+    pub const __field_projectGroupingLabelGroupId: () = ();
+    pub const __field_projectSubGroupingLabelGroupId: () = ();
+    pub const __field_projectLabelGroupColumns: () = ();
+    pub const __field_showSubTeamProjects: () = ();
+    pub const __field_showOnlyLeadTeamProjects: () = ();
+    pub const __field_showSubInitiativeProjects: () = ();
+    pub const __field_projectShowEmptyGroups: () = ();
+    pub const __field_projectShowEmptyGroupsList: () = ();
+    pub const __field_projectShowEmptyGroupsTimeline: () = ();
+    pub const __field_projectShowEmptyGroupsBoard: () = ();
+    pub const __field_projectShowEmptySubGroups: () = ();
+    pub const __field_projectShowEmptySubGroupsList: () = ();
+    pub const __field_projectShowEmptySubGroupsTimeline: () = ();
+    pub const __field_projectShowEmptySubGroupsBoard: () = ();
+    pub const __field_projectFieldId: () = ();
+    pub const __field_projectFieldStatus: () = ();
+    pub const __field_projectFieldPriority: () = ();
+    pub const __field_projectFieldLead: () = ();
+    pub const __field_projectFieldHealth: () = ();
+    pub const __field_projectFieldMembers: () = ();
+    pub const __field_projectFieldStartDate: () = ();
+    pub const __field_projectFieldTargetDate: () = ();
+    pub const __field_projectFieldTeams: () = ();
+    pub const __field_projectFieldRoadmaps: () = ();
+    pub const __field_projectFieldInitiatives: () = ();
+    pub const __field_projectFieldMilestone: () = ();
+    pub const __field_projectFieldDescription: () = ();
+    pub const __field_projectFieldPredictions: () = ();
+    pub const __field_projectFieldRelations: () = ();
+    pub const __field_projectFieldRolloutStage: () = ();
+    pub const __field_projectFieldActivity: () = ();
+    pub const __field_projectFieldCustomerCount: () = ();
+    pub const __field_projectFieldCustomerRevenue: () = ();
+    pub const __field_projectFieldLabels: () = ();
+    pub const __field_projectFieldDateCreated: () = ();
+    pub const __field_projectFieldDateUpdated: () = ();
+    pub const __field_projectFieldDateCompleted: () = ();
+    pub const __field_projectFieldIssues: () = ();
+    pub const __field_projectFieldStatusTimeline: () = ();
+    pub const __field_projectFieldLeadTimeline: () = ();
+    pub const __field_projectFieldHealthTimeline: () = ();
+    pub const __field_projectFieldMilestoneTimeline: () = ();
+    pub const __field_projectFieldPredictionsTimeline: () = ();
+    pub const __field_projectFieldRelationsTimeline: () = ();
+    pub const __field_projectFieldDescriptionBoard: () = ();
+    pub const __field_projectFieldMembersBoard: () = ();
+    pub const __field_projectFieldMembersList: () = ();
+    pub const __field_projectFieldMembersTimeline: () = ();
+    pub const __field_projectFieldRoadmapsBoard: () = ();
+    pub const __field_projectFieldRoadmapsList: () = ();
+    pub const __field_projectFieldRoadmapsTimeline: () = ();
+    pub const __field_projectFieldTeamsBoard: () = ();
+    pub const __field_projectFieldTeamsList: () = ();
+    pub const __field_projectFieldTeamsTimeline: () = ();
+    pub const __field_projectZoomLevel: () = ();
+    pub const __field_timelineZoomScale: () = ();
+    pub const __field_timelineChronologyShowCycleTeamIds: () = ();
+    pub const __field_timelineChronologyShowWeekNumbers: () = ();
+    pub const __field_timelineShowProjectsAside: () = ();
+    pub const __field_initiativeGrouping: () = ();
+    pub const __field_initiativeGroupingLabelGroupId: () = ();
+    pub const __field_initiativeLabelGroupColumns: () = ();
+    pub const __field_initiativesViewOrdering: () = ();
+    pub const __field_initiativeFieldId: () = ();
+    pub const __field_initiativeFieldProjects: () = ();
+    pub const __field_initiativeFieldTeams: () = ();
+    pub const __field_initiativeFieldLeadTeam: () = ();
+    pub const __field_initiativeFieldDescription: () = ();
+    pub const __field_initiativeFieldOwner: () = ();
+    pub const __field_initiativeFieldStartDate: () = ();
+    pub const __field_initiativeFieldTargetDate: () = ();
+    pub const __field_initiativeFieldPriority: () = ();
+    pub const __field_initiativeFieldDateCompleted: () = ();
+    pub const __field_initiativeFieldDateUpdated: () = ();
+    pub const __field_initiativeFieldDateCreated: () = ();
+    pub const __field_initiativeFieldStatus: () = ();
+    pub const __field_initiativeFieldActivity: () = ();
+    pub const __field_initiativeFieldInitiativeHealth: () = ();
+    pub const __field_initiativeFieldHealth: () = ();
+    pub const __field_initiativeFieldLabels: () = ();
+    pub const __field_showNestedInitiatives: () = ();
+    pub const __field_showTeamInitiatives: () = ();
+    pub const __field_customersViewOrdering: () = ();
+    pub const __field_customerFieldRequestCount: () = ();
+    pub const __field_customerFieldDomains: () = ();
+    pub const __field_customerFieldOwner: () = ();
+    pub const __field_customerFieldRevenue: () = ();
+    pub const __field_customerFieldSize: () = ();
+    pub const __field_customerFieldSource: () = ();
+    pub const __field_customerFieldStatus: () = ();
+    pub const __field_customerFieldTier: () = ();
+    pub const __field_customerPageNeedsViewGrouping: () = ();
+    pub const __field_customerPageNeedsViewOrdering: () = ();
+    pub const __field_customerPageNeedsShowImportantFirst: () = ();
+    pub const __field_customerPageNeedsShowCompletedIssuesAndProjects: () = ();
+    pub const __field_customerPageNeedsFieldIssueIdentifier: () = ();
+    pub const __field_customerPageNeedsFieldIssuePriority: () = ();
+    pub const __field_customerPageNeedsFieldIssueStatus: () = ();
+    pub const __field_customerPageNeedsFieldIssueTargetDueDate: () = ();
+    pub const __field_embeddedCustomerNeedsViewOrdering: () = ();
+    pub const __field_embeddedCustomerNeedsShowImportantFirst: () = ();
+    pub const __field_projectCustomerNeedsViewGrouping: () = ();
+    pub const __field_projectCustomerNeedsViewOrdering: () = ();
+    pub const __field_projectCustomerNeedsShowImportantFirst: () = ();
+    pub const __field_projectCustomerNeedsShowCompletedIssuesLast: () = ();
+    pub const __field_teamViewOrdering: () = ();
+    pub const __field_teamFieldIdentifier: () = ();
+    pub const __field_teamFieldMembership: () = ();
+    pub const __field_teamFieldOwner: () = ();
+    pub const __field_teamFieldMembers: () = ();
+    pub const __field_teamFieldProjects: () = ();
+    pub const __field_teamFieldCycle: () = ();
+    pub const __field_teamFieldDateCreated: () = ();
+    pub const __field_teamFieldDateUpdated: () = ();
+    pub const __field_customViewsOrdering: () = ();
+    pub const __field_customViewFieldOwner: () = ();
+    pub const __field_customViewFieldVisibility: () = ();
+    pub const __field_customViewFieldDateCreated: () = ();
+    pub const __field_customViewFieldDateUpdated: () = ();
+    pub const __field_dashboardsOrdering: () = ();
+    pub const __field_dashboardFieldOwner: () = ();
+    pub const __field_dashboardFieldDateCreated: () = ();
+    pub const __field_dashboardFieldDateUpdated: () = ();
+    pub const __field_workspaceMembersViewOrdering: () = ();
+    pub const __field_memberFieldStatus: () = ();
+    pub const __field_memberFieldJoined: () = ();
+    pub const __field_memberFieldTeams: () = ();
+    pub const __field_automationGrouping: () = ();
+    pub const __field_automationOrdering: () = ();
+    pub const __field_automationFieldTrigger: () = ();
+    pub const __field_automationFieldLastExecuted: () = ();
+    pub const __field_automationFieldStats: () = ();
+    pub const __field_automationFieldTeam: () = ();
+    pub const __field_automationShowDescendants: () = ();
+    pub const __field_automationShowDisabled: () = ();
+    pub const __field_automationShowTemplates: () = ();
+    pub const __field_automationStatsPeriod: () = ();
+    pub const __field_automationRunHistoryShowIssueIdentifier: () = ();
+    pub const __field_automationRunHistoryShowProjectIdentifier: () = ();
+    pub const __field_automationRunHistoryShowInitiativeIdentifier: () = ();
+    pub const __field_automationRunHistoryShowDuration: () = ();
+    pub const __field_automationRunHistoryShowChangeCount: () = ();
+    pub const __field_automationRunHistoryGroupNoChanges: () = ();
+    pub const __field_releasePipelineGrouping: () = ();
+    pub const __field_releasePipelinesViewOrdering: () = ();
+    pub const __field_releasePipelineFieldType: () = ();
+    pub const __field_releasePipelineFieldTeams: () = ();
+    pub const __field_releasePipelineFieldReleases: () = ();
+    pub const __field_releasePipelineFieldLatestRelease: () = ();
+    pub const __field_scheduledPipelineReleasesViewOrdering: () = ();
+    pub const __field_scheduledPipelineReleasesViewGrouping: () = ();
+    pub const __field_scheduledPipelineReleaseFieldVersion: () = ();
+    pub const __field_scheduledPipelineReleaseFieldReleaseDate: () = ();
+    pub const __field_scheduledPipelineReleaseFieldCompletion: () = ();
+    pub const __field_scheduledPipelineReleaseFieldDescription: () = ();
+    pub const __field_scheduledPipelineReleaseFieldReleaseNote: () = ();
+    pub const __field_continuousPipelineReleasesViewGrouping: () = ();
+    pub const __field_continuousPipelineReleaseFieldVersion: () = ();
+    pub const __field_continuousPipelineReleaseFieldReleaseDate: () = ();
+    pub const __field_continuousPipelineReleaseFieldReleaseNote: () = ();
+    pub const __field_searchViewOrdering: () = ();
+    pub const __field_searchResultType: () = ();
+    pub const __field_documentFieldParent: () = ();
+    pub const __field_documentFieldCreator: () = ();
+    pub const __field_documentFieldOwner: () = ();
+    pub const __field_documentFieldDateCreated: () = ();
+    pub const __field_documentFieldDateUpdated: () = ();
+    pub const __field_inboxViewOrdering: () = ();
+    pub const __field_inboxViewGrouping: () = ();
+    pub const __field_triageViewOrdering: () = ();
+    pub const __field_focusViewGrouping: () = ();
+    pub const __field_focusViewOrdering: () = ();
+    pub const __field_focusViewOrderingDirection: () = ();
+    pub const __field_reviewGrouping: () = ();
+    pub const __field_reviewViewOrdering: () = ();
+    pub const __field_showCompletedReviews: () = ();
+    pub const __field_showDraftReviews: () = ();
+    pub const __field_reviewFieldAvatar: () = ();
+    pub const __field_reviewFieldReviewers: () = ();
+    pub const __field_reviewFieldPreviewLinks: () = ();
+    pub const __field_reviewFieldRepository: () = ();
+    pub const __field_reviewFieldIdentifier: () = ();
+    pub const __field_reviewFieldOpenedAt: () = ();
+    pub const __field_reviewFieldGithubTeam: () = ();
+    pub const __field_reviewFieldStatusDetails: () = ();
+    pub const __field_reviewFieldQuickToReview: () = ();
+    pub const __field_reviewFieldSla: () = ();
+    pub const __field_reviewFieldLabels: () = ();
+    pub const __field_showTeamReviews: () = ();
+    pub const __field_reviewFieldChecks: () = ();
+    pub const __field_showCompletedAgentSessions: () = ();
+}
 /// A subscription that delivers Linear events to your HTTPS endpoint as signed HTTP POST requests. resourceTypes selects the event streams, while the team settings limit which team events are included. Manually created webhooks have their own URL and signing secret; OAuth application webhooks use the application’s configuration. Verify payload signatures before processing events, and use enabled to pause delivery without deleting the subscription.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12378,6 +17560,23 @@ impl GraphQLFields for Webhook {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Webhook {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_label: () = ();
+    pub const __field_url: () = ();
+    pub const __field_enabled: () = ();
+    pub const __field_team: () = ();
+    pub const __field_allPublicTeams: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_secret: () = ();
+    pub const __field_resourceTypes: () = ();
+    pub const __field_failures: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12395,6 +17594,13 @@ impl GraphQLFields for WebhookConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WebhookConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12409,6 +17615,12 @@ impl GraphQLFields for WebhookEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WebhookEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A record of a failed webhook delivery attempt. Created when a webhook payload could not be successfully delivered to the destination URL, either due to an HTTP error response or a network failure. Each failure event captures the HTTP status code (if available), the response body or error message, and a stable execution ID that is shared across retries of the same delivery.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12435,6 +17647,17 @@ impl GraphQLFields for WebhookFailureEvent {
         "id createdAt url httpStatus responseOrError executionId".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WebhookFailureEvent {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_webhook: () = ();
+    pub const __field_url: () = ();
+    pub const __field_httpStatus: () = ();
+    pub const __field_responseOrError: () = ();
+    pub const __field_executionId: () = ();
+}
 /// The result of a webhook mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12452,6 +17675,13 @@ impl GraphQLFields for WebhookPayload {
         "lastSyncId success".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WebhookPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_webhook: () = ();
+    pub const __field_success: () = ();
+}
 /// The result of a webhook secret rotation mutation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12468,6 +17698,13 @@ impl GraphQLFields for WebhookRotateSecretPayload {
     fn selection() -> String {
         "lastSyncId success secret".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WebhookRotateSecretPayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_secret: () = ();
 }
 /// The workspace’s welcome notification configuration. When enabled, new members see the custom message; otherwise they see the default welcome message.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12493,6 +17730,17 @@ impl GraphQLFields for WelcomeMessage {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt title enabled".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WelcomeMessage {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_title: () = ();
+    pub const __field_enabled: () = ();
+    pub const __field_updatedBy: () = ();
 }
 /// A notification containing a workspace welcome message, sent to newly joined users.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12536,6 +17784,25 @@ impl GraphQLFields for WelcomeMessageNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WelcomeMessageNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_welcomeMessageId: () = ();
+}
 /// A time-triggered automation workflow definition that executes on a recurring schedule. Cron job definitions are scoped to a team and contain a set of activities (actions) that run automatically according to the configured cron schedule, such as periodically assigning issues or sending notifications.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12571,6 +17838,22 @@ impl GraphQLFields for WorkflowCronJobDefinition {
         "id createdAt updatedAt archivedAt name description enabled schedule activities sortOrder"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowCronJobDefinition {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_description: () = ();
+    pub const __field_enabled: () = ();
+    pub const __field_team: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_schedule: () = ();
+    pub const __field_activities: () = ();
+    pub const __field_sortOrder: () = ();
 }
 /// The saved configuration for an automation, including Loops, triage rules, SLAs, release automations, and view notification subscriptions. triggerType and trigger describe what can start it; conditions and activationMode decide which events qualify; activities describe what it does. The enabled flag controls execution. Scope relations, such as team or project, determine where the workflow belongs and who can access it.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12664,6 +17947,50 @@ impl GraphQLFields for WorkflowDefinition {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowDefinition {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_groupName: () = ();
+    pub const __field_description: () = ();
+    pub const __field_icon: () = ();
+    pub const __field_color: () = ();
+    pub const __field_type: () = ();
+    pub const __field_trigger: () = ();
+    pub const __field_triggerType: () = ();
+    pub const __field_activationMode: () = ();
+    pub const __field_intelligence: () = ();
+    pub const __field_conditions: () = ();
+    pub const __field_schedule: () = ();
+    pub const __field_enabled: () = ();
+    pub const __field_runOnce: () = ();
+    pub const __field_applyToSubTeams: () = ();
+    pub const __field_postResultsToEntity: () = ();
+    pub const __field_team: () = ();
+    pub const __field_creator: () = ();
+    pub const __field_activities: () = ();
+    pub const __field_sortOrder: () = ();
+    pub const __field_lastExecutedAt: () = ();
+    pub const __field_lastUpdatedBy: () = ();
+    pub const __field_slugId: () = ();
+    pub const __field_label: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_user: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_stats: () = ();
+    pub const __field_trashed: () = ();
+    pub const __field_owner: () = ();
+    pub const __field_editAccess: () = ();
+    pub const __field_restrictEditing: () = ();
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12681,6 +18008,13 @@ impl GraphQLFields for WorkflowDefinitionConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowDefinitionConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12695,6 +18029,12 @@ impl GraphQLFields for WorkflowDefinitionEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowDefinitionEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// A notification related to an automation workflow definition (loop), such as runs that failed to start.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12740,6 +18080,26 @@ impl GraphQLFields for WorkflowDefinitionNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowDefinitionNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_workflowDefinitionId: () = ();
+    pub const __field_workflowDefinition: () = ();
+}
 /// An issue status in a team’s workflow, such as Backlog, In Progress, or Done. Names and colors can be customized, while the status type determines behavior such as whether an issue is open or completed. Each team has its own status IDs, including when its workflow is inherited from a parent team.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12781,6 +18141,22 @@ impl WorkflowState {
         Default::default()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowState {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_name: () = ();
+    pub const __field_color: () = ();
+    pub const __field_description: () = ();
+    pub const __field_position: () = ();
+    pub const __field_type: () = ();
+    pub const __field_team: () = ();
+    pub const __field_inheritedFrom: () = ();
+    pub const __field_issues: () = ();
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12797,6 +18173,13 @@ impl GraphQLFields for WorkflowStateArchivePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowStateArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
+    pub const __field_entity: () = ();
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12815,6 +18198,13 @@ impl GraphQLFields for WorkflowStateConnection {
         "".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowStateConnection {
+    pub const __field_edges: () = ();
+    pub const __field_nodes: () = ();
+    pub const __field_pageInfo: () = ();
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12829,6 +18219,12 @@ impl GraphQLFields for WorkflowStateEdge {
     fn selection() -> String {
         "cursor".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowStateEdge {
+    pub const __field_node: () = ();
+    pub const __field_cursor: () = ();
 }
 /// The result of a workflow state mutation, containing the created or updated state and a success indicator.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12846,6 +18242,13 @@ impl GraphQLFields for WorkflowStatePayload {
     fn selection() -> String {
         "lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkflowStatePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_workflowState: () = ();
+    pub const __field_success: () = ();
 }
 /// A workspace announcement delivered to a member's inbox.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12889,6 +18292,25 @@ impl GraphQLFields for WorkspaceAnnouncementNotification {
             .into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl WorkspaceAnnouncementNotification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
+    pub const __field_workspaceAnnouncementId: () = ();
+}
 /// The result of archiving, restoring, or deleting a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12906,6 +18328,12 @@ impl GraphQLFields for ArchivePayload {
     fn selection() -> String {
         "__typename lastSyncId success".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl ArchivePayload {
+    pub const __field_lastSyncId: () = ();
+    pub const __field_success: () = ();
 }
 /// A workspace resource with a stable ID and lifecycle timestamps. An archived resource still exists, but is normally omitted from lists unless `includeArchived` is true.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12929,6 +18357,14 @@ impl GraphQLFields for Entity {
         "__typename id createdAt updatedAt archivedAt".into()
     }
 }
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Entity {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+}
 /// A resource with a stable, unique identifier. Use `id` to refer to the same resource across queries and mutations.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -12944,6 +18380,11 @@ impl GraphQLFields for Node {
     fn selection() -> String {
         "__typename id".into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Node {
+    pub const __field_id: () = ();
 }
 /// An activity notification sent to a workspace member. Its concrete type identifies the related entity, while type identifies the event that occurred. Read, snooze, and archive states belong to the recipient. The inbox can group several related notifications into one item.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12987,6 +18428,24 @@ impl GraphQLFields for Notification {
         "__typename id createdAt updatedAt archivedAt type readAt emailedAt snoozedUntilAt unsnoozedAt category"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl Notification {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_type: () = ();
+    pub const __field_actor: () = ();
+    pub const __field_externalUserActor: () = ();
+    pub const __field_user: () = ();
+    pub const __field_readAt: () = ();
+    pub const __field_emailedAt: () = ();
+    pub const __field_snoozedUntilAt: () = ();
+    pub const __field_unsnoozedAt: () = ();
+    pub const __field_category: () = ();
+    pub const __field_botActor: () = ();
 }
 /// A user’s subscription to events for one entity or view. Matching events can generate notifications while the subscription is active; the user’s notification preferences control how those notifications are delivered. The concrete subscription type identifies its target.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -13036,6 +18495,27 @@ impl GraphQLFields for NotificationSubscription {
         "__typename id createdAt updatedAt archivedAt contextViewType userContextViewType active includeSubInitiativeUpdates"
             .into()
     }
+}
+#[doc(hidden)]
+#[allow(non_upper_case_globals)]
+impl NotificationSubscription {
+    pub const __field_id: () = ();
+    pub const __field_createdAt: () = ();
+    pub const __field_updatedAt: () = ();
+    pub const __field_archivedAt: () = ();
+    pub const __field_subscriber: () = ();
+    pub const __field_customer: () = ();
+    pub const __field_customView: () = ();
+    pub const __field_cycle: () = ();
+    pub const __field_label: () = ();
+    pub const __field_project: () = ();
+    pub const __field_initiative: () = ();
+    pub const __field_team: () = ();
+    pub const __field_user: () = ();
+    pub const __field_contextViewType: () = ();
+    pub const __field_userContextViewType: () = ();
+    pub const __field_active: () = ();
+    pub const __field_includeSubInitiativeUpdates: () = ();
 }
 /// The content of one agent activity. Select __typename and use an inline fragment for the returned content type: thought reports progress, action describes work, response addresses the user, prompt comes from the user, error reports failure, and elicitation asks for input. Each variant also carries its AgentActivityType in type.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

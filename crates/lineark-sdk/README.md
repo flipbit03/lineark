@@ -363,7 +363,7 @@ For a hand-written GraphQL document, use `Client::execute`. If it embeds a lean 
 
 ### Aliases
 
-A struct field selects the schema field of the same name. `#[graphql(field = "<schemaName>")]` names another schema field: the struct field's camelCase name becomes a GraphQL alias for it. That selects one field twice in one request, e.g. an issue's open and completed sub-issues:
+A struct field selects the schema field of the same name. `#[graphql(field = "<schemaName>")]` names another schema field: the struct field's name in camelCase becomes a GraphQL alias for it. That selects one field twice in one request, e.g. an issue's open and completed sub-issues:
 
 ```rust
 use lineark_sdk::generated::inputs::IssueFilter;
@@ -398,8 +398,8 @@ struct ChildRow {
 
 This selects `openChildren: children(filter: $openChildren_<hash>_filter) { … } doneChildren: children(filter: $doneChildren_<hash>_filter) { … }`, and both lists deserialize into their fields. It also renames a field, for instance one named after a Rust keyword: `#[graphql(field = "type")] kind: Option<String>` selects `kind: type`. When `field` equals the camelCase name, nothing changes (`#[graphql(field = "title")] title` selects `title`).
 
-- `field` is the schema field's name as the schema writes it, as a string. The checks use it: `field = "childrn"` is ``no field `childrn` on type `Issue` ``, and `args(…)` are checked against that field's arguments.
-- The response key is the struct field's camelCase name, which serde reads with `rename_all = "camelCase"`. A field-level `#[serde(rename = "…")]` other than that key is a compile error, since serde would read another key than the selection asks for.
+- `field` is the schema field's exact name, as the schema writes it, in a string. The checks use it: `field = "childrn"` or `field = "assigned_issues"` (for `assignedIssues`) is ``no associated function or constant named `__field_childrn` `` (codegen gives every object and interface type a hidden `__field_<name>` marker per field), and `args(…)` are checked against that field's arguments.
+- The response key is the struct field's name as serde's `rename_all = "camelCase"` writes it: each `_` dropped and the letter after it uppercased (`open_children` → `openChildren`), so serde reads it with that attribute. Without `field`, the key is also the schema field and must be its exact name: `subscribed_to_dpa` selects `subscribedToDpa`, so the schema's `subscribedToDPA` needs `#[graphql(field = "subscribedToDPA")]`. A field-level `#[serde(rename = "…")]` other than the key is a compile error, since serde would read another key than the selection asks for.
 - Response keys are unique in a struct, `on = X` fields and a `typename` field (`__typename`) included: two fields with one key (`foo_bar` and `fooBar`) are a compile error at the second.
 - Variables are named after the response key (`openChildren_<hash>_filter`), so two aliases of one field get their own.
 - Keys aren't compared across the variants of a derived enum (below). Linear refuses `... on A { x: foo } ... on B { x: bar }` when the two fields differ in type, so give such fields different names.

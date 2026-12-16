@@ -48,7 +48,8 @@ pub fn emit_all(
         );
         let trait_tokens = emit_graphql_fields_impl(&o.name, &selection_fields(o, type_kind_map));
         let args_constructors = crate::emit_field_args::constructors(o);
-        quote! { #struct_tokens #trait_tokens #args_constructors }
+        let markers = field_markers(&o.name, &o.fields, type_kind_map);
+        quote! { #struct_tokens #trait_tokens #args_constructors #markers }
     });
     let interface_items = interfaces.iter().filter(|i| !i.name.is_empty()).map(|i| {
         check_no_typename_field("interface", &i.name, &i.fields);
@@ -63,7 +64,8 @@ pub fn emit_all(
         let trait_tokens =
             emit_graphql_fields_impl(&i.name, &interface_selection(i, type_kind_map));
         let args_constructors = crate::emit_field_args::constructors_for(&i.name, &i.fields);
-        quote! { #struct_tokens #trait_tokens #args_constructors }
+        let markers = field_markers(&i.name, &i.fields, type_kind_map);
+        quote! { #struct_tokens #trait_tokens #args_constructors #markers }
     });
     let union_items = unions
         .iter()
@@ -417,6 +419,37 @@ fn emit_union(
             fn selection() -> String {
                 #selection.into()
             }
+        }
+    }
+}
+
+/// `impl Issue { pub const __field_assignedIssues: () = (); … }`: one hidden
+/// marker per field of the struct, named after the field's exact GraphQL name.
+/// `#[derive(GraphQLFields)]` names it for each field it checks, so a schema
+/// name spelled differently (`assigned_issues`, `TYPE`), which would still find
+/// the snake_case struct field, is a compile error.
+fn field_markers(
+    type_name: &str,
+    fields: &[FieldDef],
+    type_kind_map: &HashMap<String, TypeKind>,
+) -> TokenStream {
+    let markers: Vec<TokenStream> = fields
+        .iter()
+        .filter(|f| !f.name.is_empty() && is_includable_field(&f.ty, type_kind_map))
+        .map(|f| {
+            let ident = quote::format_ident!("__field_{}", f.name);
+            quote! { pub const #ident: () = (); }
+        })
+        .collect();
+    if markers.is_empty() {
+        return quote! {};
+    }
+    let ident = quote::format_ident!("{}", type_name);
+    quote! {
+        #[doc(hidden)]
+        #[allow(non_upper_case_globals)]
+        impl #ident {
+            #(#markers)*
         }
     }
 }
@@ -1101,6 +1134,27 @@ mod tests {
             assert!(code.contains(&expected), "missing {expected}: {code}");
         }
         assert_eq!(code.matches("PossibleType<").count(), 8, "{code}");
+    }
+
+    #[test]
+    fn field_markers_carry_exact_graphql_names() {
+        let code = emit_abstract();
+        // Interfaces and objects, one per field, named as the schema writes it.
+        assert!(
+            code.contains(
+                "#[doc(hidden)]#[allow(non_upper_case_globals)]implNotification{pubconst__field_id:()=();pubconst__field_createdAt:()=();"
+            ),
+            "{code}"
+        );
+        assert!(
+            code.contains("pubconst__field_subscriptions:()=();"),
+            "{code}"
+        );
+        // Unions have no fields of their own.
+        assert!(
+            !code.contains("implAgentActivityContent{pubconst"),
+            "{code}"
+        );
     }
 
     #[test]

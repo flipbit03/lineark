@@ -1,0 +1,10 @@
+error[E0599]: no associated function or constant named `__field_assigned_issues` found for struct `lineark_sdk::generated::types::User` in the current scope
+  --> tests/compile_fail/field_wrong_case.rs:16:23
+   |
+12 | #[derive(serde::Deserialize, GraphQLFields)]
+   |                              ------------- in this derive macro expansion
+...
+16 |     #[graphql(field = "assigned_issues", nested, args(first = 1))]
+   |                       ^^^^^^^^^^^^^^^^^ associated function or constant not found in `lineark_sdk::generated::types::User`
+   |
+   = note: this error originates in the derive macro `GraphQLFields` (in Nightly builds, run with -Z macro-backtrace for more info)
