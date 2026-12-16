@@ -1430,3 +1430,231 @@ async fn issues_history_debug_prints_one_line_per_page() {
         .count();
     assert_eq!(lines, 3, "{stderr}");
 }
+
+// ── Reactions and issue links (#223) ───────────────────────────────────────
+
+const COMMENT_ID: &str = "5b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+const VIEWER_ID: &str = "u-viewer";
+
+/// `viewer` answers with [`VIEWER_ID`].
+async fn answer_viewer(server: &MockServer) {
+    answer(
+        server,
+        "viewer",
+        graphql_ok(
+            "viewer",
+            json!({ "id": VIEWER_ID, "name": "Ada", "displayName": "ada" }),
+        ),
+    )
+    .await;
+}
+
+/// `comment` answers [`COMMENT_ID`] with these reactions (`(id, emoji, user id)`).
+async fn answer_comment_reactions(server: &MockServer, reactions: &[(&str, &str, &str)]) {
+    let reactions: Vec<Value> = reactions
+        .iter()
+        .map(|(id, emoji, user)| json!({ "id": id, "emoji": emoji, "user": { "id": user } }))
+        .collect();
+    answer(
+        server,
+        "comment",
+        graphql_ok(
+            "comment",
+            json!({ "id": COMMENT_ID, "reactions": reactions }),
+        ),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn reactions_add_skips_existing() {
+    let server = mock_linear().await;
+    answer_comment_reactions(&server, &[("r-mine", "👍", VIEWER_ID)]).await;
+    answer_viewer(&server).await;
+
+    let output = lineark_at(&server)
+        .args(["reactions", "add", "👍", "--comment", COMMENT_ID])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(
+        json,
+        json!({
+            "id": "r-mine",
+            "emoji": "👍",
+            "target": { "type": "comment", "id": COMMENT_ID }
+        })
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("already reacted"), "stderr: {stderr}");
+    assert!(all_variables_of(&server, "reactionCreate").await.is_empty());
+}
+
+#[tokio::test]
+async fn reactions_remove_only_own() {
+    let server = mock_linear().await;
+    answer_comment_reactions(
+        &server,
+        &[("r-other", "👍", "u-other"), ("r-mine", "👍", VIEWER_ID)],
+    )
+    .await;
+    answer_viewer(&server).await;
+    answer(
+        &server,
+        "reactionDelete",
+        graphql_ok(
+            "reactionDelete",
+            json!({ "success": true, "entityId": "r-mine" }),
+        ),
+    )
+    .await;
+
+    let output = lineark_at(&server)
+        .args(["reactions", "remove", "👍", "--comment", COMMENT_ID])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json["id"], "r-mine");
+    assert_eq!(json["target"]["type"], "comment");
+    assert_eq!(
+        all_variables_of(&server, "reactionDelete").await,
+        [json!({ "id": "r-mine" })]
+    );
+}
+
+#[tokio::test]
+async fn reactions_remove_missing_is_noop() {
+    let server = mock_linear().await;
+    answer_comment_reactions(
+        &server,
+        &[("r-other", "👍", "u-other"), ("r-eyes", "eyes", VIEWER_ID)],
+    )
+    .await;
+    answer_viewer(&server).await;
+
+    let output = lineark_at(&server)
+        .args(["reactions", "remove", "👍", "--comment", COMMENT_ID])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
+    assert!(
+        stderr.contains(&format!(
+            "Note: no 👍 reaction of yours on comment {COMMENT_ID}."
+        )),
+        "stderr: {stderr}"
+    );
+    // The note names the viewer's stored reactions, so the next try can use one.
+    assert!(stderr.contains("eyes"), "stderr: {stderr}");
+    assert!(output.stdout.is_empty());
+    assert!(all_variables_of(&server, "reactionDelete").await.is_empty());
+}
+
+#[tokio::test]
+async fn reactions_add_unknown_comment_exits_5() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "comment",
+        graphql_error(200, "INPUT_ERROR", "Entity not found: Comment"),
+    )
+    .await;
+    answer_viewer(&server).await;
+
+    let output = lineark_at(&server)
+        .args(["reactions", "add", "👍", "--comment", COMMENT_ID])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(5), "stderr: {stderr}");
+    assert!(stderr.contains("Entity not found"), "stderr: {stderr}");
+    assert!(output.stdout.is_empty());
+    assert!(all_variables_of(&server, "reactionCreate").await.is_empty());
+}
+
+/// `attachmentsForURL` answers with these attachments (`(id, title, issue id)`).
+async fn answer_url_attachments(server: &MockServer, url: &str, rows: &[(&str, &str, &str)]) {
+    let nodes: Vec<Value> = rows
+        .iter()
+        .map(|(id, title, issue)| {
+            json!({
+                "id": id, "url": url, "title": title, "sourceType": "url",
+                "issue": { "id": issue }
+            })
+        })
+        .collect();
+    answer(
+        server,
+        "attachmentsForURL",
+        graphql_ok(
+            "attachmentsForURL",
+            json!({ "nodes": nodes, "pageInfo": { "hasNextPage": false, "endCursor": null } }),
+        ),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn issues_link_updates_title_of_existing() {
+    const URL: &str = "https://github.com/org/repo/pull/12";
+    let server = mock_linear().await;
+    answer_url_attachments(
+        &server,
+        URL,
+        &[("a-other", "Other", "i-other"), ("a-1", "Old", ISSUE_ID)],
+    )
+    .await;
+    answer(
+        &server,
+        "attachmentUpdate",
+        graphql_ok(
+            "attachmentUpdate",
+            json!({
+                "success": true,
+                "attachment": {
+                    "id": "a-1", "url": URL, "title": "PR #12", "sourceType": "github",
+                    "issue": { "id": ISSUE_ID }
+                }
+            }),
+        ),
+    )
+    .await;
+
+    let output = lineark_at(&server)
+        .args(["issues", "link", ISSUE_ID, URL, "--title", "PR #12"])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(
+        json,
+        json!({ "id": "a-1", "url": URL, "title": "PR #12", "sourceType": "github" })
+    );
+    assert_eq!(
+        all_variables_of(&server, "attachmentUpdate").await,
+        [json!({ "id": "a-1", "input": { "title": "PR #12" } })]
+    );
+    assert!(all_variables_of(&server, "attachmentLinkURL")
+        .await
+        .is_empty());
+    assert_eq!(variables_of(&server, "attachmentsForURL").await["url"], URL);
+}
+
+#[tokio::test]
+async fn issues_unlink_missing_is_noop() {
+    const URL: &str = "https://example.com/doc";
+    let server = mock_linear().await;
+    // The URL is linked, but to another issue only.
+    answer_url_attachments(&server, URL, &[("a-other", "Doc", "i-other")]).await;
+
+    let output = lineark_at(&server)
+        .args(["issues", "unlink", ISSUE_ID, URL])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json, json!([]));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("is not linked to"), "stderr: {stderr}");
+    assert!(all_variables_of(&server, "attachmentDelete")
+        .await
+        .is_empty());
+}

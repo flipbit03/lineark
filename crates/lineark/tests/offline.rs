@@ -2722,3 +2722,85 @@ fn help_mentions_lineark_debug() {
     assert!(stdout.contains("Environment:"), "{stdout}");
     assert!(stdout.contains("LINEARK_DEBUG=1"), "{stdout}");
 }
+
+// ── Reactions and issue links ───────────────────────────────────────────────
+
+#[test]
+fn reactions_help_shows_subcommands() {
+    lineark()
+        .args(["reactions", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("add"))
+        .stdout(predicate::str::contains("remove"));
+    for sub in ["add", "remove"] {
+        lineark()
+            .args(["reactions", sub, "--help"])
+            .assert()
+            .success()
+            .stdout(predicate::str::contains("--comment"))
+            .stdout(predicate::str::contains("--issue"))
+            .stdout(predicate::str::contains("<EMOJI>"))
+            .stdout(predicate::str::contains("idempotent"))
+            .stdout(predicate::str::contains("Examples:\n"));
+    }
+}
+
+#[test]
+fn reactions_add_requires_exactly_one_target() {
+    // clap rejects both cases (exit 2) before main reads a token or sends anything.
+    lineark()
+        .args(["--api-token", "fake", "reactions", "add", "👍"])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("--comment"));
+    lineark()
+        .args([
+            "--api-token",
+            "fake",
+            "reactions",
+            "add",
+            "👍",
+            "--comment",
+            "0b9e7c37-7b8a-4f5e-9d61-3f1c2a6e8b40",
+            "--issue",
+            "ENG-1",
+        ])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("cannot be used with"));
+}
+
+#[test]
+fn issues_link_help_shows_flags() {
+    lineark()
+        .args(["issues", "link", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("<IDENTIFIER>"))
+        .stdout(predicate::str::contains("<URL>"))
+        .stdout(predicate::str::contains("--title"))
+        .stdout(predicate::str::contains("idempotent"));
+    lineark()
+        .args(["issues", "unlink", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("<IDENTIFIER>"))
+        .stdout(predicate::str::contains("<URL>"));
+}
+
+#[test]
+fn usage_includes_reactions_and_links() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "lineark reactions add|remove <EMOJI>",
+        ))
+        .stdout(predicate::str::contains("--comment ID|--issue ID"))
+        .stdout(predicate::str::contains(
+            "lineark issues link|unlink <ID> <URL>",
+        ))
+        .stdout(predicate::str::contains("[--title T]"));
+}

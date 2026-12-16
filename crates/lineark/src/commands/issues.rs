@@ -1,7 +1,7 @@
 use anyhow::Context;
 use clap::Args;
 use lineark_sdk::generated::inputs::{
-    IssueCreateInput, IssueFilter, IssueUpdateInput, WorkflowStateFilter,
+    AttachmentUpdateInput, IssueCreateInput, IssueFilter, IssueUpdateInput, WorkflowStateFilter,
 };
 use lineark_sdk::generated::types::{
     Comment, Issue, IssueLabel, IssueLabelConnection, IssueRelation, IssueSearchResult, User,
@@ -249,6 +249,51 @@ pub enum IssuesAction {
     Unarchive {
         /// Issue identifier (e.g., ENG-123) or UUID.
         identifier: String,
+    },
+    /// Link a URL to an issue as an attachment (idempotent)
+    ///
+    /// Linear recognizes the URL: a GitHub pull request becomes a PR attachment when
+    /// the workspace's integration knows it; anything else becomes a plain link.
+    /// `issues read` lists the issue's attachments.
+    ///
+    /// Reads the URL's attachments first. If this issue already has one, it updates
+    /// its title when --title is given and differs, and otherwise sends nothing; it
+    /// prints that attachment either way. Otherwise it creates the link.
+    ///
+    /// Output: {id, url, title, sourceType}.
+    ///
+    /// Examples:
+    ///   lineark issues link ENG-123 https://github.com/org/repo/pull/12
+    ///   lineark issues link ENG-123 https://example.com/design --title "Design doc"
+    // The examples are --help text, not links.
+    #[allow(rustdoc::bare_urls)]
+    #[command(verbatim_doc_comment)]
+    Link {
+        /// Issue identifier (e.g., ENG-123) or UUID.
+        identifier: String,
+        /// The URL to link (a PR, CI run, document, dashboard...).
+        url: String,
+        /// Attachment title (Linear picks one when omitted).
+        #[arg(long)]
+        title: Option<String>,
+    },
+    /// Remove a linked URL from an issue (idempotent)
+    ///
+    /// Deletes every attachment of this issue with that exact URL; the external
+    /// resource is untouched. With none, it prints a note on stderr and exits 0.
+    ///
+    /// Output: the removed attachments, [{id, url, title, sourceType}] ([] if none).
+    ///
+    /// Examples:
+    ///   lineark issues unlink ENG-123 https://github.com/org/repo/pull/12
+    // The examples are --help text, not links.
+    #[allow(rustdoc::bare_urls)]
+    #[command(verbatim_doc_comment)]
+    Unlink {
+        /// Issue identifier (e.g., ENG-123) or UUID.
+        identifier: String,
+        /// The linked URL, exactly as stored.
+        url: String,
     },
     /// Find the issue associated with a Git branch name.
     FindBranch {
@@ -844,6 +889,52 @@ pub struct AttachmentRef {
     pub title: Option<String>,
     pub url: Option<String>,
     pub source_type: Option<String>,
+}
+
+/// An attachment as `issues link|unlink` print it: [`AttachmentRef`]'s fields plus its
+/// id. `issue` is read to keep the URL's attachments on this issue, and not printed.
+#[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = lineark_sdk::generated::types::Attachment)]
+#[serde(rename_all = "camelCase", default)]
+struct LinkedAttachment {
+    id: Option<String>,
+    url: Option<String>,
+    title: Option<String>,
+    source_type: Option<String>,
+    #[graphql(nested)]
+    #[serde(skip_serializing)]
+    issue: Option<IssueIdRef>,
+}
+
+/// The most attachments of one URL `issues link|unlink` read.
+const URL_ATTACHMENTS_CAP: usize = 1_000;
+
+/// This issue's attachments for `url`.
+async fn issue_attachments_for_url(
+    client: &Client,
+    issue_id: &str,
+    url: &str,
+) -> anyhow::Result<Vec<LinkedAttachment>> {
+    let all = client
+        .attachments_for_url::<LinkedAttachment>(url)
+        .first(250)
+        .all(URL_ATTACHMENTS_CAP)
+        .await
+        .map_err(anyhow::Error::from)?;
+    Ok(all
+        .nodes
+        .into_iter()
+        .filter(|a| a.issue.as_ref().and_then(|i| i.id.as_deref()) == Some(issue_id))
+        .collect())
+}
+
+fn attachment_line(a: &LinkedAttachment) -> String {
+    format!(
+        "{}  {}  {}",
+        a.id.as_deref().unwrap_or(""),
+        a.url.as_deref().unwrap_or(""),
+        a.title.as_deref().unwrap_or("")
+    )
 }
 
 // ── History ─────────────────────────────────────────────────────────────────
@@ -1467,6 +1558,68 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 .map_err(anyhow::Error::from)?;
 
             output::print_one(&issue, format);
+        }
+        IssuesAction::Link {
+            identifier,
+            url,
+            title,
+        } => {
+            let issue_id = resolve_issue_id(client, &identifier).await?;
+            let existing = issue_attachments_for_url(client, &issue_id, &url).await?;
+            let attachment = match (existing.into_iter().next(), title) {
+                (Some(a), Some(title)) if a.title.as_deref() != Some(title.as_str()) => {
+                    let id = a.id.clone().ok_or_else(|| {
+                        anyhow::anyhow!("Linear returned an attachment without an id")
+                    })?;
+                    let input = AttachmentUpdateInput {
+                        title,
+                        ..Default::default()
+                    };
+                    client
+                        .attachment_update::<LinkedAttachment>(input, id)
+                        .await
+                        .map_err(anyhow::Error::from)?
+                }
+                (Some(a), _) => {
+                    eprintln!("Note: {url} is already linked to {identifier}; nothing sent.");
+                    a
+                }
+                (None, title) => {
+                    let mut link = client.attachment_link_url::<LinkedAttachment>(&url, &issue_id);
+                    if let Some(title) = title {
+                        link = link.title(title);
+                    }
+                    link.send().await.map_err(anyhow::Error::from)?
+                }
+            };
+            match format {
+                Format::Json => output::print_one(&attachment, format),
+                Format::Human => println!("{}", attachment_line(&attachment)),
+            }
+        }
+        IssuesAction::Unlink { identifier, url } => {
+            let issue_id = resolve_issue_id(client, &identifier).await?;
+            let existing = issue_attachments_for_url(client, &issue_id, &url).await?;
+            if existing.is_empty() {
+                eprintln!("Note: {url} is not linked to {identifier}.");
+            }
+            for a in &existing {
+                let id = a.id.clone().ok_or_else(|| {
+                    anyhow::anyhow!("Linear returned an attachment without an id")
+                })?;
+                client
+                    .attachment_delete(id)
+                    .await
+                    .map_err(anyhow::Error::from)?;
+            }
+            match format {
+                Format::Json => println!("{}", serde_json::to_string_pretty(&existing).unwrap()),
+                Format::Human => {
+                    for a in &existing {
+                        println!("Removed {}", attachment_line(a));
+                    }
+                }
+            }
         }
         IssuesAction::Delete {
             identifier,
