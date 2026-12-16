@@ -7477,4 +7477,56 @@ mod online {
         })
         .expect("issues read should no longer show the URL");
     }
+
+    // ── Notifications ───────────────────────────────────────────────────────
+
+    /// The inbox reads: a JSON array, possibly empty (a token can't notify its own
+    /// user, so the test workspaces' inboxes are usually empty).
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn notifications_list_reads_inbox() {
+        let token = test_token();
+        let output = run_json(
+            &token,
+            &["notifications", "list", "--unread", "--limit", "5"],
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "notifications list failed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let rows: Vec<serde_json::Value> = serde_json::from_str(&stdout)
+            .unwrap_or_else(|e| panic!("not a JSON array ({e}): {stdout}"));
+        assert!(rows.len() <= 5, "{stdout}");
+        for row in &rows {
+            assert!(row["id"].is_string(), "{row}");
+            assert!(row["kind"].is_string(), "{row}");
+            assert!(
+                row["read_at"].is_null(),
+                "--unread returned a read one: {row}"
+            );
+        }
+    }
+
+    /// An unknown id fails with Linear's error. Linear's class for it isn't pinned
+    /// live (not found, 5, or invalid input, 7), so this asserts only a non-zero
+    /// exit and prints the code; the mock test pins the mapping.
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn notifications_read_unknown_id_fails() {
+        let token = test_token();
+        let id = uuid::Uuid::new_v4().to_string();
+        let output = run_json(&token, &["notifications", "read", &id]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        println!(
+            "notifications read <unknown id> exit code: {:?}\nstderr: {stderr}",
+            output.status.code()
+        );
+        assert!(
+            !output.status.success(),
+            "an unknown id should fail.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        assert!(stdout.trim().is_empty(), "stdout: {stdout}");
+        assert!(stderr.contains(&id), "the error names the id: {stderr}");
+    }
 }

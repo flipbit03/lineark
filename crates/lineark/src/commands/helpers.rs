@@ -735,7 +735,7 @@ mod text_arg_tests {
 
 /// Split ID arguments on whitespace and commas, so `"ENG-1 ENG-2,ENG-3"` (e.g. an
 /// unsplit `$VAR` in zsh) gives three IDs. Empty pieces are dropped.
-pub fn split_ids(args: Vec<String>) -> anyhow::Result<Vec<String>> {
+pub fn split_ids(args: Vec<String>, noun: &str) -> anyhow::Result<Vec<String>> {
     let ids: Vec<String> = args
         .iter()
         .flat_map(|a| a.split(|c: char| c.is_whitespace() || c == ','))
@@ -743,7 +743,7 @@ pub fn split_ids(args: Vec<String>) -> anyhow::Result<Vec<String>> {
         .map(str::to_string)
         .collect();
     if ids.is_empty() {
-        anyhow::bail!("No issue IDs given (the arguments were empty).");
+        anyhow::bail!("No {noun} IDs given (the arguments were empty).");
     }
     Ok(ids)
 }
@@ -858,18 +858,22 @@ mod id_and_team_tests {
 
     #[test]
     fn split_ids_on_spaces_and_commas() {
-        let got = split_ids(vec![
-            "ENG-1 ENG-2,ENG-3".into(),
-            " ENG-4 ,, ".into(),
-            "ENG-5".into(),
-        ])
+        let got = split_ids(
+            vec![
+                "ENG-1 ENG-2,ENG-3".into(),
+                " ENG-4 ,, ".into(),
+                "ENG-5".into(),
+            ],
+            "issue",
+        )
         .unwrap();
         assert_eq!(got, vec!["ENG-1", "ENG-2", "ENG-3", "ENG-4", "ENG-5"]);
         assert_eq!(
-            split_ids(vec!["ENG-1\tENG-2\nENG-3".into()]).unwrap(),
+            split_ids(vec!["ENG-1\tENG-2\nENG-3".into()], "issue").unwrap(),
             vec!["ENG-1", "ENG-2", "ENG-3"]
         );
-        assert!(split_ids(vec![",".into(), " ".into(), "".into()]).is_err());
+        let err = split_ids(vec![",".into(), " ".into(), "".into()], "issue").unwrap_err();
+        assert!(err.to_string().contains("No issue IDs given"), "{err}");
     }
 
     #[test]

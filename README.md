@@ -67,6 +67,7 @@ That's it! Your agent is ready to use lineark.
 | **Comments** | `list`, `create`, `update`, `resolve`, `unresolve`, `delete` |
 | **Reactions** | `add`, `remove` (on comments and issues; idempotent) |
 | **Relations** | `create` (blocks, blocked-by, related, duplicate, similar), `delete` |
+| **Notifications** | `list` (your inbox; `--unread`), `read` (`--undo`: unread), `archive` |
 | **Labels** | `list`, `create`, `update`, `delete` (groups, parent labels, team-scoped) |
 | **Projects** | `list`, `read`, `create`, `update`, `delete`, `unarchive` |
 | **Milestones** | `list`, `read`, `create`, `update`, `delete` |

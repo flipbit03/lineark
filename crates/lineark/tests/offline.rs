@@ -2822,3 +2822,95 @@ fn issues_link_rejects_empty_title() {
         .code(2)
         .stderr(predicate::str::contains("--title"));
 }
+
+// ── Notifications ───────────────────────────────────────────────────────────
+
+#[test]
+fn notifications_help_shows_subcommands() {
+    lineark()
+        .args(["notifications", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("list"))
+        .stdout(predicate::str::contains("read"))
+        .stdout(predicate::str::contains("archive"));
+    lineark()
+        .args(["notifications", "list", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--unread"))
+        .stdout(predicate::str::contains("--all"))
+        .stdout(predicate::str::contains("snoozed"));
+    lineark()
+        .args(["notifications", "read", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("--undo"))
+        .stdout(predicate::str::contains("<ID>..."));
+    lineark()
+        .args(["notifications", "archive", "--help"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("<ID>..."));
+}
+
+#[test]
+fn notifications_read_requires_an_id() {
+    // clap rejects it (exit 2) before main reads a token or sends anything.
+    for sub in ["read", "archive"] {
+        lineark()
+            .args(["--api-token", "fake", "notifications", sub])
+            .assert()
+            .code(2)
+            .stderr(predicate::str::contains("<ID>"));
+    }
+    // Arguments that hold no ID at all: an error before any request.
+    lineark()
+        .args(["--api-token", "fake", "notifications", "read", " , "])
+        .env("LINEARK_MAX_RETRIES", "0")
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("No notification IDs given"));
+}
+
+#[test]
+fn notifications_list_limit_range() {
+    for limit in ["0", "251"] {
+        lineark()
+            .args([
+                "--api-token",
+                "fake",
+                "notifications",
+                "list",
+                "--limit",
+                limit,
+            ])
+            .assert()
+            .code(2)
+            .stderr(predicate::str::contains("1..=250"));
+    }
+    lineark()
+        .args([
+            "--api-token",
+            "fake",
+            "notifications",
+            "list",
+            "--limit",
+            "5",
+            "--all",
+        ])
+        .assert()
+        .code(2);
+}
+
+#[test]
+fn usage_includes_notifications() {
+    lineark()
+        .arg("usage")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "lineark notifications list|read|archive",
+        ))
+        .stdout(predicate::str::contains("--unread"));
+}
