@@ -528,7 +528,8 @@ impl Client {
                     .ok()
                     .and_then(|r| r.data)
                     .and_then(|data| value_at(data, path).ok())
-                    .filter(|v| !v.is_null());
+                    .filter(|v| !v.is_null())
+                    .map(|v| Box::new(error::PartialData(v)));
             }
             return Err(err);
         }
@@ -627,7 +628,19 @@ impl Client {
                 variables,
                 &[data_path],
             )
-            .await?;
+            .await
+            .map_err(|mut err| {
+                // A partial result holds the payload: narrow it to the entity, the
+                // type this call returns.
+                if let LinearError::GraphQL { partial, .. } = &mut err {
+                    *partial = partial
+                        .take()
+                        .and_then(|p| p.0.get(entity_field).cloned())
+                        .filter(|v| !v.is_null())
+                        .map(|v| Box::new(error::PartialData(v)));
+                }
+                err
+            })?;
 
         // Check success field.
         if payload.get("success").and_then(|v| v.as_bool()) != Some(true) {
@@ -1343,6 +1356,73 @@ mod tests {
             ),
             "{err:?}"
         );
+    }
+
+    #[tokio::test]
+    async fn nested_path_partial() {
+        let server = MockServer::start().await;
+        let body = serde_json::json!({
+            "data": { "issue": { "history": { "nodes": [{ "id": "h1" }] } } },
+            "errors": [{ "message": "boom", "path": ["issue", "history", "nodes", 0, "actor"] }]
+        });
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body))
+            .mount(&server)
+            .await;
+        let client = Client::from_token("t")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        let err = client
+            .execute_at::<serde_json::Value>(
+                OperationKind::Query,
+                Some("H"),
+                "query H { issue(id: \"x\") { history { nodes { id actor { id } } } } }",
+                serde_json::json!({}),
+                &["issue", "history"],
+            )
+            .await
+            .unwrap_err();
+        let history = err.partial_data::<serde_json::Value>().unwrap().unwrap();
+        assert_eq!(history["nodes"][0]["id"], "h1");
+    }
+
+    #[tokio::test]
+    async fn mutation_partial_is_the_entity() {
+        let server = MockServer::start().await;
+        let body = serde_json::json!({
+            "data": { "issueCreate": { "success": true, "issue": { "id": "i-1", "title": null } } },
+            "errors": [{ "message": "boom", "path": ["issueCreate", "issue", "title"] }]
+        });
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body))
+            .mount(&server)
+            .await;
+        let client = Client::from_token("t")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        let err = client
+            .execute_mutation::<serde_json::Value>(
+                "IssueCreate",
+                "mutation IssueCreate { issueCreate { success issue { id title } } }",
+                serde_json::json!({}),
+                "issueCreate",
+                "issue",
+            )
+            .await
+            .unwrap_err();
+        let issue = err.partial_data::<LooseRow>().unwrap().unwrap();
+        assert_eq!(issue.id, "i-1");
+        assert_eq!(issue.title, None);
+    }
+
+    #[tokio::test]
+    async fn debug_hides_partial_data() {
+        let err = issues_error(200, partial_issues()).await;
+        let debug = format!("{err:?}");
+        assert!(debug.contains("PartialData(<"), "{debug}");
+        assert!(!debug.contains("\"A\""), "{debug}");
     }
 
     #[tokio::test]

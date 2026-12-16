@@ -111,9 +111,9 @@ pub enum LinearError {
         /// invalid document (`GRAPHQL_VALIDATION_FAILED`).
         status: u16,
         /// The data Linear returned next to the errors (a partial result), at the
-        /// operation's data path; HTTP 2xx only, never `null`. Read it with
-        /// [`LinearError::partial_data`].
-        partial: Option<serde_json::Value>,
+        /// operation's data path (for a mutation, its entity); HTTP 2xx only, never
+        /// `null`. Read it with [`LinearError::partial_data`].
+        partial: Option<Box<PartialData>>,
     },
     /// A mutation returned `success: false`.
     #[non_exhaustive]
@@ -185,6 +185,11 @@ impl LinearError {
     /// fit `T`, typically a non-`Option` field that the failed part set to `null`:
     /// lean types with `Option` fields survive partial results best.
     ///
+    /// Only [`LinearError::GraphQL`] carries partial data (a 200 whose errors are
+    /// coded `FORBIDDEN` or `AUTHENTICATION_ERROR` is classified as such and keeps
+    /// none). **For a mutation, partial data means the write was applied**: Linear
+    /// ran it and only part of the returned selection failed.
+    ///
     /// ```ignore
     /// match client.issues::<Row>().first(50).send().await {
     ///     Ok(conn) => handle(conn.nodes),
@@ -202,9 +207,9 @@ impl LinearError {
     ) -> Option<Result<T, serde_json::Error>> {
         match self {
             Self::GraphQL {
-                partial: Some(value),
+                partial: Some(data),
                 ..
-            } => Some(serde_json::from_value(value.clone())),
+            } => Some(T::deserialize(&data.0)),
             _ => None,
         }
     }
@@ -280,6 +285,26 @@ impl LinearError {
             let m = e.message.to_lowercase();
             m.contains("conflict on insert") || m.contains("already exists")
         })
+    }
+}
+
+/// The data of a partial result (see [`LinearError::partial_data`]). Its `Debug`
+/// shows only its size: the data can be large, and it's user content (or, for a
+/// file upload, a signed URL).
+#[derive(Clone, PartialEq)]
+pub struct PartialData(pub(crate) serde_json::Value);
+
+impl PartialData {
+    /// The raw JSON.
+    pub fn value(&self) -> &serde_json::Value {
+        &self.0
+    }
+}
+
+impl fmt::Debug for PartialData {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let size = serde_json::to_string(&self.0).map(|s| s.len()).unwrap_or(0);
+        write!(f, "PartialData(<{size} bytes>)")
     }
 }
 

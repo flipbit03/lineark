@@ -382,7 +382,10 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                     // 4xx responses mean Linear definitely rejected it.
                     Err(update_err)
                         if !match &update_err {
-                            LinearError::GraphQL { status, .. } => *status < 500,
+                            // A partial result means the update ran.
+                            LinearError::GraphQL {
+                                status, partial, ..
+                            } => *status < 500 && partial.is_none(),
                             LinearError::Forbidden { .. } | LinearError::MutationFailed { .. } => {
                                 true
                             }
