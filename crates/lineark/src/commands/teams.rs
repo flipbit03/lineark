@@ -29,6 +29,9 @@ pub enum TeamsAction {
     /// started, completed, canceled) then position, plus defaultIssueState and
     /// triageIssueState ({id, name}).
     ///
+    /// Lists (members, workflow states) show the first 250 entries; a note on stderr
+    /// says when there are more.
+    ///
     /// Examples:
     ///   lineark teams read ENG
     ///   lineark teams read "Engineering"
@@ -193,14 +196,30 @@ struct TeamDetail {
     cycles_enabled: Option<bool>,
     triage_enabled: Option<bool>,
     timezone: Option<String>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     members: Option<Nodes<TeamMemberRef>>,
     #[graphql(nested)]
     default_issue_state: Option<StateRef>,
     #[graphql(nested)]
     triage_issue_state: Option<StateRef>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     states: Option<Nodes<StateDetail>>,
+}
+
+/// Stderr notes for the lists of `team` that have more entries than were read.
+fn truncation_notes(team: &TeamDetail) -> Vec<String> {
+    let entity = team
+        .key
+        .as_deref()
+        .or(team.id.as_deref())
+        .unwrap_or("the team");
+    output::truncation_notes(
+        entity,
+        &[
+            ("members", output::is_cut(&team.members)),
+            ("workflow states", output::is_cut(&team.states)),
+        ],
+    )
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields, Tabled)]
@@ -297,6 +316,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             if let Some(states) = team.states.as_mut() {
                 sort_states(&mut states.0.nodes);
             }
+            let notes = truncation_notes(&team);
             match format {
                 Format::Json => output::print_one(&team, format),
                 Format::Human => {
@@ -305,6 +325,9 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                     println!("\nStates:");
                     output::print_table(&states, format);
                 }
+            }
+            for note in notes {
+                eprintln!("{note}");
             }
         }
         TeamsAction::Create {
@@ -651,6 +674,34 @@ mod state_tests {
         assert_eq!(
             names,
             vec!["Doing", "No position", "No type", "Alpha", "Zeta"]
+        );
+    }
+}
+
+#[cfg(test)]
+mod truncation_tests {
+    use super::*;
+
+    #[test]
+    fn truncation_notes_name_cut_team_lists() {
+        let team: TeamDetail = serde_json::from_value(serde_json::json!({
+            "key": "ENG",
+            "members": { "nodes": [], "pageInfo": { "hasNextPage": true } },
+            "states": { "nodes": [], "pageInfo": { "hasNextPage": false } }
+        }))
+        .unwrap();
+        assert_eq!(
+            truncation_notes(&team),
+            ["Note: showing the first 250 members of ENG."]
+        );
+        let team: TeamDetail = serde_json::from_value(serde_json::json!({
+            "key": "ENG",
+            "states": { "nodes": [], "pageInfo": { "hasNextPage": true } }
+        }))
+        .unwrap();
+        assert_eq!(
+            truncation_notes(&team),
+            ["Note: showing the first 250 workflow states of ENG."]
         );
     }
 }

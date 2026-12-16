@@ -1,0 +1,5 @@
+error: `args(…)` needs `#[graphql(full_type = …)]` on the struct: arguments are checked against the full type's field
+  --> tests/compile_fail/args_without_full_type.rs:14:23
+   |
+14 |     #[graphql(nested, args(first = 250))]
+   |                       ^^^^

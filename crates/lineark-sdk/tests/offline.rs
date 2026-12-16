@@ -1217,3 +1217,429 @@ async fn root_connection_selects_full_page_info() {
         "{query}"
     );
 }
+
+// ── Arguments on nested fields (#213) ───────────────────────────────────────────
+
+use lineark_sdk::generated::enums::PaginationOrderBy;
+use lineark_sdk::generated::inputs::IssueLabelFilter;
+use lineark_sdk::Connection;
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Comment)]
+#[allow(dead_code)]
+struct CommentRow {
+    body: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct ReadIssue {
+    identifier: Option<String>,
+    #[graphql(nested, args(first = 250))]
+    labels: Connection<LabelRow>,
+    #[graphql(nested, args(first = 100, order_by = PaginationOrderBy::CreatedAt))]
+    comments: Connection<CommentRow>,
+}
+
+/// The one variable in `vars` named `<field>_<8 hex digits>_<arg>`.
+fn nested_var(vars: &Value, field: &str, arg: &str) -> String {
+    let found: Vec<&String> = vars
+        .as_object()
+        .unwrap()
+        .keys()
+        .filter(|k| {
+            k.strip_prefix(&format!("{field}_"))
+                .and_then(|rest| rest.strip_suffix(&format!("_{arg}")))
+                .is_some_and(|h| h.len() == 8 && h.chars().all(|c| c.is_ascii_hexdigit()))
+        })
+        .collect();
+    assert_eq!(found.len(), 1, "one `{field}_<h>_{arg}` in {vars}");
+    found[0].clone()
+}
+
+/// The variable definitions of `query`: the text between the first `(` and the
+/// `)` before the first `{`, or `""`.
+fn header(query: &str) -> &str {
+    let head = &query[..query.find('{').unwrap()];
+    match (head.find('('), head.rfind(')')) {
+        (Some(open), Some(close)) => &head[open + 1..close],
+        _ => "",
+    }
+}
+
+fn issue_with_lists() -> Value {
+    serde_json::json!({ "data": { "issue": {
+        "identifier": "ENG-1",
+        "labels": { "nodes": [] },
+        "comments": { "nodes": [] }
+    } } })
+}
+
+#[tokio::test]
+async fn nested_args_are_declared_and_sent() {
+    let (server, client) = answering(issue_with_lists()).await;
+    let issue = client
+        .issue::<ReadIssue>("ENG-1".to_string())
+        .await
+        .unwrap();
+    assert_eq!(issue.identifier.as_deref(), Some("ENG-1"));
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let vars = &body["variables"];
+    let labels_first = nested_var(vars, "labels", "first");
+    let comments_first = nested_var(vars, "comments", "first");
+    let comments_order = nested_var(vars, "comments", "orderBy");
+
+    let head = header(query);
+    assert!(head.starts_with("$id: String!"), "{query}");
+    assert!(head.contains(&format!("${labels_first}: Int")), "{query}");
+    assert!(head.contains(&format!("${comments_first}: Int")), "{query}");
+    assert!(
+        head.contains(&format!("${comments_order}: PaginationOrderBy")),
+        "{query}"
+    );
+    assert!(
+        query.contains(&format!(
+            "labels(first: ${labels_first}) {{ nodes {{ name }}"
+        )),
+        "{query}"
+    );
+    assert!(
+        query.contains(&format!(
+            "comments(first: ${comments_first}, orderBy: ${comments_order}) {{"
+        )),
+        "{query}"
+    );
+    assert_eq!(vars["id"], "ENG-1");
+    assert_eq!(vars[&labels_first], 250);
+    assert_eq!(vars[&comments_first], 100);
+    assert_eq!(vars[&comments_order], "createdAt");
+    assert_eq!(vars.as_object().unwrap().len(), 4, "{vars}");
+}
+
+fn bug_labels() -> IssueLabelFilter {
+    lineark_sdk::strict::from_value(serde_json::json!({ "name": { "eq": "Bug" } })).unwrap()
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct ChildWithLabels {
+    id: Option<String>,
+    #[graphql(nested, args(first = 3, filter = bug_labels()))]
+    labels: Connection<LabelRow>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct ParentWithChildLabels {
+    id: Option<String>,
+    #[graphql(nested, args(first = 250))]
+    labels: Connection<LabelRow>,
+    #[graphql(nested, args(first = 5))]
+    children: Connection<ChildWithLabels>,
+}
+
+#[tokio::test]
+async fn nested_args_at_depth_two() {
+    let (server, client) =
+        answering(serde_json::json!({ "data": { "issue": { "id": "i-1" } } })).await;
+    // Only the request matters here.
+    let _ = client
+        .issue::<ParentWithChildLabels>("i-1".to_string())
+        .await;
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let vars = body["variables"].as_object().unwrap();
+    // `id` plus four nested variables, all distinct.
+    assert_eq!(vars.len(), 5, "{vars:?}");
+    let nested: Vec<&String> = vars.keys().filter(|k| *k != "id").collect();
+    let head = header(query);
+    for name in &nested {
+        assert_eq!(
+            head.matches(&format!("${name}:")).count(),
+            1,
+            "{name} declared once: {query}"
+        );
+        assert!(
+            query[query.find('{').unwrap()..].contains(&format!("${name}")),
+            "{name} used in the selection: {query}"
+        );
+    }
+    let first_values: Vec<i64> = {
+        let mut v: Vec<i64> = nested
+            .iter()
+            .filter(|k| k.ends_with("_first"))
+            .map(|k| vars[*k].as_i64().unwrap())
+            .collect();
+        v.sort();
+        v
+    };
+    assert_eq!(first_values, [3, 5, 250]);
+    let filter = nested.iter().find(|k| k.ends_with("_filter")).unwrap();
+    assert!(
+        head.contains(&format!("${filter}: IssueLabelFilter")),
+        "{query}"
+    );
+    assert_eq!(
+        vars[*filter],
+        serde_json::json!({ "name": { "eq": "Bug" } })
+    );
+    // The child's labels sit inside `children(first: …)`.
+    let children_first = nested_var(&body["variables"], "children", "first");
+    let inner = &query[query
+        .find(&format!("children(first: ${children_first})"))
+        .unwrap()..];
+    assert!(inner.contains(&format!("filter: ${filter}")), "{query}");
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct Related {
+    id: Option<String>,
+    #[graphql(nested, args(first = 2))]
+    labels: Connection<LabelRow>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct Family {
+    id: Option<String>,
+    #[graphql(nested)]
+    parent: Option<Related>,
+    #[graphql(nested)]
+    children: Connection<Related>,
+}
+
+#[tokio::test]
+async fn same_type_twice_is_declared_once() {
+    let (server, client) =
+        answering(serde_json::json!({ "data": { "issue": { "id": "i-1" } } })).await;
+    // Only the request matters here.
+    let _ = client.issue::<Family>("i-1".to_string()).await;
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let labels_first = nested_var(&body["variables"], "labels", "first");
+    assert_eq!(body["variables"][&labels_first], 2);
+    assert_eq!(body["variables"].as_object().unwrap().len(), 2);
+    assert_eq!(
+        query.matches(&format!("${labels_first}:")).count(),
+        1,
+        "declared once: {query}"
+    );
+    assert_eq!(
+        query
+            .matches(&format!("labels(first: ${labels_first})"))
+            .count(),
+        2,
+        "used by `parent` and by `children`: {query}"
+    );
+}
+
+#[tokio::test]
+async fn mutation_declares_nested_args() {
+    use lineark_sdk::generated::inputs::IssueCreateInput;
+    let (server, client) = answering(serde_json::json!({ "data": { "issueCreate": {
+        "success": true,
+        "issue": { "identifier": "ENG-2", "labels": { "nodes": [] }, "comments": { "nodes": [] } }
+    } } }))
+    .await;
+    let input = IssueCreateInput {
+        title: Some("New".to_string()).into(),
+        team_id: "t-1".to_string(),
+        ..Default::default()
+    };
+    let issue = client.issue_create::<ReadIssue>(input).await.unwrap();
+    assert_eq!(issue.identifier.as_deref(), Some("ENG-2"));
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let vars = &body["variables"];
+    let labels_first = nested_var(vars, "labels", "first");
+    let comments_order = nested_var(vars, "comments", "orderBy");
+    assert!(
+        query.starts_with(&format!(
+            "mutation IssueCreate_ReadIssue($input: IssueCreateInput!, ${labels_first}: Int, "
+        )),
+        "{query}"
+    );
+    assert!(
+        header(query).contains(&format!("${comments_order}: PaginationOrderBy")),
+        "{query}"
+    );
+    assert!(
+        query.contains(&format!("labels(first: ${labels_first})")),
+        "{query}"
+    );
+    assert_eq!(vars["input"]["title"], "New");
+    assert_eq!(vars[&labels_first], 250);
+    assert_eq!(vars[&comments_order], "createdAt");
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct IssueRowWithLabels {
+    id: Option<String>,
+    #[graphql(nested, args(first = 10))]
+    labels: Connection<LabelRow>,
+}
+
+#[tokio::test]
+async fn connection_query_declares_nested_args() {
+    let (server, client) = setup("issues").await;
+    client
+        .issues::<IssueRowWithLabels>()
+        .first(5)
+        .send()
+        .await
+        .unwrap();
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let vars = &body["variables"];
+    let labels_first = nested_var(vars, "labels", "first");
+    let head = header(query);
+    // Root arguments first (all declared, as before), then the nested ones.
+    assert!(head.starts_with("$filter: IssueFilter, "), "{query}");
+    assert!(
+        head.ends_with(&format!("$sort: [IssueSortInput!], ${labels_first}: Int")),
+        "{query}"
+    );
+    assert!(query.contains("issues(filter: $filter"), "{query}");
+    assert!(
+        query.contains(&format!(
+            "nodes {{ id labels(first: ${labels_first}) {{ nodes {{ name }}"
+        )),
+        "{query}"
+    );
+    assert_eq!(vars["first"], 5);
+    assert_eq!(vars[&labels_first], 10);
+    assert_eq!(vars.as_object().unwrap().len(), 2, "{vars}");
+}
+
+/// Without nested arguments, the query text is what it was before #213.
+#[tokio::test]
+async fn no_nested_args_keeps_query_text() {
+    let (server, client) = answering(empty_teams()).await;
+    client.teams::<TeamRow>().send().await.unwrap();
+    let body = sent_body(&server).await;
+    assert_eq!(
+        body["query"],
+        "query Teams_TeamRow($filter: TeamFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy) { teams(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy) { nodes { id } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } }"
+    );
+    assert_eq!(body["variables"], serde_json::json!({}));
+}
+
+/// The derive's compile errors (`tests/compile_fail/*.rs`, with their `.stderr`).
+/// One platform only: rustc's wording is the same everywhere, and trybuild builds
+/// the SDK again. Refresh after a rustc update with
+/// `TRYBUILD=overwrite cargo test -p lineark-sdk --test offline compile_fail`.
+#[cfg(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu"))]
+#[test]
+fn compile_fail() {
+    let t = trybuild::TestCases::new();
+    t.compile_fail("tests/compile_fail/*.rs");
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Team)]
+#[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
+struct TeamCount {
+    id: Option<String>,
+    #[graphql(args(include_archived = true))]
+    issue_count: Option<i64>,
+}
+
+/// `args(…)` on a scalar field (no `nested`).
+#[tokio::test]
+async fn scalar_field_args_are_sent() {
+    let (server, client) =
+        answering(serde_json::json!({ "data": { "team": { "id": "t-1", "issueCount": 7 } } }))
+            .await;
+    let team = client.team::<TeamCount>("t-1".to_string()).await.unwrap();
+    assert_eq!(team.issue_count, Some(7));
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let var = nested_var(&body["variables"], "issueCount", "includeArchived");
+    assert!(
+        header(query).contains(&format!("${var}: Boolean")),
+        "{query}"
+    );
+    assert!(
+        query.contains(&format!("{{ id issueCount(includeArchived: ${var}) }}")),
+        "{query}"
+    );
+    assert_eq!(body["variables"][&var], true);
+}
+
+// Two lean types with one name in different modules whose `args` read the same but
+// evaluate differently: their variables must not be shared (review of #213).
+mod same_name_a {
+    use super::*;
+    const N: i64 = 3;
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = Issue)]
+    #[allow(dead_code)]
+    pub struct Row {
+        #[graphql(nested, args(first = N))]
+        labels: Connection<LabelRow>,
+    }
+}
+mod same_name_b {
+    use super::*;
+    const N: i64 = 7;
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = Issue)]
+    #[allow(dead_code)]
+    pub struct Row {
+        #[graphql(nested, args(first = N))]
+        labels: Connection<LabelRow>,
+    }
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct TwoModules {
+    #[graphql(nested)]
+    parent: Option<same_name_a::Row>,
+    #[graphql(nested)]
+    children: Connection<same_name_b::Row>,
+}
+
+#[test]
+fn same_named_types_in_two_modules_get_their_own_variables() {
+    let args = <TwoModules as GraphQLFields>::arguments();
+    let mut values: Vec<i64> = args.iter().map(|a| a.value.as_i64().unwrap()).collect();
+    values.sort();
+    assert_eq!(values, [3, 7], "{args:?}");
+    assert_ne!(args[0].name, args[1].name);
+    let mut vars = serde_json::Map::new();
+    let decls = lineark_sdk::field_selection::declare(args, &mut vars);
+    assert_eq!(decls.len(), 2, "{decls:?}");
+    let selection = <TwoModules as GraphQLFields>::selection();
+    for (name, _) in &vars {
+        assert!(selection.contains(&format!("${name}")), "{selection}");
+    }
+}
+
+#[test]
+#[should_panic(expected = "set to two different values")]
+fn declare_refuses_one_nested_name_with_two_values() {
+    let arg = |v: i64| lineark_sdk::Argument {
+        name: "labels_00000000_first".into(),
+        gql_type: "Int",
+        value: v.into(),
+    };
+    let mut vars = serde_json::Map::new();
+    lineark_sdk::field_selection::declare(vec![arg(3), arg(7)], &mut vars);
+}

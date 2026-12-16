@@ -66,6 +66,9 @@ pub enum IssuesAction {
     /// RFC 3339. --cycle resolves within --team, so it needs --team. --all pages through
     /// every match, up to 5,000 (a note on stderr says when it stops there).
     ///
+    /// Each issue shows its first 50 labels: list views keep Linear's default page so a
+    /// 250-issue page stays under Linear's query complexity limit.
+    ///
     /// Examples:
     ///   lineark issues list --team ENG --status "Todo,In Progress" --label Bug
     ///   lineark issues list --team ENG --creator me --created-after 2026-09-01 --all
@@ -122,6 +125,8 @@ pub enum IssuesAction {
         show_done: bool,
     },
     /// Show full details for a single issue, including assignee, state, project, cycle, parent, labels, description, creator, botActor, attachments (e.g. linked PRs), sub-issues, and comments.
+    ///
+    /// Lists (comments, sub-issues, relations, labels, attachments) show the first 250 entries; a note on stderr says when there are more.
     Read {
         /// Issue identifier (e.g., E-929) or UUID.
         identifier: String,
@@ -152,6 +157,8 @@ pub enum IssuesAction {
         states_only: bool,
     },
     /// Full-text search across issue titles and descriptions. Done/canceled issues are hidden by default.
+    ///
+    /// Each issue shows its first 50 labels: list views keep Linear's default page so a 250-issue page stays under Linear's query complexity limit.
     Search {
         /// Search query text.
         query: String,
@@ -703,19 +710,44 @@ pub struct IssueDetail {
     pub creator: Option<CreatorRef>,
     #[graphql(nested)]
     pub bot_actor: Option<BotRef>,
+    // Lists: the first 250 entries (Linear's default is 50); `truncation_notes`
+    // says which have more.
     /// Where Linear keeps linked PRs.
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     pub attachments: Option<Nodes<AttachmentRef>>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     pub labels: Option<LabelConnection>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     pub relations: Option<Nodes<RelationNode>>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     pub inverse_relations: Option<Nodes<RelationNode>>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     pub children: Option<Nodes<ChildIssueRef>>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     pub comments: Option<Nodes<CommentSummary>>,
+}
+
+/// Stderr notes for the lists of `issue` that have more entries than were read.
+/// Labels have none: `LabelConnection` keeps no `pageInfo`.
+pub fn truncation_notes(issue: &IssueDetail) -> Vec<String> {
+    let entity = issue
+        .identifier
+        .as_deref()
+        .or(issue.id.as_deref())
+        .unwrap_or("the issue");
+    output::truncation_notes(
+        entity,
+        &[
+            ("comments", output::is_cut(&issue.comments)),
+            ("sub-issues", output::is_cut(&issue.children)),
+            ("relations", output::is_cut(&issue.relations)),
+            (
+                "inverse relations",
+                output::is_cut(&issue.inverse_relations),
+            ),
+            ("attachments", output::is_cut(&issue.attachments)),
+        ],
+    )
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
@@ -1260,6 +1292,9 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
         IssuesAction::Read { identifier } => {
             let issue = read_issue(client, &identifier).await?;
             output::print_one(&issue, format);
+            for note in truncation_notes(&issue) {
+                eprintln!("{note}");
+            }
         }
         IssuesAction::History {
             identifier,
@@ -2120,7 +2155,7 @@ pub struct IssueIdRef {
 struct ParentWithChildren {
     id: Option<String>,
     identifier: Option<String>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     children: Option<Connection<IssueOrder>>,
 }
 
@@ -3213,6 +3248,51 @@ mod tests {
                 assert!(err.contains(form), "{bad}: {err}");
             }
         }
+    }
+
+    #[test]
+    fn truncation_notes_name_cut_lists() {
+        let detail: IssueDetail = serde_json::from_value(serde_json::json!({
+            "identifier": "ENG-1",
+            "labels": { "nodes": [{ "name": "Bug" }] },
+            "comments": { "nodes": [], "pageInfo": { "hasNextPage": true } },
+            "children": { "nodes": [], "pageInfo": { "hasNextPage": false } },
+            "relations": { "nodes": [] },
+            "attachments": { "nodes": [] }
+        }))
+        .unwrap();
+        assert_eq!(
+            truncation_notes(&detail),
+            ["Note: showing the first 250 comments of ENG-1."]
+        );
+
+        let uncut: IssueDetail = serde_json::from_value(serde_json::json!({
+            "identifier": "ENG-1",
+            "comments": { "nodes": [], "pageInfo": { "hasNextPage": false } }
+        }))
+        .unwrap();
+        assert!(truncation_notes(&uncut).is_empty());
+
+        // Every list that's cut gets its note.
+        let all: IssueDetail = serde_json::from_value(serde_json::json!({
+            "identifier": "ENG-1",
+            "comments": { "nodes": [], "pageInfo": { "hasNextPage": true } },
+            "children": { "nodes": [], "pageInfo": { "hasNextPage": true } },
+            "relations": { "nodes": [], "pageInfo": { "hasNextPage": true } },
+            "inverseRelations": { "nodes": [], "pageInfo": { "hasNextPage": true } },
+            "attachments": { "nodes": [], "pageInfo": { "hasNextPage": true } }
+        }))
+        .unwrap();
+        assert_eq!(
+            truncation_notes(&all),
+            [
+                "Note: showing the first 250 comments of ENG-1.",
+                "Note: showing the first 250 sub-issues of ENG-1.",
+                "Note: showing the first 250 relations of ENG-1.",
+                "Note: showing the first 250 inverse relations of ENG-1.",
+                "Note: showing the first 250 attachments of ENG-1.",
+            ]
+        );
     }
 
     #[test]

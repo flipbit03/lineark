@@ -1,0 +1,15 @@
+error[E0277]: the trait bound `i64: From<&str>` is not satisfied
+  --> tests/compile_fail/args_wrong_type.rs:15:36
+   |
+15 |     #[graphql(nested, args(first = "many"))]
+   |                                    ^^^^^^ the trait `From<&str>` is not implemented for `i64`
+   |
+   = help: `i64` implements trait `From<T>`:
+             From<bool>
+             From<i16>
+             From<i32>
+             From<i8>
+             From<u16>
+             From<u32>
+             From<u8>
+   = note: required for `&str` to implement `Into<i64>`

@@ -246,7 +246,7 @@ fn emit_direct_query(
 
     let emit_args::DirectParts {
         params,
-        variables_json,
+        build_variables,
         call_args,
     } = emit_args::direct_parts(args);
 
@@ -263,7 +263,7 @@ fn emit_direct_query(
     let standalone_fn = quote! {
         #doc
         pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(client: &Client, #(#params),*) -> Result<#return_type, LinearError> {
-            let variables = serde_json::json!({ #(#variables_json),* });
+            #build_variables
             #query_build
             client.execute_at::<#return_type>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
         }
@@ -284,7 +284,9 @@ fn emit_direct_query(
     }
 }
 
-/// `let name = …; let selection = …; let query = format!(…);` for a query.
+/// `let nested = …; let variables = …; let name = …; let selection = …; let query
+/// = format!(…);` for a query, after its root arguments are in `map`. The header
+/// declares the root arguments and the nested-field arguments of `T`'s selection.
 /// `client` is the expression holding the `&Client` (`client` or `self.client`).
 fn query_build_tokens(
     field: &FieldDef,
@@ -293,32 +295,32 @@ fn query_build_tokens(
     client: TokenStream,
 ) -> TokenStream {
     let query_name = field.name.to_upper_camel_case();
-    let data_path = &field.name;
     let (gql_args_str, gql_params_str) = emit_args::build_gql_strings(args);
+    let field_call = if gql_args_str.is_empty() {
+        field.name.clone()
+    } else {
+        format!("{}({})", field.name, gql_args_str)
+    };
     // A connection selects `pageInfo { <PageInfo::selection()> }`: all four fields,
     // the same selection as a nested `Connection<T>`.
-    let format_str = match (shape.is_connection, gql_params_str.is_empty()) {
-        (true, true) => "query {} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}",
-        (true, false) => "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}",
-        (false, true) => "query {} {{ {} {{ {} }} }}",
-        (false, false) => "query {}({}) {{ {}({}) {{ {} }} }}",
-    };
-    let page_info_arg = if shape.is_connection {
-        quote! { , <crate::pagination::PageInfo as GraphQLFields>::selection() }
+    let (format_str, page_info_arg) = if shape.is_connection {
+        (
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}",
+            quote! { , <crate::pagination::PageInfo as GraphQLFields>::selection() },
+        )
     } else {
-        quote! {}
+        ("query {}{} {{ {} {{ {} }} }}", quote! {})
     };
-    let format_args = if gql_params_str.is_empty() {
-        quote! { name, #data_path, selection #page_info_arg }
-    } else {
-        quote! { name, #gql_params_str, #data_path, #gql_args_str, selection #page_info_arg }
-    };
+    let declare = emit_args::declare_nested(quote! { T });
+    let definitions = emit_args::variable_definitions(&gql_params_str);
     quote! {
+        #declare
+        #definitions
         let name = #client.op_name::<T>(#query_name);
         let selection = T::selection();
         let query = format!(
             #format_str,
-            #format_args
+            name, definitions, #field_call, selection #page_info_arg
         );
     }
 }

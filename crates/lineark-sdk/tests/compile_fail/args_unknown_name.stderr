@@ -1,0 +1,11 @@
+error[E0609]: no field `firstt` on type `IssueChildrenArgs`
+  --> tests/compile_fail/args_unknown_name.rs:23:28
+   |
+23 |     #[graphql(nested, args(firstt = 5))]
+   |                            ^^^^^^ unknown field
+   |
+help: a field with a similar name exists
+   |
+23 -     #[graphql(nested, args(firstt = 5))]
+23 +     #[graphql(nested, args(first = 5))]
+   |

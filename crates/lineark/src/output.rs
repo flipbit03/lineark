@@ -149,7 +149,8 @@ impl<T: Serialize> Serialize for Nodes<T> {
     }
 }
 
-// By hand: `#[derive(GraphQLFields)]` doesn't support generics.
+// By hand: `#[derive(GraphQLFields)]` doesn't support generics. It embeds the
+// connection's selection, so it forwards its nested arguments too.
 impl<T> GraphQLFields for Nodes<T>
 where
     Connection<T>: GraphQLFields,
@@ -158,5 +159,73 @@ where
 
     fn selection() -> String {
         <Connection<T> as GraphQLFields>::selection()
+    }
+
+    fn arguments() -> Vec<lineark_sdk::Argument> {
+        <Connection<T> as GraphQLFields>::arguments()
+    }
+}
+
+/// Stderr notes for the lists of a single-entity read that Linear cut at
+/// [`NESTED_LIST_PAGE`]: `Note: showing the first 250 comments of ENG-1.`, one per
+/// `(name, has_next_page)` with `has_next_page` true.
+pub fn truncation_notes(entity: &str, lists: &[(&str, bool)]) -> Vec<String> {
+    lists
+        .iter()
+        .filter(|(_, cut)| *cut)
+        .map(|(name, _)| format!("Note: showing the first {NESTED_LIST_PAGE} {name} of {entity}."))
+        .collect()
+}
+
+/// Whether a nested list has more entries than were fetched.
+pub fn is_cut<T>(list: &Option<Nodes<T>>) -> bool {
+    list.as_ref().is_some_and(|l| l.0.page_info.has_next_page)
+}
+
+/// The page size of the nested lists in single-entity reads (`issues read`,
+/// `projects read`, `teams read`): the `first = 250` in their
+/// `#[graphql(nested, args(first = 250))]`.
+pub const NESTED_LIST_PAGE: usize = 250;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lineark_sdk::generated::types::{Issue, IssueLabel};
+
+    #[derive(Debug, Deserialize, lineark_sdk::GraphQLFields)]
+    #[graphql(full_type = IssueLabel)]
+    #[allow(dead_code)]
+    struct LabelRow {
+        name: Option<String>,
+    }
+
+    #[derive(Debug, Deserialize, lineark_sdk::GraphQLFields)]
+    #[graphql(full_type = Issue)]
+    #[allow(dead_code)]
+    struct Row {
+        id: Option<String>,
+        #[graphql(nested, args(first = 3))]
+        labels: Connection<LabelRow>,
+    }
+
+    #[test]
+    fn nodes_forwards_nested_arguments() {
+        let nodes = <Nodes<Row> as GraphQLFields>::arguments();
+        assert!(!nodes.is_empty());
+        assert_eq!(nodes, <Connection<Row> as GraphQLFields>::arguments());
+        assert_eq!(nodes[0].value, 3);
+        assert_eq!(
+            <Nodes<Row> as GraphQLFields>::selection(),
+            <Connection<Row> as GraphQLFields>::selection()
+        );
+    }
+
+    #[test]
+    fn truncation_notes_only_for_cut_lists() {
+        assert_eq!(
+            truncation_notes("ENG-1", &[("comments", true), ("attachments", false)]),
+            ["Note: showing the first 250 comments of ENG-1."]
+        );
+        assert!(truncation_notes("ENG-1", &[("comments", false)]).is_empty());
     }
 }

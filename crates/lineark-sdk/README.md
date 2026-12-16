@@ -282,7 +282,62 @@ if issue.labels.page_info.has_next_page { /* more labels than this page */ }
 
 Root connection queries (`client.issues::<T>()…send()`) select the same four `pageInfo` fields, so `has_previous_page` and `start_cursor` are filled and `.last()`/`.before()` paging works backward.
 
-For a hand-written GraphQL document, use `Client::execute`.
+### Arguments on nested fields
+
+A nested list returns Linear's default page of 50. To ask for more (or filter, or order), put the field's arguments in `args(…)`:
+
+```rust
+use lineark_sdk::generated::enums::PaginationOrderBy;
+use lineark_sdk::generated::types::Comment;
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct ReadIssue {
+    identifier: Option<String>,
+    #[graphql(nested, args(first = 250))]
+    labels: Connection<LabelRow>,
+    #[graphql(nested, args(first = 100, order_by = PaginationOrderBy::CreatedAt))]
+    comments: Connection<CommentRow>,
+}
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Comment)]
+struct CommentRow {
+    body: Option<String>,
+}
+
+let issue = client.issue::<ReadIssue>(id).await?;
+```
+
+The arguments are checked at compile time against the schema: each field with arguments has a generated args struct (`generated::args::IssueLabelsArgs` for `Issue.labels`), and each `name = value` sets one of its fields with `Into`, so `first = 250` fills an `Option<i64>` and `after = "abc"` an `Option<String>`. A mistake is a compile error:
+
+- an unknown argument: ``no field `firstt` on type `IssueChildrenArgs` `` (with rustc's "did you mean");
+- a value of the wrong type: ``the trait `From<&str>` is not implemented for `i64` ``;
+- `args` on a field that takes none: ``no associated function or constant named `__args_identifier` found for struct `Issue` ``;
+- `args` without `#[graphql(full_type = …)]` on the struct.
+
+`args(…)` works on scalar fields too (`#[graphql(args(include_archived = true))] issue_count: Option<i64>` on a `Team`). The values are sent as GraphQL variables (`labels(first: $labels_69eec81a_first)`), declared in the header of whatever query or mutation selects the type, at any depth. Variable names include a hash of the lean type, the field and the `args(…)` tokens, so the same lean type used twice in one request declares its variables once, and two lean types with different arguments on one field don't clash.
+
+Argument values must be constant expressions (literals, enum variants, a `fn` that always returns the same filter): the derive evaluates them each time it builds the selection. Required arguments (`Team.membership(userId!)`) aren't checked at compile time; leaving one out is a Linear error. To select one field twice with different arguments you need GraphQL aliases, which the derive doesn't support yet.
+
+`GraphQLFields` has an `arguments()` method (default: none) that lists these variables. A hand-written `GraphQLFields` impl whose `selection()` embeds another type's selection must forward that type's `arguments()` too, or the request uses undeclared variables and Linear refuses it:
+
+```rust
+impl<T> GraphQLFields for MyWrapper<T>
+where
+    Connection<T>: GraphQLFields,
+{
+    type FullType = <Connection<T> as GraphQLFields>::FullType;
+    fn selection() -> String {
+        <Connection<T> as GraphQLFields>::selection()
+    }
+    fn arguments() -> Vec<lineark_sdk::Argument> {
+        <Connection<T> as GraphQLFields>::arguments()
+    }
+}
+```
+
+For a hand-written GraphQL document, use `Client::execute`. If it embeds a lean type's `selection()`, add that type's variables with `lineark_sdk::field_selection::declare(T::arguments(), &mut variables)`, which returns the `$name: Type` declarations for your header.
 
 ## Mutations
 

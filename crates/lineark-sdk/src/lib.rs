@@ -25,6 +25,7 @@ pub use auth::{AuthScheme, Credential, StaticToken, TokenProvider};
 pub use client::{http_client_builder, Client};
 pub use endpoints::Endpoints;
 pub use error::{LinearError, NetworkError, PartialData};
+pub use field_selection::Argument;
 pub use field_selection::ConnectionOf;
 pub use field_selection::FieldCompatible;
 pub use field_selection::GraphQLFields;

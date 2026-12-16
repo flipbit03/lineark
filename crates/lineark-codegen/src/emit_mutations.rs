@@ -131,6 +131,8 @@ struct Shape {
     query_prefix: String,
     query_suffix: &'static str,
     selection: TokenStream,
+    /// The type whose selection is sent, for its nested arguments.
+    selection_type: TokenStream,
     /// The operation name, from `client`.
     name: TokenStream,
     /// The request, sent with `client`.
@@ -190,7 +192,8 @@ fn emit_mutation(
     let args =
         emit_args::classify_args(&field.arguments, type_kind_map, emit_args::NamedLists::Vec);
     let (graphql_args, graphql_params) = emit_args::build_gql_strings(&args);
-    let head = mutation_head(&graphql_params, &field.name, &graphql_args);
+    let head = mutation_head(&field.name, &graphql_args);
+    let definitions = emit_args::variable_definitions(&graphql_params);
     let operation_name = capitalize_first(&field.name);
     let data_path = field.name.as_str();
     let base_doc = parser::doc_comment_tokens(&field.description);
@@ -207,6 +210,7 @@ fn emit_mutation(
         query_prefix,
         query_suffix,
         selection,
+        selection_type,
         name,
         execute,
     } = match &returned {
@@ -242,6 +246,7 @@ fn emit_mutation(
                 query_prefix: format!("{head} {{ {success}{field_name} {{ "),
                 query_suffix: " } } }",
                 selection: quote! { T::selection() },
+                selection_type: quote! { T },
                 name: quote! { client.op_name::<T>(#operation_name) },
                 execute: quote! {
                     client.execute_mutation::<#return_type>(&name, &query, variables, #data_path, #field_name, #has_success).await
@@ -269,6 +274,7 @@ fn emit_mutation(
                 selection: quote! {
                     <super::types::#payload_ident as crate::field_selection::GraphQLFields>::selection()
                 },
+                selection_type: quote! { super::types::#payload_ident },
                 // No caller-chosen type: the operation is named after the root field.
                 name: quote! { client.op_name_plain(#operation_name) },
                 execute: quote! {
@@ -279,20 +285,23 @@ fn emit_mutation(
         }
     };
     let doc = quote! { #base_doc #[doc = ""] #[doc = #type_hint] };
+    let declare = emit_args::declare_nested(selection_type);
 
     if !emit_args::needs_builder(&args) {
         // ── Direct mutation: every argument is required ──
         let emit_args::DirectParts {
             params,
-            variables_json,
+            build_variables,
             call_args,
         } = emit_args::direct_parts(&args);
         let standalone_fn = quote! {
             #doc
             pub async fn #method_name #generics (client: &Client, #(#params),*) -> Result<#return_type, LinearError> {
-                let variables = serde_json::json!({ #(#variables_json),* });
+                #build_variables
+                #declare
+                #definitions
                 let name = #name;
-                let query = format!("mutation {}", name) + #query_prefix + &#selection + #query_suffix;
+                let query = format!("mutation {}{}", name, definitions) + #query_prefix + &#selection + #query_suffix;
                 #execute
             }
         };
@@ -378,9 +387,11 @@ fn emit_mutation(
 
             pub async fn send(self) -> Result<#return_type, LinearError> {
                 #build_variables
+                #declare
+                #definitions
                 let client = self.client;
                 let name = #name;
-                let query = format!("mutation {}", name) + #query_prefix + &#selection + #query_suffix;
+                let query = format!("mutation {}{}", name, definitions) + #query_prefix + &#selection + #query_suffix;
                 #execute
             }
         }
@@ -412,16 +423,13 @@ fn emit_mutation(
     }
 }
 
-/// `($a: T) { field(a: $a)`, or ` { field` for a mutation without arguments
-/// (GraphQL has no empty `()`).
-fn mutation_head(graphql_params: &str, mutation_name: &str, graphql_args: &str) -> String {
-    if graphql_params.is_empty() {
+/// ` { field(a: $a)`, or ` { field` for a mutation without arguments (GraphQL
+/// has no empty `()`). The variable definitions go before it, built at runtime.
+fn mutation_head(mutation_name: &str, graphql_args: &str) -> String {
+    if graphql_args.is_empty() {
         format!(" {{ {}", mutation_name)
     } else {
-        format!(
-            "({}) {{ {}({})",
-            graphql_params, mutation_name, graphql_args
-        )
+        format!(" {{ {}({})", mutation_name, graphql_args)
     }
 }
 
@@ -588,7 +596,7 @@ mod tests {
         );
         assert!(code.contains("(client : & Client , id : String)"), "{code}");
         assert!(
-            code.contains("serde_json :: json ! ({ \"id\" : id })"),
+            code.contains("map . insert (\"id\" . to_string () , serde_json :: json ! (id))"),
             "{code}"
         );
     }
@@ -596,7 +604,12 @@ mod tests {
     #[test]
     fn payload_without_object_returns_payload_type() {
         let code = emit_one("commentDelete");
-        assert!(!code.contains("serde_json :: Value"), "{code}");
+        assert!(
+            !code
+                .replace("serde_json :: Value :: Object", "")
+                .contains("serde_json :: Value"),
+            "{code}"
+        );
         assert!(
             code.contains("pub async fn comment_delete (client : & Client , id : String) -> Result < super :: types :: DeletePayload , LinearError >"),
             "{code}"
@@ -663,7 +676,12 @@ mod tests {
             code.contains("read_at : chrono :: DateTime < chrono :: Utc >"),
             "{code}"
         );
-        assert!(!code.contains("serde_json :: Value"), "{code}");
+        assert!(
+            !code
+                .replace("serde_json :: Value :: Object", "")
+                .contains("serde_json :: Value"),
+            "{code}"
+        );
     }
 
     #[test]
