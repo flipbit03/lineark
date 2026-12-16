@@ -1,0 +1,5 @@
+error: unknown `#[graphql(…)]` key `full_typ` on a struct: expected `full_type = …`
+ --> tests/compile_fail/unknown_struct_attribute.rs:6:11
+  |
+6 | #[graphql(full_typ = Issue)]
+  |           ^^^^^^^^

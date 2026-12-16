@@ -26,8 +26,10 @@
 //! and `arguments()` returns the `$labels_<hash>_first` variable with its value.
 //!
 //! With `full_type`, the macro also generates compile-time validation that
-//! each field exists on the full type with a compatible type, and that each
-//! argument in `args(…)` exists on that field with a compatible type.
+//! each field exists on the full type with a compatible type (for a nested field,
+//! that the nested struct's `full_type` is the schema type of the field), and that
+//! each argument in `args(…)` exists on that field with a compatible type. An
+//! unknown or malformed `#[graphql(…)]` key is a compile error.
 //!
 //! For an interface or union full type, `#[graphql(on = IssueNotification)]`
 //! selects a field in an inline fragment (`... on IssueNotification { … }`), and
@@ -76,6 +78,27 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 ///   the specified generated type. Without this, `FullType = Self` and no
 ///   validation is performed (used by codegen for full types). Required for
 ///   `args(…)`.
+///
+/// It's the only struct-level key; a field takes `nested`, `args(…)`, `on = …` and
+/// `typename`. Any other key, a repeated one, or a malformed value is a compile
+/// error at its tokens.
+///
+/// # Checks against the full type
+///
+/// Each field must exist on the full type with a compatible type
+/// (`lineark_sdk::FieldCompatible`: `T` matches
+/// `Option<T>`, `Option<Box<T>>`, …). For a `nested` field, the derive replaces the
+/// leaf of the field's type (after `Option`, `Vec` and `Box`) by the leaf's
+/// `FullType`, drops `Box` (codegen boxes only to break type cycles, so a lean type
+/// may box or not), and checks that: `labels: Option<Vec<LabelRow>>` must match
+/// `Option<Vec<<LabelRow as GraphQLFields>::FullType>>`, so the nested struct's
+/// `full_type` must be the schema type of the field. `Connection<Row>` is a leaf
+/// whose full type is the connection type, and a derived enum one whose full type
+/// is its interface or union. The wrappers are recognised by how they're written
+/// (`Option<…>`, `std::option::Option<…>`, through `macro_rules!` type fragments),
+/// so a nested field spells them out: a type alias (`type Rows = Vec<IssueRef>;`)
+/// isn't seen through, it's taken for the leaf, and the check may then reject a
+/// right type or accept a wrong one.
 ///
 /// # Arguments on fields
 ///
@@ -189,8 +212,8 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     }
     let name = &input.ident;
 
-    // Parse optional #[graphql(full_type = Path)] from struct-level attributes
-    let full_type_path = parse_full_type(&input.attrs);
+    // The optional #[graphql(full_type = Path)], the only struct-level key.
+    let full_type_path = parse_struct_attrs(&input.attrs)?;
     let struct_serde = parse_serde_attrs(&input.attrs);
 
     let fields = match &input.data {
@@ -249,7 +272,9 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                     ),
                 ));
             }
-            entries.push(Entry::Field(quote! { "__typename".to_string() }));
+            entries.push(Entry::Field(
+                quote! { ::std::string::ToString::to_string("__typename") },
+            ));
             reads_typename = true;
             continue;
         }
@@ -329,48 +354,58 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                     &::lineark_sdk::field_selection::scoped_prefix(#prefix, ::core::module_path!())
                 };
                 argument_parts.push(quote! {
-                    __args.extend(::lineark_sdk::field_selection::variables(#prefix, &Self::#helper()));
+                    ::core::iter::Extend::extend(
+                        &mut __args,
+                        ::lineark_sdk::field_selection::variables(#prefix, &Self::#helper()),
+                    );
                 });
                 quote! { ::lineark_sdk::field_selection::call_args(#prefix, &Self::#helper()) }
             }
         };
 
-        let (part, check) = if attrs.nested {
+        // The type the full type's field must be compatible with: the field's own
+        // type, or for a nested field, that type with its leaf (the lean struct,
+        // `Connection<Row>`, or a derived enum) replaced by the leaf's full type.
+        let (part, expected_ty) = if attrs.nested {
             // Extract the inner type (unwrap Option<T>, Vec<T>, Box<T>).
             let inner_ty = unwrap_type(&field.ty);
             argument_parts.push(quote! {
-                __args.extend(<#inner_ty as GraphQLFields>::arguments());
+                ::core::iter::Extend::extend(
+                    &mut __args,
+                    <#inner_ty as ::lineark_sdk::GraphQLFields>::arguments(),
+                );
             });
-            // For nested fields, only validate field existence (not type compatibility,
-            // since the parent can't know the nested type's FullType).
             (
                 quote! {
                     {
-                        let nested = <#inner_ty as GraphQLFields>::selection();
-                        format!("{}{} {{ {} }}", #gql_name, #call, nested)
+                        let nested = <#inner_ty as ::lineark_sdk::GraphQLFields>::selection();
+                        ::std::format!("{}{} {{ {} }}", #gql_name, #call, nested)
                     }
                 },
-                quote! {
-                    { let _ = &__v.#field_name; }
-                },
+                rebuild_with_full_type(&field.ty),
             )
         } else {
             let part = if attrs.args.is_some() {
-                quote! { format!("{}{}", #gql_name, #call) }
+                quote! { ::std::format!("{}{}", #gql_name, #call) }
             } else {
-                quote! { #gql_name.to_string() }
+                quote! { ::std::string::ToString::to_string(#gql_name) }
             };
-            // For scalar fields, validate both field existence AND type compatibility.
-            let field_ty = &field.ty;
-            (
-                part,
-                quote! {
-                    {
-                        fn __check<__F: ::lineark_sdk::FieldCompatible<__C>, __C>(_: &__F) {}
-                        __check::<_, #field_ty>(&__v.#field_name);
-                    }
-                },
-            )
+            (part, field.ty.clone())
+        };
+        // The field exists on the full type (or `on` type) with a compatible type. A
+        // mismatch is reported at the field's type, for a nested field at its leaf
+        // (the lean struct). Only the location is the type's: the hygiene stays the
+        // derive's, so `__v` resolves when the type comes from a `macro_rules!`.
+        let check_span = Span::call_site().located_at(if attrs.nested {
+            unwrap_type(&field.ty).span()
+        } else {
+            field.ty.span()
+        });
+        let check = quote_spanned! {check_span=>
+            {
+                fn __check<__F: ::lineark_sdk::FieldCompatible<__C>, __C>(_: &__F) {}
+                __check::<_, #expected_ty>(&__v.#field_name);
+            }
         };
 
         match &attrs.on {
@@ -415,8 +450,9 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                 };
                 quote! {
                     {
-                        let inner: Vec<String> = vec![#(#parts),*];
-                        format!("... on {} {{ {} }}", #type_name, inner.join(" "))
+                        let inner: ::std::vec::Vec<::std::string::String> =
+                            ::std::vec![#(#parts),*];
+                        ::std::format!("... on {} {{ {} }}", #type_name, inner.join(" "))
                     }
                 }
             }
@@ -489,12 +525,12 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     };
 
     Ok(quote! {
-        impl GraphQLFields for #name {
+        impl ::lineark_sdk::GraphQLFields for #name {
             #full_type_assoc
             #reads_typename_const
 
-            fn selection() -> String {
-                let parts: Vec<String> = vec![
+            fn selection() -> ::std::string::String {
+                let parts: ::std::vec::Vec<::std::string::String> = ::std::vec![
                     #(#selection_parts),*
                 ];
                 parts.join(" ")
@@ -725,7 +761,7 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
 
             fn selection() -> ::std::string::String {
                 let mut __parts: ::std::vec::Vec<::std::string::String> =
-                    ::std::vec![::std::string::String::from("__typename")];
+                    ::std::vec![::std::string::ToString::to_string("__typename")];
                 #(
                     // A lean type with no fields: no fragment (`{ }` isn't GraphQL);
                     // the node still deserializes into it from its tag alone.
@@ -741,7 +777,10 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
                 #[allow(unused_mut)]
                 let mut __args = ::std::vec::Vec::new();
                 #(
-                    __args.extend(<#tys as ::lineark_sdk::GraphQLFields>::arguments());
+                    ::core::iter::Extend::extend(
+                        &mut __args,
+                        <#tys as ::lineark_sdk::GraphQLFields>::arguments(),
+                    );
                 )*
                 __args
             }
@@ -790,8 +829,75 @@ fn parse_enum_full_type(input: &DeriveInput) -> syn::Result<syn::Path> {
     })
 }
 
+/// The keys `#[graphql(…)]` takes on a struct, with how each is written (for
+/// error messages). Anything else is a compile error.
+const STRUCT_KEYS: &[(&str, &str)] = &[("full_type", "`full_type = …`")];
+
+/// The keys `#[graphql(…)]` takes on a struct's field, with how each is written.
+/// Anything else is a compile error.
+const FIELD_KEYS: &[(&str, &str)] = &[
+    ("nested", "`nested`"),
+    ("args", "`args(…)`"),
+    ("on", "`on = …`"),
+    ("typename", "`typename`"),
+];
+
+/// The error for a key `level` (`"struct"`, `"field"`) doesn't take, listing the
+/// ones it does.
+fn unknown_key(
+    meta: &syn::meta::ParseNestedMeta,
+    level: &str,
+    allowed: &[(&str, &str)],
+) -> syn::Error {
+    let path = &meta.path;
+    let expected: Vec<&str> = allowed.iter().map(|(_, form)| *form).collect();
+    meta.error(format!(
+        "unknown `#[graphql(…)]` key `{}` on a {level}: expected {}",
+        quote!(#path).to_string().replace(' ', ""),
+        expected.join(", ")
+    ))
+}
+
+/// The error for a flag key (`nested`, `typename`) written with a value.
+fn reject_value(meta: &syn::meta::ParseNestedMeta, key: &str) -> syn::Result<()> {
+    if meta.input.peek(syn::Token![=]) || meta.input.peek(syn::token::Paren) {
+        return Err(meta.error(format!("`{key}` takes no value: write `#[graphql({key})]`")));
+    }
+    Ok(())
+}
+
+/// The key `meta` names, if it is one of `allowed`.
+fn known_key<'a>(
+    meta: &syn::meta::ParseNestedMeta,
+    allowed: &[(&'a str, &str)],
+) -> Option<&'a str> {
+    let ident = meta.path.get_ident()?;
+    allowed.iter().map(|(key, _)| *key).find(|key| ident == key)
+}
+
+/// A struct's `#[graphql(full_type = Path)]`, the only struct-level key.
+fn parse_struct_attrs(attrs: &[syn::Attribute]) -> syn::Result<Option<syn::Path>> {
+    let mut full_type: Option<syn::Path> = None;
+    for attr in attrs {
+        if !attr.path().is_ident("graphql") {
+            continue;
+        }
+        attr.parse_nested_meta(|meta| match known_key(&meta, STRUCT_KEYS) {
+            Some("full_type") => {
+                if full_type.is_some() {
+                    return Err(meta.error("`full_type` is repeated on this struct: give it once"));
+                }
+                full_type = Some(meta.value()?.parse()?);
+                Ok(())
+            }
+            _ => Err(unknown_key(&meta, "struct", STRUCT_KEYS)),
+        })?;
+    }
+    Ok(full_type)
+}
+
 /// Parse a field's `#[graphql(nested, args(name = value, …), on = X, typename)]`.
-/// Unknown keys are skipped (with their `= value` or `(…)`).
+/// An unknown, repeated or malformed key is an error at its tokens.
 fn parse_field_attrs(field: &syn::Field) -> syn::Result<FieldAttrs> {
     let mut attrs = FieldAttrs::default();
     for attr in &field.attrs {
@@ -799,7 +905,10 @@ fn parse_field_attrs(field: &syn::Field) -> syn::Result<FieldAttrs> {
             continue;
         }
         attr.parse_nested_meta(|meta| {
-            let repeated = |key: &str| {
+            let Some(key) = known_key(&meta, FIELD_KEYS) else {
+                return Err(unknown_key(&meta, "field", FIELD_KEYS));
+            };
+            let repeated = || {
                 let hint = if key == "on" {
                     "one `on` per field; for several possible types use separate fields"
                 } else {
@@ -807,38 +916,50 @@ fn parse_field_attrs(field: &syn::Field) -> syn::Result<FieldAttrs> {
                 };
                 Err(meta.error(format!("`{key}` is repeated on this field: {hint}")))
             };
-            if meta.path.is_ident("nested") {
-                if attrs.nested {
-                    return repeated("nested");
+            match key {
+                "nested" => {
+                    if attrs.nested {
+                        return repeated();
+                    }
+                    reject_value(&meta, key)?;
+                    attrs.nested = true;
                 }
-                attrs.nested = true;
-            } else if meta.path.is_ident("typename") {
-                if attrs.typename.is_some() {
-                    return repeated("typename");
+                "typename" => {
+                    if attrs.typename.is_some() {
+                        return repeated();
+                    }
+                    reject_value(&meta, key)?;
+                    attrs.typename = Some(meta.path.span());
                 }
-                attrs.typename = Some(meta.path.span());
-            } else if meta.path.is_ident("on") {
-                if attrs.on.is_some() {
-                    return repeated("on");
+                "on" => {
+                    if attrs.on.is_some() {
+                        return repeated();
+                    }
+                    if !meta.input.peek(syn::Token![=]) {
+                        return Err(meta.error("expected `on = <possible type>`"));
+                    }
+                    attrs.on = Some(meta.value()?.parse::<syn::Path>()?);
                 }
-                attrs.on = Some(meta.value()?.parse::<syn::Path>()?);
-            } else if meta.path.is_ident("args") {
-                if attrs.args.is_some() {
-                    return repeated("args");
-                }
-                let span = meta.path.span();
-                let mut args = Vec::new();
-                meta.parse_nested_meta(|arg| {
-                    let ident = arg.path.get_ident().cloned().ok_or_else(|| {
-                        arg.error("expected an argument name: `args(first = 50)`")
+                "args" => {
+                    if attrs.args.is_some() {
+                        return repeated();
+                    }
+                    if !meta.input.peek(syn::token::Paren) {
+                        return Err(meta.error("expected `args(name = value, …)`"));
+                    }
+                    let span = meta.path.span();
+                    let mut args = Vec::new();
+                    meta.parse_nested_meta(|arg| {
+                        let ident = arg.path.get_ident().cloned().ok_or_else(|| {
+                            arg.error("expected an argument name: `args(first = 50)`")
+                        })?;
+                        let value: Expr = arg.value()?.parse()?;
+                        args.push((ident, value));
+                        Ok(())
                     })?;
-                    let value: Expr = arg.value()?.parse()?;
-                    args.push((ident, value));
-                    Ok(())
-                })?;
-                attrs.args = Some((span, args));
-            } else {
-                skip_meta(&meta)?;
+                    attrs.args = Some((span, args));
+                }
+                _ => unreachable!("every key of FIELD_KEYS is handled"),
             }
             Ok(())
         })?;
@@ -846,7 +967,7 @@ fn parse_field_attrs(field: &syn::Field) -> syn::Result<FieldAttrs> {
     Ok(attrs)
 }
 
-/// Skip an unknown `key`, `key = value` or `key(…)` in an attribute.
+/// Skip a `serde` key the derive doesn't read: `key`, `key = value` or `key(…)`.
 fn skip_meta(meta: &syn::meta::ParseNestedMeta) -> syn::Result<()> {
     if meta.input.peek(syn::Token![=]) {
         let _: Expr = meta.value()?.parse()?;
@@ -866,7 +987,9 @@ fn parse_serde_attrs(attrs: &[syn::Attribute]) -> SerdeAttrs {
         if !attr.path().is_ident("serde") {
             continue;
         }
-        let _ = attr.parse_nested_meta(|meta| {
+        // A malformed `serde` key is serde's derive's to report, not ours: stop
+        // reading this attribute and keep what was read.
+        let _: syn::Result<()> = attr.parse_nested_meta(|meta| {
             if meta.path.is_ident("default") {
                 out.default = true;
                 if meta.input.peek(syn::Token![=]) {
@@ -919,8 +1042,18 @@ fn deserialize_value(meta: &syn::meta::ParseNestedMeta) -> syn::Result<Option<sy
 
 /// Whether `ty` is spelled `Option<…>` (any path ending in `Option`).
 fn is_option(ty: &Type) -> bool {
-    matches!(ty, Type::Path(p) if p.qself.is_none()
+    matches!(peel(ty), Type::Path(p) if p.qself.is_none()
         && p.path.segments.last().is_some_and(|s| s.ident == "Option"))
+}
+
+/// `ty` without the invisible groups a `macro_rules!` `$t:ty` fragment wraps it in,
+/// and without parentheses: `(Option<Row>)` → `Option<Row>`.
+fn peel(ty: &Type) -> &Type {
+    match ty {
+        Type::Group(group) => peel(&group.elem),
+        Type::Paren(paren) => peel(&paren.elem),
+        _ => ty,
+    }
 }
 
 /// `<field>_<hash>`: FNV-1a 32 over the struct, its full type, the `on` type (if
@@ -961,43 +1094,74 @@ fn fnv1a32(bytes: &[u8]) -> u32 {
     hash
 }
 
-/// Parse `#[graphql(full_type = Path)]` from struct-level attributes.
-fn parse_full_type(attrs: &[syn::Attribute]) -> Option<syn::Path> {
-    for attr in attrs {
-        if !attr.path().is_ident("graphql") {
-            continue;
-        }
-        let mut full_type = None;
-        let _ = attr.parse_nested_meta(|meta| {
-            if meta.path.is_ident("full_type") {
-                let value = meta.value()?;
-                full_type = Some(value.parse::<syn::Path>()?);
-            }
-            Ok(())
-        });
-        if full_type.is_some() {
-            return full_type;
-        }
+/// The type a wrapper the derive sees through holds: `T` in `Option<T>`, `Vec<T>`
+/// or `Box<T>`, recognised by the last segment of the path as written
+/// (`std::option::Option<T>` too, a type alias of one not), through macro groups
+/// and parentheses. `None` for anything else.
+fn wrapper_inner(ty: &Type) -> Option<&Type> {
+    let Type::Path(type_path) = peel(ty) else {
+        return None;
+    };
+    if type_path.qself.is_some() {
+        return None;
     }
-    None
+    let segment = type_path.path.segments.last()?;
+    if !["Option", "Vec", "Box"].iter().any(|w| segment.ident == w) {
+        return None;
+    }
+    match &segment.arguments {
+        syn::PathArguments::AngleBracketed(args) => match args.args.first() {
+            Some(syn::GenericArgument::Type(inner)) => Some(inner),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// Unwrap wrapper types to get the "leaf" type for nested selections.
 /// `Option<Box<Foo>>` → `Foo`, `Vec<Bar>` → `Bar`, `Option<Vec<Baz>>` → `Baz`, etc.
 fn unwrap_type(ty: &Type) -> &Type {
-    if let Type::Path(type_path) = ty {
-        if let Some(segment) = type_path.path.segments.last() {
-            let ident = segment.ident.to_string();
-            if ident == "Option" || ident == "Vec" || ident == "Box" {
-                if let syn::PathArguments::AngleBracketed(args) = &segment.arguments {
-                    if let Some(syn::GenericArgument::Type(inner)) = args.args.first() {
-                        return unwrap_type(inner);
-                    }
+    match wrapper_inner(ty) {
+        Some(inner) => unwrap_type(inner),
+        None => peel(ty),
+    }
+}
+
+/// Whether `ty` (seen through groups and parentheses) is spelled `Box<…>`.
+fn is_box(ty: &Type) -> bool {
+    matches!(peel(ty), Type::Path(p) if p.path.segments.last().is_some_and(|s| s.ident == "Box"))
+}
+
+/// A nested field's type with its leaf replaced by the leaf's full type, `Option`
+/// and `Vec` kept as written and `Box` dropped: `Option<Vec<LabelRow>>` →
+/// `Option<Vec<<LabelRow as ::lineark_sdk::GraphQLFields>::FullType>>`,
+/// `Option<Box<UserRef>>` → `Option<<UserRef as …>::FullType>`. The derive checks
+/// it against the full type's field with `FieldCompatible`, so the nested struct
+/// must have the schema type of the field. `Box` changes neither the JSON nor the
+/// selection, and codegen boxes a field only to break a type cycle, so a lean type
+/// may box a field or not whatever the schema type does (`FieldCompatible` matches
+/// `Option<T>` against both `Option<T>` and `Option<Box<T>>`).
+fn rebuild_with_full_type(ty: &Type) -> Type {
+    let Some(inner) = wrapper_inner(ty) else {
+        let leaf = peel(ty);
+        return syn::parse_quote_spanned! {leaf.span()=>
+            <#leaf as ::lineark_sdk::GraphQLFields>::FullType
+        };
+    };
+    if is_box(ty) {
+        return rebuild_with_full_type(inner);
+    }
+    let mut out = peel(ty).clone();
+    if let Type::Path(type_path) = &mut out {
+        if let Some(segment) = type_path.path.segments.last_mut() {
+            if let syn::PathArguments::AngleBracketed(args) = &mut segment.arguments {
+                if let Some(syn::GenericArgument::Type(inner)) = args.args.first_mut() {
+                    *inner = rebuild_with_full_type(inner);
                 }
             }
         }
     }
-    ty
+    out
 }
 
 #[cfg(test)]
@@ -1043,6 +1207,125 @@ mod tests {
     }
 
     #[test]
+    fn unknown_and_malformed_field_keys_are_errors() {
+        let cases: Vec<(syn::Field, &str)> = vec![
+            (
+                syn::parse_quote! { #[graphql(nestd)] a: Option<String> },
+                "unknown `#[graphql(…)]` key `nestd` on a field: expected `nested`, `args(…)`, \
+                 `on = …`, `typename`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(full_type = Issue)] a: Option<String> },
+                "unknown `#[graphql(…)]` key `full_type` on a field",
+            ),
+            (
+                syn::parse_quote! { #[graphql(nested, a::b)] a: Option<String> },
+                "unknown `#[graphql(…)]` key `a::b` on a field",
+            ),
+            (
+                syn::parse_quote! { #[graphql(nested = true)] a: Option<String> },
+                "`nested` takes no value",
+            ),
+            (
+                syn::parse_quote! { #[graphql(typename(x))] a: Option<String> },
+                "`typename` takes no value",
+            ),
+            (
+                syn::parse_quote! { #[graphql(on)] a: Option<String> },
+                "expected `on = <possible type>`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(on = "Issue")] a: Option<String> },
+                "expected identifier",
+            ),
+            (
+                syn::parse_quote! { #[graphql(args = 3)] a: Option<String> },
+                "expected `args(name = value, …)`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(args(first))] a: Option<String> },
+                "expected `=`",
+            ),
+        ];
+        for (field, expected) in cases {
+            let err = parse_field_attrs(&field).err().expect(expected);
+            assert!(
+                err.to_string().contains(expected),
+                "{expected:?} not in {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_and_malformed_struct_keys_are_errors() {
+        let cases: Vec<(DeriveInput, &str)> = vec![
+            (
+                syn::parse_quote! { #[graphql(full_typ = Issue)] struct S { a: Option<String> } },
+                "unknown `#[graphql(…)]` key `full_typ` on a struct: expected `full_type = …`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(nested)] struct S { a: Option<String> } },
+                "unknown `#[graphql(…)]` key `nested` on a struct",
+            ),
+            (
+                syn::parse_quote! { #[graphql(full_type)] struct S { a: Option<String> } },
+                "expected `=`",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Issue)]
+                    #[graphql(full_type = Team)]
+                    struct S { a: Option<String> }
+                },
+                "`full_type` is repeated on this struct",
+            ),
+        ];
+        for (input, expected) in cases {
+            let err = expand_error(input);
+            assert!(err.contains(expected), "{expected:?} not in {err:?}");
+        }
+    }
+
+    #[test]
+    fn nested_type_is_rebuilt_with_the_leaf_full_type() {
+        let rebuilt = |ty: Type| {
+            let out = rebuild_with_full_type(&ty);
+            quote!(#out).to_string().replace(' ', "")
+        };
+        assert_eq!(
+            rebuilt(syn::parse_quote!(Option<Vec<LabelRow>>)),
+            "Option<Vec<<LabelRowas::lineark_sdk::GraphQLFields>::FullType>>"
+        );
+        assert_eq!(
+            rebuilt(syn::parse_quote!(std::option::Option<Box<IssueRef>>)),
+            "std::option::Option<<IssueRefas::lineark_sdk::GraphQLFields>::FullType>"
+        );
+        assert_eq!(
+            rebuilt(syn::parse_quote!(Option<Vec<Box<LabelRow>>>)),
+            "Option<Vec<<LabelRowas::lineark_sdk::GraphQLFields>::FullType>>"
+        );
+        assert_eq!(
+            rebuilt(syn::parse_quote!(Box<UserRef>)),
+            "<UserRefas::lineark_sdk::GraphQLFields>::FullType"
+        );
+        // A `macro_rules!` `$t:ty` arrives wrapped in an invisible group.
+        let grouped = Type::Group(syn::TypeGroup {
+            group_token: Default::default(),
+            elem: Box::new(syn::parse_quote!(Vec<IssueRef>)),
+        });
+        assert_eq!(
+            rebuilt(grouped.clone()),
+            "Vec<<IssueRefas::lineark_sdk::GraphQLFields>::FullType>"
+        );
+        assert!(!is_option(&grouped));
+        assert!(is_option(&syn::parse_quote!((Option<IssueRef>))));
+        assert_eq!(
+            rebuilt(syn::parse_quote!(Connection<LabelRow>)),
+            "<Connection<LabelRow>as::lineark_sdk::GraphQLFields>::FullType"
+        );
+    }
+
+    #[test]
     fn repeated_keys_are_errors() {
         let two_attrs: syn::Field = syn::parse_quote! {
             #[graphql(on = IssueNotification)]
@@ -1065,8 +1348,8 @@ mod tests {
         }
     }
 
-    /// `expand`'s error on an enum, or a panic if it expands.
-    fn enum_error(input: DeriveInput) -> String {
+    /// `expand`'s error on a struct or enum, or a panic if it expands.
+    fn expand_error(input: DeriveInput) -> String {
         match expand(&input) {
             Ok(_) => panic!("expected an error"),
             Err(err) => err.to_string(),
@@ -1182,7 +1465,7 @@ mod tests {
             ),
         ];
         for (input, expected) in cases {
-            let err = enum_error(input);
+            let err = expand_error(input);
             assert!(err.contains(expected), "{expected:?} not in {err:?}");
         }
     }
@@ -1240,7 +1523,7 @@ mod tests {
             ),
         ];
         for (input, expected) in cases {
-            let err = enum_error(input);
+            let err = expand_error(input);
             assert!(err.contains(expected), "{expected:?} not in {err:?}");
         }
     }

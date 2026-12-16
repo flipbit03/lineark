@@ -208,6 +208,8 @@ The derive macro is re-exported by `lineark-sdk` — **you don't need to add `li
 use lineark_sdk::GraphQLFields; // gives you both the trait AND #[derive(GraphQLFields)]
 ```
 
+The generated code names the trait by its full path (`::lineark_sdk::GraphQLFields`), so `#[derive(lineark_sdk::GraphQLFields)]` works without importing it; a crate that renames the `lineark-sdk` dependency must keep the name `lineark_sdk`.
+
 Custom types **must** include `#[graphql(full_type = X)]` pointing to the corresponding generated type — this is required for the type to satisfy the query's `FullType` constraint, and it also validates your fields at compile time (misspelled or nonexistent fields are a compile error):
 
 ```rust
@@ -279,6 +281,26 @@ if issue.labels.page_info.has_next_page { /* more labels than this page */ }
 ```
 
 `Connection<LabelRow>`'s full type is the schema's connection type for `LabelRow`'s full type: `IssueLabelConnection`, which is what the parent field `Issue.labels` holds. Codegen links each node type to its connection (the `ConnectionOf` trait), so there's no wrapper struct to write.
+
+Nested fields are checked against the field's schema type: the nested struct's `full_type` must be the type of that field. `Option` and `Vec` around it are matched like on scalar fields (a lean `T` or `Option<T>` for a schema `Option<T>`), and `Box` is ignored: box a nested field or not, whatever the generated type does (codegen boxes only to break type cycles). Write the wrappers out (`Option<Vec<LabelRow>>`, or through a `macro_rules!` type): a type alias like `type Rows = Vec<LabelRow>;` isn't seen through and is taken for the nested struct. A struct reused for a field of another type is a compile error, even when its field names happen to exist on both:
+
+```rust
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct IssueRow {
+    #[graphql(nested)]
+    team: Option<LeanUser>, // LeanUser has `full_type = User`, but Issue.team is a Team
+}
+```
+
+```text
+error[E0277]: field type `Option<User>` does not match the schema type `Option<Box<Team>>`
+   = note: if this is a `#[graphql(nested)]` field, the nested struct's `full_type` must be the schema type of this field
+```
+
+The same goes for `Connection<Row>` (`labels: Connection<IssueRow>` on `Issue` is refused: `Issue.labels` is an `IssueLabelConnection`, not an `IssueConnection`) and for fields in `on = X` fragments, checked against `X`'s field.
+
+`#[graphql(…)]` keys are strict: a struct takes only `full_type = …`, a field takes `nested`, `args(…)`, `on = …` and `typename`. Anything else (`#[graphql(nestd)]`), a repeated key or a malformed value is a compile error at the offending tokens.
 
 Root connection queries (`client.issues::<T>()…send()`) select the same four `pageInfo` fields, so `has_previous_page` and `start_cursor` are filled and `.last()`/`.before()` paging works backward.
 

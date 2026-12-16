@@ -292,6 +292,16 @@ impl<T: GraphQLFields> GraphQLFields for Vec<T> {
 /// Validates that a full type's field type `Self` is compatible with a custom
 /// type's field type `Custom`. Covers common wrapping patterns used in
 /// generated types (`Option`, `Box`, `Vec`).
+///
+/// For a `#[graphql(nested)]` field, `Custom` is the field's type with its leaf
+/// replaced by the leaf's `FullType` and `Box` dropped (`Option<Box<TeamRef>>` →
+/// `Option<Team>`), so the nested struct's `full_type` must be the schema type of
+/// the field.
+#[diagnostic::on_unimplemented(
+    message = "field type `{Custom}` does not match the schema type `{Self}`",
+    note = "if this is a `#[graphql(nested)]` field, the nested struct's `full_type` must be the \
+            schema type of this field"
+)]
 pub trait FieldCompatible<Custom> {}
 
 // Exact match
