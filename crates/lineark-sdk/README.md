@@ -294,6 +294,25 @@ match client.issue::<Issue>("ENG-123".into()).await {
 - `is_not_found()`, `is_conflict()` (an entity with that id already exists: a create with a client-chosen `id` is idempotent), `is_rate_limited()`
 - `code()`, `status()`, `user_message()`, `graphql_errors()`; each `GraphQLError` has `code()`, `error_type()`, `user_message()`, `is_user_error()`
 
+### Partial results
+
+GraphQL can answer with data *and* errors: when one field of one node fails, Linear nulls it and returns the rest. lineark still returns `Err(LinearError::GraphQL { .. })` (nothing silently succeeds), but the error carries the data it got, so a polling service can use the rows that worked:
+
+```rust
+match client.issues::<Row>().first(50).send().await {
+    Ok(conn) => handle(conn.nodes),
+    Err(e) => match e.partial_data::<Connection<Row>>() {
+        Some(Ok(conn)) => {
+            eprintln!("partial result: {:?}", e.graphql_errors()); // each error's `path` says what failed
+            handle(conn.nodes)
+        }
+        _ => return Err(e.into()),
+    },
+}
+```
+
+`partial_data` is `Some(Err(_))` when the data doesn't fit your type (typically a non-`Option` field the failure nulled): lean types with `Option` fields survive partial results best. Only HTTP 2xx responses carry partial data; the CLI keeps failing on them.
+
 ### Timeouts and retries
 
 Every GraphQL request has a 10 s connect timeout and a 60 s overall timeout; change the latter with `.with_timeout(Duration)`. File uploads and downloads aren't limited in total, but fail when no data arrives for that long.

@@ -197,6 +197,7 @@ mod tests {
             errors: vec![],
             query_name: None,
             status,
+            partial: None,
         }
     }
 

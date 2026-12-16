@@ -515,6 +515,22 @@ impl Client {
                 *ra = retry_after;
                 *info = rate_limit.map(Box::new);
             }
+            // A 2xx with both data and errors is a partial result: keep the data at
+            // the operation's path, for `LinearError::partial_data`. (A 4xx with
+            // errors is a refused request, whatever data it carries.)
+            if let LinearError::GraphQL {
+                partial,
+                status: 200..=299,
+                ..
+            } = &mut err
+            {
+                *partial = parsed
+                    .ok()
+                    .and_then(|r| r.data)
+                    .and_then(|data| value_at(data, path).ok())
+                    .filter(|v| !v.is_null())
+                    .map(|v| Box::new(error::PartialData(v)));
+            }
             return Err(err);
         }
         let gql_response = parsed.map_err(|_| LinearError::HttpError {
@@ -612,7 +628,19 @@ impl Client {
                 variables,
                 &[data_path],
             )
-            .await?;
+            .await
+            .map_err(|mut err| {
+                // A partial result holds the payload: narrow it to the entity, the
+                // type this call returns.
+                if let LinearError::GraphQL { partial, .. } = &mut err {
+                    *partial = partial
+                        .take()
+                        .and_then(|p| p.0.get(entity_field).cloned())
+                        .filter(|v| !v.is_null())
+                        .map(|v| Box::new(error::PartialData(v)));
+                }
+                err
+            })?;
 
         // Check success field.
         if payload.get("success").and_then(|v| v.as_bool()) != Some(true) {
@@ -1211,6 +1239,198 @@ mod tests {
             err.to_string().starts_with("Configuration error: "),
             "{err}"
         );
+    }
+
+    // ── Partial results ──────────────────────────────────────────────────────
+
+    #[derive(Debug, serde::Deserialize)]
+    struct LooseRow {
+        id: String,
+        title: Option<String>,
+    }
+
+    #[derive(Debug, serde::Deserialize)]
+    #[allow(dead_code)]
+    struct StrictRow {
+        id: String,
+        title: String,
+    }
+
+    impl crate::GraphQLFields for LooseRow {
+        type FullType = crate::generated::types::Issue;
+        fn selection() -> String {
+            "id title".into()
+        }
+    }
+
+    fn partial_issues() -> serde_json::Value {
+        serde_json::json!({
+            "data": { "issues": {
+                "nodes": [
+                    { "id": "a", "title": "A" },
+                    { "id": "b", "title": null },
+                    { "id": "c", "title": "C" }
+                ],
+                "pageInfo": { "hasNextPage": false, "endCursor": null }
+            } },
+            "errors": [{
+                "message": "Internal server error",
+                "path": ["issues", "nodes", 1, "title"],
+                "extensions": { "code": "INTERNAL_SERVER_ERROR" }
+            }]
+        })
+    }
+
+    async fn issues_error(status: u16, body: serde_json::Value) -> LinearError {
+        let (_s, client) = {
+            let server = MockServer::start().await;
+            Mock::given(method("POST"))
+                .respond_with(ResponseTemplate::new(status).set_body_json(body))
+                .mount(&server)
+                .await;
+            let client = Client::from_token("token")
+                .unwrap()
+                .with_api_base(&server.uri())
+                .unwrap();
+            (server, client)
+        };
+        client.issues::<LooseRow>().send().await.unwrap_err()
+    }
+
+    #[tokio::test]
+    async fn partial_list_is_error_with_data() {
+        let err = issues_error(200, partial_issues()).await;
+        assert!(matches!(err, LinearError::GraphQL { .. }), "{err:?}");
+        let conn = err
+            .partial_data::<Connection<LooseRow>>()
+            .expect("partial data")
+            .expect("fits a type with Option fields");
+        assert_eq!(conn.nodes.len(), 3);
+        assert_eq!(conn.nodes[1].id, "b");
+        assert_eq!(conn.nodes[1].title, None);
+        assert_eq!(conn.nodes[2].title.as_deref(), Some("C"));
+        // The error's path says which part failed.
+        let path = err.graphql_errors()[0].path.clone().unwrap();
+        assert_eq!(path[1], "nodes");
+    }
+
+    #[tokio::test]
+    async fn partial_into_strict_type_is_some_err() {
+        let err = issues_error(200, partial_issues()).await;
+        assert!(matches!(
+            err.partial_data::<Connection<StrictRow>>(),
+            Some(Err(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn null_data_path_is_no_partial() {
+        let mut body = partial_issues();
+        body["data"]["issues"] = serde_json::Value::Null;
+        let err = issues_error(200, body).await;
+        assert!(err.partial_data::<serde_json::Value>().is_none(), "{err:?}");
+    }
+
+    #[tokio::test]
+    async fn no_data_is_no_partial() {
+        let mut body = partial_issues();
+        body.as_object_mut().unwrap().remove("data");
+        let err = issues_error(200, body).await;
+        assert!(
+            matches!(err, LinearError::GraphQL { partial: None, .. }),
+            "{err:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn http_400_with_data_is_no_partial() {
+        let err = issues_error(400, partial_issues()).await;
+        assert!(
+            matches!(
+                err,
+                LinearError::GraphQL {
+                    status: 400,
+                    partial: None,
+                    ..
+                }
+            ),
+            "{err:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn nested_path_partial() {
+        let server = MockServer::start().await;
+        let body = serde_json::json!({
+            "data": { "issue": { "history": { "nodes": [{ "id": "h1" }] } } },
+            "errors": [{ "message": "boom", "path": ["issue", "history", "nodes", 0, "actor"] }]
+        });
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body))
+            .mount(&server)
+            .await;
+        let client = Client::from_token("t")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        let err = client
+            .execute_at::<serde_json::Value>(
+                OperationKind::Query,
+                Some("H"),
+                "query H { issue(id: \"x\") { history { nodes { id actor { id } } } } }",
+                serde_json::json!({}),
+                &["issue", "history"],
+            )
+            .await
+            .unwrap_err();
+        let history = err.partial_data::<serde_json::Value>().unwrap().unwrap();
+        assert_eq!(history["nodes"][0]["id"], "h1");
+    }
+
+    #[tokio::test]
+    async fn mutation_partial_is_the_entity() {
+        let server = MockServer::start().await;
+        let body = serde_json::json!({
+            "data": { "issueCreate": { "success": true, "issue": { "id": "i-1", "title": null } } },
+            "errors": [{ "message": "boom", "path": ["issueCreate", "issue", "title"] }]
+        });
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body))
+            .mount(&server)
+            .await;
+        let client = Client::from_token("t")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        let err = client
+            .execute_mutation::<serde_json::Value>(
+                "IssueCreate",
+                "mutation IssueCreate { issueCreate { success issue { id title } } }",
+                serde_json::json!({}),
+                "issueCreate",
+                "issue",
+            )
+            .await
+            .unwrap_err();
+        let issue = err.partial_data::<LooseRow>().unwrap().unwrap();
+        assert_eq!(issue.id, "i-1");
+        assert_eq!(issue.title, None);
+    }
+
+    #[tokio::test]
+    async fn debug_hides_partial_data() {
+        let err = issues_error(200, partial_issues()).await;
+        let debug = format!("{err:?}");
+        assert!(debug.contains("PartialData(<"), "{debug}");
+        assert!(!debug.contains("\"A\""), "{debug}");
+    }
+
+    #[tokio::test]
+    async fn display_does_not_print_partial() {
+        let err = issues_error(200, partial_issues()).await;
+        let text = err.to_string();
+        assert!(text.contains("Internal server error"), "{text}");
+        assert!(!text.contains("\"A\"") && !text.contains("\"C\""), "{text}");
     }
 
     #[tokio::test]
