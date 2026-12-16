@@ -88,7 +88,8 @@ pub fn is_connection_type(name: &str, object_map: &HashMap<&str, &ObjectDef>) ->
 }
 
 /// Why codegen can't emit this root query yet, if it can't: its result (or a
-/// connection's node type) is not an object type that codegen emits.
+/// connection's node type) is not an object type that codegen emits, or that
+/// object has nothing to select.
 pub fn unsupported_reason(
     field: &FieldDef,
     object_map: &HashMap<&str, &ObjectDef>,
@@ -101,7 +102,13 @@ pub fn unsupported_reason(
         return_type
     };
     let kind = match type_kind_map.get(checked) {
-        Some(TypeKind::Object) if object_map.contains_key(checked) => return None,
+        Some(TypeKind::Object) => match object_map.get(checked) {
+            Some(obj) if crate::emit_types::selection_fields(obj, type_kind_map).is_empty() => {
+                return Some(no_selection_message(&field.name, checked));
+            }
+            Some(_) => return None,
+            None => "unknown type",
+        },
         Some(TypeKind::Interface) => "interface",
         Some(TypeKind::Union) => "union",
         Some(TypeKind::Scalar) => "scalar",
@@ -112,6 +119,13 @@ pub fn unsupported_reason(
         "operation '{}' returns {} '{}', which codegen doesn't emit yet",
         field.name, kind, checked
     ))
+}
+
+/// The refusal for an operation whose full type has an empty selection.
+pub fn no_selection_message(operation: &str, type_name: &str) -> String {
+    format!(
+        "operation '{operation}' returns '{type_name}', which has no scalar fields to select; codegen can't express it yet"
+    )
 }
 
 /// The element type of a connection's `nodes` field.
@@ -626,6 +640,7 @@ mod tests {
         type RateLimitPayload { kind: String! remaining: Float! }
         type Template { id: ID! name: String! }
         type NotificationConnection { nodes: [Notification!]! pageInfo: PageInfo! }
+        type SuggestionsPayload { suggestions: [Issue!]! }
         type Query {
             issues(first: Int): IssueConnection!
             searchIssues(term: String!): IssueSearchPayload!
@@ -634,6 +649,7 @@ mod tests {
             templateSearch(type: String): [Template!]!
             notification(id: String!): Notification!
             notifications(first: Int): NotificationConnection!
+            suggestions(id: String!): SuggestionsPayload!
         }
     "#;
 
@@ -719,5 +735,13 @@ mod tests {
     )]
     fn connection_of_interface_panics_with_operation_name() {
         emit_one("notifications");
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "operation 'suggestions' returns 'SuggestionsPayload', which has no scalar fields to select; codegen can't express it yet"
+    )]
+    fn empty_selection_panics_with_operation_name() {
+        emit_one("suggestions");
     }
 }

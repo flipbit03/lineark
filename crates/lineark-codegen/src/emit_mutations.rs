@@ -155,6 +155,13 @@ fn emit_mutation(
     }
 
     if let Some((entity_field_name, entity_type_name, is_list)) = entity_info {
+        let entity_obj = object_map[entity_type_name.as_str()];
+        if crate::emit_types::selection_fields(entity_obj, type_kind_map).is_empty() {
+            panic!(
+                "operation '{}' returns '{}' in '{}', which has no scalar fields to select; codegen can't express it yet",
+                field.name, entity_type_name, entity_field_name
+            );
+        }
         let entity_type_ident = quote::format_ident!("{}", entity_type_name);
         let type_hint =
             format!(" Full type: [`{entity_type_name}`](super::types::{entity_type_name})");
@@ -211,6 +218,18 @@ fn emit_mutation(
         for pf in &payload_obj.fields {
             let base = pf.ty.base_name();
             if matches!(type_kind_map.get(base), Some(TypeKind::Object)) {
+                let nested = object_map.get(base).unwrap_or_else(|| {
+                    panic!(
+                        "operation '{}': object '{}' not in the schema",
+                        field.name, base
+                    )
+                });
+                if crate::emit_types::selection_fields(nested, type_kind_map).is_empty() {
+                    panic!(
+                        "operation '{}' returns '{}' in '{}', which has no scalar fields to select; codegen can't express it yet",
+                        field.name, base, pf.name
+                    );
+                }
                 let efn = &pf.name;
                 let type_ident = quote::format_ident!("{}", base);
                 entity_selection_exprs.push(quote! {
@@ -230,6 +249,12 @@ fn emit_mutation(
         let query_suffix = " } }";
 
         let has_entities = !entity_selection_exprs.is_empty();
+        if !has_entities && scalar_parts.is_empty() {
+            panic!(
+                "{}",
+                crate::emit_queries::no_selection_message(&field.name, payload_type_name)
+            );
+        }
         let response_parts_decl = if has_entities {
             quote! { let mut response_parts: Vec<String> = vec![#(#scalar_parts.to_string()),*]; }
         } else {
@@ -371,12 +396,14 @@ mod tests {
         type AuthResolverResponse { id: String! email: String users: [User!]! }
         type IssuePayload { success: Boolean! issue: Issue lastSyncId: Float! }
         type ChallengePayload { success: Boolean! }
+        type SyncOnlyPayload { lastSyncId: Float! }
         type Mutation {
             googleUserAccountAuth(code: String!): AuthResolverResponse!
             issueCreate(input: String!): IssuePayload!
             refreshData(type: String, id: String!): ChallengePayload!
             challenge: ChallengePayload!
             ping: Boolean!
+            syncOnly(id: String!): SyncOnlyPayload!
         }
     "#;
 
@@ -433,5 +460,13 @@ mod tests {
     #[should_panic(expected = "operation 'ping' returns scalar 'Boolean'")]
     fn non_object_result_panics_with_operation_name() {
         emit_one("ping");
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "operation 'syncOnly' returns 'SyncOnlyPayload', which has no scalar fields to select"
+    )]
+    fn mutation_with_empty_selection_panics() {
+        emit_one("syncOnly");
     }
 }

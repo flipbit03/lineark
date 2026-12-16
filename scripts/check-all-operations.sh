@@ -4,9 +4,10 @@
 # restored afterwards, pass or fail. A manual check (about a minute), not part
 # of `make check`.
 #
-# Left out: the operations whose result is an interface or a union, which
-# codegen refuses until it emits those types (#214). Renamed: the two queries
-# whose default method names collide with mutations.
+# Left out: the operations codegen refuses: results that are an interface or a
+# union, until it emits those types (#214), and `issueRepositorySuggestions`,
+# whose payload has no scalar fields to select. Renamed: the two queries whose
+# default method names collide with mutations.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -21,18 +22,22 @@ fi
 OPS=schema/operations.toml
 SCHEMA=schema/schema.graphql
 BACKUP="$(mktemp)"
+LOG=""
 cp "$OPS" "$BACKUP"
 
+# Restore the whole tree (codegen also runs `cargo fmt -p lineark-sdk`); safe
+# because the tree was clean on entry.
 restore() {
     local status=$?
     cp "$BACKUP" "$OPS"
-    rm -f "$BACKUP"
-    git checkout -- "$OPS" crates/lineark-sdk/src/generated
+    rm -f "$BACKUP" "${LOG:-}"
+    git checkout -- .
     exit "$status"
 }
 trap restore EXIT
 
-REFUSED=" notification notifications inboxNotifications notificationSubscription notificationSubscriptions organizationInviteDetails "
+REFUSED=" notification notifications inboxNotifications notificationSubscription notificationSubscriptions organizationInviteDetails issueRepositorySuggestions "
+REFUSED_COUNT=$(echo $REFUSED | wc -w)
 
 # Field names of `type <root> { … }` in the SDL (one field per line, with an
 # optional one-line "description" in front).
@@ -67,7 +72,27 @@ root_fields() {
 
 echo "check-all-operations: $(grep -c ' = ' "$OPS") operations enabled"
 
-cargo run -p lineark-codegen
+LOG="$(mktemp)"
+cargo run -p lineark-codegen | tee "$LOG"
+
+# Guard against a vacuous pass (e.g. the SDL format changed and the field
+# extraction above found nothing): codegen's own parser must agree that every
+# root operation but the refused ones is enabled.
+count() { sed -nE "s/.* ([0-9]+) $1.*/\1/p" "$LOG" | head -n1; }
+query_fields=$(count "query fields")
+mutation_fields=$(count "mutation fields")
+allowed_queries=$(count "allowed queries")
+allowed_mutations=$(count "allowed mutations")
+if [ -z "$query_fields" ] || [ -z "$mutation_fields" ] \
+    || [ -z "$allowed_queries" ] || [ -z "$allowed_mutations" ] \
+    || [ "$query_fields" -eq 0 ] || [ "$mutation_fields" -eq 0 ] \
+    || [ "$allowed_queries" -ne $((query_fields - REFUSED_COUNT)) ] \
+    || [ "$allowed_mutations" -ne "$mutation_fields" ]; then
+    echo "check-all-operations: enabled ${allowed_queries:-?} queries and ${allowed_mutations:-?} mutations," \
+        "expected $((${query_fields:-0} - REFUSED_COUNT)) of ${query_fields:-?} and ${mutation_fields:-?}" >&2
+    exit 1
+fi
+
 cargo clippy -p lineark-sdk -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc -p lineark-sdk --no-deps
 
