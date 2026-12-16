@@ -2914,3 +2914,152 @@ fn usage_includes_notifications() {
         ))
         .stdout(predicate::str::contains("--unread"));
 }
+
+// ── Issue identifiers are looked up exactly ─────────────────────────────────
+
+/// Finds `search_issues` (a method call or a path, e.g.
+/// `queries::search_issues(..)`) outside a match arm on `IssuesAction::Search`,
+/// naming the enclosing function.
+#[derive(Default)]
+struct SearchIssuesUses {
+    in_search_arm: bool,
+    current_fn: String,
+    outside: Vec<String>,
+}
+
+impl SearchIssuesUses {
+    fn hit(&mut self) {
+        if !self.in_search_arm {
+            self.outside.push(self.current_fn.clone());
+        }
+    }
+}
+
+/// Whether `pat` matches `IssuesAction::Search` (a struct, tuple-struct or unit pattern).
+fn is_issues_search_pattern(pat: &syn::Pat) -> bool {
+    let path = match pat {
+        syn::Pat::Struct(p) => &p.path,
+        syn::Pat::TupleStruct(p) => &p.path,
+        syn::Pat::Path(p) => &p.path,
+        syn::Pat::Or(p) => return p.cases.iter().any(is_issues_search_pattern),
+        _ => return false,
+    };
+    let names: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
+    names.ends_with(&["IssuesAction".to_string(), "Search".to_string()])
+}
+
+impl<'ast> syn::visit::Visit<'ast> for SearchIssuesUses {
+    fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
+        let outer = std::mem::replace(&mut self.current_fn, f.sig.ident.to_string());
+        syn::visit::visit_item_fn(self, f);
+        self.current_fn = outer;
+    }
+
+    fn visit_impl_item_fn(&mut self, f: &'ast syn::ImplItemFn) {
+        let outer = std::mem::replace(&mut self.current_fn, f.sig.ident.to_string());
+        syn::visit::visit_impl_item_fn(self, f);
+        self.current_fn = outer;
+    }
+
+    fn visit_arm(&mut self, arm: &'ast syn::Arm) {
+        let outer = self.in_search_arm;
+        self.in_search_arm |= is_issues_search_pattern(&arm.pat);
+        syn::visit::visit_arm(self, arm);
+        self.in_search_arm = outer;
+    }
+
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        if call.method == "search_issues" {
+            self.hit();
+        }
+        syn::visit::visit_expr_method_call(self, call);
+    }
+
+    fn visit_expr_path(&mut self, p: &'ast syn::ExprPath) {
+        if p.path
+            .segments
+            .last()
+            .is_some_and(|s| s.ident == "search_issues")
+        {
+            self.hit();
+        }
+        syn::visit::visit_expr_path(self, p);
+    }
+}
+
+/// The functions of `src` (outside `#[cfg(test)] mod … { … }`) that use
+/// `search_issues` outside the `IssuesAction::Search` arm.
+fn search_issues_outside_search(src: &str) -> Vec<String> {
+    let in_test = test_module_lines(src);
+    let code: String = src
+        .lines()
+        .zip(&in_test)
+        .map(|(l, &t)| {
+            if t {
+                "\n".to_string()
+            } else {
+                format!("{l}\n")
+            }
+        })
+        .collect();
+    let file = syn::parse_file(&code).unwrap();
+    let mut v = SearchIssuesUses::default();
+    syn::visit::Visit::visit_file(&mut v, &file);
+    v.outside
+}
+
+#[test]
+fn search_guard_allows_only_the_search_arm() {
+    let src = r#"
+async fn run(action: IssuesAction, client: &Client) {
+    match action {
+        IssuesAction::Search { query, .. } => {
+            let _ = client.search_issues::<SearchSummary>(query).first(5);
+        }
+        IssuesAction::Read { identifier } => {
+            let _ = client.search_issues::<Lookup>(identifier);
+        }
+    }
+}
+
+// client.search_issues in a comment does not count.
+async fn resolve(client: &Client) {
+    let _ = "search_issues in a string does not count";
+    let _ = lineark_sdk::generated::queries::search_issues::<Lookup>(client, "x");
+}
+
+#[cfg(test)]
+mod tests {
+    fn t(client: &Client) { let _ = client.search_issues::<Lookup>("x"); }
+}
+"#;
+    assert_eq!(search_issues_outside_search(src), vec!["run", "resolve"]);
+}
+
+/// Identifiers are resolved with `issue(id:)`, an exact lookup. `searchIssues` is a
+/// ranked text search limited to 30 requests per minute, so only `issues search`,
+/// which wants text search, may use it.
+#[test]
+fn search_issues_only_in_issues_search() {
+    let mut files = Vec::new();
+    rust_files(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut files,
+    );
+    assert!(files.len() > 10, "found only {files:?}");
+    let mut hits = Vec::new();
+    let mut allowed = 0;
+    for path in files {
+        let src = std::fs::read_to_string(&path).unwrap();
+        allowed += src.matches(".search_issues").count();
+        for f in search_issues_outside_search(&src) {
+            hits.push(format!("{}: fn {f}", path.display()));
+        }
+    }
+    assert!(allowed > 0, "the guard found no `.search_issues` at all");
+    assert!(
+        hits.is_empty(),
+        "resolve issues with helpers::lookup_issue / resolve_issue_id (issue(id:)); \
+         `search_issues` belongs only to the IssuesAction::Search handler: {hits:?}"
+    );
+}

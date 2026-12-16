@@ -1406,8 +1406,9 @@ mod online {
     }
 
     // ── Issues unarchive by human identifier ───────────────────────────────────
-    // Regression test: resolve_issue_id must include archived issues in search,
-    // otherwise `lineark issues unarchive CAD-XXXX` fails with "not found".
+    // Regression test: resolve_issue_id must find archived issues (it looks them up
+    // with issue(id:)), otherwise `lineark issues unarchive CAD-XXXX` fails with
+    // "not found".
 
     #[test_with::runtime_ignore_if(no_online_test_token)]
     fn issues_unarchive_by_human_identifier() {
@@ -1470,11 +1471,10 @@ mod online {
         std::thread::sleep(std::time::Duration::from_secs(5));
 
         // Unarchive using the HUMAN identifier (e.g. CAD-1234), not the UUID.
-        // This is the regression case: search_issues must include_archived(true)
-        // for resolve_issue_id to find archived issues.
+        // This is the regression case: resolve_issue_id must find archived issues.
         //
-        // Linear's search index is async — the newly created+archived issue may
-        // not be searchable immediately. Retry with generous backoff to avoid flakiness.
+        // Linear is eventually consistent; retry with generous backoff to avoid
+        // flakiness.
         let stdout = retry_with_backoff(12, || {
             let output = lineark()
                 .args([
@@ -1505,6 +1505,102 @@ mod online {
 
         // Clean up.
         delete_issue(&issue_id);
+    }
+
+    // ── Issues read of an archived issue ───────────────────────────────────────
+    // `issues read <identifier>` looks the issue up with issue(id:), which returns
+    // archived issues too (#225).
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn issues_read_archived_issue() {
+        let token = test_token();
+        let unique_name = format!(
+            "[test] read archived {}",
+            &uuid::Uuid::new_v4().to_string()[..8]
+        );
+
+        let team = create_test_team();
+        let team_key = team.key.clone();
+
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "issues",
+            "create",
+            &unique_name,
+            "--team",
+            &team_key,
+            "--priority",
+            "4",
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let created: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let issue_id = created["id"].as_str().unwrap().to_string();
+        let _issue_guard = IssueGuard {
+            token: token.clone(),
+            id: issue_id.clone(),
+        };
+        let identifier = created["identifier"]
+            .as_str()
+            .expect("created issue should have identifier (e.g. CAD-1234)")
+            .to_string();
+
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "archive",
+                &identifier,
+            ])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues archive should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+
+        // Read by identifier; the archive may take a moment to show.
+        let detail = retry_with_backoff(8, || {
+            let output = lineark()
+                .args([
+                    "--api-token",
+                    &token,
+                    "--format",
+                    "json",
+                    "issues",
+                    "read",
+                    &identifier,
+                ])
+                .output()
+                .expect("failed to execute lineark");
+            let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+            let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+            if !output.status.success() {
+                return Err(format!("stdout: {stdout}\nstderr: {stderr}"));
+            }
+            let detail: serde_json::Value =
+                serde_json::from_str(&stdout).map_err(|e| format!("not JSON ({e}): {stdout}"))?;
+            if detail["archivedAt"].is_string() {
+                Ok(detail)
+            } else {
+                Err(format!("archivedAt not set yet: {stdout}"))
+            }
+        })
+        .expect("issues read of an archived issue should succeed and show archivedAt");
+        assert_eq!(detail["id"], issue_id.as_str());
+        assert_eq!(detail["identifier"], identifier.as_str());
     }
 
     // ── Issues delete ──────────────────────────────────────────────────────────

@@ -12,9 +12,10 @@ use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{
-    ensure_single_id, filter, parse_priority, read_text_arg, resolve_cycle_id, resolve_issue_id,
-    resolve_label_ids, resolve_project_id, resolve_team_id, resolve_user_id_or_me, split_ids,
-    viewer_id, with_mention_hint, CycleRef, IssueSearchLookup, ProjectRef, StateRef, TeamRef,
+    ensure_single_id, filter, lookup_issue, note_if_moved, parse_priority, read_text_arg,
+    resolve_cycle_id, resolve_issue_id, resolve_label_ids, resolve_project_id, resolve_team_id,
+    resolve_user_id_or_me, split_ids, viewer_id, with_mention_hint, CycleRef, ProjectRef, StateRef,
+    TeamRef,
 };
 use super::issue_edit::{apply_edits, parse_edits_file, Edit};
 use crate::output::{self, Format, Nodes};
@@ -126,6 +127,8 @@ pub enum IssuesAction {
         show_done: bool,
     },
     /// Show full details for a single issue, including assignee, state, project, cycle, parent, labels, description, creator, botActor, attachments (e.g. linked PRs), sub-issues, and comments.
+    ///
+    /// Accepts a UUID or an identifier (ENG-123), archived issues included. If the issue moved to another team, its old identifier works when Linear still resolves it, and a note on stderr gives the new one.
     ///
     /// Lists (comments, sub-issues, relations, labels, attachments) show the first 250 entries; a note on stderr says when there are more.
     Read {
@@ -912,19 +915,6 @@ struct LinkedAttachment {
     source_type: Option<String>,
 }
 
-/// The issue's UUID for `identifier` (an identifier or a UUID, any case), read with
-/// `issue(id:)`: an unknown issue is Linear's not-found error (exit 5), and a fresh
-/// issue needs no search index.
-async fn lookup_issue_id(client: &Client, identifier: &str) -> anyhow::Result<String> {
-    ensure_single_id(identifier)?;
-    client
-        .issue::<IssueIdRef>(identifier.to_string())
-        .await
-        .map_err(anyhow::Error::from)?
-        .id
-        .ok_or_else(|| anyhow::anyhow!("Linear returned issue '{identifier}' without an id"))
-}
-
 /// The issue's attachments with exactly `url`: the issue's own `attachments`, filtered
 /// by URL on Linear's side (an issue has few, so every page is read).
 async fn issue_attachments_for_url(
@@ -1578,7 +1568,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             url,
             title,
         } => {
-            let issue_id = lookup_issue_id(client, &identifier).await?;
+            let issue_id = resolve_issue_id(client, &identifier).await?;
             let existing = issue_attachments_for_url(client, &issue_id, &url).await?;
             let attachment = match (existing.into_iter().next(), title) {
                 (Some(a), Some(title)) if a.title.as_deref() != Some(title.as_str()) => {
@@ -1612,7 +1602,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             }
         }
         IssuesAction::Unlink { identifier, url } => {
-            let issue_id = lookup_issue_id(client, &identifier).await?;
+            let issue_id = resolve_issue_id(client, &identifier).await?;
             let existing = issue_attachments_for_url(client, &issue_id, &url).await?;
             if existing.is_empty() {
                 eprintln!("Note: {url} is not linked to {identifier}.");
@@ -2079,45 +2069,13 @@ fn print_search_list(items: &[&SearchSummary], format: Format) {
     output::print_table(&rows, format);
 }
 
-/// Read a single issue by identifier (e.g. E-929) or UUID, with full nested details.
+/// Read a single issue by identifier (e.g. E-929) or UUID, with full nested details,
+/// in one request (`issue(id:)`, archived issues included).
 /// Uses [`IssueDetail`] — a custom type with exactly the nested fields we display.
 async fn read_issue(client: &Client, identifier: &str) -> anyhow::Result<IssueDetail> {
-    ensure_single_id(identifier)?;
-    if uuid::Uuid::parse_str(identifier).is_ok() {
-        return client
-            .issue::<IssueDetail>(identifier.to_string())
-            .await
-            .map_err(anyhow::Error::from);
-    }
-    if identifier.contains('-') {
-        // searchIssues is fuzzy — search, find the exact UUID, then fetch details.
-        let conn = client
-            .search_issues::<IssueSearchLookup>(identifier)
-            .first(5)
-            .send()
-            .await
-            .map_err(anyhow::Error::from)?;
-        let id = conn
-            .nodes
-            .iter()
-            .find(|issue| {
-                issue
-                    .identifier
-                    .as_deref()
-                    .is_some_and(|id| id.eq_ignore_ascii_case(identifier))
-            })
-            .and_then(|n| n.id.clone())
-            .ok_or_else(|| crate::exit::not_found(format!("Issue '{}' not found", identifier)))?;
-        client
-            .issue::<IssueDetail>(id)
-            .await
-            .map_err(anyhow::Error::from)
-    } else {
-        client
-            .issue::<IssueDetail>(identifier.to_string())
-            .await
-            .map_err(anyhow::Error::from)
-    }
+    let issue = lookup_issue::<IssueDetail>(client, identifier).await?;
+    note_if_moved(identifier, issue.identifier.as_deref());
+    Ok(issue)
 }
 
 /// An issue's current description, read right before an update replaces it.

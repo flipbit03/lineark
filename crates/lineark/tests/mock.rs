@@ -192,9 +192,12 @@ async fn issue_read_not_found_exits_nonzero() {
         .output()
         .unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);
-    // Exit 5: not found (#201).
+    // Exit 5: not found (#201), with the CLI's message (#225).
     assert_eq!(output.status.code(), Some(5), "stderr: {stderr}");
-    assert!(stderr.contains("Entity not found"), "stderr: {stderr}");
+    assert!(
+        stderr.contains("Issue '0b9e7c37-7b8a-4f5e-9d61-3f1c2a6e8b40' not found"),
+        "stderr: {stderr}"
+    );
     assert!(output.stdout.is_empty());
 }
 
@@ -400,6 +403,28 @@ async fn exit_5_on_cli_resolution() {
     .await;
     assert_eq!(code, Some(5), "{stderr}");
     assert!(stderr.contains("Team 'NOPE' not found"), "{stderr}");
+}
+
+/// An identifier is looked up with `issue(id:)` (#225), so an unknown one is exit 5
+/// with the CLI's message, and nothing is written.
+#[tokio::test]
+async fn exit_5_on_unknown_identifier() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "issue",
+        graphql_error(200, "INPUT_ERROR", "Entity not found: Issue"),
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["issues", "update", "ENG-999", "-t", "x"])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(5), "stderr: {stderr}");
+    assert!(stderr.contains("Issue 'ENG-999' not found"), "{stderr}");
+    assert!(all_variables_of(&server, "issueUpdate").await.is_empty());
+    assert!(all_variables_of(&server, "searchIssues").await.is_empty());
 }
 
 #[tokio::test]
@@ -819,6 +844,68 @@ async fn issues_read_json_shape_is_unchanged() {
     });
     let stdout = read_stdout("issue", issue, &["issues", "read", ISSUE_ID]).await;
     assert_eq!(stdout, ISSUES_READ_JSON);
+}
+
+/// `issues read <identifier>` is one `issue(id:)` request, no search (#225).
+#[tokio::test]
+async fn issues_read_identifier_sends_one_request() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "issue",
+        graphql_ok(
+            "issue",
+            json!({ "id": ISSUE_ID, "identifier": "ENG-7", "title": "Fix the thing" }),
+        ),
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["issues", "read", "ENG-7"])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json["identifier"], "ENG-7");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("Note:"), "{stderr}");
+
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1, "exactly one request");
+    let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    let query = body["query"].as_str().unwrap();
+    assert!(query.contains("issue(id: $id)"), "{query}");
+    assert!(!query.contains("searchIssues"), "{query}");
+    assert_eq!(body["variables"]["id"], "ENG-7");
+}
+
+/// A moved issue's old identifier resolves to its new one; stderr says so, stdout
+/// is the issue as Linear returns it.
+#[tokio::test]
+async fn issues_read_moved_identifier_notes_new_one() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "issue",
+        graphql_ok(
+            "issue",
+            json!({ "id": ISSUE_ID, "identifier": "OPS-4", "title": "Moved" }),
+        ),
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["issues", "read", "ENG-12"])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json["identifier"], "OPS-4");
+    assert_eq!(variables_of(&server, "issue").await["id"], "ENG-12");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        stderr
+            .matches("Note: ENG-12 is now OPS-4 (moved between teams).")
+            .count(),
+        1,
+        "{stderr}"
+    );
 }
 
 /// `issues read` asks for 250 entries per list and says on stderr which lists have
