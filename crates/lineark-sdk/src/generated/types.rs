@@ -13107,597 +13107,795 @@ impl GraphQLFields for OrganizationInviteDetailsPayload {
             .into()
     }
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for AccessKey {
     const TYPE_NAME: &'static str = "AccessKey";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for AgentActivity {
     const TYPE_NAME: &'static str = "AgentActivity";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for AgentSession {
     const TYPE_NAME: &'static str = "AgentSession";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for AgentSessionNotification {
     const TYPE_NAME: &'static str = "AgentSessionNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for AgentSessionNotification {
     const TYPE_NAME: &'static str = "AgentSessionNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for AgentSessionNotification {
     const TYPE_NAME: &'static str = "AgentSessionNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for AgentSkill {
     const TYPE_NAME: &'static str = "AgentSkill";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for AiPromptRules {
     const TYPE_NAME: &'static str = "AiPromptRules";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Attachment {
     const TYPE_NAME: &'static str = "Attachment";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for AuditEntry {
     const TYPE_NAME: &'static str = "AuditEntry";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CodeRepository {
     const TYPE_NAME: &'static str = "CodeRepository";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Comment {
     const TYPE_NAME: &'static str = "Comment";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CustomView {
     const TYPE_NAME: &'static str = "CustomView";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<NotificationSubscription> for CustomViewNotificationSubscription {
     const TYPE_NAME: &'static str = "CustomViewNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for CustomViewNotificationSubscription {
     const TYPE_NAME: &'static str = "CustomViewNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CustomViewNotificationSubscription {
     const TYPE_NAME: &'static str = "CustomViewNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Customer {
     const TYPE_NAME: &'static str = "Customer";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CustomerNeed {
     const TYPE_NAME: &'static str = "CustomerNeed";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for CustomerNeedArchivePayload {
     const TYPE_NAME: &'static str = "CustomerNeedArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for CustomerNeedNotification {
     const TYPE_NAME: &'static str = "CustomerNeedNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for CustomerNeedNotification {
     const TYPE_NAME: &'static str = "CustomerNeedNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CustomerNeedNotification {
     const TYPE_NAME: &'static str = "CustomerNeedNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for CustomerNotification {
     const TYPE_NAME: &'static str = "CustomerNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for CustomerNotification {
     const TYPE_NAME: &'static str = "CustomerNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CustomerNotification {
     const TYPE_NAME: &'static str = "CustomerNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<NotificationSubscription> for CustomerNotificationSubscription {
     const TYPE_NAME: &'static str = "CustomerNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for CustomerNotificationSubscription {
     const TYPE_NAME: &'static str = "CustomerNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CustomerNotificationSubscription {
     const TYPE_NAME: &'static str = "CustomerNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CustomerStatus {
     const TYPE_NAME: &'static str = "CustomerStatus";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CustomerTier {
     const TYPE_NAME: &'static str = "CustomerTier";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Cycle {
     const TYPE_NAME: &'static str = "Cycle";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for CycleArchivePayload {
     const TYPE_NAME: &'static str = "CycleArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<NotificationSubscription> for CycleNotificationSubscription {
     const TYPE_NAME: &'static str = "CycleNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for CycleNotificationSubscription {
     const TYPE_NAME: &'static str = "CycleNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for CycleNotificationSubscription {
     const TYPE_NAME: &'static str = "CycleNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for DeletePayload {
     const TYPE_NAME: &'static str = "DeletePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Document {
     const TYPE_NAME: &'static str = "Document";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for DocumentArchivePayload {
     const TYPE_NAME: &'static str = "DocumentArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for DocumentContent {
     const TYPE_NAME: &'static str = "DocumentContent";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for DocumentContentDraft {
     const TYPE_NAME: &'static str = "DocumentContentDraft";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for DocumentContentHistory {
     const TYPE_NAME: &'static str = "DocumentContentHistory";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for DocumentContentRevision {
     const TYPE_NAME: &'static str = "DocumentContentRevision";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for DocumentNotification {
     const TYPE_NAME: &'static str = "DocumentNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for DocumentNotification {
     const TYPE_NAME: &'static str = "DocumentNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for DocumentNotification {
     const TYPE_NAME: &'static str = "DocumentNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for DocumentSearchResult {
     const TYPE_NAME: &'static str = "DocumentSearchResult";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Draft {
     const TYPE_NAME: &'static str = "Draft";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for EmailIntakeAddress {
     const TYPE_NAME: &'static str = "EmailIntakeAddress";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Emoji {
     const TYPE_NAME: &'static str = "Emoji";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for EntityExternalLink {
     const TYPE_NAME: &'static str = "EntityExternalLink";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ExternalUser {
     const TYPE_NAME: &'static str = "ExternalUser";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Facet {
     const TYPE_NAME: &'static str = "Facet";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Favorite {
     const TYPE_NAME: &'static str = "Favorite";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for GitAutomationState {
     const TYPE_NAME: &'static str = "GitAutomationState";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for GitAutomationTargetBranch {
     const TYPE_NAME: &'static str = "GitAutomationTargetBranch";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for GithubTeam {
     const TYPE_NAME: &'static str = "GithubTeam";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IdentityProvider {
     const TYPE_NAME: &'static str = "IdentityProvider";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Initiative {
     const TYPE_NAME: &'static str = "Initiative";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for InitiativeArchivePayload {
     const TYPE_NAME: &'static str = "InitiativeArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for InitiativeHistory {
     const TYPE_NAME: &'static str = "InitiativeHistory";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for InitiativeLabel {
     const TYPE_NAME: &'static str = "InitiativeLabel";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for InitiativeNotification {
     const TYPE_NAME: &'static str = "InitiativeNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for InitiativeNotification {
     const TYPE_NAME: &'static str = "InitiativeNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for InitiativeNotification {
     const TYPE_NAME: &'static str = "InitiativeNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<NotificationSubscription> for InitiativeNotificationSubscription {
     const TYPE_NAME: &'static str = "InitiativeNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for InitiativeNotificationSubscription {
     const TYPE_NAME: &'static str = "InitiativeNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for InitiativeNotificationSubscription {
     const TYPE_NAME: &'static str = "InitiativeNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for InitiativeRelation {
     const TYPE_NAME: &'static str = "InitiativeRelation";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for InitiativeToProject {
     const TYPE_NAME: &'static str = "InitiativeToProject";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for InitiativeUpdate {
     const TYPE_NAME: &'static str = "InitiativeUpdate";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for InitiativeUpdateArchivePayload {
     const TYPE_NAME: &'static str = "InitiativeUpdateArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Integration {
     const TYPE_NAME: &'static str = "Integration";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IntegrationTemplate {
     const TYPE_NAME: &'static str = "IntegrationTemplate";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IntegrationsSettings {
     const TYPE_NAME: &'static str = "IntegrationsSettings";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Issue {
     const TYPE_NAME: &'static str = "Issue";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for IssueArchivePayload {
     const TYPE_NAME: &'static str = "IssueArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IssueHistory {
     const TYPE_NAME: &'static str = "IssueHistory";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IssueImport {
     const TYPE_NAME: &'static str = "IssueImport";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IssueLabel {
     const TYPE_NAME: &'static str = "IssueLabel";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for IssueNotification {
     const TYPE_NAME: &'static str = "IssueNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for IssueNotification {
     const TYPE_NAME: &'static str = "IssueNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IssueNotification {
     const TYPE_NAME: &'static str = "IssueNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IssueRelation {
     const TYPE_NAME: &'static str = "IssueRelation";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IssueSearchResult {
     const TYPE_NAME: &'static str = "IssueSearchResult";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for IssueToRelease {
     const TYPE_NAME: &'static str = "IssueToRelease";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for JiraProject {
     const TYPE_NAME: &'static str = "JiraProject";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<NotificationSubscription> for LabelNotificationSubscription {
     const TYPE_NAME: &'static str = "LabelNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for LabelNotificationSubscription {
     const TYPE_NAME: &'static str = "LabelNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for LabelNotificationSubscription {
     const TYPE_NAME: &'static str = "LabelNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for NotificationArchivePayload {
     const TYPE_NAME: &'static str = "NotificationArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for OauthClientApproval {
     const TYPE_NAME: &'static str = "OauthClientApproval";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for OauthClientApprovalNotification {
     const TYPE_NAME: &'static str = "OauthClientApprovalNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for OauthClientApprovalNotification {
     const TYPE_NAME: &'static str = "OauthClientApprovalNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for OauthClientApprovalNotification {
     const TYPE_NAME: &'static str = "OauthClientApprovalNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Organization {
     const TYPE_NAME: &'static str = "Organization";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for OrganizationDomain {
     const TYPE_NAME: &'static str = "OrganizationDomain";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for OrganizationInvite {
     const TYPE_NAME: &'static str = "OrganizationInvite";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for OrganizationQuota {
     const TYPE_NAME: &'static str = "OrganizationQuota";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for PaidSubscription {
     const TYPE_NAME: &'static str = "PaidSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for PostNotification {
     const TYPE_NAME: &'static str = "PostNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for PostNotification {
     const TYPE_NAME: &'static str = "PostNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for PostNotification {
     const TYPE_NAME: &'static str = "PostNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProductAnnouncement {
     const TYPE_NAME: &'static str = "ProductAnnouncement";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for ProductAnnouncementNotification {
     const TYPE_NAME: &'static str = "ProductAnnouncementNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for ProductAnnouncementNotification {
     const TYPE_NAME: &'static str = "ProductAnnouncementNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProductAnnouncementNotification {
     const TYPE_NAME: &'static str = "ProductAnnouncementNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Project {
     const TYPE_NAME: &'static str = "Project";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for ProjectArchivePayload {
     const TYPE_NAME: &'static str = "ProjectArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectAttachment {
     const TYPE_NAME: &'static str = "ProjectAttachment";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectHistory {
     const TYPE_NAME: &'static str = "ProjectHistory";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectLabel {
     const TYPE_NAME: &'static str = "ProjectLabel";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectMilestone {
     const TYPE_NAME: &'static str = "ProjectMilestone";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for ProjectNotification {
     const TYPE_NAME: &'static str = "ProjectNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for ProjectNotification {
     const TYPE_NAME: &'static str = "ProjectNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectNotification {
     const TYPE_NAME: &'static str = "ProjectNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<NotificationSubscription> for ProjectNotificationSubscription {
     const TYPE_NAME: &'static str = "ProjectNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for ProjectNotificationSubscription {
     const TYPE_NAME: &'static str = "ProjectNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectNotificationSubscription {
     const TYPE_NAME: &'static str = "ProjectNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectRelation {
     const TYPE_NAME: &'static str = "ProjectRelation";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectSearchResult {
     const TYPE_NAME: &'static str = "ProjectSearchResult";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectStatus {
     const TYPE_NAME: &'static str = "ProjectStatus";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for ProjectStatusArchivePayload {
     const TYPE_NAME: &'static str = "ProjectStatusArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ProjectUpdate {
     const TYPE_NAME: &'static str = "ProjectUpdate";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for ProjectUpdateArchivePayload {
     const TYPE_NAME: &'static str = "ProjectUpdateArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for PullRequestComment {
     const TYPE_NAME: &'static str = "PullRequestComment";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for PullRequestNotification {
     const TYPE_NAME: &'static str = "PullRequestNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for PullRequestNotification {
     const TYPE_NAME: &'static str = "PullRequestNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for PullRequestNotification {
     const TYPE_NAME: &'static str = "PullRequestNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for PullRequestPendingReview {
     const TYPE_NAME: &'static str = "PullRequestPendingReview";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for PullRequestUserState {
     const TYPE_NAME: &'static str = "PullRequestUserState";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for PushSubscription {
     const TYPE_NAME: &'static str = "PushSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Reaction {
     const TYPE_NAME: &'static str = "Reaction";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Release {
     const TYPE_NAME: &'static str = "Release";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for ReleaseArchivePayload {
     const TYPE_NAME: &'static str = "ReleaseArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ReleaseHistory {
     const TYPE_NAME: &'static str = "ReleaseHistory";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ReleaseNote {
     const TYPE_NAME: &'static str = "ReleaseNote";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ReleasePipeline {
     const TYPE_NAME: &'static str = "ReleasePipeline";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for ReleasePipelineArchivePayload {
     const TYPE_NAME: &'static str = "ReleasePipelineArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ReleaseStage {
     const TYPE_NAME: &'static str = "ReleaseStage";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for ReleaseStageArchivePayload {
     const TYPE_NAME: &'static str = "ReleaseStageArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Roadmap {
     const TYPE_NAME: &'static str = "Roadmap";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for RoadmapArchivePayload {
     const TYPE_NAME: &'static str = "RoadmapArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for RoadmapToProject {
     const TYPE_NAME: &'static str = "RoadmapToProject";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for SemanticSearchResult {
     const TYPE_NAME: &'static str = "SemanticSearchResult";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for SesDomainIdentity {
     const TYPE_NAME: &'static str = "SesDomainIdentity";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Summary {
     const TYPE_NAME: &'static str = "Summary";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Team {
     const TYPE_NAME: &'static str = "Team";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for TeamArchivePayload {
     const TYPE_NAME: &'static str = "TeamArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for TeamMembership {
     const TYPE_NAME: &'static str = "TeamMembership";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<NotificationSubscription> for TeamNotificationSubscription {
     const TYPE_NAME: &'static str = "TeamNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for TeamNotificationSubscription {
     const TYPE_NAME: &'static str = "TeamNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for TeamNotificationSubscription {
     const TYPE_NAME: &'static str = "TeamNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for TeamPinnedResource {
     const TYPE_NAME: &'static str = "TeamPinnedResource";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for TeamResourceSection {
     const TYPE_NAME: &'static str = "TeamResourceSection";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Template {
     const TYPE_NAME: &'static str = "Template";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for TimeSchedule {
     const TYPE_NAME: &'static str = "TimeSchedule";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for TriageResponsibility {
     const TYPE_NAME: &'static str = "TriageResponsibility";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for UsageAlert {
     const TYPE_NAME: &'static str = "UsageAlert";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for UsageAlertNotification {
     const TYPE_NAME: &'static str = "UsageAlertNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for UsageAlertNotification {
     const TYPE_NAME: &'static str = "UsageAlertNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for UsageAlertNotification {
     const TYPE_NAME: &'static str = "UsageAlertNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for User {
     const TYPE_NAME: &'static str = "User";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<NotificationSubscription> for UserNotificationSubscription {
     const TYPE_NAME: &'static str = "UserNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for UserNotificationSubscription {
     const TYPE_NAME: &'static str = "UserNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for UserNotificationSubscription {
     const TYPE_NAME: &'static str = "UserNotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for UserSettings {
     const TYPE_NAME: &'static str = "UserSettings";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for ViewPreferences {
     const TYPE_NAME: &'static str = "ViewPreferences";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Webhook {
     const TYPE_NAME: &'static str = "Webhook";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for WelcomeMessage {
     const TYPE_NAME: &'static str = "WelcomeMessage";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for WelcomeMessageNotification {
     const TYPE_NAME: &'static str = "WelcomeMessageNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for WelcomeMessageNotification {
     const TYPE_NAME: &'static str = "WelcomeMessageNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for WelcomeMessageNotification {
     const TYPE_NAME: &'static str = "WelcomeMessageNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for WorkflowCronJobDefinition {
     const TYPE_NAME: &'static str = "WorkflowCronJobDefinition";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for WorkflowDefinition {
     const TYPE_NAME: &'static str = "WorkflowDefinition";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for WorkflowDefinitionNotification {
     const TYPE_NAME: &'static str = "WorkflowDefinitionNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for WorkflowDefinitionNotification {
     const TYPE_NAME: &'static str = "WorkflowDefinitionNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for WorkflowDefinitionNotification {
     const TYPE_NAME: &'static str = "WorkflowDefinitionNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for WorkflowState {
     const TYPE_NAME: &'static str = "WorkflowState";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ArchivePayload> for WorkflowStateArchivePayload {
     const TYPE_NAME: &'static str = "WorkflowStateArchivePayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Notification> for WorkspaceAnnouncementNotification {
     const TYPE_NAME: &'static str = "WorkspaceAnnouncementNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for WorkspaceAnnouncementNotification {
     const TYPE_NAME: &'static str = "WorkspaceAnnouncementNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for WorkspaceAnnouncementNotification {
     const TYPE_NAME: &'static str = "WorkspaceAnnouncementNotification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Entity {
     const TYPE_NAME: &'static str = "Entity";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for Notification {
     const TYPE_NAME: &'static str = "Notification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for Notification {
     const TYPE_NAME: &'static str = "Notification";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Entity> for NotificationSubscription {
     const TYPE_NAME: &'static str = "NotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<Node> for NotificationSubscription {
     const TYPE_NAME: &'static str = "NotificationSubscription";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<AgentActivityContent> for AgentActivityThoughtContent {
     const TYPE_NAME: &'static str = "AgentActivityThoughtContent";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<AgentActivityContent> for AgentActivityActionContent {
     const TYPE_NAME: &'static str = "AgentActivityActionContent";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<AgentActivityContent> for AgentActivityResponseContent {
     const TYPE_NAME: &'static str = "AgentActivityResponseContent";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<AgentActivityContent> for AgentActivityPromptContent {
     const TYPE_NAME: &'static str = "AgentActivityPromptContent";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<AgentActivityContent> for AgentActivityErrorContent {
     const TYPE_NAME: &'static str = "AgentActivityErrorContent";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<AgentActivityContent> for AgentActivityElicitationContent {
     const TYPE_NAME: &'static str = "AgentActivityElicitationContent";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ExternalEntityInfoMetadata> for ExternalEntityInfoGithubMetadata {
     const TYPE_NAME: &'static str = "ExternalEntityInfoGithubMetadata";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ExternalEntityInfoMetadata> for ExternalEntityInfoJiraMetadata {
     const TYPE_NAME: &'static str = "ExternalEntityInfoJiraMetadata";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<ExternalEntityInfoMetadata> for ExternalEntitySlackMetadata {
     const TYPE_NAME: &'static str = "ExternalEntitySlackMetadata";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<OrganizationInviteDetailsPayload> for OrganizationInviteFullDetailsPayload {
     const TYPE_NAME: &'static str = "OrganizationInviteFullDetailsPayload";
 }
+#[diagnostic::do_not_recommend]
 impl PossibleType<OrganizationInviteDetailsPayload>
     for OrganizationAcceptedOrExpiredInviteDetailsPayload
 {

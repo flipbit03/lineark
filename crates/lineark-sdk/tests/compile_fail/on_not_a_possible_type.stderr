@@ -4,11 +4,5 @@ error[E0277]: `lineark_sdk::generated::types::Team` is not a possible type of `N
 10 |     #[graphql(on = Team)]
    |                    ^^^^ not a possible type of `Notification`
    |
+   = help: the trait `PossibleType<Notification>` is not implemented for `lineark_sdk::generated::types::Team`
    = note: `#[graphql(on = X)]` needs `X` to be a possible type of `Notification`: a type that implements the interface, or a member of the union, in Linear's schema
-help: the trait `PossibleType<Notification>` is not implemented for `lineark_sdk::generated::types::Team`
-      but trait `PossibleType<Node>` is implemented for it
-  --> src/generated/types.rs
-   |
-   | impl PossibleType<Node> for Team {
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   = help: for that trait implementation, expected `Node`, found `Notification`

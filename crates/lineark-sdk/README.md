@@ -386,6 +386,8 @@ This selects `__typename id ... on IssueNotification { comment { body } issue { 
 - An `on` field must be `Option<_>` or have `#[serde(default)]` (on the field or the struct): it's absent from the JSON of every other type, so a required field would fail on the first notification of another type.
 - A `typename` field must also carry `#[serde(rename = "__typename")]` (or `rename(deserialize = "__typename")`), since the derive and serde name fields independently.
 - `on` needs `#[graphql(full_type = …)]`.
+- One `on` per field (a repeated `on`, `nested`, `typename` or `args` is a compile error); for the same field on several possible types, use one field per type.
+- A field named `typename`, or one read from `__typename`, needs `#[graphql(typename)]`; without it the selection would ask for `typename`, which Linear rejects.
 
 The generated types work as full types too. An interface is a struct with the interface's fields plus `typename: Option<String>` (`__typename`); its full selection is `__typename` and its scalar fields, so `client.notifications::<Notification>()` deserializes any notification. A union is an enum tagged by `__typename`, one variant per member and `Unknown` for members Linear adds later:
 
@@ -399,7 +401,7 @@ match activity.content {
 }
 ```
 
-A union's full selection is `__typename ... on M { <M's scalar fields> }` for each member.
+A union's full selection is `__typename ... on M { <M's scalar fields> }` for each member. Serializing `Unknown` gives `{"__typename":"Unknown"}`: the member's real name isn't kept. And `strict::from_value` can't see unknown keys inside a union variant (serde buffers an internally tagged enum's content before picking the variant), so strict deserialization of a union checks only the tag.
 
 ## Mutations
 

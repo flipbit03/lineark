@@ -36,6 +36,7 @@ pub fn emit_all(
         objects.iter().map(|o| (o.name.as_str(), o)).collect();
 
     let object_items = objects.iter().filter(|o| !o.name.is_empty()).map(|o| {
+        check_no_typename_field("type", &o.name, &o.fields);
         let struct_tokens = emit_struct(
             &o.name,
             &o.description,
@@ -49,17 +50,7 @@ pub fn emit_all(
         quote! { #struct_tokens #trait_tokens #args_constructors }
     });
     let interface_items = interfaces.iter().filter(|i| !i.name.is_empty()).map(|i| {
-        if let Some(f) = i
-            .fields
-            .iter()
-            .find(|f| f.name.to_snake_case() == "typename")
-        {
-            panic!(
-                "interface '{}' has a field '{}', which would clash with the generated \
-                 `typename` field (`__typename`)",
-                i.name, f.name
-            );
-        }
+        check_no_typename_field("interface", &i.name, &i.fields);
         let struct_tokens = emit_struct(
             &i.name,
             &i.description,
@@ -101,6 +92,19 @@ pub fn emit_all(
         #(#possible_types)*
 
         #(#connection_links)*
+    }
+}
+
+/// Panic on a field named `typename`: it would clash with an interface's
+/// generated `typename` field (`__typename`), and the derive refuses a lean field
+/// named `typename` without `#[graphql(typename)]`, so it couldn't be selected.
+fn check_no_typename_field(kind: &str, type_name: &str, fields: &[FieldDef]) {
+    if let Some(f) = fields.iter().find(|f| f.name.to_snake_case() == "typename") {
+        panic!(
+            "{kind} '{type_name}' has a field '{}', which clashes with `typename` \
+             (`__typename`) in generated and lean types",
+            f.name
+        );
     }
 }
 
@@ -146,6 +150,7 @@ fn possible_type_impl(possible: &str, abstract_type: &str) -> TokenStream {
     let possible_ident = quote::format_ident!("{}", possible);
     let abstract_ident = quote::format_ident!("{}", abstract_type);
     quote! {
+        #[diagnostic::do_not_recommend]
         impl PossibleType<#abstract_ident> for #possible_ident {
             const TYPE_NAME: &'static str = #possible;
         }
@@ -332,7 +337,10 @@ fn emit_union(
     let doc = parser::doc_comment_tokens(&u.description);
     let mut fragments = vec!["__typename".to_string()];
     // GraphQL refuses one response name with two shapes, even across fragments
-    // on different types (`body: String!` in one, `body: String` in another).
+    // on different types (`body: String!` in one, `body: String` in another). A
+    // later member's field that conflicts with an earlier member's is left out of
+    // the full selection (with a warning), so a new Linear schema still generates;
+    // it stays in the member's struct, and a lean type can select it.
     let mut shapes: HashMap<&str, (&str, String)> = HashMap::new();
     let variants: Vec<TokenStream> = u
         .members
@@ -340,25 +348,28 @@ fn emit_union(
         .map(|m| {
             let member = quote::format_ident!("{}", m);
             if let Some(obj) = object_map.get(m.as_str()) {
-                let fields = selection_fields(obj, type_kind_map);
-                for f in obj
-                    .fields
-                    .iter()
-                    .filter(|f| fields.contains(&f.name.as_str()))
-                {
+                let mut fields = selection_fields(obj, type_kind_map);
+                fields.retain(|name| {
+                    let Some(f) = obj.fields.iter().find(|f| f.name == *name) else {
+                        return true;
+                    };
                     let shape = format!("{:?}", f.ty);
-                    if let Some((other, other_shape)) =
-                        shapes.insert(f.name.as_str(), (m.as_str(), shape.clone()))
-                    {
-                        assert!(
-                            other_shape == shape,
-                            "union '{}': field '{}' is {other_shape} on '{other}' and {shape} on \
-                             '{m}'; the union's full selection can't select both",
-                            u.name,
-                            f.name
-                        );
+                    match shapes.get(f.name.as_str()) {
+                        Some((other, other_shape)) if *other_shape != shape => {
+                            eprintln!(
+                                "Warning: union '{}': field '{}' is {other_shape} on '{other}' and \
+                                 {shape} on '{m}'; leaving it out of '{m}' in the union's full selection",
+                                u.name, f.name
+                            );
+                            false
+                        }
+                        Some(_) => true,
+                        None => {
+                            shapes.insert(f.name.as_str(), (m.as_str(), shape));
+                            true
+                        }
                     }
-                }
+                });
                 // `... on M { }` is invalid GraphQL; such a member is still
                 // recognized by `__typename`.
                 if !fields.is_empty() {
@@ -1000,6 +1011,13 @@ mod tests {
     }
 
     #[test]
+    #[should_panic(expected = "type 'Weird' has a field 'typename'")]
+    fn object_field_named_typename_panics() {
+        let schema = crate::parser::parse("type Weird { typename: String }");
+        emit_schema(&schema);
+    }
+
+    #[test]
     fn emits_union_enum_tagged_by_typename() {
         let code = emit_abstract();
         assert!(
@@ -1033,12 +1051,22 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "union 'U': field 'body' is")]
-    fn union_with_conflicting_member_fields_panics() {
+    fn union_drops_conflicting_field_from_later_member() {
         let schema = crate::parser::parse(
-            "union U = A | B type A { body: String! } type B { body: String }",
+            "union U = A | B type A { body: String! id: ID! } type B { body: String id: ID! }",
         );
-        emit_schema(&schema);
+        let output = emit_schema(&schema).to_string();
+        syn::parse_file(&output).expect("emitted types parse");
+        assert!(
+            output.contains("\"__typename ... on A { body id } ... on B { id }\""),
+            "{output}"
+        );
+        // Still a field of B's struct.
+        let compact: String = output.split_whitespace().collect();
+        assert!(
+            compact.contains("pubstructB{pubbody:Option<String>,"),
+            "{compact}"
+        );
     }
 
     #[test]
@@ -1055,7 +1083,7 @@ mod tests {
             ("AgentActivityResponseContent", "AgentActivityContent"),
         ] {
             let expected = format!(
-                "implPossibleType<{abstract_type}>for{possible}{{constTYPE_NAME:&'staticstr=\"{possible}\";}}"
+                "#[diagnostic::do_not_recommend]implPossibleType<{abstract_type}>for{possible}{{constTYPE_NAME:&'staticstr=\"{possible}\";}}"
             );
             assert!(code.contains(&expected), "missing {expected}: {code}");
         }

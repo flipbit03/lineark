@@ -191,6 +191,18 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
             entries.push(Entry::Field(quote! { "__typename".to_string() }));
             continue;
         }
+        // A plain `typename` field would select `typename`, which no Linear type has
+        // (the generated interface structs' `typename` is `__typename`).
+        if gql_name == "typename" || field_serde.deserialize_name.as_deref() == Some("__typename") {
+            return Err(syn::Error::new_spanned(
+                field_name,
+                format!(
+                    "field `{rust_name}` reads `__typename`: add `#[graphql(typename)]` so the \
+                     selection asks for `__typename` (without it, it selects `{gql_name}`, which \
+                     Linear rejects)"
+                ),
+            ));
+        }
 
         // `on = X`: the field is X's, in X's fragment; its arguments are X's field's.
         if let Some(on) = &attrs.on {
@@ -436,13 +448,33 @@ fn parse_field_attrs(field: &syn::Field) -> syn::Result<FieldAttrs> {
             continue;
         }
         attr.parse_nested_meta(|meta| {
+            let repeated = |key: &str| {
+                let hint = if key == "on" {
+                    "one `on` per field; for several possible types use separate fields"
+                } else {
+                    "give it once"
+                };
+                Err(meta.error(format!("`{key}` is repeated on this field: {hint}")))
+            };
             if meta.path.is_ident("nested") {
+                if attrs.nested {
+                    return repeated("nested");
+                }
                 attrs.nested = true;
             } else if meta.path.is_ident("typename") {
+                if attrs.typename.is_some() {
+                    return repeated("typename");
+                }
                 attrs.typename = Some(meta.path.span());
             } else if meta.path.is_ident("on") {
+                if attrs.on.is_some() {
+                    return repeated("on");
+                }
                 attrs.on = Some(meta.value()?.parse::<syn::Path>()?);
             } else if meta.path.is_ident("args") {
+                if attrs.args.is_some() {
+                    return repeated("args");
+                }
                 let span = meta.path.span();
                 let mut args = Vec::new();
                 meta.parse_nested_meta(|arg| {
@@ -635,6 +667,29 @@ mod tests {
         let on_project = variable_prefix(&owner, &full, Some(&project), "subscriptions", &a);
         assert_ne!(on_issue, on_project);
         assert_ne!(on_issue, plain);
+    }
+
+    #[test]
+    fn repeated_keys_are_errors() {
+        let two_attrs: syn::Field = syn::parse_quote! {
+            #[graphql(on = IssueNotification)]
+            #[graphql(on = ProjectNotification)]
+            actor_id: Option<String>
+        };
+        let err = parse_field_attrs(&two_attrs).err().expect("repeated `on`");
+        assert!(err.to_string().contains("one `on` per field"), "{err}");
+        for field in [
+            syn::parse_quote! { #[graphql(nested, nested)] a: Option<String> },
+            syn::parse_quote! { #[graphql(typename, typename)] a: Option<String> },
+            syn::parse_quote! { #[graphql(args(first = 1), args(first = 2))] a: Option<String> },
+        ] {
+            let field: syn::Field = field;
+            let err = parse_field_attrs(&field).err().expect("repeated key");
+            assert!(
+                err.to_string().contains("is repeated on this field"),
+                "{err}"
+            );
+        }
     }
 
     #[test]
