@@ -4275,3 +4275,118 @@ async fn direct_query_still_awaits() {
     assert_send(client.teams::<BatchTeam>().into_future());
     assert_send(client.comment_delete("c".to_string()).into_future());
 }
+
+// ── Small builders and boxed futures (#267) ─────────────────────────────────────
+
+#[test]
+fn builders_are_small() {
+    use lineark_sdk::generated::mutations::IssueCreateMutation;
+    use lineark_sdk::generated::queries::{
+        HistoryOfIssueQueryBuilder, IssuesQueryBuilder, ProjectsQueryBuilder,
+    };
+    // An unboxed `IssueFilter` alone is several KB; boxed, a builder is a few words
+    // per argument. The structs have no bound on `T`, so `()` stands in for it.
+    let sizes = [
+        (
+            "IssuesQueryBuilder",
+            std::mem::size_of::<IssuesQueryBuilder<'static, ()>>(),
+        ),
+        (
+            "ProjectsQueryBuilder",
+            std::mem::size_of::<ProjectsQueryBuilder<'static, ()>>(),
+        ),
+        (
+            "IssueCreateMutation",
+            std::mem::size_of::<IssueCreateMutation<'static, ()>>(),
+        ),
+        (
+            "HistoryOfIssueQueryBuilder",
+            std::mem::size_of::<HistoryOfIssueQueryBuilder<'static, ()>>(),
+        ),
+    ];
+    for (name, size) in sizes {
+        assert!(size <= 256, "{name} is {size} bytes");
+    }
+}
+
+#[test]
+fn all_returns_a_boxed_future() {
+    let client = Client::from_token("test-token").unwrap();
+    let _: lineark_sdk::BoxFuture<'_, _> = client.issues::<PagedIssue>().all(10);
+    let future = client
+        .issues::<PagedIssue>()
+        .filter(lineark_sdk::generated::inputs::IssueFilter::default())
+        .all(10);
+    assert_eq!(
+        std::mem::size_of_val(&future),
+        std::mem::size_of::<lineark_sdk::BoxFuture<'_, ()>>()
+    );
+    assert_eq!(
+        std::mem::size_of_val(&future),
+        2 * std::mem::size_of::<usize>()
+    );
+}
+
+/// A chain of 8 `async fn`s, the innermost calling `.all()` with a filter: with an
+/// unboxed builder and an unboxed `all()` future, each level carried (and in a
+/// debug build, copied through its stack frame) the whole paging state.
+mod deep_await {
+    use super::PagedIssue;
+    use lineark_sdk::generated::inputs::IssueFilter;
+    use lineark_sdk::Client;
+
+    async fn level0(client: &Client) -> usize {
+        client
+            .issues::<PagedIssue>()
+            .filter(IssueFilter::default())
+            .all(10)
+            .await
+            .unwrap()
+            .nodes
+            .len()
+    }
+    async fn level1(client: &Client) -> usize {
+        level0(client).await
+    }
+    async fn level2(client: &Client) -> usize {
+        level1(client).await
+    }
+    async fn level3(client: &Client) -> usize {
+        level2(client).await
+    }
+    async fn level4(client: &Client) -> usize {
+        level3(client).await
+    }
+    async fn level5(client: &Client) -> usize {
+        level4(client).await
+    }
+    async fn level6(client: &Client) -> usize {
+        level5(client).await
+    }
+    pub async fn level7(client: &Client) -> usize {
+        level6(client).await
+    }
+}
+
+#[test]
+fn deep_await_fits_a_small_stack() {
+    // The mock server runs on its own runtime; the chain runs on a thread with a
+    // 512 KB stack. With this change it needs about 155 KB (the runtime, reqwest and
+    // serde in a debug build); with unboxed builders and `all()` it needed over 768 KB.
+    let server_runtime = tokio::runtime::Runtime::new().unwrap();
+    let (_server, client) = server_runtime.block_on(paged_server(&[&["a", "b"]], None));
+    let nodes = std::thread::Builder::new()
+        .name("deep_await_fits_a_small_stack".into())
+        .stack_size(512 * 1024)
+        .spawn(move || {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap()
+                .block_on(deep_await::level7(&client))
+        })
+        .unwrap()
+        .join()
+        .expect("the chain completes on a 512 KB stack");
+    assert_eq!(nodes, 2);
+}

@@ -348,7 +348,7 @@ fn emit_mutation(
         (constructor_params, field_inits)
     } else {
         let direct = emit_args::direct_parts(&args);
-        (direct.params, direct.call_args)
+        (direct.params, direct.field_inits)
     };
 
     let struct_doc = match (&field.description, is_builder) {
@@ -498,6 +498,8 @@ mod tests {
             issueRelationCreate(overrideCreatedAt: DateTime, input: IssueLabelCreateInput!): IssuePayload!
             notificationMarkReadAll(readAt: DateTime!): DeletePayload!
             notificationUpdate(id: String!): NotificationPayload!
+            issueLabelCreate(input: IssueLabelCreateInput!): IssuePayload!
+            issueLabelsCreate(inputs: [IssueLabelCreateInput!]!): IssuePayload!
         }
     "#;
 
@@ -548,6 +550,32 @@ mod tests {
             code.contains("type Kind = crate :: batch :: MutationKind"),
             "{code}"
         );
+    }
+
+    #[test]
+    fn input_object_arguments_are_boxed() {
+        // A builder: the required input is a constructor parameter, stored boxed.
+        let code = emit_one("issueRelationCreate");
+        assert!(
+            code.contains("input : Box < IssueLabelCreateInput >"),
+            "{code}"
+        );
+        assert!(code.contains("input : IssueLabelCreateInput"), "{code}");
+        assert!(code.contains("input : Box :: new (input)"), "{code}");
+        // A request struct: the same.
+        let code = emit_one("issueLabelCreate");
+        assert!(
+            code.contains("input : Box < IssueLabelCreateInput >"),
+            "{code}"
+        );
+        assert!(code.contains("input : Box :: new (input)"), "{code}");
+        // A list is a `Vec`, already a pointer: not boxed.
+        let code = emit_one("issueLabelsCreate");
+        assert!(
+            code.contains("inputs : Vec < IssueLabelCreateInput >"),
+            "{code}"
+        );
+        assert!(!code.contains("Box"), "{code}");
     }
 
     #[test]

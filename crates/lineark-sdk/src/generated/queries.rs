@@ -144,7 +144,7 @@ impl<
 #[must_use]
 pub struct AgentActivitiesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<AgentActivityFilter>,
+    filter: Option<Box<AgentActivityFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -157,7 +157,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActiv
     AgentActivitiesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: AgentActivityFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -278,8 +278,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActiv
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -499,8 +505,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSessi
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -595,7 +607,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSessi
 #[must_use]
 pub struct AgentSkillsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<AgentSkillFilter>,
+    filter: Option<Box<AgentSkillFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -608,7 +620,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSkill
     AgentSkillsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: AgentSkillFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -729,8 +741,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSkill
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -954,7 +972,7 @@ impl<
 #[must_use]
 pub struct AttachmentsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<AttachmentFilter>,
+    filter: Option<Box<AttachmentFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -967,7 +985,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
     AttachmentsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: AttachmentFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -1088,8 +1106,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -1312,8 +1336,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -1533,7 +1563,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AuditEntry
 #[must_use]
 pub struct AuditEntriesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<AuditEntryFilter>,
+    filter: Option<Box<AuditEntryFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -1546,7 +1576,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AuditEntry
     AuditEntriesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: AuditEntryFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -1667,8 +1697,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AuditEntry
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -1897,7 +1933,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::SsoUrlFrom
 #[must_use]
 pub struct CommentsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<CommentFilter>,
+    filter: Option<Box<CommentFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -1910,7 +1946,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
     CommentsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: CommentFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -2031,8 +2067,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -2143,21 +2185,21 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
 #[must_use]
 pub struct ProjectsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<ProjectFilter>,
+    filter: Option<Box<ProjectFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sort: Option<ProjectSortInput>,
+    sort: Option<Box<ProjectSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
     ProjectsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: ProjectFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -2185,7 +2227,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
         self
     }
     pub fn sort(mut self, value: ProjectSortInput) -> Self {
-        self.sort = Some(value);
+        self.sort = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -2286,8 +2328,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -2455,21 +2503,21 @@ impl<
 #[must_use]
 pub struct CustomViewsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<CustomViewFilter>,
+    filter: Option<Box<CustomViewFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sort: Option<CustomViewSortInput>,
+    sort: Option<Box<CustomViewSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomView>>
     CustomViewsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: CustomViewFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -2497,7 +2545,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomView
         self
     }
     pub fn sort(mut self, value: CustomViewSortInput) -> Self {
-        self.sort = Some(value);
+        self.sort = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -2598,8 +2646,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomView
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -2757,7 +2811,7 @@ impl<
 #[must_use]
 pub struct CustomerNeedsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<CustomerNeedFilter>,
+    filter: Option<Box<CustomerNeedFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -2770,7 +2824,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
     CustomerNeedsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: CustomerNeedFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -2891,8 +2945,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -3074,21 +3134,21 @@ impl<
 #[must_use]
 pub struct CustomersQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<CustomerFilter>,
+    filter: Option<Box<CustomerFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sorts: Option<CustomerSortInput>,
+    sorts: Option<Box<CustomerSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Customer>>
     CustomersQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: CustomerFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -3116,7 +3176,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Customer>>
         self
     }
     pub fn sorts(mut self, value: CustomerSortInput) -> Self {
-        self.sorts = Some(value);
+        self.sorts = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -3217,8 +3277,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Customer> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -3438,8 +3504,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerSt
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -3659,8 +3731,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerTi
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -3755,7 +3833,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerTi
 #[must_use]
 pub struct CyclesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<CycleFilter>,
+    filter: Option<Box<CycleFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -3768,7 +3846,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
     CyclesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: CycleFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -3889,8 +3967,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -3978,7 +4062,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
 #[must_use]
 pub struct DependencyPackageMetadataQuery<'a, T> {
     client: &'a Client,
-    packages: DependencyPackageInput,
+    packages: Box<DependencyPackageInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -4113,21 +4197,21 @@ impl<
 #[must_use]
 pub struct DocumentsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<DocumentFilter>,
+    filter: Option<Box<DocumentFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sort: Option<DocumentSortInput>,
+    sort: Option<Box<DocumentSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
     DocumentsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: DocumentFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -4155,7 +4239,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         self
     }
     pub fn sort(mut self, value: DocumentSortInput) -> Self {
-        self.sort = Some(value);
+        self.sort = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -4256,8 +4340,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -4536,8 +4626,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -4577,21 +4673,21 @@ impl<
 #[must_use]
 pub struct EmojisQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<EmojiFilter>,
+    filter: Option<Box<EmojiFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sort: Option<EmojiSortInput>,
+    sort: Option<Box<EmojiSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Emoji>>
     EmojisQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: EmojiFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -4619,7 +4715,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Emoji>>
         self
     }
     pub fn sort(mut self, value: EmojiSortInput) -> Self {
-        self.sort = Some(value);
+        self.sort = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -4720,8 +4816,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Emoji> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -4996,8 +5098,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ExternalUs
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -5217,8 +5325,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -5313,21 +5427,21 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite>>
 #[must_use]
 pub struct InitiativesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<InitiativeFilter>,
+    filter: Option<Box<InitiativeFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sort: Option<InitiativeSortInput>,
+    sort: Option<Box<InitiativeSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative>>
     InitiativesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: InitiativeFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -5355,7 +5469,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         self
     }
     pub fn sort(mut self, value: InitiativeSortInput) -> Self {
-        self.sort = Some(value);
+        self.sort = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -5456,8 +5570,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -5632,7 +5752,7 @@ impl<
 #[must_use]
 pub struct InitiativeLabelsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<InitiativeLabelFilter>,
+    filter: Option<Box<InitiativeLabelFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -5645,7 +5765,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     InitiativeLabelsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: InitiativeLabelFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -5766,8 +5886,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -5989,8 +6115,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -6214,8 +6346,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -6312,7 +6450,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
 #[must_use]
 pub struct InitiativeUpdatesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<InitiativeUpdateFilter>,
+    filter: Option<Box<InitiativeUpdateFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -6325,7 +6463,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     InitiativeUpdatesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: InitiativeUpdateFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -6446,8 +6584,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -6667,8 +6811,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Integratio
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -7097,8 +7247,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -7471,7 +7627,7 @@ impl<
 #[must_use]
 pub struct IssueLabelsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<IssueLabelFilter>,
+    filter: Option<Box<IssueLabelFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -7484,7 +7640,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
     IssueLabelsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: IssueLabelFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -7605,8 +7761,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -7826,8 +7988,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -7922,21 +8090,21 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
 #[must_use]
 pub struct IssuesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<IssueFilter>,
+    filter: Option<Box<IssueFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sort: Option<IssueSortInput>,
+    sort: Option<Box<IssueSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
     IssuesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: IssueFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -7964,7 +8132,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         self
     }
     pub fn sort(mut self, value: IssueSortInput) -> Self {
-        self.sort = Some(value);
+        self.sort = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -8065,8 +8233,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -8159,7 +8333,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
 #[must_use]
 pub struct IssueSearchQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<IssueFilter>,
+    filter: Option<Box<IssueFilter>>,
     query: Option<String>,
     before: Option<String>,
     after: Option<String>,
@@ -8173,7 +8347,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
     IssueSearchQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: IssueFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn query(mut self, value: impl Into<String>) -> Self {
@@ -8302,8 +8476,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -8530,8 +8710,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -8836,8 +9022,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueToRel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -8932,7 +9124,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueToRel
 #[must_use]
 pub struct JiraProjectsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<JiraProjectFilter>,
+    filter: Option<Box<JiraProjectFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -8945,7 +9137,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::JiraProjec
     JiraProjectsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: JiraProjectFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -9066,8 +9258,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::JiraProjec
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -9162,7 +9360,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::JiraProjec
 #[must_use]
 pub struct NotificationsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<NotificationFilter>,
+    filter: Option<Box<NotificationFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -9175,7 +9373,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notificati
     NotificationsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: NotificationFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -9296,8 +9494,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notificati
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -9433,8 +9637,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notificati
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -9662,8 +9872,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -10005,8 +10221,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -10166,7 +10388,7 @@ impl<
 #[must_use]
 pub struct QuotasQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<OrganizationQuotaFilter>,
+    filter: Option<Box<OrganizationQuotaFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -10177,7 +10399,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Organizati
     QuotasQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: OrganizationQuotaFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -10284,8 +10506,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -10325,7 +10553,7 @@ impl<
 #[must_use]
 pub struct ProjectLabelsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<ProjectLabelFilter>,
+    filter: Option<Box<ProjectLabelFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -10338,7 +10566,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
     ProjectLabelsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: ProjectLabelFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -10459,8 +10687,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -10555,7 +10789,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
 #[must_use]
 pub struct ProjectMilestonesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<ProjectMilestoneFilter>,
+    filter: Option<Box<ProjectMilestoneFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -10568,7 +10802,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
     ProjectMilestonesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: ProjectMilestoneFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -10689,8 +10923,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -10910,8 +11150,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -11131,8 +11377,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSta
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -11227,7 +11479,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSta
 #[must_use]
 pub struct ProjectUpdatesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<ProjectUpdateFilter>,
+    filter: Option<Box<ProjectUpdateFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -11240,7 +11492,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpd
     ProjectUpdatesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: ProjectUpdateFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -11361,8 +11613,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpd
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -11606,7 +11864,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::RateLimitP
 #[must_use]
 pub struct ReleaseNotesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<ReleaseNoteFilter>,
+    filter: Option<Box<ReleaseNoteFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -11619,7 +11877,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseNot
     ReleaseNotesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: ReleaseNoteFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -11740,8 +11998,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseNot
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -11836,21 +12100,21 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseNot
 #[must_use]
 pub struct ReleasePipelinesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<ReleasePipelineFilter>,
+    filter: Option<Box<ReleasePipelineFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sort: Option<ReleasePipelineSortInput>,
+    sort: Option<Box<ReleasePipelineSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePipeline>>
     ReleasePipelinesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: ReleasePipelineFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -11878,7 +12142,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePip
         self
     }
     pub fn sort(mut self, value: ReleasePipelineSortInput) -> Self {
-        self.sort = Some(value);
+        self.sort = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -11979,8 +12243,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePip
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -12282,21 +12552,21 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AccessKeyR
 #[must_use]
 pub struct ReleasesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<ReleaseFilter>,
+    filter: Option<Box<ReleaseFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sort: Option<ReleaseSortInput>,
+    sort: Option<Box<ReleaseSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
     ReleasesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: ReleaseFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -12324,7 +12594,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
         self
     }
     pub fn sort(mut self, value: ReleaseSortInput) -> Self {
-        self.sort = Some(value);
+        self.sort = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -12425,8 +12695,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -12517,7 +12793,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
 #[must_use]
 pub struct ReleaseSearchQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<ReleaseFilter>,
+    filter: Option<Box<ReleaseFilter>>,
     first: Option<i64>,
     term: Option<String>,
     _marker: std::marker::PhantomData<fn() -> T>,
@@ -12526,7 +12802,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
     ReleaseSearchQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: ReleaseFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn first(mut self, value: i64) -> Self {
@@ -12608,7 +12884,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
 #[must_use]
 pub struct ReleaseStagesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<ReleaseStageFilter>,
+    filter: Option<Box<ReleaseStageFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -12621,7 +12897,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseSta
     ReleaseStagesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: ReleaseStageFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -12742,8 +13018,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseSta
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -12963,8 +13245,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Roadmap> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -13184,8 +13472,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::RoadmapToP
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -13281,7 +13575,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::RoadmapToP
 pub struct SearchDocumentsQueryBuilder<'a, T> {
     client: &'a Client,
     term: String,
-    filter: Option<DocumentFilter>,
+    filter: Option<Box<DocumentFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -13296,7 +13590,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::DocumentSe
     SearchDocumentsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: DocumentFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -13437,8 +13731,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -13626,8 +13926,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -13668,7 +13974,7 @@ impl<
 pub struct SearchIssuesQueryBuilder<'a, T> {
     client: &'a Client,
     term: String,
-    filter: Option<IssueFilter>,
+    filter: Option<Box<IssueFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -13683,7 +13989,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearc
     SearchIssuesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: IssueFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -13824,8 +14130,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -13865,7 +14177,7 @@ pub struct SemanticSearchQueryBuilder<'a, T> {
     types: Option<SemanticSearchResultType>,
     max_results: Option<i64>,
     include_archived: Option<bool>,
-    filters: Option<SemanticSearchFilters>,
+    filters: Option<Box<SemanticSearchFilters>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::SemanticSearchPayload>>
@@ -13884,7 +14196,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::SemanticSe
         self
     }
     pub fn filters(mut self, value: SemanticSearchFilters) -> Self {
-        self.filters = Some(value);
+        self.filters = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, T> {
@@ -14146,8 +14458,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMember
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -14242,7 +14560,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMember
 #[must_use]
 pub struct TeamsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<TeamFilter>,
+    filter: Option<Box<TeamFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -14255,7 +14573,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
     TeamsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: TeamFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -14376,8 +14694,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -14415,7 +14739,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
 #[must_use]
 pub struct AdministrableTeamsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<TeamFilter>,
+    filter: Option<Box<TeamFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -14428,7 +14752,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
     AdministrableTeamsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: TeamFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -14549,8 +14873,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -14696,7 +15026,7 @@ pub struct TemplateSearchQueryBuilder<'a, T> {
     client: &'a Client,
     include_archived: Option<bool>,
     first: Option<i64>,
-    filter: Option<TemplateFilter>,
+    filter: Option<Box<TemplateFilter>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>>
@@ -14711,7 +15041,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>>
         self
     }
     pub fn filter(mut self, value: TemplateFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Vec<T>> {
@@ -15028,8 +15358,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TimeSchedu
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -15251,8 +15587,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -15349,7 +15691,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TriageResp
 #[must_use]
 pub struct UsageAlertsQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<UsageAlertFilter>,
+    filter: Option<Box<UsageAlertFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -15362,7 +15704,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::UsageAlert
     UsageAlertsQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: UsageAlertFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -15483,8 +15825,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::UsageAlert
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -15579,7 +15927,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::UsageAlert
 #[must_use]
 pub struct UsersQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<UserFilter>,
+    filter: Option<Box<UserFilter>>,
     include_disabled: Option<bool>,
     before: Option<String>,
     after: Option<String>,
@@ -15587,14 +15935,14 @@ pub struct UsersQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    sort: Option<UserSortInput>,
+    sort: Option<Box<UserSortInput>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
     UsersQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: UserFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn include_disabled(mut self, value: bool) -> Self {
@@ -15626,7 +15974,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         self
     }
     pub fn sort(mut self, value: UserSortInput) -> Self {
-        self.sort = Some(value);
+        self.sort = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, Connection<T>> {
@@ -15731,8 +16079,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -16182,8 +16536,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -16278,7 +16638,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook>>
 #[must_use]
 pub struct WorkflowStatesQueryBuilder<'a, T> {
     client: &'a Client,
-    filter: Option<WorkflowStateFilter>,
+    filter: Option<Box<WorkflowStateFilter>>,
     before: Option<String>,
     after: Option<String>,
     first: Option<i64>,
@@ -16291,7 +16651,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
     WorkflowStatesQueryBuilder<'a, T>
 {
     pub fn filter(mut self, value: WorkflowStateFilter) -> Self {
-        self.filter = Some(value);
+        self.filter = Some(Box::new(value));
         self
     }
     pub fn before(mut self, value: impl Into<String>) -> Self {
@@ -16412,8 +16772,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -17089,7 +17455,7 @@ pub fn dependency_package_metadata<
 ) -> DependencyPackageMetadataQuery<'a, T> {
     DependencyPackageMetadataQuery {
         client,
-        packages,
+        packages: Box::new(packages),
         _marker: std::marker::PhantomData,
     }
 }
@@ -18940,7 +19306,7 @@ pub fn workflow_state<
 #[must_use]
 pub struct UsersOfOrganizationQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::OrganizationUsersArgs,
+    args: Box<super::args::OrganizationUsersArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
@@ -18982,7 +19348,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         let mut map = serde_json::Map::new();
         let args = super::args::OrganizationUsersArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -19046,8 +19412,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -19079,7 +19451,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Se
 pub fn users_of_organization<'a, T>(client: &'a Client) -> UsersOfOrganizationQueryBuilder<'a, T> {
     UsersOfOrganizationQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -19093,7 +19465,7 @@ pub fn users_of_organization<'a, T>(client: &'a Client) -> UsersOfOrganizationQu
 #[must_use]
 pub struct LoopsOfOrganizationQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::OrganizationLoopsArgs,
+    args: Box<super::args::OrganizationLoopsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowDefinition>>
@@ -19131,7 +19503,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowDe
         let mut map = serde_json::Map::new();
         let args = super::args::OrganizationLoopsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -19197,8 +19569,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -19232,7 +19610,7 @@ impl<
 pub fn loops_of_organization<'a, T>(client: &'a Client) -> LoopsOfOrganizationQueryBuilder<'a, T> {
     LoopsOfOrganizationQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -19246,7 +19624,7 @@ pub fn loops_of_organization<'a, T>(client: &'a Client) -> LoopsOfOrganizationQu
 #[must_use]
 pub struct TeamsOfOrganizationQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::OrganizationTeamsArgs,
+    args: Box<super::args::OrganizationTeamsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
@@ -19288,7 +19666,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
         let mut map = serde_json::Map::new();
         let args = super::args::OrganizationTeamsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -19352,8 +19730,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -19385,7 +19769,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
 pub fn teams_of_organization<'a, T>(client: &'a Client) -> TeamsOfOrganizationQueryBuilder<'a, T> {
     TeamsOfOrganizationQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -19399,7 +19783,7 @@ pub fn teams_of_organization<'a, T>(client: &'a Client) -> TeamsOfOrganizationQu
 #[must_use]
 pub struct IntegrationsOfOrganizationQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::OrganizationIntegrationsArgs,
+    args: Box<super::args::OrganizationIntegrationsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Integration>>
@@ -19437,7 +19821,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Integratio
         let mut map = serde_json::Map::new();
         let args = super::args::OrganizationIntegrationsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -19501,8 +19885,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Integratio
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -19536,7 +19926,7 @@ pub fn integrations_of_organization<'a, T>(
 ) -> IntegrationsOfOrganizationQueryBuilder<'a, T> {
     IntegrationsOfOrganizationQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -19550,7 +19940,7 @@ pub fn integrations_of_organization<'a, T>(
 #[must_use]
 pub struct TemplatesOfOrganizationQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::OrganizationTemplatesArgs,
+    args: Box<super::args::OrganizationTemplatesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>>
@@ -19592,7 +19982,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>>
         let mut map = serde_json::Map::new();
         let args = super::args::OrganizationTemplatesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -19656,8 +20046,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Template> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -19691,7 +20087,7 @@ pub fn templates_of_organization<'a, T>(
 ) -> TemplatesOfOrganizationQueryBuilder<'a, T> {
     TemplatesOfOrganizationQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -19705,7 +20101,7 @@ pub fn templates_of_organization<'a, T>(
 #[must_use]
 pub struct LabelsOfOrganizationQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::OrganizationLabelsArgs,
+    args: Box<super::args::OrganizationLabelsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel>>
@@ -19747,7 +20143,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
         let mut map = serde_json::Map::new();
         let args = super::args::OrganizationLabelsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -19811,8 +20207,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -19846,7 +20248,7 @@ pub fn labels_of_organization<'a, T>(
 ) -> LabelsOfOrganizationQueryBuilder<'a, T> {
     LabelsOfOrganizationQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -19860,7 +20262,7 @@ pub fn labels_of_organization<'a, T>(
 #[must_use]
 pub struct ProjectLabelsOfOrganizationQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::OrganizationProjectLabelsArgs,
+    args: Box<super::args::OrganizationProjectLabelsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLabel>>
@@ -19902,7 +20304,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
         let mut map = serde_json::Map::new();
         let args = super::args::OrganizationProjectLabelsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -19966,8 +20368,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -20001,7 +20409,7 @@ pub fn project_labels_of_organization<'a, T>(
 ) -> ProjectLabelsOfOrganizationQueryBuilder<'a, T> {
     ProjectLabelsOfOrganizationQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -20016,7 +20424,7 @@ pub fn project_labels_of_organization<'a, T>(
 pub struct ActivitiesOfAgentSessionQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::AgentSessionActivitiesArgs,
+    args: Box<super::args::AgentSessionActivitiesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActivity>>
@@ -20059,7 +20467,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActiv
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::AgentSessionActivitiesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -20123,8 +20531,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActiv
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -20160,7 +20574,7 @@ pub fn activities_of_agent_session<'a, T>(
     ActivitiesOfAgentSessionQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -20175,7 +20589,7 @@ pub fn activities_of_agent_session<'a, T>(
 pub struct InitiativesOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectInitiativesArgs,
+    args: Box<super::args::ProjectInitiativesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative>>
@@ -20214,7 +20628,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectInitiativesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -20278,8 +20692,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -20315,7 +20735,7 @@ pub fn initiatives_of_project<'a, T>(
     InitiativesOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -20330,7 +20750,7 @@ pub fn initiatives_of_project<'a, T>(
 pub struct InitiativeToProjectsOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectInitiativeToProjectsArgs,
+    args: Box<super::args::ProjectInitiativeToProjectsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeToProject>>
@@ -20369,7 +20789,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectInitiativeToProjectsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -20435,8 +20855,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -20474,7 +20900,7 @@ pub fn initiative_to_projects_of_project<'a, T>(
     InitiativeToProjectsOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -20489,7 +20915,7 @@ pub fn initiative_to_projects_of_project<'a, T>(
 pub struct TeamsOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectTeamsArgs,
+    args: Box<super::args::ProjectTeamsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
@@ -20532,7 +20958,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectTeamsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -20596,8 +21022,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -20633,7 +21065,7 @@ pub fn teams_of_project<'a, T>(
     TeamsOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -20648,7 +21080,7 @@ pub fn teams_of_project<'a, T>(
 pub struct MembersOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectMembersArgs,
+    args: Box<super::args::ProjectMembersArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
@@ -20695,7 +21127,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectMembersArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -20759,8 +21191,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -20796,7 +21234,7 @@ pub fn members_of_project<'a, T>(
     MembersOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -20811,7 +21249,7 @@ pub fn members_of_project<'a, T>(
 pub struct ProjectUpdatesOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectProjectUpdatesArgs,
+    args: Box<super::args::ProjectProjectUpdatesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpdate>>
@@ -20850,7 +21288,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpd
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectProjectUpdatesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -20914,8 +21352,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpd
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -20951,7 +21395,7 @@ pub fn project_updates_of_project<'a, T>(
     ProjectUpdatesOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -20966,7 +21410,7 @@ pub fn project_updates_of_project<'a, T>(
 pub struct DocumentsOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectDocumentsArgs,
+    args: Box<super::args::ProjectDocumentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
@@ -21009,7 +21453,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectDocumentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -21073,8 +21517,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -21110,7 +21560,7 @@ pub fn documents_of_project<'a, T>(
     DocumentsOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -21125,7 +21575,7 @@ pub fn documents_of_project<'a, T>(
 pub struct ProjectMilestonesOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectProjectMilestonesArgs,
+    args: Box<super::args::ProjectProjectMilestonesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMilestone>>
@@ -21168,7 +21618,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectProjectMilestonesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -21232,8 +21682,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -21269,7 +21725,7 @@ pub fn project_milestones_of_project<'a, T>(
     ProjectMilestonesOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -21284,7 +21740,7 @@ pub fn project_milestones_of_project<'a, T>(
 pub struct IssuesOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectIssuesArgs,
+    args: Box<super::args::ProjectIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -21327,7 +21783,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -21391,8 +21847,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -21428,7 +21890,7 @@ pub fn issues_of_project<'a, T>(
     IssuesOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -21443,7 +21905,7 @@ pub fn issues_of_project<'a, T>(
 pub struct ExternalLinksOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectExternalLinksArgs,
+    args: Box<super::args::ProjectExternalLinksArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::EntityExternalLink>>
@@ -21482,7 +21944,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::EntityExte
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectExternalLinksArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -21548,8 +22010,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -21587,7 +22055,7 @@ pub fn external_links_of_project<'a, T>(
     ExternalLinksOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -21602,7 +22070,7 @@ pub fn external_links_of_project<'a, T>(
 pub struct AttachmentsOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectAttachmentsArgs,
+    args: Box<super::args::ProjectAttachmentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectAttachment>>
@@ -21641,7 +22109,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectAtt
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectAttachmentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -21707,8 +22175,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -21746,7 +22220,7 @@ pub fn attachments_of_project<'a, T>(
     AttachmentsOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -21761,7 +22235,7 @@ pub fn attachments_of_project<'a, T>(
 pub struct HistoryOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectHistoryArgs,
+    args: Box<super::args::ProjectHistoryArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectHistory>>
@@ -21800,7 +22274,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectHis
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectHistoryArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -21864,8 +22338,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectHis
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -21901,7 +22381,7 @@ pub fn history_of_project<'a, T>(
     HistoryOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -21916,7 +22396,7 @@ pub fn history_of_project<'a, T>(
 pub struct LabelsOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectLabelsArgs,
+    args: Box<super::args::ProjectLabelsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLabel>>
@@ -21959,7 +22439,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectLabelsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -22023,8 +22503,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -22060,7 +22546,7 @@ pub fn labels_of_project<'a, T>(
     LabelsOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -22075,7 +22561,7 @@ pub fn labels_of_project<'a, T>(
 pub struct CommentsOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectCommentsArgs,
+    args: Box<super::args::ProjectCommentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
@@ -22118,7 +22604,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectCommentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -22182,8 +22668,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -22219,7 +22711,7 @@ pub fn comments_of_project<'a, T>(
     CommentsOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -22234,7 +22726,7 @@ pub fn comments_of_project<'a, T>(
 pub struct RelationsOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectRelationsArgs,
+    args: Box<super::args::ProjectRelationsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRelation>>
@@ -22273,7 +22765,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRel
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectRelationsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -22337,8 +22829,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -22374,7 +22872,7 @@ pub fn relations_of_project<'a, T>(
     RelationsOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -22389,7 +22887,7 @@ pub fn relations_of_project<'a, T>(
 pub struct InverseRelationsOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectInverseRelationsArgs,
+    args: Box<super::args::ProjectInverseRelationsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRelation>>
@@ -22428,7 +22926,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRel
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectInverseRelationsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -22492,8 +22990,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -22529,7 +23033,7 @@ pub fn inverse_relations_of_project<'a, T>(
     InverseRelationsOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -22544,7 +23048,7 @@ pub fn inverse_relations_of_project<'a, T>(
 pub struct NeedsOfProjectQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectNeedsArgs,
+    args: Box<super::args::ProjectNeedsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed>>
@@ -22587,7 +23091,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectNeedsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -22651,8 +23155,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -22688,7 +23198,7 @@ pub fn needs_of_project<'a, T>(
     NeedsOfProjectQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -22703,7 +23213,7 @@ pub fn needs_of_project<'a, T>(
 pub struct ProjectsOfCustomViewQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::CustomViewProjectsArgs,
+    args: Box<super::args::CustomViewProjectsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
@@ -22754,7 +23264,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::CustomViewProjectsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -22818,8 +23328,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -22855,7 +23371,7 @@ pub fn projects_of_custom_view<'a, T>(
     ProjectsOfCustomViewQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -22870,7 +23386,7 @@ pub fn projects_of_custom_view<'a, T>(
 pub struct IssuesOfCustomViewQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::CustomViewIssuesArgs,
+    args: Box<super::args::CustomViewIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -22921,7 +23437,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::CustomViewIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -22985,8 +23501,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -23022,7 +23544,7 @@ pub fn issues_of_custom_view<'a, T>(
     IssuesOfCustomViewQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -23037,7 +23559,7 @@ pub fn issues_of_custom_view<'a, T>(
 pub struct InitiativesOfCustomViewQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::CustomViewInitiativesArgs,
+    args: Box<super::args::CustomViewInitiativesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative>>
@@ -23080,7 +23602,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::CustomViewInitiativesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -23144,8 +23666,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -23181,7 +23709,7 @@ pub fn initiatives_of_custom_view<'a, T>(
     InitiativesOfCustomViewQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -23196,7 +23724,7 @@ pub fn initiatives_of_custom_view<'a, T>(
 pub struct IssuesOfCycleQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::CycleIssuesArgs,
+    args: Box<super::args::CycleIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -23239,7 +23767,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::CycleIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -23303,8 +23831,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -23340,7 +23874,7 @@ pub fn issues_of_cycle<'a, T>(
     IssuesOfCycleQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -23355,7 +23889,7 @@ pub fn issues_of_cycle<'a, T>(
 pub struct UncompletedIssuesUponCloseOfCycleQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::CycleUncompletedIssuesUponCloseArgs,
+    args: Box<super::args::CycleUncompletedIssuesUponCloseArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -23398,7 +23932,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::CycleUncompletedIssuesUponCloseArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -23463,8 +23997,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -23500,7 +24040,7 @@ pub fn uncompleted_issues_upon_close_of_cycle<'a, T>(
     UncompletedIssuesUponCloseOfCycleQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -23515,7 +24055,7 @@ pub fn uncompleted_issues_upon_close_of_cycle<'a, T>(
 pub struct CommentsOfDocumentQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::DocumentCommentsArgs,
+    args: Box<super::args::DocumentCommentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
@@ -23558,7 +24098,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::DocumentCommentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -23622,8 +24162,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -23659,7 +24205,7 @@ pub fn comments_of_document<'a, T>(
     CommentsOfDocumentQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -23674,7 +24220,7 @@ pub fn comments_of_document<'a, T>(
 pub struct SubscribersOfDocumentQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::DocumentSubscribersArgs,
+    args: Box<super::args::DocumentSubscribersArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
@@ -23721,7 +24267,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::DocumentSubscribersArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -23785,8 +24331,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -23822,7 +24374,7 @@ pub fn subscribers_of_document<'a, T>(
     SubscribersOfDocumentQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -23837,7 +24389,7 @@ pub fn subscribers_of_document<'a, T>(
 pub struct ChildrenOfFavoriteQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::FavoriteChildrenArgs,
+    args: Box<super::args::FavoriteChildrenArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite>>
@@ -23876,7 +24428,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::FavoriteChildrenArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -23940,8 +24492,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -23977,7 +24535,7 @@ pub fn children_of_favorite<'a, T>(
     ChildrenOfFavoriteQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -23992,7 +24550,7 @@ pub fn children_of_favorite<'a, T>(
 pub struct ProjectsOfInitiativeQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeProjectsArgs,
+    args: Box<super::args::InitiativeProjectsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
@@ -24043,7 +24601,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeProjectsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -24107,8 +24665,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -24144,7 +24708,7 @@ pub fn projects_of_initiative<'a, T>(
     ProjectsOfInitiativeQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -24159,7 +24723,7 @@ pub fn projects_of_initiative<'a, T>(
 pub struct LinksOfInitiativeQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeLinksArgs,
+    args: Box<super::args::InitiativeLinksArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::EntityExternalLink>>
@@ -24198,7 +24762,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::EntityExte
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeLinksArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -24264,8 +24828,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -24303,7 +24873,7 @@ pub fn links_of_initiative<'a, T>(
     LinksOfInitiativeQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -24318,7 +24888,7 @@ pub fn links_of_initiative<'a, T>(
 pub struct HistoryOfInitiativeQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeHistoryArgs,
+    args: Box<super::args::InitiativeHistoryArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeHistory>>
@@ -24357,7 +24927,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeHistoryArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -24423,8 +24993,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -24462,7 +25038,7 @@ pub fn history_of_initiative<'a, T>(
     HistoryOfInitiativeQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -24477,7 +25053,7 @@ pub fn history_of_initiative<'a, T>(
 pub struct InitiativeUpdatesOfInitiativeQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeInitiativeUpdatesArgs,
+    args: Box<super::args::InitiativeInitiativeUpdatesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeUpdate>>
@@ -24516,7 +25092,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeInitiativeUpdatesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -24580,8 +25156,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -24617,7 +25199,7 @@ pub fn initiative_updates_of_initiative<'a, T>(
     InitiativeUpdatesOfInitiativeQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -24632,7 +25214,7 @@ pub fn initiative_updates_of_initiative<'a, T>(
 pub struct SubInitiativesOfInitiativeQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeSubInitiativesArgs,
+    args: Box<super::args::InitiativeSubInitiativesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative>>
@@ -24679,7 +25261,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeSubInitiativesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -24743,8 +25325,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -24780,7 +25368,7 @@ pub fn sub_initiatives_of_initiative<'a, T>(
     SubInitiativesOfInitiativeQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -24795,7 +25383,7 @@ pub fn sub_initiatives_of_initiative<'a, T>(
 pub struct DocumentsOfInitiativeQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeDocumentsArgs,
+    args: Box<super::args::InitiativeDocumentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
@@ -24838,7 +25426,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeDocumentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -24902,8 +25490,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -24939,7 +25533,7 @@ pub fn documents_of_initiative<'a, T>(
     DocumentsOfInitiativeQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -24954,7 +25548,7 @@ pub fn documents_of_initiative<'a, T>(
 pub struct LabelsOfInitiativeQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeLabelsArgs,
+    args: Box<super::args::InitiativeLabelsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeLabel>>
@@ -24997,7 +25591,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeLabelsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -25061,8 +25655,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -25098,7 +25698,7 @@ pub fn labels_of_initiative<'a, T>(
     LabelsOfInitiativeQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -25113,7 +25713,7 @@ pub fn labels_of_initiative<'a, T>(
 pub struct InitiativesOfInitiativeLabelQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeLabelInitiativesArgs,
+    args: Box<super::args::InitiativeLabelInitiativesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative>>
@@ -25160,7 +25760,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeLabelInitiativesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -25224,8 +25824,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -25261,7 +25867,7 @@ pub fn initiatives_of_initiative_label<'a, T>(
     InitiativesOfInitiativeLabelQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -25276,7 +25882,7 @@ pub fn initiatives_of_initiative_label<'a, T>(
 pub struct ChildrenOfInitiativeLabelQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeLabelChildrenArgs,
+    args: Box<super::args::InitiativeLabelChildrenArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeLabel>>
@@ -25319,7 +25925,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeLabelChildrenArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -25383,8 +25989,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -25420,7 +26032,7 @@ pub fn children_of_initiative_label<'a, T>(
     ChildrenOfInitiativeLabelQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -25435,7 +26047,7 @@ pub fn children_of_initiative_label<'a, T>(
 pub struct CommentsOfInitiativeUpdateQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::InitiativeUpdateCommentsArgs,
+    args: Box<super::args::InitiativeUpdateCommentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
@@ -25478,7 +26090,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::InitiativeUpdateCommentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -25542,8 +26154,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -25579,7 +26197,7 @@ pub fn comments_of_initiative_update<'a, T>(
     CommentsOfInitiativeUpdateQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -25594,7 +26212,7 @@ pub fn comments_of_initiative_update<'a, T>(
 pub struct IssuesOfIssueLabelQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueLabelIssuesArgs,
+    args: Box<super::args::IssueLabelIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -25637,7 +26255,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueLabelIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -25701,8 +26319,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -25738,7 +26362,7 @@ pub fn issues_of_issue_label<'a, T>(
     IssuesOfIssueLabelQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -25753,7 +26377,7 @@ pub fn issues_of_issue_label<'a, T>(
 pub struct ChildrenOfIssueLabelQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueLabelChildrenArgs,
+    args: Box<super::args::IssueLabelChildrenArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel>>
@@ -25796,7 +26420,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueLabelChildrenArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -25860,8 +26484,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -25897,7 +26527,7 @@ pub fn children_of_issue_label<'a, T>(
     ChildrenOfIssueLabelQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -25912,7 +26542,7 @@ pub fn children_of_issue_label<'a, T>(
 pub struct DocumentsOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueDocumentsArgs,
+    args: Box<super::args::IssueDocumentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
@@ -25955,7 +26585,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueDocumentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -26019,8 +26649,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -26056,7 +26692,7 @@ pub fn documents_of_issue<'a, T>(
     DocumentsOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26071,7 +26707,7 @@ pub fn documents_of_issue<'a, T>(
 pub struct SubscribersOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueSubscribersArgs,
+    args: Box<super::args::IssueSubscribersArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
@@ -26118,7 +26754,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueSubscribersArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -26182,8 +26818,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -26219,7 +26861,7 @@ pub fn subscribers_of_issue<'a, T>(
     SubscribersOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26234,7 +26876,7 @@ pub fn subscribers_of_issue<'a, T>(
 pub struct ChildrenOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueChildrenArgs,
+    args: Box<super::args::IssueChildrenArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -26277,7 +26919,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueChildrenArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -26341,8 +26983,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -26378,7 +27026,7 @@ pub fn children_of_issue<'a, T>(
     ChildrenOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26393,7 +27041,7 @@ pub fn children_of_issue<'a, T>(
 pub struct CommentsOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueCommentsArgs,
+    args: Box<super::args::IssueCommentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
@@ -26436,7 +27084,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueCommentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -26500,8 +27148,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -26537,7 +27191,7 @@ pub fn comments_of_issue<'a, T>(
     CommentsOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26552,7 +27206,7 @@ pub fn comments_of_issue<'a, T>(
 pub struct HistoryOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueHistoryArgs,
+    args: Box<super::args::IssueHistoryArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueHistory>>
@@ -26591,7 +27245,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueHisto
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueHistoryArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -26655,8 +27309,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueHisto
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -26692,7 +27352,7 @@ pub fn history_of_issue<'a, T>(
     HistoryOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26707,7 +27367,7 @@ pub fn history_of_issue<'a, T>(
 pub struct LabelsOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueLabelsArgs,
+    args: Box<super::args::IssueLabelsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel>>
@@ -26750,7 +27410,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueLabelsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -26814,8 +27474,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -26851,7 +27517,7 @@ pub fn labels_of_issue<'a, T>(
     LabelsOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26866,7 +27532,7 @@ pub fn labels_of_issue<'a, T>(
 pub struct RelationsOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueRelationsArgs,
+    args: Box<super::args::IssueRelationsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelation>>
@@ -26905,7 +27571,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueRelationsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -26969,8 +27635,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -27006,7 +27678,7 @@ pub fn relations_of_issue<'a, T>(
     RelationsOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27021,7 +27693,7 @@ pub fn relations_of_issue<'a, T>(
 pub struct InverseRelationsOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueInverseRelationsArgs,
+    args: Box<super::args::IssueInverseRelationsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelation>>
@@ -27060,7 +27732,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueInverseRelationsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -27124,8 +27796,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -27161,7 +27839,7 @@ pub fn inverse_relations_of_issue<'a, T>(
     InverseRelationsOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27176,7 +27854,7 @@ pub fn inverse_relations_of_issue<'a, T>(
 pub struct AttachmentsOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueAttachmentsArgs,
+    args: Box<super::args::IssueAttachmentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>>
@@ -27219,7 +27897,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueAttachmentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -27283,8 +27961,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -27320,7 +28004,7 @@ pub fn attachments_of_issue<'a, T>(
     AttachmentsOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27335,7 +28019,7 @@ pub fn attachments_of_issue<'a, T>(
 pub struct FormerAttachmentsOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueFormerAttachmentsArgs,
+    args: Box<super::args::IssueFormerAttachmentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>>
@@ -27378,7 +28062,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueFormerAttachmentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -27442,8 +28126,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -27479,7 +28169,7 @@ pub fn former_attachments_of_issue<'a, T>(
     FormerAttachmentsOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27494,7 +28184,7 @@ pub fn former_attachments_of_issue<'a, T>(
 pub struct NeedsOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueNeedsArgs,
+    args: Box<super::args::IssueNeedsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed>>
@@ -27537,7 +28227,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueNeedsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -27601,8 +28291,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -27638,7 +28334,7 @@ pub fn needs_of_issue<'a, T>(
     NeedsOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27653,7 +28349,7 @@ pub fn needs_of_issue<'a, T>(
 pub struct FormerNeedsOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueFormerNeedsArgs,
+    args: Box<super::args::IssueFormerNeedsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed>>
@@ -27696,7 +28392,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueFormerNeedsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -27760,8 +28456,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -27797,7 +28499,7 @@ pub fn former_needs_of_issue<'a, T>(
     FormerNeedsOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27812,7 +28514,7 @@ pub fn former_needs_of_issue<'a, T>(
 pub struct ReleasesOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueReleasesArgs,
+    args: Box<super::args::IssueReleasesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
@@ -27855,7 +28557,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueReleasesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -27919,8 +28621,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -27956,7 +28664,7 @@ pub fn releases_of_issue<'a, T>(
     ReleasesOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27971,7 +28679,7 @@ pub fn releases_of_issue<'a, T>(
 pub struct StateHistoryOfIssueQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::IssueStateHistoryArgs,
+    args: Box<super::args::IssueStateHistoryArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueStateSpan>>
@@ -28002,7 +28710,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueState
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::IssueStateHistoryArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -28066,8 +28774,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueState
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -28103,7 +28817,7 @@ pub fn state_history_of_issue<'a, T>(
     StateHistoryOfIssueQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28118,7 +28832,7 @@ pub fn state_history_of_issue<'a, T>(
 pub struct DocumentsOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueDocumentsArgs,
+    args: Box<super::args::IssueDocumentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
@@ -28164,7 +28878,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         );
         let args = super::args::IssueDocumentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -28229,8 +28943,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -28266,7 +28986,7 @@ pub fn documents_of_issue_vcs_branch_search<'a, T>(
     DocumentsOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28281,7 +29001,7 @@ pub fn documents_of_issue_vcs_branch_search<'a, T>(
 pub struct SubscribersOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueSubscribersArgs,
+    args: Box<super::args::IssueSubscribersArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
@@ -28331,7 +29051,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         );
         let args = super::args::IssueSubscribersArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -28397,8 +29117,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -28434,7 +29160,7 @@ pub fn subscribers_of_issue_vcs_branch_search<'a, T>(
     SubscribersOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28449,7 +29175,7 @@ pub fn subscribers_of_issue_vcs_branch_search<'a, T>(
 pub struct ChildrenOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueChildrenArgs,
+    args: Box<super::args::IssueChildrenArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -28495,7 +29221,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         );
         let args = super::args::IssueChildrenArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -28560,8 +29286,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -28597,7 +29329,7 @@ pub fn children_of_issue_vcs_branch_search<'a, T>(
     ChildrenOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28612,7 +29344,7 @@ pub fn children_of_issue_vcs_branch_search<'a, T>(
 pub struct CommentsOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueCommentsArgs,
+    args: Box<super::args::IssueCommentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
@@ -28658,7 +29390,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
         );
         let args = super::args::IssueCommentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -28723,8 +29455,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -28760,7 +29498,7 @@ pub fn comments_of_issue_vcs_branch_search<'a, T>(
     CommentsOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28775,7 +29513,7 @@ pub fn comments_of_issue_vcs_branch_search<'a, T>(
 pub struct HistoryOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueHistoryArgs,
+    args: Box<super::args::IssueHistoryArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueHistory>>
@@ -28817,7 +29555,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueHisto
         );
         let args = super::args::IssueHistoryArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -28882,8 +29620,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueHisto
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -28919,7 +29663,7 @@ pub fn history_of_issue_vcs_branch_search<'a, T>(
     HistoryOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28934,7 +29678,7 @@ pub fn history_of_issue_vcs_branch_search<'a, T>(
 pub struct LabelsOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueLabelsArgs,
+    args: Box<super::args::IssueLabelsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel>>
@@ -28980,7 +29724,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
         );
         let args = super::args::IssueLabelsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -29045,8 +29789,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -29082,7 +29832,7 @@ pub fn labels_of_issue_vcs_branch_search<'a, T>(
     LabelsOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29097,7 +29847,7 @@ pub fn labels_of_issue_vcs_branch_search<'a, T>(
 pub struct RelationsOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueRelationsArgs,
+    args: Box<super::args::IssueRelationsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelation>>
@@ -29139,7 +29889,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
         );
         let args = super::args::IssueRelationsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -29204,8 +29954,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -29241,7 +29997,7 @@ pub fn relations_of_issue_vcs_branch_search<'a, T>(
     RelationsOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29256,7 +30012,7 @@ pub fn relations_of_issue_vcs_branch_search<'a, T>(
 pub struct InverseRelationsOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueInverseRelationsArgs,
+    args: Box<super::args::IssueInverseRelationsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelation>>
@@ -29298,7 +30054,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
         );
         let args = super::args::IssueInverseRelationsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -29366,8 +30122,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -29403,7 +30165,7 @@ pub fn inverse_relations_of_issue_vcs_branch_search<'a, T>(
     InverseRelationsOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29418,7 +30180,7 @@ pub fn inverse_relations_of_issue_vcs_branch_search<'a, T>(
 pub struct AttachmentsOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueAttachmentsArgs,
+    args: Box<super::args::IssueAttachmentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>>
@@ -29464,7 +30226,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
         );
         let args = super::args::IssueAttachmentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -29530,8 +30292,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -29567,7 +30335,7 @@ pub fn attachments_of_issue_vcs_branch_search<'a, T>(
     AttachmentsOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29582,7 +30350,7 @@ pub fn attachments_of_issue_vcs_branch_search<'a, T>(
 pub struct FormerAttachmentsOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueFormerAttachmentsArgs,
+    args: Box<super::args::IssueFormerAttachmentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>>
@@ -29628,7 +30396,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
         );
         let args = super::args::IssueFormerAttachmentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -29696,8 +30464,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -29733,7 +30507,7 @@ pub fn former_attachments_of_issue_vcs_branch_search<'a, T>(
     FormerAttachmentsOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29748,7 +30522,7 @@ pub fn former_attachments_of_issue_vcs_branch_search<'a, T>(
 pub struct NeedsOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueNeedsArgs,
+    args: Box<super::args::IssueNeedsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed>>
@@ -29794,7 +30568,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
         );
         let args = super::args::IssueNeedsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -29859,8 +30633,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -29896,7 +30676,7 @@ pub fn needs_of_issue_vcs_branch_search<'a, T>(
     NeedsOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29911,7 +30691,7 @@ pub fn needs_of_issue_vcs_branch_search<'a, T>(
 pub struct FormerNeedsOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueFormerNeedsArgs,
+    args: Box<super::args::IssueFormerNeedsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed>>
@@ -29957,7 +30737,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
         );
         let args = super::args::IssueFormerNeedsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -30023,8 +30803,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNe
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -30060,7 +30846,7 @@ pub fn former_needs_of_issue_vcs_branch_search<'a, T>(
     FormerNeedsOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30075,7 +30861,7 @@ pub fn former_needs_of_issue_vcs_branch_search<'a, T>(
 pub struct ReleasesOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueReleasesArgs,
+    args: Box<super::args::IssueReleasesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
@@ -30121,7 +30907,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
         );
         let args = super::args::IssueReleasesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -30186,8 +30972,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -30223,7 +31015,7 @@ pub fn releases_of_issue_vcs_branch_search<'a, T>(
     ReleasesOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30238,7 +31030,7 @@ pub fn releases_of_issue_vcs_branch_search<'a, T>(
 pub struct StateHistoryOfIssueVcsBranchSearchQueryBuilder<'a, T> {
     client: &'a Client,
     branch_name: String,
-    args: super::args::IssueStateHistoryArgs,
+    args: Box<super::args::IssueStateHistoryArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueStateSpan>>
@@ -30272,7 +31064,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueState
         );
         let args = super::args::IssueStateHistoryArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) =
@@ -30336,8 +31128,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueState
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -30373,7 +31171,7 @@ pub fn state_history_of_issue_vcs_branch_search<'a, T>(
     StateHistoryOfIssueVcsBranchSearchQueryBuilder {
         client,
         branch_name: branch_name.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30388,7 +31186,7 @@ pub fn state_history_of_issue_vcs_branch_search<'a, T>(
 pub struct ProjectsOfProjectLabelQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectLabelProjectsArgs,
+    args: Box<super::args::ProjectLabelProjectsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
@@ -30435,7 +31233,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectLabelProjectsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -30499,8 +31297,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -30536,7 +31340,7 @@ pub fn projects_of_project_label<'a, T>(
     ProjectsOfProjectLabelQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30551,7 +31355,7 @@ pub fn projects_of_project_label<'a, T>(
 pub struct ChildrenOfProjectLabelQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectLabelChildrenArgs,
+    args: Box<super::args::ProjectLabelChildrenArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLabel>>
@@ -30594,7 +31398,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectLabelChildrenArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -30658,8 +31462,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -30695,7 +31505,7 @@ pub fn children_of_project_label<'a, T>(
     ChildrenOfProjectLabelQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30710,7 +31520,7 @@ pub fn children_of_project_label<'a, T>(
 pub struct IssuesOfProjectMilestoneQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ProjectMilestoneIssuesArgs,
+    args: Box<super::args::ProjectMilestoneIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -30753,7 +31563,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ProjectMilestoneIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -30817,8 +31627,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -30854,7 +31670,7 @@ pub fn issues_of_project_milestone<'a, T>(
     IssuesOfProjectMilestoneQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30869,7 +31685,7 @@ pub fn issues_of_project_milestone<'a, T>(
 pub struct TeamsOfReleasePipelineQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ReleasePipelineTeamsArgs,
+    args: Box<super::args::ReleasePipelineTeamsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
@@ -30908,7 +31724,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ReleasePipelineTeamsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -30972,8 +31788,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -31009,7 +31831,7 @@ pub fn teams_of_release_pipeline<'a, T>(
     TeamsOfReleasePipelineQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31024,7 +31846,7 @@ pub fn teams_of_release_pipeline<'a, T>(
 pub struct StagesOfReleasePipelineQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ReleasePipelineStagesArgs,
+    args: Box<super::args::ReleasePipelineStagesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseStage>>
@@ -31063,7 +31885,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseSta
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ReleasePipelineStagesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -31127,8 +31949,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseSta
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -31164,7 +31992,7 @@ pub fn stages_of_release_pipeline<'a, T>(
     StagesOfReleasePipelineQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31179,7 +32007,7 @@ pub fn stages_of_release_pipeline<'a, T>(
 pub struct ReleasesOfReleasePipelineQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ReleasePipelineReleasesArgs,
+    args: Box<super::args::ReleasePipelineReleasesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
@@ -31222,7 +32050,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ReleasePipelineReleasesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -31286,8 +32114,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -31323,7 +32157,7 @@ pub fn releases_of_release_pipeline<'a, T>(
     ReleasesOfReleasePipelineQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31338,7 +32172,7 @@ pub fn releases_of_release_pipeline<'a, T>(
 pub struct HistoryOfReleaseQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ReleaseHistoryArgs,
+    args: Box<super::args::ReleaseHistoryArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseHistory>>
@@ -31377,7 +32211,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseHis
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ReleaseHistoryArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -31441,8 +32275,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseHis
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -31478,7 +32318,7 @@ pub fn history_of_release<'a, T>(
     HistoryOfReleaseQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31493,7 +32333,7 @@ pub fn history_of_release<'a, T>(
 pub struct DocumentsOfReleaseQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ReleaseDocumentsArgs,
+    args: Box<super::args::ReleaseDocumentsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
@@ -31536,7 +32376,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ReleaseDocumentsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -31600,8 +32440,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -31637,7 +32483,7 @@ pub fn documents_of_release<'a, T>(
     DocumentsOfReleaseQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31652,7 +32498,7 @@ pub fn documents_of_release<'a, T>(
 pub struct IssuesOfReleaseQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ReleaseIssuesArgs,
+    args: Box<super::args::ReleaseIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -31695,7 +32541,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ReleaseIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -31759,8 +32605,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -31796,7 +32648,7 @@ pub fn issues_of_release<'a, T>(
     IssuesOfReleaseQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31811,7 +32663,7 @@ pub fn issues_of_release<'a, T>(
 pub struct LinksOfReleaseQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ReleaseLinksArgs,
+    args: Box<super::args::ReleaseLinksArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::EntityExternalLink>>
@@ -31850,7 +32702,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::EntityExte
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ReleaseLinksArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -31916,8 +32768,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -31955,7 +32813,7 @@ pub fn links_of_release<'a, T>(
     LinksOfReleaseQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31970,7 +32828,7 @@ pub fn links_of_release<'a, T>(
 pub struct ReleasesOfReleaseStageQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::ReleaseStageReleasesArgs,
+    args: Box<super::args::ReleaseStageReleasesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
@@ -32009,7 +32867,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::ReleaseStageReleasesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -32073,8 +32931,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -32110,7 +32974,7 @@ pub fn releases_of_release_stage<'a, T>(
     ReleasesOfReleaseStageQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -32125,7 +32989,7 @@ pub fn releases_of_release_stage<'a, T>(
 pub struct IssuesOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamIssuesArgs,
+    args: Box<super::args::TeamIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -32172,7 +33036,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -32236,8 +33100,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -32273,7 +33143,7 @@ pub fn issues_of_team<'a, T>(
     IssuesOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -32288,7 +33158,7 @@ pub fn issues_of_team<'a, T>(
 pub struct LoopsOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamLoopsArgs,
+    args: Box<super::args::TeamLoopsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowDefinition>>
@@ -32327,7 +33197,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowDe
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamLoopsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -32393,8 +33263,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -32432,7 +33308,7 @@ pub fn loops_of_team<'a, T>(
     LoopsOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -32447,7 +33323,7 @@ pub fn loops_of_team<'a, T>(
 pub struct CyclesOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamCyclesArgs,
+    args: Box<super::args::TeamCyclesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
@@ -32490,7 +33366,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamCyclesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -32554,8 +33430,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -32591,7 +33473,7 @@ pub fn cycles_of_team<'a, T>(
     CyclesOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -32606,7 +33488,7 @@ pub fn cycles_of_team<'a, T>(
 pub struct MembersOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamMembersArgs,
+    args: Box<super::args::TeamMembersArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
@@ -32657,7 +33539,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamMembersArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -32721,8 +33603,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -32758,7 +33646,7 @@ pub fn members_of_team<'a, T>(
     MembersOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -32773,7 +33661,7 @@ pub fn members_of_team<'a, T>(
 pub struct MembershipsOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamMembershipsArgs,
+    args: Box<super::args::TeamMembershipsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMembership>>
@@ -32812,7 +33700,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMember
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamMembershipsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -32876,8 +33764,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMember
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -32913,7 +33807,7 @@ pub fn memberships_of_team<'a, T>(
     MembershipsOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -32928,7 +33822,7 @@ pub fn memberships_of_team<'a, T>(
 pub struct ProjectsOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamProjectsArgs,
+    args: Box<super::args::TeamProjectsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
@@ -32979,7 +33873,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamProjectsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -33043,8 +33937,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -33080,7 +33980,7 @@ pub fn projects_of_team<'a, T>(
     ProjectsOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -33095,7 +33995,7 @@ pub fn projects_of_team<'a, T>(
 pub struct ReleasePipelinesOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamReleasePipelinesArgs,
+    args: Box<super::args::TeamReleasePipelinesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePipeline>>
@@ -33138,7 +34038,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePip
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamReleasePipelinesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -33202,8 +34102,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePip
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -33239,7 +34145,7 @@ pub fn release_pipelines_of_team<'a, T>(
     ReleasePipelinesOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -33254,7 +34160,7 @@ pub fn release_pipelines_of_team<'a, T>(
 pub struct StatesOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamStatesArgs,
+    args: Box<super::args::TeamStatesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowState>>
@@ -33297,7 +34203,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamStatesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -33361,8 +34267,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -33398,7 +34310,7 @@ pub fn states_of_team<'a, T>(
     StatesOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -33413,7 +34325,7 @@ pub fn states_of_team<'a, T>(
 pub struct GitAutomationStatesOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamGitAutomationStatesArgs,
+    args: Box<super::args::TeamGitAutomationStatesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::GitAutomationState>>
@@ -33452,7 +34364,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::GitAutomat
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamGitAutomationStatesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -33518,8 +34430,14 @@ impl<
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -33557,7 +34475,7 @@ pub fn git_automation_states_of_team<'a, T>(
     GitAutomationStatesOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -33572,7 +34490,7 @@ pub fn git_automation_states_of_team<'a, T>(
 pub struct TemplatesOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamTemplatesArgs,
+    args: Box<super::args::TeamTemplatesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>>
@@ -33615,7 +34533,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamTemplatesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -33679,8 +34597,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Template> 
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -33716,7 +34640,7 @@ pub fn templates_of_team<'a, T>(
     TemplatesOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -33731,7 +34655,7 @@ pub fn templates_of_team<'a, T>(
 pub struct LabelsOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamLabelsArgs,
+    args: Box<super::args::TeamLabelsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel>>
@@ -33774,7 +34698,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamLabelsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -33838,8 +34762,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -33875,7 +34805,7 @@ pub fn labels_of_team<'a, T>(
     LabelsOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -33890,7 +34820,7 @@ pub fn labels_of_team<'a, T>(
 pub struct WebhooksOfTeamQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::TeamWebhooksArgs,
+    args: Box<super::args::TeamWebhooksArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook>>
@@ -33929,7 +34859,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::TeamWebhooksArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -33993,8 +34923,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook> +
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -34030,7 +34966,7 @@ pub fn webhooks_of_team<'a, T>(
     WebhooksOfTeamQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -34045,7 +34981,7 @@ pub fn webhooks_of_team<'a, T>(
 pub struct DraftsOfUserQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::UserDraftsArgs,
+    args: Box<super::args::UserDraftsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Draft>>
@@ -34084,7 +35020,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Draft>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::UserDraftsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -34148,8 +35084,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Draft> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -34185,7 +35127,7 @@ pub fn drafts_of_user<'a, T>(
     DraftsOfUserQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -34200,7 +35142,7 @@ pub fn drafts_of_user<'a, T>(
 pub struct AssignedIssuesOfUserQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::UserAssignedIssuesArgs,
+    args: Box<super::args::UserAssignedIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -34243,7 +35185,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::UserAssignedIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -34307,8 +35249,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -34344,7 +35292,7 @@ pub fn assigned_issues_of_user<'a, T>(
     AssignedIssuesOfUserQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -34359,7 +35307,7 @@ pub fn assigned_issues_of_user<'a, T>(
 pub struct DelegatedIssuesOfUserQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::UserDelegatedIssuesArgs,
+    args: Box<super::args::UserDelegatedIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -34402,7 +35350,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::UserDelegatedIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -34466,8 +35414,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -34503,7 +35457,7 @@ pub fn delegated_issues_of_user<'a, T>(
     DelegatedIssuesOfUserQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -34518,7 +35472,7 @@ pub fn delegated_issues_of_user<'a, T>(
 pub struct CreatedIssuesOfUserQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::UserCreatedIssuesArgs,
+    args: Box<super::args::UserCreatedIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -34561,7 +35515,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::UserCreatedIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -34625,8 +35579,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -34662,7 +35622,7 @@ pub fn created_issues_of_user<'a, T>(
     CreatedIssuesOfUserQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -34677,7 +35637,7 @@ pub fn created_issues_of_user<'a, T>(
 pub struct TeamsOfUserQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::UserTeamsArgs,
+    args: Box<super::args::UserTeamsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
@@ -34720,7 +35680,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::UserTeamsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -34784,8 +35744,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -34821,7 +35787,7 @@ pub fn teams_of_user<'a, T>(
     TeamsOfUserQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -34836,7 +35802,7 @@ pub fn teams_of_user<'a, T>(
 pub struct TeamMembershipsOfUserQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::UserTeamMembershipsArgs,
+    args: Box<super::args::UserTeamMembershipsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMembership>>
@@ -34875,7 +35841,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMember
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::UserTeamMembershipsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -34939,8 +35905,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMember
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -34976,7 +35948,7 @@ pub fn team_memberships_of_user<'a, T>(
     TeamMembershipsOfUserQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -34990,7 +35962,7 @@ pub fn team_memberships_of_user<'a, T>(
 #[must_use]
 pub struct DraftsOfViewerQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::UserDraftsArgs,
+    args: Box<super::args::UserDraftsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Draft>>
@@ -35028,7 +36000,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Draft>>
         let mut map = serde_json::Map::new();
         let args = super::args::UserDraftsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -35092,8 +36064,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Draft> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -35125,7 +36103,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Draft> + S
 pub fn drafts_of_viewer<'a, T>(client: &'a Client) -> DraftsOfViewerQueryBuilder<'a, T> {
     DraftsOfViewerQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -35139,7 +36117,7 @@ pub fn drafts_of_viewer<'a, T>(client: &'a Client) -> DraftsOfViewerQueryBuilder
 #[must_use]
 pub struct AssignedIssuesOfViewerQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::UserAssignedIssuesArgs,
+    args: Box<super::args::UserAssignedIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -35181,7 +36159,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         let mut map = serde_json::Map::new();
         let args = super::args::UserAssignedIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -35245,8 +36223,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -35280,7 +36264,7 @@ pub fn assigned_issues_of_viewer<'a, T>(
 ) -> AssignedIssuesOfViewerQueryBuilder<'a, T> {
     AssignedIssuesOfViewerQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -35294,7 +36278,7 @@ pub fn assigned_issues_of_viewer<'a, T>(
 #[must_use]
 pub struct DelegatedIssuesOfViewerQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::UserDelegatedIssuesArgs,
+    args: Box<super::args::UserDelegatedIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -35336,7 +36320,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         let mut map = serde_json::Map::new();
         let args = super::args::UserDelegatedIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -35400,8 +36384,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -35435,7 +36425,7 @@ pub fn delegated_issues_of_viewer<'a, T>(
 ) -> DelegatedIssuesOfViewerQueryBuilder<'a, T> {
     DelegatedIssuesOfViewerQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -35449,7 +36439,7 @@ pub fn delegated_issues_of_viewer<'a, T>(
 #[must_use]
 pub struct CreatedIssuesOfViewerQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::UserCreatedIssuesArgs,
+    args: Box<super::args::UserCreatedIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -35491,7 +36481,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         let mut map = serde_json::Map::new();
         let args = super::args::UserCreatedIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -35555,8 +36545,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -35590,7 +36586,7 @@ pub fn created_issues_of_viewer<'a, T>(
 ) -> CreatedIssuesOfViewerQueryBuilder<'a, T> {
     CreatedIssuesOfViewerQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -35604,7 +36600,7 @@ pub fn created_issues_of_viewer<'a, T>(
 #[must_use]
 pub struct TeamsOfViewerQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::UserTeamsArgs,
+    args: Box<super::args::UserTeamsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
@@ -35646,7 +36642,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
         let mut map = serde_json::Map::new();
         let args = super::args::UserTeamsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -35710,8 +36706,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -35743,7 +36745,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
 pub fn teams_of_viewer<'a, T>(client: &'a Client) -> TeamsOfViewerQueryBuilder<'a, T> {
     TeamsOfViewerQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -35757,7 +36759,7 @@ pub fn teams_of_viewer<'a, T>(client: &'a Client) -> TeamsOfViewerQueryBuilder<'
 #[must_use]
 pub struct TeamMembershipsOfViewerQueryBuilder<'a, T> {
     client: &'a Client,
-    args: super::args::UserTeamMembershipsArgs,
+    args: Box<super::args::UserTeamMembershipsArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMembership>>
@@ -35795,7 +36797,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMember
         let mut map = serde_json::Map::new();
         let args = super::args::UserTeamMembershipsArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[]);
@@ -35859,8 +36861,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMember
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -35894,7 +36902,7 @@ pub fn team_memberships_of_viewer<'a, T>(
 ) -> TeamMembershipsOfViewerQueryBuilder<'a, T> {
     TeamMembershipsOfViewerQueryBuilder {
         client,
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
@@ -35909,7 +36917,7 @@ pub fn team_memberships_of_viewer<'a, T>(
 pub struct IssuesOfWorkflowStateQueryBuilder<'a, T> {
     client: &'a Client,
     id: String,
-    args: super::args::WorkflowStateIssuesArgs,
+    args: Box<super::args::WorkflowStateIssuesArgs>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
@@ -35952,7 +36960,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         map.insert(format!("{prefix}id"), serde_json::json!(self.id));
         let args = super::args::WorkflowStateIssuesArgs {
             after,
-            ..self.args.clone()
+            ..(*self.args).clone()
         };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = crate::batch::root_args(prefix, &[("id", "String!")]);
@@ -36016,8 +37024,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
     /// while more nodes existed. Forward only: with `last` or `before`
     /// set it returns [`LinearError::Internal`] without a request.
-    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-        crate::pagination::collect_all(self, cap).await
+    ///
+    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+    /// adds a pointer to the caller's state, not the builder and its pages.
+    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+    where
+        T: 'a,
+    {
+        Box::pin(crate::pagination::collect_all(self, cap))
     }
     /// The pages one at a time, from the builder's `after`; see [`Pages`].
     pub fn pages(self) -> Pages<Self> {
@@ -36053,7 +37067,7 @@ pub fn issues_of_workflow_state<'a, T>(
     IssuesOfWorkflowStateQueryBuilder {
         client,
         id: id.into(),
-        args: Default::default(),
+        args: Box::default(),
         _marker: std::marker::PhantomData,
     }
 }
