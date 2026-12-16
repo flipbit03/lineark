@@ -210,33 +210,30 @@ impl Client {
     /// Replaces a comment’s Markdown body and records an edit time. Content edits are restricted to an authorized author or acting user; comments originating in synced Slack messages or Intercom cannot be edited here. Omit body to keep the existing message.
     ///
     /// Full type: [`Comment`](super::types::Comment)
-    pub async fn comment_update<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::Comment>,
-    >(
+    pub fn comment_update<T>(
         &self,
-        skip_edited_at: Option<bool>,
         input: CommentUpdateInput,
-        id: String,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::comment_update::<T>(self, skip_edited_at, input, id).await
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::CommentUpdateMutationBuilder<'_, T> {
+        crate::generated::mutations::comment_update(self, input, id)
     }
     /// Deletes a comment and, for a root comment, its replies. You must be allowed to delete the comment and comment on its resource. Deleting a reply selected as the resolution reopens the parent thread.
-    pub async fn comment_delete(&self, id: String) -> Result<serde_json::Value, LinearError> {
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn comment_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
         crate::generated::mutations::comment_delete(self, id).await
     }
     /// Marks a root comment’s thread as resolved by you. You may select one of its replies as resolvingCommentId, or resolve the thread without a specific reply. Pass the root comment ID, even when the discussion ended in a reply.
     ///
     /// Full type: [`Comment`](super::types::Comment)
-    pub async fn comment_resolve<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::Comment>,
-    >(
+    pub fn comment_resolve<T>(
         &self,
-        resolving_comment_id: Option<String>,
-        id: String,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::comment_resolve::<T>(self, resolving_comment_id, id).await
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::CommentResolveMutationBuilder<'_, T> {
+        crate::generated::mutations::comment_resolve(self, id)
     }
     /// Reopens a resolved thread and clears its resolution time, resolving user, and selected resolving reply. Pass the root comment ID. An already unresolved thread is returned unchanged.
     ///
@@ -253,24 +250,11 @@ impl Client {
     /// Creates a project in the supplied teams. You can apply a project template to fill in defaults and create its milestones, initial issues, and initiative associations. The new project must have at least one accessible team.
     ///
     /// Full type: [`Project`](super::types::Project)
-    pub async fn project_create<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
-    >(
+    pub fn project_create<T>(
         &self,
-        ai_conversation_id: Option<String>,
-        project_draft_id: Option<String>,
-        slack_channel_name: Option<String>,
         input: ProjectCreateInput,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::project_create::<T>(
-            self,
-            ai_conversation_id,
-            project_draft_id,
-            slack_channel_name,
-            input,
-        )
-        .await
+    ) -> crate::generated::mutations::ProjectCreateMutationBuilder<'_, T> {
+        crate::generated::mutations::project_create(self, input)
     }
     /// Updates the supplied fields of a project you can edit. Omitted fields keep their current values. List inputs such as memberIds and labelIds replace the corresponding lists; see each input for clearing rules and team-access behavior.
     ///
@@ -337,93 +321,76 @@ impl Client {
     /// Moves a document to the trash and archives it, including the sub-documents covered by its archive cascade. It is not permanently removed by this mutation. You must be allowed to manage the document; use documentUnarchive to restore it.
     ///
     /// Full type: [`Document`](super::types::Document)
-    pub async fn document_delete<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::Document>,
-    >(
+    pub fn document_delete<T>(
         &self,
-        if_parent_document_id: Option<String>,
-        id: String,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::document_delete::<T>(self, if_parent_document_id, id).await
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::DocumentDeleteMutationBuilder<'_, T> {
+        crate::generated::mutations::document_delete(self, id)
     }
     /// Prepares a file upload and returns a signed destination. Upload the raw bytes with HTTP PUT to uploadFile.uploadUrl, using its headers and the supplied Content-Type; start the request within one minute and send exactly size bytes. Once the PUT succeeds, reference uploadFile.assetUrl in an issue description, comment, or attachment. This mutation does not create that reference for you. Workspace file-type restrictions and plan upload limits apply.
-    pub async fn file_upload(
+    ///
+    /// Full type: [`UploadFile`](super::types::UploadFile)
+    pub fn file_upload<T>(
         &self,
-        meta_data: Option<serde_json::Value>,
-        make_public: Option<bool>,
         size: i64,
-        content_type: String,
-        filename: String,
-    ) -> Result<serde_json::Value, LinearError> {
-        crate::generated::mutations::file_upload(
-            self,
-            meta_data,
-            make_public,
-            size,
-            content_type,
-            filename,
-        )
-        .await
+        content_type: impl Into<String>,
+        filename: impl Into<String>,
+    ) -> crate::generated::mutations::FileUploadMutationBuilder<'_, T> {
+        crate::generated::mutations::file_upload(self, size, content_type, filename)
     }
     /// Copies an image from an external URL into Linear’s private upload storage. The URL must let Linear download the image directly; an HTML page containing the image is not accepted. On success, the returned URL refers to the copied image and can be used in Linear content. Unlike fileUpload, this mutation performs the download and upload for you.
+    ///
+    /// Returns [`ImageUploadFromUrlPayload`](super::types::ImageUploadFromUrlPayload); `success: false` is [`LinearError::MutationFailed`].
     pub async fn image_upload_from_url(
         &self,
         url: String,
-    ) -> Result<serde_json::Value, LinearError> {
+    ) -> Result<super::types::ImageUploadFromUrlPayload, LinearError> {
         crate::generated::mutations::image_upload_from_url(self, url).await
     }
     /// Create a workspace or team label. Requires permission to manage labels in its scope.
     ///
     /// Full type: [`IssueLabel`](super::types::IssueLabel)
-    pub async fn issue_label_create<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::IssueLabel>,
-    >(
+    pub fn issue_label_create<T>(
         &self,
-        replace_team_labels: Option<bool>,
         input: IssueLabelCreateInput,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::issue_label_create::<T>(self, replace_team_labels, input).await
+    ) -> crate::generated::mutations::IssueLabelCreateMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_label_create(self, input)
     }
     /// Update a label. Requires permission to manage labels in its scope; inherited labels must be edited at their source.
     ///
     /// Full type: [`IssueLabel`](super::types::IssueLabel)
-    pub async fn issue_label_update<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::IssueLabel>,
-    >(
+    pub fn issue_label_update<T>(
         &self,
-        replace_team_labels: Option<bool>,
         input: IssueLabelUpdateInput,
-        id: String,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::issue_label_update::<T>(self, replace_team_labels, input, id)
-            .await
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::IssueLabelUpdateMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_label_update(self, input, id)
     }
     /// Deletes a label and its inherited copies. Assignments to that label are removed from issues in the background, so they may remain visible briefly after the mutation succeeds. Retire a label instead if you want to preserve its existing assignments.
-    pub async fn issue_label_delete(&self, id: String) -> Result<serde_json::Value, LinearError> {
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn issue_label_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
         crate::generated::mutations::issue_label_delete(self, id).await
     }
     /// Creates a relationship between two issues, replacing any conflicting relation between the pair and reusing an identical one. A duplicate relation closes the source as a duplicate of the target and can move linked customer requests to the target. You must have access to both issues and any permissions required for the merge.
     ///
     /// Full type: [`IssueRelation`](super::types::IssueRelation)
-    pub async fn issue_relation_create<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::IssueRelation>,
-    >(
+    pub fn issue_relation_create<T>(
         &self,
-        override_created_at: Option<serde_json::Value>,
         input: IssueRelationCreateInput,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::issue_relation_create::<T>(self, override_created_at, input)
-            .await
+    ) -> crate::generated::mutations::IssueRelationCreateMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_relation_create(self, input)
     }
     /// Removes a relation by its UUID. Removing a duplicate relation also runs the unmerge behavior, including moving customer requests back to the original issue when applicable.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
     pub async fn issue_relation_delete(
         &self,
         id: String,
-    ) -> Result<serde_json::Value, LinearError> {
+    ) -> Result<super::types::DeletePayload, LinearError> {
         crate::generated::mutations::issue_relation_delete(self, id).await
     }
     /// Creates an issue in the chosen team and returns it with its assigned identifier. You can supply a template to populate defaults and create any sub-issues it defines. Team settings and automation may set values such as the initial status, assignee, and cycle.
@@ -467,15 +434,11 @@ impl Client {
     /// Archives an issue and its sub-issues, keeping their data available for later restoration. Archived issues are excluded from normal issue lists. Pass trash only when you want the deletion grace period to apply instead.
     ///
     /// Full type: [`Issue`](super::types::Issue)
-    pub async fn issue_archive<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
-    >(
+    pub fn issue_archive<T>(
         &self,
-        trash: Option<bool>,
-        id: String,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::issue_archive::<T>(self, trash, id).await
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::IssueArchiveMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_archive(self, id)
     }
     /// Restores an archived issue and its sub-issues to normal issue lists. Automatic-archive markers are cleared, and a project association is removed if the project no longer includes the issue’s team.
     ///
@@ -492,15 +455,11 @@ impl Client {
     /// Moves an issue to the trash and trashes its unarchived sub-issues that you can access. Trashed issues can be restored during the 30-day grace period; permanentlyDelete skips that period and requires workspace entity-management permission.
     ///
     /// Full type: [`Issue`](super::types::Issue)
-    pub async fn issue_delete<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
-    >(
+    pub fn issue_delete<T>(
         &self,
-        permanently_delete: Option<bool>,
-        id: String,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::issue_delete::<T>(self, permanently_delete, id).await
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::IssueDeleteMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_delete(self, id)
     }
     /// Creates a milestone in a project you can edit. Its name must be unique among the project’s active milestones. A milestone starts without issues; assign issues to it separately.
     ///
@@ -528,10 +487,12 @@ impl Client {
         crate::generated::mutations::project_milestone_update::<T>(self, input, id).await
     }
     /// Permanently deletes a milestone from a project you can edit. The issues are kept in the project, but their milestone association is removed.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
     pub async fn project_milestone_delete(
         &self,
         id: String,
-    ) -> Result<serde_json::Value, LinearError> {
+    ) -> Result<super::types::DeletePayload, LinearError> {
         crate::generated::mutations::project_milestone_delete(self, id).await
     }
     /// Adds a user to an active team after checking permission and membership limits. Regular workspace members also join ancestor teams. The operation fails if the user is already a member or if the team is archived, retired, or managed through SCIM.
@@ -547,42 +508,40 @@ impl Client {
         crate::generated::mutations::team_membership_create::<T>(self, input).await
     }
     /// Removes a user from a team after checking removal permissions and membership restrictions. Leaving cannot remove the user’s last active team, and SCIM-managed memberships must be managed through the identity provider. alsoLeaveParentTeams can extend the removal to parent teams.
-    pub async fn team_membership_delete(
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub fn team_membership_delete(
         &self,
-        also_leave_parent_teams: Option<bool>,
-        id: String,
-    ) -> Result<serde_json::Value, LinearError> {
-        crate::generated::mutations::team_membership_delete(self, also_leave_parent_teams, id).await
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::TeamMembershipDeleteMutationBuilder<'_> {
+        crate::generated::mutations::team_membership_delete(self, id)
     }
     /// Creates a team with workflow states, labels, and other initial resources. You become a member and, for private teams or plans that support team owners, an owner. copySettingsFromTeamId copies settings and related resources from an existing team; copied settings take precedence over input values except an explicit private value.
     ///
     /// Full type: [`Team`](super::types::Team)
-    pub async fn team_create<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::Team>,
-    >(
+    pub fn team_create<T>(
         &self,
-        copy_settings_from_team_id: Option<String>,
         input: TeamCreateInput,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::team_create::<T>(self, copy_settings_from_team_id, input).await
+    ) -> crate::generated::mutations::TeamCreateMutationBuilder<'_, T> {
+        crate::generated::mutations::team_create(self, input)
     }
     /// Updates the supplied team fields. Changes require the relevant team-management permissions.
     ///
     /// Full type: [`Team`](super::types::Team)
-    pub async fn team_update<
-        T: serde::de::DeserializeOwned
-            + crate::field_selection::GraphQLFields<FullType = super::types::Team>,
-    >(
+    pub fn team_update<T>(
         &self,
-        mapping: Option<InheritanceEntityMapping>,
         input: TeamUpdateInput,
-        id: String,
-    ) -> Result<T, LinearError> {
-        crate::generated::mutations::team_update::<T>(self, mapping, input, id).await
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::TeamUpdateMutationBuilder<'_, T> {
+        crate::generated::mutations::team_update(self, input, id)
     }
     /// Archives a team and schedules permanent deletion after a 30-day grace period. You cannot delete the workspace’s final active team. Requires a workspace administrator or team owner; use teamUnarchive before deletion begins to restore it.
-    pub async fn team_delete(&self, id: String) -> Result<serde_json::Value, LinearError> {
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn team_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
         crate::generated::mutations::team_delete(self, id).await
     }
 }

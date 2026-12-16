@@ -344,7 +344,8 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             };
 
             let comment = client
-                .comment_update::<CommentRef>(None, input, id)
+                .comment_update::<CommentRef>(input, id)
+                .send()
                 .await
                 .map_err(|e| with_mention_hint(anyhow::Error::from(e)))?;
 
@@ -362,10 +363,11 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             id,
             resolving_comment,
         } => {
-            let comment = client
-                .comment_resolve::<CommentRef>(resolving_comment, id)
-                .await
-                .map_err(anyhow::Error::from)?;
+            let mut resolve = client.comment_resolve::<CommentRef>(id);
+            if let Some(reply) = resolving_comment {
+                resolve = resolve.resolving_comment_id(reply);
+            }
+            let comment = resolve.send().await.map_err(anyhow::Error::from)?;
 
             output::print_one(&comment, format);
         }

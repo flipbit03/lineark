@@ -26,7 +26,7 @@ pub async fn create_test_team(client: &Client) -> TestTeam {
     };
     let team = retry_create(|| {
         let input = input.clone();
-        async { client.team_create::<Team>(None, input).await }
+        async { client.team_create::<Team>(input).send().await }
     })
     .await;
     let team_id = team.id.clone().unwrap();

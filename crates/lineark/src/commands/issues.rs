@@ -1467,7 +1467,8 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue_id = resolve_issue_id(client, &identifier).await?;
 
             let issue = client
-                .issue_archive::<IssueRef>(None, issue_id)
+                .issue_archive::<IssueRef>(issue_id)
+                .send()
                 .await
                 .map_err(anyhow::Error::from)?;
 
@@ -1488,12 +1489,11 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             permanently,
         } => {
             let issue_id = resolve_issue_id(client, &identifier).await?;
-            let permanently_delete = if permanently { Some(true) } else { None };
-
-            let issue = client
-                .issue_delete::<IssueRef>(permanently_delete, issue_id)
-                .await
-                .map_err(anyhow::Error::from)?;
+            let mut delete = client.issue_delete::<IssueRef>(issue_id);
+            if permanently {
+                delete = delete.permanently_delete(true);
+            }
+            let issue = delete.send().await.map_err(anyhow::Error::from)?;
 
             output::print_one(&issue, format);
         }

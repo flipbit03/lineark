@@ -8,6 +8,7 @@
 use crate::client::Client;
 use crate::error::LinearError;
 use crate::telemetry::{self, Transfer};
+use crate::GraphQLFields; // the trait and its derive
 
 /// Longest error body read from a file upload or download (the rest is never read).
 const MAX_ERROR_BODY: usize = 4 * 1024;
@@ -241,6 +242,18 @@ fn content_type(response: &reqwest::Response) -> Option<String> {
         .map(|s| s.to_string())
 }
 
+/// What [`Client::upload_file`] selects from `fileUpload`: where to PUT the bytes,
+/// with which headers, and the URL to reference afterwards.
+#[derive(Default, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = crate::generated::types::UploadFile)]
+#[serde(rename_all = "camelCase", default)]
+struct UploadTarget {
+    upload_url: Option<String>,
+    asset_url: Option<String>,
+    #[graphql(nested)]
+    headers: Option<Vec<crate::generated::types::UploadFileHeader>>,
+}
+
 /// Metadata returned after a successful two-step file upload.
 #[derive(Debug, Clone)]
 pub struct UploadResult {
@@ -357,87 +370,46 @@ impl Client {
         let size = bytes.len() as i64;
 
         // Step 1: Request a signed upload URL from Linear's API.
-        // We use a custom query instead of the generated `file_upload` method
-        // because we need the nested `headers { key value }` field which the
-        // codegen omits (it only includes scalar fields).
-        let variables = serde_json::json!({
-            "metaData": null,
-            "makePublic": if make_public { Some(true) } else { None::<bool> },
-            "size": size,
-            "contentType": content_type,
-            "filename": filename,
-        });
-        let name = self.op_name_plain("FileUpload");
-        let query = format!(
-            "mutation {name}($metaData: JSON, $makePublic: Boolean, $size: Int!, \
-             $contentType: String!, $filename: String!) {{ \
-             fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, \
-             contentType: $contentType, filename: $filename) {{ \
-             success uploadFile {{ filename contentType size uploadUrl assetUrl \
-             headers {{ key value }} }} }} }}"
-        );
-        let payload = self
-            .execute_at::<serde_json::Value>(
-                crate::document::OperationKind::Mutation,
-                Some(&name),
-                &query,
-                variables,
-                &["fileUpload"],
-            )
-            .await?;
-
-        if payload.get("success").and_then(|v| v.as_bool()) != Some(true) {
-            // `uploadFile` would hold the signed upload URL: keep it out of the error.
-            let mut payload = payload;
-            if let Some(obj) = payload.as_object_mut() {
-                obj.remove("uploadFile");
-            }
-            return Err(LinearError::MutationFailed {
-                operation: "fileUpload".to_string(),
-                payload,
-            });
-        }
-
-        let upload_file = payload.get("uploadFile").ok_or_else(|| {
-            LinearError::MissingData("No 'uploadFile' in fileUpload response".to_string())
-        })?;
-
-        let upload_url = upload_file
-            .get("uploadUrl")
-            .and_then(|v| v.as_str())
-            .ok_or_else(|| {
-                LinearError::MissingData("No 'uploadUrl' in fileUpload response".to_string())
+        let target = self
+            .file_upload::<UploadTarget>(size, content_type, filename)
+            .make_public(make_public)
+            .send()
+            .await
+            .map_err(|err| match err {
+                // `uploadFile` would hold the signed upload URL: keep it out of the error.
+                LinearError::MutationFailed {
+                    operation,
+                    mut payload,
+                } => {
+                    if let Some(obj) = payload.as_object_mut() {
+                        obj.remove("uploadFile");
+                    }
+                    LinearError::MutationFailed { operation, payload }
+                }
+                other => other,
             })?;
 
-        let asset_url = upload_file
-            .get("assetUrl")
-            .and_then(|v| v.as_str())
-            .ok_or_else(|| {
-                LinearError::MissingData("No 'assetUrl' in fileUpload response".to_string())
-            })?
-            .to_string();
+        let upload_url = target.upload_url.ok_or_else(|| {
+            LinearError::MissingData("No 'uploadUrl' in fileUpload response".to_string())
+        })?;
+        let asset_url = target.asset_url.ok_or_else(|| {
+            LinearError::MissingData("No 'assetUrl' in fileUpload response".to_string())
+        })?;
 
         // Collect upload headers prescribed by Linear.
-        let headers: Vec<(String, String)> = upload_file
-            .get("headers")
-            .and_then(|v| v.as_array())
-            .map(|arr| {
-                arr.iter()
-                    .filter_map(|h| {
-                        let key = h.get("key")?.as_str()?.to_string();
-                        let val = h.get("value")?.as_str()?.to_string();
-                        Some((key, val))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let headers: Vec<(String, String)> = target
+            .headers
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|h| Some((h.key?, h.value?)))
+            .collect();
 
         // Step 2: PUT the file bytes to the signed upload URL.
         let span = telemetry::transfer_span(Transfer::Upload, None);
         let size = bytes.len() as u64;
         let request = self
             .http()
-            .put(upload_url)
+            .put(&upload_url)
             .header("User-Agent", self.user_agent().clone())
             .header("Content-Type", content_type)
             .body(bytes);

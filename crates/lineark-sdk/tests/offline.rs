@@ -472,7 +472,8 @@ async fn document_update_sends_input_and_id() {
 async fn document_delete_sends_id() {
     let (server, client) = setup_mutation("documentDelete").await;
     let _ = client
-        .document_delete::<Document>(None, "doc-uuid-456".to_string())
+        .document_delete::<Document>("doc-uuid-456")
+        .send()
         .await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["id"], "doc-uuid-456");
@@ -491,7 +492,8 @@ async fn issue_relation_create_sends_input() {
         r#type: IssueRelationType::Blocks,
     };
     let _ = client
-        .issue_relation_create::<IssueRelation>(None, input)
+        .issue_relation_create::<IssueRelation>(input)
+        .send()
         .await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["input"]["issueId"], "issue-a");
@@ -504,13 +506,9 @@ async fn issue_relation_create_sends_input() {
 async fn file_upload_sends_required_params() {
     let (server, client) = setup_mutation("fileUpload").await;
     let _ = client
-        .file_upload(
-            None,
-            Some(true),
-            1024,
-            "image/png".to_string(),
-            "screenshot.png".to_string(),
-        )
+        .file_upload::<UploadFile>(1024, "image/png", "screenshot.png")
+        .make_public(true)
+        .send()
         .await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["size"], 1024);
@@ -534,7 +532,9 @@ async fn image_upload_from_url_sends_url() {
 async fn issue_archive_sends_id_and_trash() {
     let (server, client) = setup_mutation("issueArchive").await;
     let _ = client
-        .issue_archive::<Issue>(Some(true), "issue-uuid-arch".to_string())
+        .issue_archive::<Issue>("issue-uuid-arch")
+        .trash(true)
+        .send()
         .await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["id"], "issue-uuid-arch");
@@ -545,7 +545,8 @@ async fn issue_archive_sends_id_and_trash() {
 async fn issue_archive_without_trash_sends_null() {
     let (server, client) = setup_mutation("issueArchive").await;
     let _ = client
-        .issue_archive::<Issue>(None, "issue-uuid-arch2".to_string())
+        .issue_archive::<Issue>("issue-uuid-arch2")
+        .send()
         .await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["id"], "issue-uuid-arch2");
@@ -566,7 +567,9 @@ async fn issue_unarchive_sends_id() {
 async fn issue_delete_sends_id_and_permanently_delete() {
     let (server, client) = setup_mutation("issueDelete").await;
     let _ = client
-        .issue_delete::<Issue>(Some(true), "issue-uuid-123".to_string())
+        .issue_delete::<Issue>("issue-uuid-123")
+        .permanently_delete(true)
+        .send()
         .await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["id"], "issue-uuid-123");
@@ -576,9 +579,7 @@ async fn issue_delete_sends_id_and_permanently_delete() {
 #[tokio::test]
 async fn issue_delete_without_permanently_sends_null() {
     let (server, client) = setup_mutation("issueDelete").await;
-    let _ = client
-        .issue_delete::<Issue>(None, "issue-uuid-456".to_string())
-        .await;
+    let _ = client.issue_delete::<Issue>("issue-uuid-456").send().await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["id"], "issue-uuid-456");
     assert_eq!(vars["permanentlyDelete"], Value::Null);
@@ -596,7 +597,7 @@ async fn team_create_sends_input_variable() {
         key: "TST".to_string().into(),
         ..Default::default()
     };
-    let _ = client.team_create::<Team>(None, input).await;
+    let _ = client.team_create::<Team>(input).send().await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["input"]["name"], "Test Team");
     assert_eq!(vars["input"]["key"], "TST");
@@ -613,7 +614,8 @@ async fn team_update_sends_input_and_id() {
         ..Default::default()
     };
     let _ = client
-        .team_update::<Team>(None, input, "team-uuid-123".to_string())
+        .team_update::<Team>(input, "team-uuid-123")
+        .send()
         .await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["input"]["description"], "Updated description");
@@ -650,7 +652,8 @@ async fn team_membership_create_sends_input() {
 async fn team_membership_delete_sends_id() {
     let (server, client) = setup_mutation("teamMembershipDelete").await;
     let _ = client
-        .team_membership_delete(None, "membership-uuid-123".to_string())
+        .team_membership_delete("membership-uuid-123")
+        .send()
         .await;
     let vars = extract_variables(&server.received_requests().await.unwrap());
     assert_eq!(vars["id"], "membership-uuid-123");
@@ -781,7 +784,8 @@ async fn payload_mutation_success_true_returns_payload() {
         .with_api_base(&server.uri())
         .unwrap();
 
-    let payload = client.comment_delete("c-1".to_string()).await.unwrap();
+    let payload =
+        serde_json::to_value(client.comment_delete("c-1".to_string()).await.unwrap()).unwrap();
     assert_eq!(payload["success"], true);
 }
 
@@ -949,4 +953,160 @@ async fn execute_keeps_caller_document_name() {
         sent.get("operationName").is_none(),
         "an anonymous document sends no operationName: {sent}"
     );
+}
+
+// ── Mutation builders, typed payloads, typed scalar arguments ────────────────
+
+/// The single request `server` received, as JSON.
+async fn sent_body(server: &MockServer) -> Value {
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1, "expected exactly one request");
+    serde_json::from_slice(&requests[0].body).unwrap()
+}
+
+#[tokio::test]
+async fn issue_delete_builder_sends_permanently_delete_only_when_set() {
+    let issue = serde_json::json!({ "data": {
+        "issueDelete": { "success": true, "entity": { "id": "i-1" } }
+    } });
+
+    let (server, client) = answering(issue.clone()).await;
+    let deleted = client
+        .issue_delete::<IssueRef>("i-1")
+        .permanently_delete(true)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(deleted.id.as_deref(), Some("i-1"));
+    let body = sent_body(&server).await;
+    assert_eq!(body["variables"]["id"], "i-1");
+    assert_eq!(body["variables"]["permanentlyDelete"], true);
+    assert_eq!(body["operationName"], "IssueDelete_IssueRef");
+
+    let (server, client) = answering(issue).await;
+    client.issue_delete::<IssueRef>("i-1").send().await.unwrap();
+    let body = sent_body(&server).await;
+    let vars = body["variables"].as_object().unwrap();
+    assert_eq!(vars.get("id"), Some(&Value::from("i-1")));
+    assert!(
+        !vars.contains_key("permanentlyDelete"),
+        "an unset optional argument is absent: {vars:?}"
+    );
+}
+
+#[tokio::test]
+async fn comment_delete_returns_typed_payload() {
+    let (server, client) = answering(serde_json::json!({ "data": {
+        "commentDelete": { "lastSyncId": 42.0, "success": true, "entityId": "c-1" }
+    } }))
+    .await;
+    let payload: DeletePayload = client.comment_delete("c-1".to_string()).await.unwrap();
+    assert_eq!(payload.success, Some(true));
+    assert_eq!(payload.entity_id.as_deref(), Some("c-1"));
+    assert_eq!(payload.last_sync_id, Some(42.0));
+    let (_, query) = sent_name(&server).await;
+    assert!(
+        query.contains("commentDelete(id: $id) { lastSyncId success entityId }"),
+        "{query}"
+    );
+}
+
+#[tokio::test]
+async fn issue_label_create_builder_sends_only_set_optionals() {
+    use lineark_sdk::generated::inputs::IssueLabelCreateInput;
+
+    let input = || IssueLabelCreateInput {
+        name: "bug".to_string(),
+        ..Default::default()
+    };
+
+    let (server, client) = setup_mutation("issueLabelCreate").await;
+    let _ = client
+        .issue_label_create::<IssueLabel>(input())
+        .send()
+        .await;
+    let vars = extract_variables(&server.received_requests().await.unwrap());
+    assert_eq!(vars["input"]["name"], "bug");
+    assert!(
+        vars.get("replaceTeamLabels").is_none(),
+        "replaceTeamLabels is absent unless set: {vars}"
+    );
+
+    let (server, client) = setup_mutation("issueLabelCreate").await;
+    let _ = client
+        .issue_label_create::<IssueLabel>(input())
+        .replace_team_labels(true)
+        .send()
+        .await;
+    let vars = extract_variables(&server.received_requests().await.unwrap());
+    assert_eq!(vars["replaceTeamLabels"], true);
+}
+
+#[tokio::test]
+async fn issue_relation_create_sends_rfc3339_override_created_at() {
+    use chrono::TimeZone;
+    use lineark_sdk::generated::enums::IssueRelationType;
+    use lineark_sdk::generated::inputs::IssueRelationCreateInput;
+
+    let (server, client) = setup_mutation("issueRelationCreate").await;
+    let input = IssueRelationCreateInput {
+        id: lineark_sdk::MaybeUndefined::Undefined,
+        issue_id: "issue-a".to_string(),
+        related_issue_id: "issue-b".to_string(),
+        r#type: IssueRelationType::Blocks,
+    };
+    let at = chrono::Utc.with_ymd_and_hms(2024, 5, 6, 7, 8, 9).unwrap();
+    let _ = client
+        .issue_relation_create::<IssueRelation>(input)
+        .override_created_at(at)
+        .send()
+        .await;
+    let vars = extract_variables(&server.received_requests().await.unwrap());
+    let sent = vars["overrideCreatedAt"].as_str().expect("a string");
+    assert_eq!(
+        chrono::DateTime::parse_from_rfc3339(sent).unwrap(),
+        at,
+        "sent {sent}"
+    );
+    assert_eq!(sent, "2024-05-06T07:08:09Z");
+}
+
+#[tokio::test]
+async fn upload_file_selects_headers() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "data": { "fileUpload": { "success": false } }
+        })))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
+
+    let err = client
+        .upload_file("a.png", "image/png", vec![1, 2, 3], true)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(err, lineark_sdk::LinearError::MutationFailed { .. }),
+        "{err:?}"
+    );
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    // Built by the generated `file_upload` (named `<Root>_<Type>`, with the
+    // generated variable list), not a hand-written document.
+    assert!(
+        query.starts_with("mutation FileUpload_UploadTarget($metaData: JSON, $makePublic: Boolean, $size: Int!, $contentType: String!, $filename: String!) { fileUpload("),
+        "{query}"
+    );
+    assert!(query.contains("success uploadFile { "), "{query}");
+    assert!(query.contains("headers { key value }"), "{query}");
+    assert!(query.contains("uploadUrl"), "{query}");
+    assert!(query.contains("assetUrl"), "{query}");
+    assert_eq!(body["operationName"], "FileUpload_UploadTarget");
+    assert_eq!(body["variables"]["size"], 3);
+    assert_eq!(body["variables"]["makePublic"], true);
 }

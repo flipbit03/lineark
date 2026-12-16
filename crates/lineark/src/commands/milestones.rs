@@ -297,7 +297,10 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
                 .await
                 .map_err(anyhow::Error::from)?;
 
-            output::print_one(&result, format);
+            output::print_one(
+                &output::delete_result(result.success, result.entity_id),
+                format,
+            );
         }
     }
     Ok(())

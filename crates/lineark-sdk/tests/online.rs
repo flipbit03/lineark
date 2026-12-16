@@ -174,7 +174,7 @@ mod online {
             };
             let label = retry_create(|| {
                 let input = input.clone();
-                async { client.issue_label_create::<IssueLabel>(None, input).await }
+                async { client.issue_label_create::<IssueLabel>(input).send().await }
             })
             .await;
             let label_id = label.id.clone().unwrap();
@@ -192,7 +192,8 @@ mod online {
                 ..Default::default()
             };
             let updated = client
-                .issue_label_update::<IssueLabel>(None, update_input, label_id.clone())
+                .issue_label_update::<IssueLabel>(update_input, label_id.clone())
+                .send()
                 .await
                 .unwrap();
             assert!(updated.id.is_some());
@@ -459,7 +460,9 @@ mod online {
 
             // Clean up.
             client
-                .issue_delete::<Issue>(Some(true), issue_id)
+                .issue_delete::<Issue>(issue_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
         })
@@ -538,7 +541,9 @@ mod online {
 
             // Clean up.
             client
-                .issue_delete::<Issue>(Some(true), issue_id)
+                .issue_delete::<Issue>(issue_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
         })
@@ -624,7 +629,9 @@ mod online {
 
             // Permanently delete the issue to keep the workspace clean.
             client
-                .issue_delete::<Issue>(Some(true), issue_id)
+                .issue_delete::<Issue>(issue_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
         })
@@ -674,7 +681,9 @@ mod online {
 
             // Clean up: permanently delete.
             client
-                .issue_delete::<Issue>(Some(true), issue_id)
+                .issue_delete::<Issue>(issue_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
         })
@@ -714,7 +723,8 @@ mod online {
 
             // Archive the issue — success is verified by not returning an error.
             client
-                .issue_archive::<Issue>(None, issue_id.clone())
+                .issue_archive::<Issue>(issue_id.clone())
+                .send()
                 .await
                 .unwrap();
 
@@ -726,7 +736,9 @@ mod online {
 
             // Clean up: permanently delete.
             client
-                .issue_delete::<Issue>(Some(true), issue_id)
+                .issue_delete::<Issue>(issue_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
         })
@@ -841,7 +853,9 @@ mod online {
 
             // Clean up: permanently delete the issue.
             client
-                .issue_delete::<Issue>(Some(true), issue_id)
+                .issue_delete::<Issue>(issue_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
         })
@@ -935,7 +949,8 @@ mod online {
 
             // Delete the document.
             client
-                .document_delete::<Document>(None, doc_id)
+                .document_delete::<Document>(doc_id)
+                .send()
                 .await
                 .unwrap();
         })
@@ -1017,7 +1032,8 @@ mod online {
                 let relation_input = relation_input.clone();
                 async {
                     client
-                        .issue_relation_create::<IssueRelation>(None, relation_input)
+                        .issue_relation_create::<IssueRelation>(relation_input)
+                        .send()
                         .await
                 }
             })
@@ -1034,11 +1050,15 @@ mod online {
 
             // Clean up: delete both issues (cascades the relation).
             client
-                .issue_delete::<Issue>(Some(true), issue_a_id)
+                .issue_delete::<Issue>(issue_a_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
             client
-                .issue_delete::<Issue>(Some(true), issue_b_id)
+                .issue_delete::<Issue>(issue_b_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
         })
@@ -1052,27 +1072,15 @@ mod online {
             let client = test_client();
 
             // Request a signed upload URL for a small file.
-            let entity = client
-                .file_upload(
-                    None,
-                    None,
-                    100,
-                    "text/plain".to_string(),
-                    "test.txt".to_string(),
-                )
+            let upload_file = client
+                .file_upload::<UploadFile>(100, "text/plain", "test.txt")
+                .send()
                 .await
                 .unwrap();
 
-            // Non-generic mutation returns the full payload; entity is under "uploadFile".
-            let upload_file = entity.get("uploadFile").expect("should have uploadFile");
-            assert!(
-                upload_file.get("uploadUrl").is_some(),
-                "should have uploadUrl"
-            );
-            assert!(
-                upload_file.get("assetUrl").is_some(),
-                "should have assetUrl"
-            );
+            // Generic over the `uploadFile` object.
+            assert!(upload_file.upload_url.is_some(), "should have uploadUrl");
+            assert!(upload_file.asset_url.is_some(), "should have assetUrl");
         })
     }
 
@@ -1231,7 +1239,7 @@ mod online {
             };
             let team = retry_create(|| {
                 let input = input.clone();
-                async { client.team_create::<Team>(None, input).await }
+                async { client.team_create::<Team>(input).send().await }
             })
             .await;
             let team_id = team.id.clone().unwrap();
@@ -1248,7 +1256,8 @@ mod online {
                 ..Default::default()
             };
             let updated = client
-                .team_update::<Team>(None, update_input, team_id.clone())
+                .team_update::<Team>(update_input, team_id.clone())
+                .send()
                 .await
                 .unwrap();
             assert!(updated.id.is_some());
@@ -1283,7 +1292,7 @@ mod online {
             };
             let team = retry_create(|| {
                 let input = input.clone();
-                async { client.team_create::<Team>(None, input).await }
+                async { client.team_create::<Team>(input).send().await }
             })
             .await;
             let team_id = team.id.clone().unwrap();
@@ -1323,7 +1332,8 @@ mod online {
 
             // Delete the membership.
             client
-                .team_membership_delete(None, membership_id)
+                .team_membership_delete(membership_id)
+                .send()
                 .await
                 .unwrap();
 
@@ -1387,14 +1397,17 @@ mod online {
                 ..Default::default()
             };
             let updated = client
-                .comment_update::<Comment>(None, update_input, comment_id)
+                .comment_update::<Comment>(update_input, comment_id)
+                .send()
                 .await
                 .unwrap();
             assert_eq!(updated.body.as_deref(), Some("Updated body"));
 
             // Clean up: permanently delete the issue (cascades the comment).
             client
-                .issue_delete::<Issue>(Some(true), issue_id)
+                .issue_delete::<Issue>(issue_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
         })
@@ -1450,7 +1463,8 @@ mod online {
 
             // Resolve the comment thread.
             let resolved = client
-                .comment_resolve::<Comment>(None, comment_id.clone())
+                .comment_resolve::<Comment>(comment_id.clone())
+                .send()
                 .await
                 .unwrap();
             assert!(
@@ -1470,7 +1484,9 @@ mod online {
 
             // Clean up: permanently delete the issue.
             client
-                .issue_delete::<Issue>(Some(true), issue_id)
+                .issue_delete::<Issue>(issue_id)
+                .permanently_delete(true)
+                .send()
                 .await
                 .unwrap();
         })

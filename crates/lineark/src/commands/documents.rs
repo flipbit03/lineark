@@ -268,7 +268,8 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
         }
         DocumentsAction::Delete { id } => {
             let doc = client
-                .document_delete::<DocumentRef>(None, id)
+                .document_delete::<DocumentRef>(id)
+                .send()
                 .await
                 .map_err(anyhow::Error::from)?;
 

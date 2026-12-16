@@ -159,7 +159,7 @@ All collection queries support `.first(n)`, `.last(n)`, `.after(cursor)`, `.befo
 
 ### Operation names
 
-Every generated operation carries a name, sent as `operationName` and shown in errors (`GraphQL errors in Issues_MentionRow: …`). Generated operations are named `<RootField>_<SelectionType>` (e.g. `Issues_MentionRow`, `IssueCreate_IssueRef`), so logs, traces and gateways tell call sites apart; payload-only mutations use the bare root name (`CommentDelete`). The default comes from `std::any::type_name` and is for humans, not for matching. For a stable name, set one per call site:
+Every generated operation carries a name, sent as `operationName` and shown in errors (`GraphQL errors in Issues_MentionRow: …`). Generated operations are named `<RootField>_<SelectionType>` (e.g. `Issues_MentionRow`, `IssueCreate_IssueRef`), so logs, traces and gateways tell call sites apart; mutations that return their payload type (no selection type) use the bare root name (`CommentDelete`). The default comes from `std::any::type_name` and is for humans, not for matching. For a stable name, set one per call site:
 
 ```rust
 let rows = client.with_operation_name("PollMentions").issues::<MentionRow>().first(50).send().await?;
@@ -225,19 +225,38 @@ struct LeanTeam {
 
 ## Mutations
 
-Mutations are also generic — use turbofish or let the type be inferred:
+Mutations follow the same rule as queries. A mutation whose arguments are all required is an `async fn`; one with optional arguments returns a builder: required arguments in the call, optional ones as setters, then `.send()`. Mutations whose payload has an entity are generic over its selection — use turbofish or let the type be inferred:
 
 ```rust
 use lineark_sdk::generated::inputs::IssueCreateInput;
 use lineark_sdk::generated::types::Issue;
 
-let payload = client.issue_create::<Issue>(IssueCreateInput {
+// All arguments required: a direct call.
+let issue = client.issue_create::<Issue>(IssueCreateInput {
     team_id: "team-uuid".to_string(),              // required
     title: "Fix the bug".to_string().into(),       // nullable → MaybeUndefined
     priority: 2.into(),                            // nullable → MaybeUndefined
     ..Default::default()
 }).await?;
+
+// Optional arguments: a builder. An unset optional argument isn't sent.
+let deleted = client
+    .issue_delete::<Issue>("issue-uuid")
+    .permanently_delete(true)
+    .send()
+    .await?;
 ```
+
+A mutation whose payload has no entity returns its generated payload type: deletes return `DeletePayload`, so read `.success` and `.entity_id` (`success: false` is `LinearError::MutationFailed`, never an `Ok`):
+
+```rust
+let payload = client.comment_delete("comment-uuid".to_string()).await?;
+println!("deleted {:?}", payload.entity_id);
+```
+
+Scalar arguments use the same Rust types as everywhere else: a `DateTime` argument is a `chrono::DateTime<Utc>` (`issue_relation_create(input).override_created_at(at)`), `JSON` stays `serde_json::Value`.
+
+**Migrating from v6.** Mutations with optional arguments return a builder: `client.issue_delete::<T>(Some(true), id).await` becomes `client.issue_delete::<T>(id).permanently_delete(true).send().await` (`comment_update`, `comment_resolve`, `project_create`, `document_delete`, `file_upload`, `issue_label_create`, `issue_label_update`, `issue_relation_create`, `issue_archive`, `issue_delete`, `team_membership_delete`, `team_create`, `team_update`). Mutations without an entity return their typed payload instead of `serde_json::Value` (`comment_delete`, `issue_label_delete`, `issue_relation_delete`, `project_milestone_delete`, `team_delete`, `team_membership_delete`, `image_upload_from_url`); `file_upload` is generic over the `UploadFile` selection. `issue_relation_create`'s `override_created_at` is `chrono::DateTime<Utc>` instead of `serde_json::Value`.
 
 ### Three-state fields on update/create inputs
 
@@ -267,42 +286,44 @@ client.project_update::<Project>(input, project_id).await?;
 
 Required fields (schema type ends with `!`) stay as plain `T` — no wrapper.
 
+Builders are written `method(required).setter(..)`; `→` gives the payload type of mutations without an entity.
+
 | Method | Description |
 |--------|-------------|
 | `issue_create(input)` | Create an issue |
 | `issue_update(input, id)` | Update an issue |
 | `issue_batch_update(input, ids)` | Batch update multiple issues |
-| `issue_archive(trash, id)` | Archive an issue |
+| `issue_archive(id).trash(..)` | Archive an issue |
 | `issue_unarchive(id)` | Unarchive a previously archived issue |
-| `issue_delete(permanently, id)` | Delete an issue |
+| `issue_delete(id).permanently_delete(..)` | Delete an issue |
 | `issue_vcs_branch_search(branch)` | Find issue by Git branch name |
 | `comment_create(input)` | Create a comment |
-| `comment_update(skip_edited_at, input, id)` | Update a comment |
-| `comment_resolve(resolving_comment_id, id)` | Resolve a comment thread |
+| `comment_update(input, id).skip_edited_at(..)` | Update a comment |
+| `comment_resolve(id).resolving_comment_id(..)` | Resolve a comment thread |
 | `comment_unresolve(id)` | Unresolve a comment thread |
-| `comment_delete(id)` | Delete a comment |
-| `issue_label_create(replace_team_labels, input)` | Create an issue label |
-| `issue_label_update(replace_team_labels, input, id)` | Update an issue label |
-| `issue_label_delete(id)` | Delete an issue label |
-| `issue_relation_create(override_created_at, input)` | Create an issue relation |
-| `issue_relation_delete(id)` | Delete an issue relation |
+| `comment_delete(id)` → `DeletePayload` | Delete a comment |
+| `issue_label_create(input).replace_team_labels(..)` | Create an issue label |
+| `issue_label_update(input, id).replace_team_labels(..)` | Update an issue label |
+| `issue_label_delete(id)` → `DeletePayload` | Delete an issue label |
+| `issue_relation_create(input).override_created_at(..)` | Create an issue relation |
+| `issue_relation_delete(id)` → `DeletePayload` | Delete an issue relation |
 | `document_create(input)` | Create a document |
 | `document_update(input, id)` | Update a document |
-| `document_delete(if_parent_document_id, id)` | Delete a document |
-| `project_create(ai_conversation_id, project_draft_id, slack_channel_name, input)` | Create a project |
+| `document_delete(id).if_parent_document_id(..)` | Delete a document |
+| `project_create(input).ai_conversation_id(..).project_draft_id(..).slack_channel_name(..)` | Create a project |
 | `project_update(input, id)` | Update a project |
 | `project_delete(id)` | Delete a project (moves it to the trash; `project_unarchive` brings it back while it's there) |
 | `project_unarchive(id)` | Unarchive a deleted (trashed) or archived project |
 | `project_milestone_create(input)` | Create a project milestone |
 | `project_milestone_update(input, id)` | Update a project milestone |
-| `project_milestone_delete(id)` | Delete a project milestone |
-| `team_create(copy_settings_from_team_id, input)` | Create a team |
-| `team_update(mapping, input, id)` | Update a team |
-| `team_delete(id)` | Delete a team |
+| `project_milestone_delete(id)` → `DeletePayload` | Delete a project milestone |
+| `team_create(input).copy_settings_from_team_id(..)` | Create a team |
+| `team_update(input, id).mapping(..)` | Update a team |
+| `team_delete(id)` → `DeletePayload` | Delete a team |
 | `team_membership_create(input)` | Create a team membership |
-| `team_membership_delete(also_leave_parent_teams, id)` | Delete a team membership |
-| `file_upload(meta, public, size, type, name)` | Request a signed upload URL |
-| `image_upload_from_url(url)` | Upload image from URL |
+| `team_membership_delete(id).also_leave_parent_teams(..)` → `DeletePayload` | Delete a team membership |
+| `file_upload(size, content_type, filename).make_public(..).meta_data(..)` | Request a signed upload URL (generic over `UploadFile`) |
+| `image_upload_from_url(url)` → `ImageUploadFromUrlPayload` | Upload image from URL |
 
 ## File upload and download
 

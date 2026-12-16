@@ -2085,7 +2085,8 @@ mod online {
             };
             tokio::runtime::Runtime::new().unwrap().block_on(async {
                 client
-                    .issue_relation_create::<IssueRelation>(None, input)
+                    .issue_relation_create::<IssueRelation>(input)
+                    .send()
                     .await
                     .unwrap()
             });
@@ -2523,11 +2524,7 @@ mod online {
             };
             retry_create(|| {
                 let input = input.clone();
-                async {
-                    client
-                        .project_create::<Project>(None, None, None, input)
-                        .await
-                }
+                async { client.project_create::<Project>(input).send().await }
             })
             .await
         });
@@ -2745,11 +2742,7 @@ mod online {
             };
             retry_create(|| {
                 let input = input.clone();
-                async {
-                    client
-                        .project_create::<Project>(None, None, None, input)
-                        .await
-                }
+                async { client.project_create::<Project>(input).send().await }
             })
             .await
         });

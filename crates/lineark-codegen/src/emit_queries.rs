@@ -1,5 +1,5 @@
-use crate::emit_scalars::graphql_type_to_rust;
-use crate::parser::{self, ArgumentDef, FieldDef, GqlType, ObjectDef, TypeKind};
+use crate::emit_args::{self, ArgInfo};
+use crate::parser::{self, FieldDef, GqlType, ObjectDef, TypeKind};
 use crate::GeneratedMethod;
 use heck::ToUpperCamelCase;
 use proc_macro2::TokenStream;
@@ -41,6 +41,7 @@ pub fn emit(
             rust_name: parser::param_ident(rename.unwrap_or(&field.name)).to_string(),
             kind: "query",
             gql_name: field.name.clone(),
+            builder: result.builder_name,
         });
     }
 
@@ -160,58 +161,11 @@ pub fn is_list_type(ty: &GqlType) -> bool {
     }
 }
 
-// ── Argument classification ──────────────────────────────────────────────────
-
-/// Parsed info for a single query argument.
-struct ArgInfo {
-    param_name: proc_macro2::Ident,
-    gql_name: String,
-    rust_inner_type: TokenStream,
-    gql_type_str: String,
-    is_required: bool,
-    is_string_type: bool,
-}
-
-/// Classify query arguments, supporting scalars, enums, and input objects.
-fn classify_args(
-    arguments: &[ArgumentDef],
-    type_kind_map: &HashMap<String, TypeKind>,
-) -> Vec<ArgInfo> {
-    arguments
-        .iter()
-        .filter_map(|arg| {
-            let base = arg.ty.base_name();
-            let is_required = matches!(arg.ty, GqlType::NonNull(_));
-            let is_string_type = matches!(base, "String" | "ID");
-
-            let rust_inner_type = match type_kind_map.get(base) {
-                Some(TypeKind::Scalar) => resolve_arg_inner(&arg.ty),
-                Some(TypeKind::Enum) => {
-                    let ident = quote::format_ident!("{}", base);
-                    quote! { #ident }
-                }
-                Some(TypeKind::InputObject) => {
-                    let ident = quote::format_ident!("{}", base);
-                    quote! { #ident }
-                }
-                _ => return None,
-            };
-
-            Some(ArgInfo {
-                param_name: parser::param_ident(&arg.name),
-                gql_name: arg.name.clone(),
-                rust_inner_type,
-                gql_type_str: gql_type_string(&arg.ty),
-                is_required,
-                is_string_type,
-            })
-        })
-        .collect()
-}
-
 // ── Per-query emit result ────────────────────────────────────────────────────
 
 struct QueryResult {
+    /// The builder type's name, for a query with optional arguments.
+    builder_name: Option<String>,
     builders: Vec<TokenStream>,
     standalone_fns: Vec<TokenStream>,
     client_method: TokenStream,
@@ -228,8 +182,12 @@ fn emit_query(
     if let Some(reason) = unsupported_reason(field, object_map, type_kind_map) {
         panic!("{reason}");
     }
-    let args = classify_args(&field.arguments, type_kind_map);
-    let has_optional = args.iter().any(|a| !a.is_required);
+    let args = emit_args::classify_args(
+        &field.arguments,
+        type_kind_map,
+        emit_args::NamedLists::Single,
+    );
+    let has_optional = emit_args::needs_builder(&args);
     let return_type_name = field.ty.base_name();
     let shape = if is_list_type(&field.ty) {
         ReturnShape::List
@@ -286,23 +244,11 @@ fn emit_direct_query(
 ) -> QueryResult {
     let method_name = parser::param_ident(rename.unwrap_or(field.name.as_str()));
 
-    let params: Vec<TokenStream> = args
-        .iter()
-        .map(|a| {
-            let name = &a.param_name;
-            let ty = &a.rust_inner_type;
-            quote! { #name: #ty }
-        })
-        .collect();
-
-    let variables_json: Vec<TokenStream> = args
-        .iter()
-        .map(|a| {
-            let gql_name = &a.gql_name;
-            let param_name = &a.param_name;
-            quote! { #gql_name: #param_name }
-        })
-        .collect();
+    let emit_args::DirectParts {
+        params,
+        variables_json,
+        call_args,
+    } = emit_args::direct_parts(args);
 
     let data_path = &field.name;
     let base_doc = parser::doc_comment_tokens(&field.description);
@@ -310,14 +256,6 @@ fn emit_direct_query(
     let node_type_ident = quote::format_ident!("{}", node_type_name);
     let type_hint = format!(" Full type: [`{node_type_name}`](super::types::{node_type_name})");
     let doc = quote! { #base_doc #[doc = ""] #[doc = #type_hint] };
-
-    let call_args: Vec<TokenStream> = args
-        .iter()
-        .map(|a| {
-            let name = &a.param_name;
-            quote! { #name }
-        })
-        .collect();
 
     let query_build = query_build_tokens(field, args, shape, quote! { client });
     let return_type = &shape.return_type;
@@ -339,6 +277,7 @@ fn emit_direct_query(
     };
 
     QueryResult {
+        builder_name: None,
         builders: vec![],
         standalone_fns: vec![standalone_fn],
         client_method,
@@ -355,7 +294,7 @@ fn query_build_tokens(
 ) -> TokenStream {
     let query_name = field.name.to_upper_camel_case();
     let data_path = &field.name;
-    let (gql_args_str, gql_params_str) = build_gql_strings(args);
+    let (gql_args_str, gql_params_str) = emit_args::build_gql_strings(args);
     let format_str = match (shape.is_connection, gql_params_str.is_empty()) {
         (true, true) => {
             "query {} {{ {} {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}"
@@ -391,84 +330,21 @@ fn emit_builder_query(
 ) -> QueryResult {
     let rust_name = rename.unwrap_or(field.name.as_str());
     let method_name = parser::param_ident(rust_name);
-    let builder_name = quote::format_ident!("{}QueryBuilder", rust_name.to_upper_camel_case());
+    let builder_name = quote::format_ident!("{}", query_builder_name(rust_name));
     let base_doc = parser::doc_comment_tokens(&field.description);
     let node_type_name = shape.node_type_name;
     let node_type_ident = quote::format_ident!("{}", node_type_name);
     let type_hint = format!(" Full type: [`{node_type_name}`](super::types::{node_type_name})");
     let doc = quote! { #base_doc #[doc = ""] #[doc = #type_hint] };
 
-    let required_args: Vec<&ArgInfo> = args.iter().filter(|a| a.is_required).collect();
-    let optional_args: Vec<&ArgInfo> = args.iter().filter(|a| !a.is_required).collect();
-
-    // ── Builder struct fields ──
-    let struct_fields: Vec<TokenStream> = {
-        let mut fields = vec![quote! { client: &'a Client }];
-        for a in &required_args {
-            let name = &a.param_name;
-            let ty = &a.rust_inner_type;
-            fields.push(quote! { #name: #ty });
-        }
-        for a in &optional_args {
-            let name = &a.param_name;
-            let ty = &a.rust_inner_type;
-            fields.push(quote! { #name: Option<#ty> });
-        }
-        fields.push(quote! { _marker: std::marker::PhantomData<T> });
-        fields
-    };
-
-    // ── Setter methods for optional args ──
-    let setters: Vec<TokenStream> = optional_args
-        .iter()
-        .map(|a| {
-            let name = &a.param_name;
-            let ty = &a.rust_inner_type;
-            if a.is_string_type {
-                quote! {
-                    pub fn #name(mut self, value: impl Into<#ty>) -> Self {
-                        self.#name = Some(value.into());
-                        self
-                    }
-                }
-            } else {
-                quote! {
-                    pub fn #name(mut self, value: #ty) -> Self {
-                        self.#name = Some(value);
-                        self
-                    }
-                }
-            }
-        })
-        .collect();
-
-    // ── Variables JSON building ──
-    let required_var_inserts: Vec<TokenStream> = required_args
-        .iter()
-        .map(|a| {
-            let gql_name = &a.gql_name;
-            let param_name = &a.param_name;
-            quote! { map.insert(#gql_name.to_string(), serde_json::json!(self.#param_name)); }
-        })
-        .collect();
-    let optional_var_inserts: Vec<TokenStream> = optional_args
-        .iter()
-        .map(|a| {
-            let gql_name = &a.gql_name;
-            let param_name = &a.param_name;
-            quote! {
-                if let Some(ref v) = self.#param_name {
-                    map.insert(#gql_name.to_string(), serde_json::json!(v));
-                }
-            }
-        })
-        .collect();
-    let build_variables = quote! {
-        let mut map = serde_json::Map::new();
-        #(#required_var_inserts)*
-        #(#optional_var_inserts)*
-        let variables = serde_json::Value::Object(map);
-    };
+    let emit_args::BuilderParts {
+        struct_fields,
+        setters,
+        build_variables,
+        constructor_params,
+        field_inits,
+        call_args,
+    } = emit_args::builder_parts(args);
 
     let data_path = &field.name;
 
@@ -501,7 +377,9 @@ fn emit_builder_query(
         /// [`.send()`](Self::send) to execute the query.
         #[must_use]
         pub struct #builder_name<'a, T> {
+            client: &'a Client,
             #(#struct_fields,)*
+            _marker: std::marker::PhantomData<T>,
         }
 
         impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>> #builder_name<'a, T> {
@@ -514,82 +392,39 @@ fn emit_builder_query(
     };
 
     // ── Standalone factory function ──
-    let constructor_params: Vec<TokenStream> = required_args
-        .iter()
-        .map(|a| {
-            let name = &a.param_name;
-            let ty = &a.rust_inner_type;
-            if a.is_string_type {
-                quote! { #name: impl Into<#ty> }
-            } else {
-                quote! { #name: #ty }
-            }
-        })
-        .collect();
-
-    let field_inits: Vec<TokenStream> = {
-        let mut inits = vec![quote! { client }];
-        for a in &required_args {
-            let name = &a.param_name;
-            if a.is_string_type {
-                inits.push(quote! { #name: #name.into() });
-            } else {
-                inits.push(quote! { #name });
-            }
-        }
-        for a in &optional_args {
-            let name = &a.param_name;
-            inits.push(quote! { #name: None });
-        }
-        inits.push(quote! { _marker: std::marker::PhantomData });
-        inits
-    };
-
     let standalone_fn = quote! {
         #doc
         pub fn #method_name<'a, T>(client: &'a Client, #(#constructor_params),*) -> #builder_name<'a, T> {
             #builder_name {
+                client,
                 #(#field_inits,)*
+                _marker: std::marker::PhantomData,
             }
         }
     };
 
     // ── Client delegation method ──
-    let client_call_args: Vec<TokenStream> = required_args
-        .iter()
-        .map(|a| {
-            let name = &a.param_name;
-            quote! { #name }
-        })
-        .collect();
-
     let client_method = quote! {
         #doc
         pub fn #method_name<T>(&self, #(#constructor_params),*) -> #builder_name<'_, T> {
-            crate::generated::queries::#method_name(self, #(#client_call_args),*)
+            crate::generated::queries::#method_name(self, #(#call_args),*)
         }
     };
 
     QueryResult {
+        builder_name: Some(builder_name.to_string()),
         builders: vec![builder_tokens],
         standalone_fns: vec![standalone_fn],
         client_method,
     }
 }
 
-// ── Shared helpers ───────────────────────────────────────────────────────────
-
-fn build_gql_strings(args: &[ArgInfo]) -> (String, String) {
-    let gql_args: Vec<String> = args
-        .iter()
-        .map(|a| format!("{}: ${}", a.gql_name, a.gql_name))
-        .collect();
-    let gql_params: Vec<String> = args
-        .iter()
-        .map(|a| format!("${}: {}", a.gql_name, a.gql_type_str))
-        .collect();
-    (gql_args.join(", "), gql_params.join(", "))
+/// The builder type of a root query with optional arguments: `IssuesQueryBuilder`.
+pub fn query_builder_name(rust_name: &str) -> String {
+    format!("{}QueryBuilder", rust_name.to_upper_camel_case())
 }
+
+// ── Shared helpers ───────────────────────────────────────────────────────────
 
 /// Fields to exclude from query selection (noisy/internal, waste LLM context).
 pub const EXCLUDED_FIELDS: &[&str] = &[
@@ -604,26 +439,6 @@ pub fn has_required_arguments(field: &FieldDef) -> bool {
         .arguments
         .iter()
         .any(|a| matches!(a.ty, GqlType::NonNull(_)))
-}
-
-/// Convert GqlType back to a GraphQL type string (e.g., `String!`, `[String!]`).
-pub fn gql_type_string(ty: &GqlType) -> String {
-    match ty {
-        GqlType::Named(name) => name.clone(),
-        GqlType::NonNull(inner) => format!("{}!", gql_type_string(inner)),
-        GqlType::List(inner) => format!("[{}]", gql_type_string(inner)),
-    }
-}
-
-fn resolve_arg_inner(ty: &GqlType) -> TokenStream {
-    match ty {
-        GqlType::Named(name) => graphql_type_to_rust(name),
-        GqlType::NonNull(inner) => resolve_arg_inner(inner),
-        GqlType::List(inner) => {
-            let elem = resolve_arg_inner(inner);
-            quote! { Vec<#elem> }
-        }
-    }
 }
 
 #[cfg(test)]

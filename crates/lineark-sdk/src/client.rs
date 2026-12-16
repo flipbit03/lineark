@@ -792,16 +792,17 @@ impl Client {
         })
     }
 
-    /// Execute a mutation that returns only a payload (deletes, archives, …) and
-    /// return the payload. A present `"success": false` is
-    /// [`LinearError::MutationFailed`].
-    pub(crate) async fn execute_payload(
+    /// Execute a mutation whose payload has no entity (deletes, uploads from a URL,
+    /// …) and deserialize the payload as `T` (its generated payload type). A present
+    /// `"success": false` is [`LinearError::MutationFailed`], checked before
+    /// deserializing, so a failed mutation never comes back as `Ok`.
+    pub(crate) async fn execute_payload<T: DeserializeOwned>(
         &self,
         name: &str,
         query: &str,
         variables: serde_json::Value,
         data_path: &str,
-    ) -> Result<serde_json::Value, LinearError> {
+    ) -> Result<T, LinearError> {
         let payload = self
             .execute_at::<serde_json::Value>(
                 OperationKind::Mutation,
@@ -817,7 +818,9 @@ impl Client {
                 payload,
             });
         }
-        Ok(payload)
+        serde_json::from_value(payload).map_err(|e| {
+            LinearError::MissingData(format!("Failed to deserialize '{}': {}", data_path, e))
+        })
     }
 
     /// Access the underlying HTTP client.
