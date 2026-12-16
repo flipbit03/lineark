@@ -111,10 +111,10 @@ pub fn call_args<A: FieldArguments>(prefix: &str, args: &A) -> String {
 }
 
 /// Add the nested arguments `args` to an operation's `variables` and return their
-/// `$name: Type` declarations for its header. The first of several arguments with
-/// one name wins (the same lean type used twice in a tree gives the same names and
-/// values), and a variable already in `variables` is neither overwritten nor
-/// declared again.
+/// `$name: Type` declarations for its header. Several arguments with one name (the
+/// same lean type used twice in a tree gives the same names and values) are declared
+/// once; one nested name with two different values panics. A variable already in
+/// `variables` is neither overwritten nor declared again.
 ///
 /// Generated operations call this with `T::arguments()`; call it yourself when you
 /// send a lean type's selection through [`Client::execute`](crate::Client::execute)
