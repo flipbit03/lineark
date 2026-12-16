@@ -4340,7 +4340,9 @@ mod online {
             paged.iter().map(|r| r["at"].to_string()).collect();
         let requests = stderr
             .lines()
-            .filter(|l| l.contains("graphql.operation.name=HistoryOfIssue"))
+            .filter(|l| {
+                l.contains("graphql.operation.name=HistoryOfIssue") && l.contains("time.busy")
+            })
             .count();
         assert!(
             requests >= distinct_at.len().max(1),
@@ -4703,7 +4705,9 @@ mod online {
 
         let mut bodies = Vec::new();
         for i in 1..=2 {
-            let body = format!("[test] comment {i} {suffix}");
+            // No `[test]` prefix: Linear may hand markdown brackets back escaped, and
+            // the bodies are compared exactly (the issue guard deletes the comments).
+            let body = format!("comment {i} {suffix}");
             let (output, _) = run_lineark_with_retry(&[
                 "--api-token",
                 &token,
@@ -4765,7 +4769,10 @@ mod online {
         assert_eq!(listed, bodies, "comments should be oldest first");
         let requests = stderr
             .lines()
-            .filter(|l| l.contains("graphql.operation.name=CommentsOfIssue"))
+            // Span-close lines only (`time.busy`), so a retried request counts once.
+            .filter(|l| {
+                l.contains("graphql.operation.name=CommentsOfIssue") && l.contains("time.busy")
+            })
             .count();
         assert!(
             requests >= 2,

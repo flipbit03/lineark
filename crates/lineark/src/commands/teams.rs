@@ -540,7 +540,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                             .is_some_and(|uid| uid == user_id)
                     })
                     .and_then(|tm| tm.id)
-                    .ok_or_else(|| anyhow::anyhow!("User is not a member of this team"))?;
+                    .ok_or_else(|| crate::exit::not_found("User is not a member of this team"))?;
 
                 let result = client
                     .team_membership_delete(membership_id)

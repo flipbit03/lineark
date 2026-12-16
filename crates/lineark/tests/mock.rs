@@ -1394,7 +1394,8 @@ async fn teams_members_remove_reports_a_non_member() {
         .args(["teams", "members", "remove", TEAM_ID, "--user", USER_ID])
         .output()
         .unwrap();
-    assert!(!output.status.success());
+    // Exit 5: not found (the user isn't among the team's members).
+    assert_eq!(output.status.code(), Some(5));
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         stderr.contains("User is not a member of this team"),
