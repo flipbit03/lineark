@@ -35,13 +35,15 @@ impl GraphQLFields for PageInfo {
 /// As a field of a lean type (`#[graphql(nested)] labels: Connection<LabelRow>`)
 /// it selects `nodes { <T> } pageInfo { <PageInfo> }`. Its `FullType` is the
 /// schema's connection type for `T`'s full type (`IssueLabel` →
-/// `IssueLabelConnection`, through [`ConnectionOf`]), so the derive checks it
-/// against the parent field like any nested type.
+/// `IssueLabelConnection`, through [`ConnectionOf`]), the type the parent field
+/// (`Issue.labels`) holds.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 // `T: Deserialize<'de>`, not `DeserializeOwned`, so a generic type holding a
-// `Connection<C>` needs no bound of its own. Spelled out because serde would
-// otherwise also infer `T: Default` from `#[serde(default)]` on `nodes`.
+// plain `Connection<C>` field needs no bound of its own (one that marks the field
+// `#[serde(default)]` still gets an inferred `C: Default` from serde). Spelled out
+// because serde would otherwise also infer `T: Default` from `#[serde(default)]`
+// on `nodes`.
 #[serde(bound(deserialize = "T: Deserialize<'de>"))]
 pub struct Connection<T> {
     #[serde(default)]
