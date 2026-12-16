@@ -324,8 +324,13 @@ impl fmt::Display for DateTimeOrDuration {
 }
 
 impl From<DateTime<Utc>> for DateTimeOrDuration {
+    /// Truncated to milliseconds, the precision it's sent with (so it round-trips).
     fn from(v: DateTime<Utc>) -> Self {
-        Self::At(v)
+        use chrono::DurationRound;
+        Self::At(
+            v.duration_trunc(chrono::TimeDelta::milliseconds(1))
+                .unwrap_or(v),
+        )
     }
 }
 
@@ -604,7 +609,20 @@ mod tests {
     fn from_impls() {
         let now = Utc::now();
         let date = NaiveDate::from_ymd_opt(2026, 1, 2).unwrap();
-        assert_eq!(DateTimeOrDuration::from(now), DateTimeOrDuration::At(now));
+        // Truncated to the millisecond it's sent with, so it round-trips.
+        let from_now = DateTimeOrDuration::from(now);
+        match &from_now {
+            DateTimeOrDuration::At(t) => {
+                assert!(now.signed_duration_since(*t) < chrono::TimeDelta::milliseconds(1));
+                assert_eq!(t.timestamp_subsec_nanos() % 1_000_000, 0);
+            }
+            other => panic!("{other:?}"),
+        }
+        let json = serde_json::to_value(&from_now).unwrap();
+        assert_eq!(
+            serde_json::from_value::<DateTimeOrDuration>(json).unwrap(),
+            from_now
+        );
         assert_eq!(
             DateTimeOrDuration::from(date),
             DateTimeOrDuration::Date(date)

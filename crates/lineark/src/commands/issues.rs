@@ -2038,11 +2038,20 @@ async fn fetch_all_issues(
 /// ISO 8601 duration relative to now, for Linear's `DateComparator`.
 fn parse_date_arg(s: &str) -> Result<DateTimeOrDuration, String> {
     // clap prefixes the error with the rejected value.
-    let parsed = s.parse::<DateTimeOrDuration>().map_err(|_| {
-        "use YYYY-MM-DD, RFC 3339 (e.g. 2026-09-01T12:00:00Z), or an ISO 8601 duration \
-         relative to now (e.g. -P7D)"
-            .to_string()
-    })?;
+    let parsed = match s.parse::<DateTimeOrDuration>() {
+        Ok(p) => p,
+        // Dates the CLI took before #210 that aren't strict `YYYY-MM-DD` (`2026-9-1`).
+        Err(_) => match chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d") {
+            Ok(d) => DateTimeOrDuration::Date(d),
+            Err(_) => {
+                return Err(
+                    "use YYYY-MM-DD, RFC 3339 (e.g. 2026-09-01T12:00:00Z), or an ISO 8601 \
+                     duration relative to now (e.g. -P7D)"
+                        .to_string(),
+                )
+            }
+        },
+    };
     match parsed {
         // Sent as a timestamp, as before: midnight UTC of that date.
         DateTimeOrDuration::Date(d) => Ok(DateTimeOrDuration::At(
@@ -3261,6 +3270,8 @@ mod tests {
         assert_eq!(parsed("-P7D"), "-P7D");
         assert_eq!(parsed("PT2H"), "PT2H");
         assert_eq!(parsed("2026-09-01"), "2026-09-01T00:00:00.000Z");
+        // Lenient dates the CLI accepted before keep working.
+        assert_eq!(parsed("2026-9-1"), "2026-09-01T00:00:00.000Z");
         assert_eq!(
             parsed("2026-09-01T12:00:00+02:00"),
             "2026-09-01T10:00:00.000Z"
