@@ -110,6 +110,10 @@ pub enum LinearError {
         /// The HTTP status: 200 for most errors (e.g. `INPUT_ERROR`), 400 for an
         /// invalid document (`GRAPHQL_VALIDATION_FAILED`).
         status: u16,
+        /// The data Linear returned next to the errors (a partial result), at the
+        /// operation's data path; HTTP 2xx only, never `null`. Read it with
+        /// [`LinearError::partial_data`].
+        partial: Option<serde_json::Value>,
     },
     /// A mutation returned `success: false`.
     #[non_exhaustive]
@@ -172,6 +176,36 @@ impl LinearError {
             Self::Config(_) => "config",
             Self::DownloadTooLarge { .. } => "download_too_large",
             Self::Internal(_) => "internal",
+        }
+    }
+
+    /// The data Linear returned next to the errors of a partial result, deserialized
+    /// as `T` (the type the call would have returned; for a connection query,
+    /// `Connection<Row>`). `None` when there is none; `Some(Err(_))` when it doesn't
+    /// fit `T`, typically a non-`Option` field that the failed part set to `null`:
+    /// lean types with `Option` fields survive partial results best.
+    ///
+    /// ```ignore
+    /// match client.issues::<Row>().first(50).send().await {
+    ///     Ok(conn) => handle(conn.nodes),
+    ///     Err(e) => match e.partial_data::<Connection<Row>>() {
+    ///         Some(Ok(conn)) => {
+    ///             log::warn!("partial result: {:?}", e.graphql_errors()); // `path` says what failed
+    ///             handle(conn.nodes)
+    ///         }
+    ///         _ => return Err(e),
+    ///     },
+    /// }
+    /// ```
+    pub fn partial_data<T: serde::de::DeserializeOwned>(
+        &self,
+    ) -> Option<Result<T, serde_json::Error>> {
+        match self {
+            Self::GraphQL {
+                partial: Some(value),
+                ..
+            } => Some(serde_json::from_value(value.clone())),
+            _ => None,
         }
     }
 
@@ -348,6 +382,7 @@ pub(crate) fn classify(status: u16, body: &[u8], query_name: Option<String>) -> 
         errors,
         query_name,
         status,
+        partial: None,
     }
 }
 
@@ -729,6 +764,7 @@ mod tests {
             errors: vec![gql(m, None)],
             query_name: None,
             status: 200,
+            partial: None,
         };
         assert!(err("Entity not found: Issue").is_not_found());
         assert!(err("entity NOT found").is_not_found());
@@ -797,6 +833,7 @@ mod tests {
                     errors: vec![gql("Field not found", None)],
                     query_name: None,
                     status: 200,
+                    partial: None,
                 },
                 "GraphQL errors: Field not found",
             ),
@@ -838,6 +875,7 @@ mod tests {
             errors: vec![gql("Error", Some(json!({"code": "VALIDATION"})))],
             query_name: None,
             status: 200,
+            partial: None,
         };
         let display = err.to_string();
         assert!(display.contains("Error"));
@@ -850,6 +888,7 @@ mod tests {
             errors: vec![gql("Error 1", None), gql("Error 2", None)],
             query_name: None,
             status: 200,
+            partial: None,
         };
         let display = err.to_string();
         assert!(display.contains("Error 1"));
@@ -873,6 +912,7 @@ mod tests {
             }],
             query_name: Some("Viewer".to_string()),
             status: 200,
+            partial: None,
         };
         let display = err.to_string();
         assert!(display.contains("in Viewer"));
