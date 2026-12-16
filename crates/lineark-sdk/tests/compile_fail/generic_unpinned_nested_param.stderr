@@ -1,0 +1,5 @@
+error: type parameter `C` is used in nested field `comments`; pin its schema type: `C: GraphQLFields<FullType = …>`
+ --> tests/compile_fail/generic_unpinned_nested_param.rs:8:18
+  |
+8 | struct IssueWith<C: GraphQLFields> {
+  |                  ^

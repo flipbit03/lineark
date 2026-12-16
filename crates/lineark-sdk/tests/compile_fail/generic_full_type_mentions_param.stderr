@@ -1,0 +1,5 @@
+error: `full_type` can't mention type parameter `F`: the field checks read the full type's fields, which generic code can't see through a parameter. For a wrapper whose full type is its field's, use `#[graphql(transparent)]`
+ --> tests/compile_fail/generic_full_type_mentions_param.rs:6:23
+  |
+6 | #[graphql(full_type = F)]
+  |                       ^

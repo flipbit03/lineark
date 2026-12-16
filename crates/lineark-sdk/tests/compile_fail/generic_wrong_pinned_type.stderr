@@ -1,0 +1,29 @@
+error[E0277]: field type `UserConnection` does not match the schema type `Option<CommentConnection>`
+  --> tests/compile_fail/generic_wrong_pinned_type.rs:11:15
+   |
+ 6 | #[derive(GraphQLFields)]
+   |          ------------- in this derive macro expansion
+...
+11 |     comments: Connection<C>,
+   |               ^^^^^^^^^^ the trait `FieldCompatible<UserConnection>` is not implemented for `Option<CommentConnection>`
+   |
+   = note: if this is a `#[graphql(nested)]` field, the nested struct's `full_type` must be the schema type of this field
+   = help: the following other types implement trait `FieldCompatible<Custom>`:
+             `Option<Box<T>>` implements `FieldCompatible<Option<T>>`
+             `Option<Box<T>>` implements `FieldCompatible<T>`
+             `Option<DateTimeOrDuration>` implements `FieldCompatible<Option<String>>`
+             `Option<DateTimeOrDuration>` implements `FieldCompatible<String>`
+             `Option<IsoDuration>` implements `FieldCompatible<Option<String>>`
+             `Option<IsoDuration>` implements `FieldCompatible<String>`
+             `Option<T>` implements `FieldCompatible<T>`
+             `Option<TimelessDateOrDuration>` implements `FieldCompatible<Option<String>>`
+           and $N others
+note: required by a bound in `__graphql_validate::__check`
+  --> tests/compile_fail/generic_wrong_pinned_type.rs:11:15
+   |
+ 6 | #[derive(GraphQLFields)]
+   |          ------------- in this derive macro expansion
+...
+11 |     comments: Connection<C>,
+   |               ^^^^^^^^^^ required by this bound in `__check`
+   = note: this error originates in the derive macro `GraphQLFields` (in Nightly builds, run with -Z macro-backtrace for more info)

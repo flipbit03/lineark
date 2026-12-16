@@ -131,9 +131,11 @@ fn print_value_human(value: &serde_json::Value, indent: usize) {
 
 /// A nested connection printed as its plain node array, so every list lineark prints
 /// is a JSON array (`.comments[]`), not `{ "nodes": [...] }`. Selects and keeps the
-/// connection's `pageInfo` too.
-#[derive(Debug, Clone, Deserialize)]
+/// connection's `pageInfo` too. Its selection, arguments and full type are the
+/// connection's (`#[graphql(transparent)]`).
+#[derive(Debug, Clone, Deserialize, GraphQLFields)]
 #[serde(transparent)]
+#[graphql(transparent)]
 pub struct Nodes<T>(pub Connection<T>);
 
 // By hand: the derive would require `T: Default`.
@@ -146,23 +148,6 @@ impl<T> Default for Nodes<T> {
 impl<T: Serialize> Serialize for Nodes<T> {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         self.0.nodes.serialize(serializer)
-    }
-}
-
-// By hand: `#[derive(GraphQLFields)]` doesn't support generics. It embeds the
-// connection's selection, so it forwards its nested arguments too.
-impl<T> GraphQLFields for Nodes<T>
-where
-    Connection<T>: GraphQLFields,
-{
-    type FullType = <Connection<T> as GraphQLFields>::FullType;
-
-    fn selection() -> String {
-        <Connection<T> as GraphQLFields>::selection()
-    }
-
-    fn arguments() -> Vec<lineark_sdk::Argument> {
-        <Connection<T> as GraphQLFields>::arguments()
     }
 }
 

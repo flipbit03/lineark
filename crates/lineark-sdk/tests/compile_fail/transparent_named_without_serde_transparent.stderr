@@ -1,0 +1,5 @@
+error: `#[graphql(transparent)]` selects field `inner`'s type in place of `Nodes`, so serde must read it the same way: add `#[serde(transparent)]` to the struct (a tuple struct `Nodes(T)` needs nothing)
+ --> tests/compile_fail/transparent_named_without_serde_transparent.rs:9:5
+  |
+9 |     inner: Connection<T>,
+  |     ^^^^^
