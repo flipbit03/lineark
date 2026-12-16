@@ -12,10 +12,10 @@ use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{
-    ensure_single_id, filter, lookup_issue, note_if_moved, parse_priority, read_text_arg,
-    resolve_cycle_id, resolve_issue_id, resolve_label_ids, resolve_project_id, resolve_team_id,
-    resolve_user_id_or_me, split_ids, viewer_id, with_mention_hint, CycleRef, ProjectRef, StateRef,
-    TeamRef,
+    ensure_single_id, filter, lookup_issue, parse_priority, read_text_arg, resolve_cycle_id,
+    resolve_issue_id, resolve_label_ids, resolve_project_id, resolve_team_id,
+    resolve_user_id_or_me, split_ids, viewer_id, with_mention_hint, CycleRef, IssueIdentifier,
+    IssueKeyRef, ProjectRef, StateRef, TeamRef,
 };
 use super::issue_edit::{apply_edits, parse_edits_file, Edit};
 use crate::output::{self, Format, Nodes};
@@ -1337,15 +1337,13 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 );
             }
             if let Some(ref parent_val) = parent {
-                ensure_single_id(parent_val)?;
-                // issue(id:) accepts identifiers as well as UUIDs, with no search lag.
-                let parent_id = client
-                    .issue::<IssueIdRef>(parent_val.clone())
-                    .await
-                    .with_context(|| format!("Parent issue '{}'", parent_val))?
+                // Looked up even when it's a UUID, so an unknown parent is an error, not
+                // an empty list.
+                let parent_id = lookup_issue::<IssueKeyRef>(client, parent_val)
+                    .await?
                     .id
                     .ok_or_else(|| {
-                        crate::exit::not_found(format!("Parent issue '{}' not found", parent_val))
+                        anyhow::anyhow!("Linear returned issue '{parent_val}' without an id")
                     })?;
                 filter_map.insert(
                     "parent".into(),
@@ -1930,12 +1928,9 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 );
             }
 
-            let current = client
-                .issue::<IssueText>(identifier.clone())
-                .await
-                .map_err(anyhow::Error::from)?;
+            let current = lookup_issue::<IssueText>(client, &identifier).await?;
             let issue_id = current.id.clone().ok_or_else(|| {
-                crate::exit::not_found(format!("Issue '{}' not found", identifier))
+                anyhow::anyhow!("Linear returned issue '{identifier}' without an id")
             })?;
             let old_text = current.description.clone().unwrap_or_default();
             let (new_text, changes) =
@@ -2073,9 +2068,7 @@ fn print_search_list(items: &[&SearchSummary], format: Format) {
 /// in one request (`issue(id:)`, archived issues included).
 /// Uses [`IssueDetail`] — a custom type with exactly the nested fields we display.
 async fn read_issue(client: &Client, identifier: &str) -> anyhow::Result<IssueDetail> {
-    let issue = lookup_issue::<IssueDetail>(client, identifier).await?;
-    note_if_moved(identifier, issue.identifier.as_deref());
-    Ok(issue)
+    lookup_issue::<IssueDetail>(client, identifier).await
 }
 
 /// An issue's current description, read right before an update replaces it.
@@ -2256,6 +2249,17 @@ pub struct IssueOrder {
 pub struct IssueIdRef {
     pub id: Option<String>,
 }
+
+macro_rules! impl_issue_identifier {
+    ($($t:ty),*) => {$(
+        impl IssueIdentifier for $t {
+            fn current_identifier(&self) -> Option<&str> {
+                self.identifier.as_deref()
+            }
+        }
+    )*};
+}
+impl_issue_identifier!(IssueDetail, IssueText, IssueOrder, ParentIssue);
 
 /// The parent issue of `issues reorder --parent`.
 #[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
@@ -2726,11 +2730,7 @@ async fn reorder_issues(
 
     let mut issues: Vec<IssueOrder> = Vec::with_capacity(identifiers.len());
     for ident in identifiers {
-        // issue(id:) accepts identifiers (ENG-123) as well as UUIDs, with no search lag.
-        let issue = client
-            .issue::<IssueOrder>(ident.clone())
-            .await
-            .with_context(|| format!("Issue '{}'", ident))?;
+        let issue = lookup_issue::<IssueOrder>(client, ident).await?;
         if issues.iter().any(|i| i.id == issue.id) {
             return Err(anyhow::anyhow!(
                 "Issue '{}' is listed more than once",
@@ -2962,14 +2962,11 @@ async fn reorder_sub_issues(
         }
     };
 
-    let parent_issue = client
-        .issue::<ParentIssue>(parent.to_string())
-        .await
-        .with_context(|| format!("Parent issue '{}'", parent))?;
+    let parent_issue = lookup_issue::<ParentIssue>(client, parent).await?;
     let parent_id = parent_issue
         .id
         .clone()
-        .ok_or_else(|| crate::exit::not_found(format!("Parent issue '{}' not found", parent)))?;
+        .ok_or_else(|| anyhow::anyhow!("Linear returned issue '{parent}' without an id"))?;
     let parent_label = parent_issue
         .identifier
         .clone()
@@ -2979,10 +2976,7 @@ async fn reorder_sub_issues(
     // issue that isn't a child.
     let mut listed_issues: Vec<IssueOrder> = Vec::with_capacity(identifiers.len());
     for ident in identifiers {
-        let issue = client
-            .issue::<IssueOrder>(ident.clone())
-            .await
-            .with_context(|| format!("Issue '{}'", ident))?;
+        let issue = lookup_issue::<IssueOrder>(client, ident).await?;
         if issue.parent_id() != Some(parent_id.as_str()) {
             return Err(anyhow::anyhow!(
                 "Issue '{}' is not a sub-issue of {}",

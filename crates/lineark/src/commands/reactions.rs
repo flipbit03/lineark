@@ -4,7 +4,7 @@ use lineark_sdk::generated::types::{Comment, Issue, Reaction, User};
 use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 
-use super::helpers::{ensure_single_id, viewer_id};
+use super::helpers::{ensure_single_id, lookup_issue, viewer_id, IssueIdentifier};
 use crate::output::{self, Format};
 
 /// React to comments and issues with an emoji.
@@ -108,8 +108,15 @@ struct CommentReactions {
 #[serde(rename_all = "camelCase", default)]
 struct IssueReactions {
     id: Option<String>,
+    identifier: Option<String>,
     #[graphql(nested)]
     reactions: Option<Vec<ReactionRef>>,
+}
+
+impl IssueIdentifier for IssueReactions {
+    fn current_identifier(&self) -> Option<&str> {
+        self.identifier.as_deref()
+    }
 }
 
 /// What the commands print: `{id, emoji, target: {type, id}}`.
@@ -155,12 +162,7 @@ async fn read_target(client: &Client, target: &Target) -> anyhow::Result<TargetS
             })
         }
         (None, Some(id)) => {
-            ensure_single_id(id)?;
-            // `issue(id:)` takes an identifier or a UUID.
-            let issue = client
-                .issue::<IssueReactions>(id.clone())
-                .await
-                .map_err(anyhow::Error::from)?;
+            let issue = lookup_issue::<IssueReactions>(client, id).await?;
             Ok(TargetState {
                 target: TargetOut {
                     kind: "issue",

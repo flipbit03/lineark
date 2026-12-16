@@ -2917,7 +2917,10 @@ fn usage_includes_notifications() {
 
 // ── Issue identifiers are looked up exactly ─────────────────────────────────
 
-/// Finds `search_issues` (a method call or a path, e.g.
+/// The SDK's issue text searches: `searchIssues` and the deprecated `issueSearch`.
+const ISSUE_SEARCHES: &[&str] = &["search_issues", "issue_search"];
+
+/// Finds an issue text search ([`ISSUE_SEARCHES`], a method call or a path, e.g.
 /// `queries::search_issues(..)`) outside a match arm on `IssuesAction::Search`,
 /// naming the enclosing function.
 #[derive(Default)]
@@ -2969,7 +2972,7 @@ impl<'ast> syn::visit::Visit<'ast> for SearchIssuesUses {
     }
 
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
-        if call.method == "search_issues" {
+        if ISSUE_SEARCHES.iter().any(|m| call.method == m) {
             self.hit();
         }
         syn::visit::visit_expr_method_call(self, call);
@@ -2979,7 +2982,7 @@ impl<'ast> syn::visit::Visit<'ast> for SearchIssuesUses {
         if p.path
             .segments
             .last()
-            .is_some_and(|s| s.ident == "search_issues")
+            .is_some_and(|s| ISSUE_SEARCHES.iter().any(|m| s.ident == m))
         {
             self.hit();
         }
@@ -2987,8 +2990,8 @@ impl<'ast> syn::visit::Visit<'ast> for SearchIssuesUses {
     }
 }
 
-/// The functions of `src` (outside `#[cfg(test)] mod … { … }`) that use
-/// `search_issues` outside the `IssuesAction::Search` arm.
+/// The functions of `src` (outside `#[cfg(test)] mod … { … }`) that use an issue
+/// text search outside the `IssuesAction::Search` arm.
 fn search_issues_outside_search(src: &str) -> Vec<String> {
     let in_test = test_module_lines(src);
     let code: String = src
@@ -3028,12 +3031,20 @@ async fn resolve(client: &Client) {
     let _ = lineark_sdk::generated::queries::search_issues::<Lookup>(client, "x");
 }
 
+#[allow(deprecated)]
+async fn legacy(client: &Client) {
+    let _ = client.issue_search::<Lookup>().query("x");
+}
+
 #[cfg(test)]
 mod tests {
     fn t(client: &Client) { let _ = client.search_issues::<Lookup>("x"); }
 }
 "#;
-    assert_eq!(search_issues_outside_search(src), vec!["run", "resolve"]);
+    assert_eq!(
+        search_issues_outside_search(src),
+        vec!["run", "resolve", "legacy"]
+    );
 }
 
 /// Identifiers are resolved with `issue(id:)`, an exact lookup. `searchIssues` is a
@@ -3060,6 +3071,7 @@ fn search_issues_only_in_issues_search() {
     assert!(
         hits.is_empty(),
         "resolve issues with helpers::lookup_issue / resolve_issue_id (issue(id:)); \
-         `search_issues` belongs only to the IssuesAction::Search handler: {hits:?}"
+         `search_issues` / `issue_search` belong only to the IssuesAction::Search handler: \
+         {hits:?}"
     );
 }

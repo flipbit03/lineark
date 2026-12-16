@@ -1601,6 +1601,57 @@ mod online {
         .expect("issues read of an archived issue should succeed and show archivedAt");
         assert_eq!(detail["id"], issue_id.as_str());
         assert_eq!(detail["identifier"], identifier.as_str());
+
+        // The identifier in lowercase finds the same issue (it is sent uppercased),
+        // with no "moved" note.
+        let lower = identifier.to_lowercase();
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "read",
+                &lower,
+            ])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues read {lower} should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let detail: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(detail["id"], issue_id.as_str());
+        assert!(!stderr.contains("Note:"), "stderr: {stderr}");
+
+        // A malformed identifier names no issue: exit 5 (not found).
+        let malformed = format!("{team_key}-12x");
+        let output = lineark()
+            .args([
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "issues",
+                "read",
+                &malformed,
+            ])
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(
+            output.status.code(),
+            Some(5),
+            "issues read {malformed} should exit 5 (not found); got {:?}.\nstderr: {stderr}",
+            output.status.code()
+        );
+        assert!(
+            stderr.contains(&format!("Issue '{malformed}' not found")),
+            "stderr: {stderr}"
+        );
     }
 
     // ── Issues delete ──────────────────────────────────────────────────────────

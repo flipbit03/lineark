@@ -158,41 +158,81 @@ pub async fn resolve_team_ids(
 /// (`issue(id:)`, archived issues included; see [`lookup_issue`]). A UUID is returned
 /// as-is, without a request.
 pub async fn resolve_issue_id(client: &Client, identifier: &str) -> anyhow::Result<String> {
+    let identifier = identifier.trim();
     ensure_single_id(identifier)?;
     if uuid::Uuid::parse_str(identifier).is_ok() {
         return Ok(identifier.to_string());
     }
-    let issue = lookup_issue::<IssueKeyRef>(client, identifier).await?;
-    note_if_moved(identifier, issue.identifier.as_deref());
-    issue
+    lookup_issue::<IssueKeyRef>(client, identifier)
+        .await?
         .id
         .ok_or_else(|| anyhow::anyhow!("Linear returned issue '{identifier}' without an id"))
 }
 
+/// A lean issue type that carries the issue's current identifier, so a lookup can say
+/// when the issue moved between teams.
+pub trait IssueIdentifier {
+    fn current_identifier(&self) -> Option<&str>;
+}
+
+impl IssueIdentifier for IssueKeyRef {
+    fn current_identifier(&self) -> Option<&str> {
+        self.identifier.as_deref()
+    }
+}
+
 /// The issue `input` names (a UUID or an identifier such as ENG-123, any case), read
 /// as `T` with `issue(id:)`: an exact lookup that includes archived issues and isn't
-/// subject to `searchIssues`' rate limit. Linear's not-found error becomes
-/// `Issue '<input>' not found` (exit 5); every other error passes through unchanged.
-/// Callers print the moved note with [`note_if_moved`].
+/// subject to `searchIssues`' rate limit. An identifier is sent uppercased (team keys
+/// are), so `eng-12` works; messages keep the user's spelling. When the issue answers
+/// with another identifier, [`note_if_moved`] says so on stderr. Errors: see
+/// [`issue_lookup_error`].
 ///
 /// `T` is any lean type over `Issue` (the bound names it through [`IssueKeyRef`], so
 /// the `no_full_types_outside_display` guard doesn't count a bound as a selection).
 pub async fn lookup_issue<T>(client: &Client, input: &str) -> anyhow::Result<T>
 where
     T: serde::de::DeserializeOwned
-        + GraphQLFields<FullType = <IssueKeyRef as GraphQLFields>::FullType>,
+        + GraphQLFields<FullType = <IssueKeyRef as GraphQLFields>::FullType>
+        + IssueIdentifier,
 {
+    let input = input.trim();
     ensure_single_id(input)?;
-    client
-        .issue::<T>(input.to_string())
+    let is_uuid = uuid::Uuid::parse_str(input).is_ok();
+    let id = if is_uuid {
+        input.to_string()
+    } else {
+        input.to_uppercase()
+    };
+    let issue = client
+        .issue::<T>(id)
         .await
-        .map_err(|e| issue_lookup_error(e, input))
+        .map_err(|e| issue_lookup_error(e, input, is_uuid))?;
+    note_if_moved(input, issue.current_identifier());
+    Ok(issue)
 }
 
-/// The error for a failed `issue(id: input)`: not found is typed (exit 5) with the
-/// CLI's message, anything else keeps its class.
-fn issue_lookup_error(e: LinearError, input: &str) -> anyhow::Error {
-    if e.is_not_found() {
+/// The error for a failed `issue(id: input)`. `Issue '<input>' not found` (exit 5)
+/// when Linear says the issue itself doesn't exist (not found at path `issue` or with
+/// no path, or HTTP 404), or, for an identifier, refuses the `id` argument
+/// (`INPUT_ERROR`: a malformed identifier such as `ENG-12x` names no issue either).
+/// Anything else keeps its class: a not-found error nested in the selection,
+/// validation, authentication, forbidden, rate limit, network.
+fn issue_lookup_error(e: LinearError, input: &str, is_uuid: bool) -> anyhow::Error {
+    let errors = e.graphql_errors();
+    let about_the_issue = errors.iter().all(|g| {
+        g.path
+            .as_deref()
+            .is_none_or(|p| p.is_empty() || p == [serde_json::json!("issue")])
+    });
+    let refused = match &e {
+        LinearError::GraphQL { .. } => {
+            e.is_not_found() || (!is_uuid && errors.iter().any(|g| g.code() == Some("INPUT_ERROR")))
+        }
+        LinearError::HttpError { .. } => e.is_not_found(),
+        _ => false,
+    };
+    if refused && about_the_issue {
         crate::exit::not_found(format!("Issue '{input}' not found"))
     } else {
         anyhow::Error::from(e)
@@ -249,6 +289,10 @@ mod issue_lookup_tests {
 
     /// A real `LinearError` from a mock Linear answering `issue(id:)` with `response`.
     async fn lookup_error(response: wiremock::ResponseTemplate) -> anyhow::Error {
+        lookup_error_for("ENG-999", response).await
+    }
+
+    async fn lookup_error_for(input: &str, response: wiremock::ResponseTemplate) -> anyhow::Error {
         let server = wiremock::MockServer::start().await;
         wiremock::Mock::given(wiremock::matchers::method("POST"))
             .respond_with(response)
@@ -259,9 +303,71 @@ mod issue_lookup_tests {
             .with_api_base(&server.uri())
             .unwrap()
             .with_max_retries(0);
-        lookup_issue::<IssueKeyRef>(&client, "ENG-999")
+        lookup_issue::<IssueKeyRef>(&client, input)
             .await
             .unwrap_err()
+    }
+
+    /// A GraphQL error response: `code`, `message`, and `path` when given.
+    fn gql_error(code: &str, message: &str, path: Option<&[&str]>) -> wiremock::ResponseTemplate {
+        let mut error = serde_json::json!({ "message": message, "extensions": { "code": code } });
+        if let Some(path) = path {
+            error["path"] = serde_json::json!(path);
+        }
+        wiremock::ResponseTemplate::new(200)
+            .set_body_json(serde_json::json!({ "data": null, "errors": [error] }))
+    }
+
+    #[tokio::test]
+    async fn malformed_identifier_maps_to_issue_not_found() {
+        // An identifier Linear refuses as an argument names no issue: exit 5.
+        let e = lookup_error_for(
+            " eng-12x ",
+            gql_error("INPUT_ERROR", "Argument Validation Error", Some(&["issue"])),
+        )
+        .await;
+        assert!(e.is::<crate::exit::NotFound>(), "{e:?}");
+        assert_eq!(e.to_string(), "Issue 'eng-12x' not found");
+
+        // A UUID's INPUT_ERROR that isn't "not found" keeps its class (7).
+        let e = lookup_error_for(
+            "0b9e7c37-7b8a-4f5e-9d61-3f1c2a6e8b40",
+            gql_error("INPUT_ERROR", "Argument Validation Error", Some(&["issue"])),
+        )
+        .await;
+        assert!(e.downcast_ref::<LinearError>().is_some(), "{e:?}");
+        assert_eq!(crate::exit::exit_code(&e), crate::exit::EXIT_INVALID_INPUT);
+
+        // An invalid document isn't about the issue: it keeps its class (7).
+        let e = lookup_error(gql_error(
+            "GRAPHQL_VALIDATION_FAILED",
+            "Cannot query field \"nope\" on type \"Issue\".",
+            None,
+        ))
+        .await;
+        assert!(e.downcast_ref::<LinearError>().is_some(), "{e:?}");
+        assert_eq!(crate::exit::exit_code(&e), crate::exit::EXIT_INVALID_INPUT);
+    }
+
+    #[tokio::test]
+    async fn nested_not_found_passes_through() {
+        // Not found inside the selection (e.g. a deleted project) isn't the issue.
+        let e = lookup_error(gql_error(
+            "INPUT_ERROR",
+            "Entity not found: Project",
+            Some(&["issue", "project"]),
+        ))
+        .await;
+        assert!(e.downcast_ref::<LinearError>().is_some(), "{e:?}");
+        assert!(e.to_string().contains("Entity not found: Project"), "{e}");
+        // At path `issue`, it is the issue.
+        let e = lookup_error(gql_error(
+            "INPUT_ERROR",
+            "Entity not found: Issue",
+            Some(&["issue"]),
+        ))
+        .await;
+        assert!(e.is::<crate::exit::NotFound>(), "{e:?}");
     }
 
     #[tokio::test]

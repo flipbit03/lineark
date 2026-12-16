@@ -877,6 +877,93 @@ async fn issues_read_identifier_sends_one_request() {
     assert_eq!(body["variables"]["id"], "ENG-7");
 }
 
+/// A lowercase identifier is sent uppercased (team keys are), and the same issue in
+/// another case is no move.
+#[tokio::test]
+async fn issues_read_lowercase_identifier_is_sent_uppercase() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "issue",
+        graphql_ok(
+            "issue",
+            json!({ "id": ISSUE_ID, "identifier": "ENG-7", "title": "Fix the thing" }),
+        ),
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["issues", "read", " eng-7 "])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json["identifier"], "ENG-7");
+    assert_eq!(variables_of(&server, "issue").await["id"], "ENG-7");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("Note:"), "{stderr}");
+}
+
+/// A malformed identifier, which Linear refuses as an argument, names no issue:
+/// exit 5 with the CLI's message, as before #225.
+#[tokio::test]
+async fn exit_5_on_malformed_identifier() {
+    let (code, stderr) = exit_of(
+        ResponseTemplate::new(200).set_body_json(json!({
+            "data": null,
+            "errors": [{
+                "message": "Argument Validation Error",
+                "path": ["issue"],
+                "extensions": { "code": "INPUT_ERROR" }
+            }]
+        })),
+        &["issues", "read", "NOPE-12x"],
+    )
+    .await;
+    assert_eq!(code, Some(5), "{stderr}");
+    assert!(stderr.contains("Issue 'NOPE-12x' not found"), "{stderr}");
+}
+
+/// A not-found error nested in the selection isn't the issue: Linear's error passes
+/// through (its own class), not "Issue '…' not found".
+#[tokio::test]
+async fn issues_read_nested_not_found_passes_through() {
+    let (code, stderr) = exit_of(
+        ResponseTemplate::new(200).set_body_json(json!({
+            "data": { "issue": null },
+            "errors": [{
+                "message": "Entity not found: Project",
+                "path": ["issue", "project"],
+                "extensions": { "code": "INPUT_ERROR" }
+            }]
+        })),
+        &["issues", "read", "ENG-7"],
+    )
+    .await;
+    assert!(stderr.contains("Entity not found: Project"), "{stderr}");
+    assert!(!stderr.contains("Issue 'ENG-7' not found"), "{stderr}");
+    assert_eq!(code, Some(5), "{stderr}");
+}
+
+/// `issues reorder` looks its issues up like every other command: an unknown one is
+/// exit 5 with the CLI's message, and nothing is written.
+#[tokio::test]
+async fn issues_reorder_unknown_issue_exits_5() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "issue",
+        graphql_error(200, "INPUT_ERROR", "Entity not found: Issue"),
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["issues", "reorder", "eng-1", "ENG-2"])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(5), "stderr: {stderr}");
+    assert!(stderr.contains("Issue 'eng-1' not found"), "{stderr}");
+    assert!(all_variables_of(&server, "issueUpdate").await.is_empty());
+}
+
 /// A moved issue's old identifier resolves to its new one; stderr says so, stdout
 /// is the issue as Linear returns it.
 #[tokio::test]
