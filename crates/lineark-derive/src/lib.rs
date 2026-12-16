@@ -88,12 +88,17 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 /// Each field must exist on the full type with a compatible type
 /// (`lineark_sdk::FieldCompatible`: `T` matches
 /// `Option<T>`, `Option<Box<T>>`, …). For a `nested` field, the derive replaces the
-/// leaf of the field's type (after `Option`, `Vec` and `Box`, as written) by the
-/// leaf's `FullType` and checks that: `labels: Option<Vec<LabelRow>>` must match
+/// leaf of the field's type (after `Option`, `Vec` and `Box`) by the leaf's
+/// `FullType`, drops `Box` (codegen boxes only to break type cycles, so a lean type
+/// may box or not), and checks that: `labels: Option<Vec<LabelRow>>` must match
 /// `Option<Vec<<LabelRow as GraphQLFields>::FullType>>`, so the nested struct's
 /// `full_type` must be the schema type of the field. `Connection<Row>` is a leaf
 /// whose full type is the connection type, and a derived enum one whose full type
-/// is its interface or union.
+/// is its interface or union. The wrappers are recognised by how they're written
+/// (`Option<…>`, `std::option::Option<…>`, through `macro_rules!` type fragments),
+/// so a nested field spells them out: a type alias (`type Rows = Vec<IssueRef>;`)
+/// isn't seen through, it's taken for the leaf, and the check may then reject a
+/// right type or accept a wrong one.
 ///
 /// # Arguments on fields
 ///
@@ -387,8 +392,16 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
             };
             (part, field.ty.clone())
         };
-        // The field exists on the full type (or `on` type) with a compatible type.
-        let check = quote_spanned! {field.ty.span()=>
+        // The field exists on the full type (or `on` type) with a compatible type. A
+        // mismatch is reported at the field's type, for a nested field at its leaf
+        // (the lean struct). Only the location is the type's: the hygiene stays the
+        // derive's, so `__v` resolves when the type comes from a `macro_rules!`.
+        let check_span = Span::call_site().located_at(if attrs.nested {
+            unwrap_type(&field.ty).span()
+        } else {
+            field.ty.span()
+        });
+        let check = quote_spanned! {check_span=>
             {
                 fn __check<__F: ::lineark_sdk::FieldCompatible<__C>, __C>(_: &__F) {}
                 __check::<_, #expected_ty>(&__v.#field_name);
@@ -1029,8 +1042,18 @@ fn deserialize_value(meta: &syn::meta::ParseNestedMeta) -> syn::Result<Option<sy
 
 /// Whether `ty` is spelled `Option<…>` (any path ending in `Option`).
 fn is_option(ty: &Type) -> bool {
-    matches!(ty, Type::Path(p) if p.qself.is_none()
+    matches!(peel(ty), Type::Path(p) if p.qself.is_none()
         && p.path.segments.last().is_some_and(|s| s.ident == "Option"))
+}
+
+/// `ty` without the invisible groups a `macro_rules!` `$t:ty` fragment wraps it in,
+/// and without parentheses: `(Option<Row>)` → `Option<Row>`.
+fn peel(ty: &Type) -> &Type {
+    match ty {
+        Type::Group(group) => peel(&group.elem),
+        Type::Paren(paren) => peel(&paren.elem),
+        _ => ty,
+    }
 }
 
 /// `<field>_<hash>`: FNV-1a 32 over the struct, its full type, the `on` type (if
@@ -1073,9 +1096,10 @@ fn fnv1a32(bytes: &[u8]) -> u32 {
 
 /// The type a wrapper the derive sees through holds: `T` in `Option<T>`, `Vec<T>`
 /// or `Box<T>`, recognised by the last segment of the path as written
-/// (`std::option::Option<T>` too, an alias of one not). `None` for anything else.
+/// (`std::option::Option<T>` too, a type alias of one not), through macro groups
+/// and parentheses. `None` for anything else.
 fn wrapper_inner(ty: &Type) -> Option<&Type> {
-    let Type::Path(type_path) = ty else {
+    let Type::Path(type_path) = peel(ty) else {
         return None;
     };
     if type_path.qself.is_some() {
@@ -1099,22 +1123,35 @@ fn wrapper_inner(ty: &Type) -> Option<&Type> {
 fn unwrap_type(ty: &Type) -> &Type {
     match wrapper_inner(ty) {
         Some(inner) => unwrap_type(inner),
-        None => ty,
+        None => peel(ty),
     }
 }
 
-/// A nested field's type with its leaf replaced by the leaf's full type, wrappers
-/// kept as written: `Option<Vec<LabelRow>>` →
-/// `Option<Vec<<LabelRow as ::lineark_sdk::GraphQLFields>::FullType>>`. The derive
-/// checks it against the full type's field with `FieldCompatible`, so the nested
-/// struct must have the schema type of the field.
+/// Whether `ty` (seen through groups and parentheses) is spelled `Box<…>`.
+fn is_box(ty: &Type) -> bool {
+    matches!(peel(ty), Type::Path(p) if p.path.segments.last().is_some_and(|s| s.ident == "Box"))
+}
+
+/// A nested field's type with its leaf replaced by the leaf's full type, `Option`
+/// and `Vec` kept as written and `Box` dropped: `Option<Vec<LabelRow>>` →
+/// `Option<Vec<<LabelRow as ::lineark_sdk::GraphQLFields>::FullType>>`,
+/// `Option<Box<UserRef>>` → `Option<<UserRef as …>::FullType>`. The derive checks
+/// it against the full type's field with `FieldCompatible`, so the nested struct
+/// must have the schema type of the field. `Box` changes neither the JSON nor the
+/// selection, and codegen boxes a field only to break a type cycle, so a lean type
+/// may box a field or not whatever the schema type does (`FieldCompatible` matches
+/// `Option<T>` against both `Option<T>` and `Option<Box<T>>`).
 fn rebuild_with_full_type(ty: &Type) -> Type {
-    if wrapper_inner(ty).is_none() {
-        return syn::parse_quote_spanned! {ty.span()=>
-            <#ty as ::lineark_sdk::GraphQLFields>::FullType
+    let Some(inner) = wrapper_inner(ty) else {
+        let leaf = peel(ty);
+        return syn::parse_quote_spanned! {leaf.span()=>
+            <#leaf as ::lineark_sdk::GraphQLFields>::FullType
         };
+    };
+    if is_box(ty) {
+        return rebuild_with_full_type(inner);
     }
-    let mut out = ty.clone();
+    let mut out = peel(ty).clone();
     if let Type::Path(type_path) = &mut out {
         if let Some(segment) = type_path.path.segments.last_mut() {
             if let syn::PathArguments::AngleBracketed(args) = &mut segment.arguments {
@@ -1261,8 +1298,27 @@ mod tests {
         );
         assert_eq!(
             rebuilt(syn::parse_quote!(std::option::Option<Box<IssueRef>>)),
-            "std::option::Option<Box<<IssueRefas::lineark_sdk::GraphQLFields>::FullType>>"
+            "std::option::Option<<IssueRefas::lineark_sdk::GraphQLFields>::FullType>"
         );
+        assert_eq!(
+            rebuilt(syn::parse_quote!(Option<Vec<Box<LabelRow>>>)),
+            "Option<Vec<<LabelRowas::lineark_sdk::GraphQLFields>::FullType>>"
+        );
+        assert_eq!(
+            rebuilt(syn::parse_quote!(Box<UserRef>)),
+            "<UserRefas::lineark_sdk::GraphQLFields>::FullType"
+        );
+        // A `macro_rules!` `$t:ty` arrives wrapped in an invisible group.
+        let grouped = Type::Group(syn::TypeGroup {
+            group_token: Default::default(),
+            elem: Box::new(syn::parse_quote!(Vec<IssueRef>)),
+        });
+        assert_eq!(
+            rebuilt(grouped.clone()),
+            "Vec<<IssueRefas::lineark_sdk::GraphQLFields>::FullType>"
+        );
+        assert!(!is_option(&grouped));
+        assert!(is_option(&syn::parse_quote!((Option<IssueRef>))));
         assert_eq!(
             rebuilt(syn::parse_quote!(Connection<LabelRow>)),
             "<Connection<LabelRow>as::lineark_sdk::GraphQLFields>::FullType"

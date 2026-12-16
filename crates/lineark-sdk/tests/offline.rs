@@ -2240,6 +2240,73 @@ fn nested_check_accepts_connection() {
     );
 }
 
+/// `Box` is dropped before the check: `IssueHistory.actor` is an unboxed
+/// `Option<User>`, and a lean type may box it anyway (codegen boxes a field only
+/// to break a type cycle).
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = User)]
+#[allow(dead_code)]
+struct UserRef {
+    id: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueHistory)]
+#[serde(rename_all = "camelCase")]
+#[allow(dead_code, clippy::vec_box)]
+struct BoxedHistory {
+    #[graphql(nested)]
+    actor: Option<Box<UserRef>>,
+    #[graphql(nested)]
+    added_labels: Option<Vec<Box<LabelRow>>>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueHistory)]
+#[allow(dead_code)]
+struct BareBoxedActor {
+    #[graphql(nested)]
+    actor: Box<UserRef>,
+}
+
+#[test]
+fn nested_check_accepts_box_on_unboxed_field() {
+    assert_eq!(
+        <BoxedHistory as GraphQLFields>::selection(),
+        "actor { id } addedLabels { name }"
+    );
+    assert_eq!(
+        <BareBoxedActor as GraphQLFields>::selection(),
+        "actor { id }"
+    );
+}
+
+// A lean type declared by `macro_rules!`: its `$t:ty` types arrive wrapped in
+// invisible groups, which the derive sees through (a `Vec<IssueRef>` there for
+// `Issue.parent` is refused: `tests/compile_fail/macro_nested_wrong_wrapper.rs`).
+macro_rules! lean_issue {
+    ($name:ident, $parent:ty, $on_field:ty) => {
+        #[derive(Debug, serde::Deserialize, GraphQLFields)]
+        #[graphql(full_type = Node)]
+        #[allow(dead_code)]
+        struct $name {
+            #[graphql(nested, on = Issue)]
+            parent: $parent,
+            #[graphql(on = Issue)]
+            identifier: $on_field,
+        }
+    };
+}
+lean_issue!(MacroIssue, Option<IssueRef>, Option<String>);
+lean_issue!(MacroIssueBoxed, Option<Box<IssueRef>>, Option<String>);
+
+#[test]
+fn nested_check_sees_through_macro_types() {
+    let expected = "... on Issue { parent { id } identifier }";
+    assert_eq!(<MacroIssue as GraphQLFields>::selection(), expected);
+    assert_eq!(<MacroIssueBoxed as GraphQLFields>::selection(), expected);
+}
+
 /// `NotificationEdge.node` is `Option<Notification>`, the full type of the enum
 /// `Inbox`.
 #[derive(Debug, serde::Deserialize, GraphQLFields)]

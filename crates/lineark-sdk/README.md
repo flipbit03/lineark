@@ -282,7 +282,7 @@ if issue.labels.page_info.has_next_page { /* more labels than this page */ }
 
 `Connection<LabelRow>`'s full type is the schema's connection type for `LabelRow`'s full type: `IssueLabelConnection`, which is what the parent field `Issue.labels` holds. Codegen links each node type to its connection (the `ConnectionOf` trait), so there's no wrapper struct to write.
 
-Nested fields are checked against the field's schema type: the nested struct's `full_type` must be the type of that field (`Option`, `Vec` and `Box` around it are matched like on scalar fields). A struct reused for a field of another type is a compile error, even when its field names happen to exist on both:
+Nested fields are checked against the field's schema type: the nested struct's `full_type` must be the type of that field. `Option` and `Vec` around it are matched like on scalar fields (a lean `T` or `Option<T>` for a schema `Option<T>`), and `Box` is ignored: box a nested field or not, whatever the generated type does (codegen boxes only to break type cycles). Write the wrappers out (`Option<Vec<LabelRow>>`, or through a `macro_rules!` type): a type alias like `type Rows = Vec<LabelRow>;` isn't seen through and is taken for the nested struct. A struct reused for a field of another type is a compile error, even when its field names happen to exist on both:
 
 ```rust
 #[derive(Deserialize, GraphQLFields)]
@@ -295,7 +295,7 @@ struct IssueRow {
 
 ```text
 error[E0277]: field type `Option<User>` does not match the schema type `Option<Box<Team>>`
-   = note: for a `#[graphql(nested)]` field, the nested struct's `full_type` must be the schema type of this field
+   = note: if this is a `#[graphql(nested)]` field, the nested struct's `full_type` must be the schema type of this field
 ```
 
 The same goes for `Connection<Row>` (`labels: Connection<IssueRow>` on `Issue` is refused: `Issue.labels` is an `IssueLabelConnection`, not an `IssueConnection`) and for fields in `on = X` fragments, checked against `X`'s field.
