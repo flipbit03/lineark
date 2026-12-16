@@ -152,7 +152,8 @@ pub enum LinearError {
         /// The bytes received (or announced by `Content-Length`) when it was refused.
         received: u64,
     },
-    /// Internal error (e.g. runtime creation failure).
+    /// Internal error (e.g. runtime creation failure, or a local write error while
+    /// streaming a download with `to_writer`).
     Internal(String),
 }
 
@@ -505,7 +506,7 @@ impl fmt::Display for LinearError {
             Self::DownloadTooLarge { limit, received } => write!(
                 f,
                 "Download exceeds the {}-byte limit (received at least {} bytes); \
-                 raise it with Client::with_max_download_size",
+                 raise it with Client::with_max_download_size or the download's .max_size(n)",
                 limit, received
             ),
             Self::Internal(msg) => write!(f, "Internal error: {}", msg),

@@ -262,7 +262,7 @@ std::fs::write("output.png", &result.bytes)?;
   ```
 - **Signed file URLs.** `client.clone().with_signed_file_urls(Duration::from_secs(600))` asks Linear to sign every file URL in that client's responses: they work without a token until they expire, so another system (a browser, a chat message, a model reading images) can fetch them. A signed URL is a bearer credential while it lives; Linear may cap its lifetime.
 - **The token goes only to `https://uploads.linear.app`** (the configured uploads origin, matched by scheme, host and port); every other URL, including other `*.linear.app` hosts and plain `http`, is fetched without it. Redirects to another host drop it too.
-- **Untrusted URLs:** `download_url` fetches any URL it is given. A service must not pass it URLs taken from user content without checking them first (server-side request forgery).
+- **Untrusted URLs:** `download_url` fetches any URL it is given. For URLs taken from user content, use `download(url).linear_only()` (server-side request forgery).
 - Errors from file transfers don't contain signed URLs (query strings are stripped), and their bodies are cut at 4 KiB.
 
 ## Error handling
@@ -279,8 +279,9 @@ All methods return `Result<T, LinearError>`. `LinearError` and its struct varian
 - `MissingData` — expected data path not found in response
 - `AuthConfig` — auth configuration error (no token found)
 - `Config` — invalid configuration (e.g. an endpoint URL that isn't https)
-- `DownloadTooLarge { limit, received, .. }` — a download over `with_max_download_size` (100 MiB by default)
-- `Internal` — internal error (e.g. runtime creation failure)
+- `DownloadTooLarge { limit, received, .. }` — a download over `with_max_download_size` or the download's `.max_size(n)` (100 MiB by default)
+- `DownloadRefused { host, allowed, .. }` — `linear_only()` refused a URL outside Linear's file host; no request was sent
+- `Internal` — internal error (e.g. runtime creation failure, or a local write error in `to_writer`)
 
 URLs inside errors carry no query string or fragment, so signed upload and download URLs never reach logs. `{:?}` of a `Client` shows `token: "<redacted>"`.
 

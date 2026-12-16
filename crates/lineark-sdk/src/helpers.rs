@@ -106,9 +106,12 @@ impl Download<'_> {
         let span = self.span();
         telemetry::in_span(&span, async {
             let (mut response, limit) = self.start(&span).await?;
+            let status = response.status().as_u16();
             let content_type = content_type(&response);
-            // Content-Length was checked against the limit in `start`.
-            let mut bytes = Vec::with_capacity(response.content_length().unwrap_or(0) as usize);
+            // Content-Length was checked against the limit in `start`; preallocate at
+            // most 8 MiB, so a huge announced length can't abort the process.
+            let announced = response.content_length().unwrap_or(0).min(8 * 1024 * 1024);
+            let mut bytes = Vec::with_capacity(announced as usize);
             while let Some(chunk) = response.chunk().await? {
                 let received = (bytes.len() + chunk.len()) as u64;
                 if received > limit {
@@ -116,7 +119,7 @@ impl Download<'_> {
                 }
                 bytes.extend_from_slice(&chunk);
             }
-            telemetry::record_transfer(&span, 200, Some(bytes.len() as u64));
+            telemetry::record_transfer(&span, status, Some(bytes.len() as u64));
             Ok(DownloadResult {
                 bytes,
                 content_type,
@@ -136,6 +139,7 @@ impl Download<'_> {
         let span = self.span();
         telemetry::in_span(&span, async {
             let (mut response, limit) = self.start(&span).await?;
+            let status = response.status().as_u16();
             let content_type = content_type(&response);
             let mut written: u64 = 0;
             while let Some(chunk) = response.chunk().await? {
@@ -152,7 +156,7 @@ impl Download<'_> {
                 .flush()
                 .await
                 .map_err(|e| LinearError::Internal(format!("Failed to write the download: {e}")))?;
-            telemetry::record_transfer(&span, 200, Some(written));
+            telemetry::record_transfer(&span, status, Some(written));
             Ok(DownloadInfo {
                 bytes_written: written,
                 content_type,
@@ -234,9 +238,9 @@ impl Client {
     /// held in memory, so it's refused above [`with_max_download_size`](Self::with_max_download_size)
     /// (100 MiB by default).
     ///
-    /// **Untrusted URLs:** this fetches any URL it is given. A service must not pass
-    /// it URLs taken from user content without checking them first (server-side
-    /// request forgery).
+    /// **Untrusted URLs:** this fetches any URL it is given. For URLs taken from user
+    /// content, use `download(url).linear_only()`, which refuses anything but Linear's
+    /// file host (server-side request forgery).
     ///
     /// # Errors
     ///
@@ -266,9 +270,10 @@ impl Client {
     ///
     /// ```no_run
     /// # async fn example(client: lineark_sdk::Client, url: &str) -> Result<(), lineark_sdk::LinearError> {
-    /// // A file linked in issue text (anyone can write it): only from Linear, streamed.
-    /// let mut file = tokio::fs::File::create("attachment.bin").await.unwrap();
-    /// let info = client.download(url).linear_only().to_writer(&mut file).await?;
+    /// // A file linked in issue text (anyone can write it): only from Linear, streamed
+    /// // (here into memory; a `tokio::fs::File` works the same way).
+    /// let mut out: Vec<u8> = Vec::new();
+    /// let info = client.download(url).linear_only().to_writer(&mut out).await?;
     /// println!("{} bytes", info.bytes_written);
     /// # Ok(())
     /// # }

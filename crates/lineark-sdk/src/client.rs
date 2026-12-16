@@ -501,7 +501,9 @@ impl Client {
             )
             .timeout(self.timeout);
         if let Some(expires_in) = self.signed_file_urls {
-            let secs = expires_in.as_secs() + u64::from(expires_in.subsec_nanos() > 0);
+            let secs = expires_in
+                .as_secs()
+                .saturating_add(u64::from(expires_in.subsec_nanos() > 0));
             request = request.header("public-file-urls-expire-in", secs.max(1).to_string());
         }
         let response = request.json(&body).send().await?;
