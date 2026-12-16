@@ -22,6 +22,11 @@ async fn mock_linear() -> MockServer {
 /// `lineark` pointed at `server`: test token, JSON output, no retries (override
 /// `LINEARK_MAX_RETRIES` to test them).
 fn lineark_at(server: &MockServer) -> Command {
+    lineark_with_token(server, "test-token")
+}
+
+/// Like [`lineark_at`], with another `--api-token`.
+fn lineark_with_token(server: &MockServer, token: &str) -> Command {
     #[allow(deprecated)]
     let mut cmd = Command::cargo_bin("lineark").unwrap();
     cmd.env("LINEARK_TEST_API_BASE", server.uri())
@@ -29,7 +34,7 @@ fn lineark_at(server: &MockServer) -> Command {
         .env("LINEARK_MAX_RETRIES", "0")
         .env("LINEARK_NO_BACKUP", "1")
         .env_remove("LINEAR_API_TOKEN")
-        .args(["--api-token", "test-token", "--format", "json"]);
+        .args(["--api-token", token, "--format", "json"]);
     cmd
 }
 
@@ -514,4 +519,135 @@ async fn embeds_download_failure_leaves_no_file() {
     assert!(stderr.contains("Download failed"), "{stderr}");
     assert!(!out.exists(), "no file under the final name");
     assert!(!dir.path().join("cut.bin.part").exists(), "no .part left");
+}
+
+// ── LINEARK_DEBUG (#203) ─────────────────────────────────────────────────────
+
+fn viewer_ok() -> ResponseTemplate {
+    graphql_ok(
+        "viewer",
+        json!({
+            "id": "u-1", "name": "Ada", "displayName": "ada", "email": "ada@example.com",
+            "active": true, "organization": { "name": "Acme" }, "gitHubUserId": null
+        }),
+    )
+    .append_header("X-Complexity", "3")
+}
+
+async fn whoami_with_debug(value: Option<&str>) -> (String, String) {
+    let server = mock_linear().await;
+    answer(&server, "viewer", viewer_ok()).await;
+    let mut cmd = lineark_at(&server);
+    match value {
+        Some(v) => cmd.env("LINEARK_DEBUG", v),
+        None => cmd.env_remove("LINEARK_DEBUG"),
+    };
+    let output = cmd.arg("whoami").output().unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    let json = stdout_json(&output);
+    (json.to_string(), stderr)
+}
+
+#[tokio::test]
+async fn debug_off_prints_nothing_extra() {
+    let (stdout, stderr) = whoami_with_debug(None).await;
+    assert!(stderr.is_empty(), "{stderr}");
+    assert!(stdout.contains("ada@example.com"));
+}
+
+#[tokio::test]
+async fn debug_on_prints_operation_line() {
+    let (stdout, stderr) = whoami_with_debug(Some("1")).await;
+    assert!(
+        stderr.contains("graphql.operation.name=Viewer_"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("http.response.status_code=200"), "{stderr}");
+    assert!(stderr.contains("lineark.attempts=1"), "{stderr}");
+    assert!(stderr.contains("lineark.complexity=3"), "{stderr}");
+    // The request's duration (span timing).
+    assert!(
+        stderr.contains("time.busy=") && stderr.contains("time.idle="),
+        "{stderr}"
+    );
+    assert!(stdout.contains("ada@example.com"), "stdout stays JSON");
+}
+
+#[tokio::test]
+async fn debug_on_prints_retry_warning() {
+    let server = mock_linear().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(503))
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+    answer(&server, "viewer", viewer_ok()).await;
+    let output = lineark_at(&server)
+        .env("LINEARK_DEBUG", "1")
+        .env("LINEARK_MAX_RETRIES", "1")
+        .arg("whoami")
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert_eq!(
+        stderr.matches("retrying Linear request").count(),
+        1,
+        "{stderr}"
+    );
+    assert!(stderr.contains("lineark.attempts=2"), "{stderr}");
+}
+
+#[tokio::test]
+async fn debug_never_prints_token_or_input() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "teams",
+        graphql_ok(
+            "teams",
+            json!({
+                "nodes": [{ "id": TEAM_ID, "key": "ENG", "name": "Engineering" }],
+                "pageInfo": { "hasNextPage": false, "endCursor": null }
+            }),
+        ),
+    )
+    .await;
+    answer(
+        &server,
+        "issueCreate",
+        graphql_ok(
+            "issueCreate",
+            json!({ "success": true, "issue": { "id": "i-1", "identifier": "ENG-1", "title": "PRIVATE TITLE" } }),
+        ),
+    )
+    .await;
+    let output = lineark_with_token(&server, "lin_api_SECRET")
+        .env("LINEARK_DEBUG", "1")
+        .args(["issues", "create", "PRIVATE TITLE", "--team", "ENG"])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(stderr.contains("lineark.graphql"), "debug was on: {stderr}");
+    assert!(!stderr.contains("SECRET"), "{stderr}");
+    assert!(!stderr.contains("PRIVATE TITLE"), "{stderr}");
+}
+
+#[tokio::test]
+async fn debug_values() {
+    for (value, on) in [
+        ("true", true),
+        ("TRUE", true),
+        (" 1 ", true),
+        ("0", false),
+        ("yes", false),
+    ] {
+        let (_, stderr) = whoami_with_debug(Some(value)).await;
+        assert_eq!(
+            stderr.contains("lineark.graphql"),
+            on,
+            "LINEARK_DEBUG={value:?}: {stderr}"
+        );
+    }
 }

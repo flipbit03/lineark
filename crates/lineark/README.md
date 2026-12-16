@@ -197,6 +197,17 @@ Each request times out after 60 s (connecting: 10 s).
 | `LINEARK_MAX_RETRIES` | `3` | Retries per request; `0` turns them off |
 | `LINEARK_TIMEOUT_SECS` | `60` | Overall timeout per API request, in seconds |
 
+## Debugging
+
+Set `LINEARK_DEBUG=1` (or `true`) to print one line per Linear request to stderr: operation name, HTTP status, attempts, complexity and the remaining budget, plus one line per retry. stdout is unchanged, so `--format json` stays parseable. Tokens, variables and request contents are never printed.
+
+```
+$ LINEARK_DEBUG=1 lineark issues list --limit 5 >/dev/null
+DEBUG lineark.graphql: close time.busy=918µs time.idle=412ms graphql.operation.name=Issues_IssueSummary graphql.operation.type=query http.response.status_code=200 lineark.complexity=56 lineark.rate_limit.complexity_remaining=1998112 lineark.attempts=1
+```
+
+The request's duration is `time.busy` + `time.idle` (waiting on the network counts as idle).
+
 ## Exit codes
 
 The exit code says what kind of failure it was, so scripts and agents can branch on it instead of parsing stderr:
