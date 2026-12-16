@@ -68,9 +68,6 @@ enum Command {
     SelfCmd(commands::self_cmd::SelfCmd),
 }
 
-/// Build an update hint for clap's `after_help` using only the local cache (no network, no async).
-/// If the cache is stale or missing, no hint is shown — the online check happens in `usage`
-/// and `self update` instead.
 /// The `--help` footer: the exit codes, then the update hint. clap shows
 /// `after_long_help` instead of `after_help` for `--help`, so every section of the
 /// long help's footer goes here, never in a second `after_*` attribute.
@@ -78,11 +75,14 @@ fn long_help_footer(update_hint: &str) -> String {
     let mut footer = exit::EXIT_CODES_HELP.to_string();
     if !update_hint.is_empty() {
         footer.push_str("\n\n");
-        footer.push_str(update_hint);
+        footer.push_str(update_hint.trim_start_matches('\n'));
     }
     footer
 }
 
+/// Build an update hint for clap's `after_help` using only the local cache (no network, no async).
+/// If the cache is stale or missing, no hint is shown — the online check happens in `usage`
+/// and `self update` instead.
 fn update_hint_blocking() -> String {
     if version_check::is_dev_build() {
         return String::new();
@@ -236,9 +236,12 @@ mod tests {
 
     #[test]
     fn long_help_footer_keeps_update_hint() {
-        let footer = long_help_footer("Update available: 1.0 → 2.0");
+        let footer = long_help_footer("\nUpdate available: 1.0 → 2.0\n");
         assert!(footer.contains("Exit codes"), "{footer}");
-        assert!(footer.ends_with("Update available: 1.0 → 2.0"), "{footer}");
+        assert!(
+            footer.contains("new numbers.\n\nUpdate available: 1.0 → 2.0"),
+            "{footer}"
+        );
         assert!(!long_help_footer("").ends_with('\n'));
     }
 }

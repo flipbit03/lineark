@@ -437,10 +437,10 @@ pub async fn resolve_archived_project_id(
         .collect();
 
     match matches.as_slice() {
-        [] => Err(anyhow::anyhow!(
+        [] => Err(crate::exit::not_found(format!(
             "No deleted or archived project named '{}'. Projects stay in the trash only for a limited time; a UUID also works.",
             name_or_id
-        )),
+        ))),
         [id] => Ok(id.clone()),
         ids => Err(anyhow::anyhow!(
             "Several deleted or archived projects are named '{}'; pass a UUID instead: {}",

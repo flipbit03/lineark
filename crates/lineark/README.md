@@ -205,7 +205,7 @@ The exit code says what kind of failure it was, so scripts and agents can branch
 |---|---|
 | 0 | success |
 | 1 | any other error (network, 5xx, `success: false`, local I/O) |
-| 2 | usage error (bad arguments) |
+| 2 | usage error (arguments the parser rejects; the CLI's own checks after parsing exit 1) |
 | 3 | authentication: no token found, unreadable token file, unknown `--profile`, or the token was refused |
 | 4 | forbidden |
 | 5 | not found (an issue, team, user, label, … that doesn't exist) |

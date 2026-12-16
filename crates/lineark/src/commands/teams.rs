@@ -393,6 +393,9 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                             _ => false,
                         } =>
                     {
+                        // Deliberately a plain error (exit 1), not the cause's class: a
+                        // script that retries on 6 (rate limited) would create a second
+                        // team. The text says what to check.
                         return Err(anyhow::anyhow!(
                             "Team {} was created, but making it private may not have applied: {}. \
                              Check with `lineark teams read {}` and, if needed, run \
@@ -406,10 +409,13 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                     // Linear rejected the update (e.g. plan lacks private teams).
                     Err(update_err) => {
                         return Err(match client.team_delete(team_id.clone()).await {
-                            Ok(_) => anyhow::anyhow!(
-                                "Could not make the team private, so it was not kept: {}",
-                                update_err
+                            // Nothing was left behind: keep the refusal's class (4, 7, …).
+                            Ok(_) => crate::exit::framed(
+                                "Could not make the team private, so it was not kept: ",
+                                update_err,
+                                "",
                             ),
+                            // A public team was left behind: exit 1, like the ambiguous case.
                             Err(delete_err) => anyhow::anyhow!(
                                 "Team {} was created but could not be made private: {}. \
                                  Deleting it also failed ({}); it still exists as a public team.",

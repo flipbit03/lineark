@@ -1382,10 +1382,10 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             match result {
                 Some(issue) => output::print_one(&issue, format),
                 None => {
-                    return Err(anyhow::anyhow!(
+                    return Err(crate::exit::not_found(format!(
                         "No issue found for branch '{}'",
                         branch_name
-                    ))
+                    )))
                 }
             }
         }
@@ -3190,12 +3190,14 @@ async fn apply_reorder(client: &Client, plan: ReorderPlan) -> anyhow::Result<Vec
                     .collect::<Vec<_>>()
                     .join(", ")
             };
-            return Err(anyhow::anyhow!(
-                "Failed to update {}: {}\nAlready updated: {}\nNot updated: {}\nRe-run the same command to finish.",
-                plan.issues[i].label(),
+            return Err(crate::exit::framed(
+                format!("Failed to update {}: ", plan.issues[i].label()),
                 e,
-                names(&pending[..n]),
-                names(&pending[n..])
+                format!(
+                    "\nAlready updated: {}\nNot updated: {}\nRe-run the same command to finish.",
+                    names(&pending[..n]),
+                    names(&pending[n..])
+                ),
             ));
         }
     }
