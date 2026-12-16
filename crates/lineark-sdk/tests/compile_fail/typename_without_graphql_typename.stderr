@@ -1,0 +1,5 @@
+error: field `typename` reads `__typename`: add `#[graphql(typename)]` so the selection asks for `__typename` (without it, it selects `typename`, which Linear rejects)
+  --> tests/compile_fail/typename_without_graphql_typename.rs:11:5
+   |
+11 |     typename: Option<String>,
+   |     ^^^^^^^^

@@ -89,8 +89,9 @@ pub fn is_connection_type(name: &str, object_map: &HashMap<&str, &ObjectDef>) ->
 }
 
 /// Why codegen can't emit this root query yet, if it can't: its result (or a
-/// connection's node type) is not an object type that codegen emits, or that
-/// object has nothing to select.
+/// connection's node type) is not an object, interface or union type, or it is an
+/// object with nothing to select. An interface (`__typename` and its scalars) or a
+/// union (`__typename` and a fragment per member) always has a selection.
 pub fn unsupported_reason(
     field: &FieldDef,
     object_map: &HashMap<&str, &ObjectDef>,
@@ -110,8 +111,7 @@ pub fn unsupported_reason(
             Some(_) => return None,
             None => "unknown type",
         },
-        Some(TypeKind::Interface) => "interface",
-        Some(TypeKind::Union) => "union",
+        Some(TypeKind::Interface) | Some(TypeKind::Union) => return None,
         Some(TypeKind::Scalar) => "scalar",
         Some(TypeKind::Enum) => "enum",
         _ => "unknown type",
@@ -546,19 +546,24 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(
-        expected = "operation 'notification' returns interface 'Notification', which codegen doesn't emit yet"
-    )]
-    fn interface_return_panics_with_operation_name() {
-        emit_one("notification");
+    fn interface_return_is_generic_over_the_interface() {
+        let code = emit_one("notification");
+        assert!(
+            code.contains("T : DeserializeOwned + GraphQLFields < FullType = super :: types :: Notification >"),
+            "{code}"
+        );
+        assert!(code.contains("Result < T , LinearError >"), "{code}");
     }
 
     #[test]
-    #[should_panic(
-        expected = "operation 'notifications' returns interface 'Notification', which codegen doesn't emit yet"
-    )]
-    fn connection_of_interface_panics_with_operation_name() {
-        emit_one("notifications");
+    fn notifications_emits_interface_full_type() {
+        let code = emit_one("notifications");
+        assert!(
+            code.contains("T : DeserializeOwned + GraphQLFields < FullType = super :: types :: Notification >"),
+            "{code}"
+        );
+        assert!(code.contains("Connection < T >"), "{code}");
+        assert!(code.contains("nodes {{ {} }} pageInfo {{ {} }}"), "{code}");
     }
 
     #[test]

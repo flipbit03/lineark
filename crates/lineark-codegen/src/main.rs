@@ -70,7 +70,7 @@ fn main() {
     write_formatted(&generated_dir.join("enums.rs"), enums_tokens);
 
     // Types
-    let types_tokens = emit_types::emit(&schema.objects, &schema.type_kind_map);
+    let types_tokens = emit_types::emit_schema(&schema);
     write_formatted(&generated_dir.join("types.rs"), types_tokens);
 
     // Arguments of nested fields (also checks that no schema name has `_`).

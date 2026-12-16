@@ -1643,3 +1643,238 @@ fn declare_refuses_one_nested_name_with_two_values() {
     let mut vars = serde_json::Map::new();
     lineark_sdk::field_selection::declare(vec![arg(3), arg(7)], &mut vars);
 }
+
+// ── Interfaces and unions (#214) ────────────────────────────────────────────────
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct MentionIssue {
+    identifier: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+struct MentionRow {
+    #[graphql(typename)]
+    #[serde(rename = "__typename")]
+    kind: String,
+    id: String,
+    #[graphql(on = IssueNotification, nested)]
+    comment: Option<CommentRow>,
+    #[graphql(on = IssueNotification, nested)]
+    issue: Option<MentionIssue>,
+}
+
+#[tokio::test]
+async fn notifications_select_inline_fragments() {
+    let (server, client) = answering(serde_json::json!({ "data": { "notifications": {
+        "nodes": [
+            {
+                "__typename": "IssueNotification",
+                "id": "n-1",
+                "comment": { "body": "@me look" },
+                "issue": { "identifier": "ENG-1" }
+            },
+            { "__typename": "ProjectNotification", "id": "n-2" }
+        ],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    } } }))
+    .await;
+    let page = client
+        .notifications::<MentionRow>()
+        .first(5)
+        .send()
+        .await
+        .unwrap();
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    assert!(
+        query.contains(
+            "nodes { __typename id ... on IssueNotification { comment { body } issue { identifier } } }"
+        ),
+        "{query}"
+    );
+    assert_eq!(body["variables"]["first"], 5);
+
+    assert_eq!(page.nodes.len(), 2);
+    let issue = &page.nodes[0];
+    assert_eq!(issue.kind, "IssueNotification");
+    assert_eq!(issue.id, "n-1");
+    assert_eq!(
+        issue.comment.as_ref().unwrap().body.as_deref(),
+        Some("@me look")
+    );
+    assert_eq!(
+        issue.issue.as_ref().unwrap().identifier.as_deref(),
+        Some("ENG-1")
+    );
+    let project = &page.nodes[1];
+    assert_eq!(project.kind, "ProjectNotification");
+    assert!(project.comment.is_none());
+    assert!(project.issue.is_none());
+}
+
+#[tokio::test]
+async fn notifications_full_type_deserializes() {
+    let (server, client) = answering(serde_json::json!({ "data": { "notifications": {
+        "nodes": [{
+            "__typename": "IssueNotification",
+            "id": "n-1",
+            "type": "issueMention",
+            "category": "mentions",
+            "readAt": null
+        }],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    } } }))
+    .await;
+    let page = client.notifications::<Notification>().send().await.unwrap();
+    let n = &page.nodes[0];
+    assert_eq!(n.typename.as_deref(), Some("IssueNotification"));
+    assert_eq!(n.id.as_deref(), Some("n-1"));
+    assert_eq!(n.r#type.as_deref(), Some("issueMention"));
+    assert!(n.read_at.is_none());
+
+    // The interface's full selection: `__typename` and its scalar fields.
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    assert!(
+        query.contains("nodes { __typename id createdAt "),
+        "{query}"
+    );
+}
+
+#[test]
+fn union_enum_deserializes_known_and_unknown_members() {
+    let content: AgentActivityContent = serde_json::from_value(serde_json::json!({
+        "__typename": "AgentActivityResponseContent",
+        "type": "response",
+        "body": "Done."
+    }))
+    .unwrap();
+    match content {
+        AgentActivityContent::AgentActivityResponseContent(r) => {
+            assert_eq!(r.body.as_deref(), Some("Done."));
+            assert!(matches!(
+                r.r#type,
+                Some(lineark_sdk::generated::enums::AgentActivityType::Response)
+            ));
+        }
+        other => panic!("expected a response, got {other:?}"),
+    }
+
+    // A member Linear might add later.
+    let content: AgentActivityContent = serde_json::from_value(serde_json::json!({
+        "__typename": "AgentActivityHandoffContent",
+        "type": "handoff",
+        "target": "someone"
+    }))
+    .unwrap();
+    assert!(matches!(content, AgentActivityContent::Unknown));
+
+    // Inside its parent type, and its full selection.
+    let activity: AgentActivity = serde_json::from_value(serde_json::json!({
+        "id": "a-1",
+        "content": { "__typename": "AgentActivityThoughtContent", "type": "thought", "body": "Hmm" }
+    }))
+    .unwrap();
+    assert!(matches!(
+        activity.content,
+        Some(AgentActivityContent::AgentActivityThoughtContent(_))
+    ));
+    let selection = <AgentActivityContent as GraphQLFields>::selection();
+    assert!(selection.starts_with("__typename ... on AgentActivityThoughtContent { "));
+    assert!(selection.contains("... on AgentActivityResponseContent { type body }"));
+}
+
+mod renamed_possible_type {
+    use super::*;
+    use lineark_sdk::generated::types::IssueNotification as IN;
+
+    /// `on = IN`, an alias: the fragment still names `IssueNotification`.
+    #[derive(Debug, Default, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = Notification)]
+    #[serde(rename_all = "camelCase", default)]
+    #[allow(dead_code)]
+    pub struct AliasRow {
+        pub id: Option<String>,
+        #[graphql(on = IN)]
+        pub comment_id: String,
+    }
+}
+
+#[test]
+fn fragment_names_the_type_not_the_alias() {
+    assert_eq!(
+        <renamed_possible_type::AliasRow as GraphQLFields>::selection(),
+        "id ... on IssueNotification { commentId }"
+    );
+}
+
+/// Fields of one type share one fragment, in first-appearance order; `args` on an
+/// `on` field are the fragment type's.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Node)]
+#[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
+struct NodeRow {
+    #[graphql(typename)]
+    #[serde(rename = "__typename")]
+    typename: Option<String>,
+    #[graphql(on = Issue, nested, args(first = 3))]
+    labels: Option<Connection<LabelRow>>,
+    #[graphql(on = Team)]
+    key: Option<String>,
+    id: Option<String>,
+    #[graphql(on = Issue)]
+    identifier: Option<String>,
+    #[graphql(on = Team, args(include_archived = true))]
+    issue_count: Option<i64>,
+}
+
+#[test]
+fn fragments_group_by_type_and_take_its_args() {
+    let selection = <NodeRow as GraphQLFields>::selection();
+    let args = <NodeRow as GraphQLFields>::arguments();
+    assert_eq!(args.len(), 2, "{args:?}");
+    let labels = args.iter().find(|a| a.name.starts_with("labels_")).unwrap();
+    let count = args
+        .iter()
+        .find(|a| a.name.starts_with("issueCount_"))
+        .unwrap();
+    assert_eq!(labels.value, 3);
+    assert_eq!(count.value, true);
+    assert_eq!(count.gql_type, "Boolean");
+    assert_eq!(
+        selection,
+        format!(
+            "__typename ... on Issue {{ labels(first: ${}) {{ nodes {{ name }} pageInfo {{ hasNextPage endCursor hasPreviousPage startCursor }} }} identifier }} \
+             ... on Team {{ key issueCount(includeArchived: ${}) }} id",
+            labels.name, count.name
+        )
+    );
+}
+
+/// The same field on two fragment types gets two variable names.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Node)]
+#[allow(dead_code)]
+struct OnIssueLabels {
+    #[graphql(on = Issue, nested, args(first = 3))]
+    labels: Option<Connection<LabelRow>>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Node)]
+#[allow(dead_code)]
+struct OnProjectLabels {
+    #[graphql(on = Project, nested, args(first = 3))]
+    labels: Option<Connection<LabelRow>>,
+}
+
+#[test]
+fn same_field_on_two_fragment_types_gets_two_names() {
+    let a = <OnIssueLabels as GraphQLFields>::arguments();
+    let b = <OnProjectLabels as GraphQLFields>::arguments();
+    assert_ne!(a[0].name, b[0].name);
+}

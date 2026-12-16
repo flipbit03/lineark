@@ -339,6 +339,70 @@ where
 
 For a hand-written GraphQL document, use `Client::execute`. If it embeds a lean type's `selection()`, add that type's variables with `lineark_sdk::field_selection::declare(T::arguments(), &mut variables)`, which returns the `$name: Type` declarations for your header.
 
+## Interfaces and unions
+
+Linear's schema has interfaces (`Notification`, `NotificationSubscription`, `Entity`, `Node`, `ArchivePayload`) and unions (`AgentActivityContent`, `ExternalEntityInfoMetadata`, `OrganizationInviteDetailsPayload`). A notification, for example, is one of 15 concrete types (`IssueNotification`, `ProjectNotification`, …) behind the `Notification` interface.
+
+A lean type for an interface selects the interface's own fields as usual, and the fields of one concrete type with `#[graphql(on = X)]`; `#[graphql(typename)]` selects `__typename`, the concrete type's name:
+
+```rust
+use lineark_sdk::generated::types::{Comment, Issue, IssueNotification, Notification};
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+struct MentionRow {
+    #[graphql(typename)]
+    #[serde(rename = "__typename")]
+    kind: String,
+    id: String,
+    #[graphql(on = IssueNotification, nested)]
+    comment: Option<CommentRow>,
+    #[graphql(on = IssueNotification, nested)]
+    issue: Option<IssueRow>,
+}
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Comment)]
+struct CommentRow {
+    body: Option<String>,
+}
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct IssueRow {
+    identifier: Option<String>,
+}
+
+let page = client.notifications::<MentionRow>().first(50).send().await?;
+for n in &page.nodes {
+    if n.kind == "IssueNotification" { /* n.comment, n.issue */ }
+}
+```
+
+This selects `__typename id ... on IssueNotification { comment { body } issue { identifier } }`. Fields with the same `on` type share one inline fragment, in the order they first appear. The checks are compile-time:
+
+- `X` must be a possible type of the struct's `full_type` (it implements the interface, or is a member of the union), else ``error[E0277]: `…::Team` is not a possible type of `Notification` ``. The generated `PossibleType<A>` trait (`impl PossibleType<Notification> for IssueNotification`) is that link, and it carries the name written after `... on`, so `use IssueNotification as IN; on = IN` still sends `IssueNotification`.
+- An `on` field is checked against `X`'s fields, as other fields are against the full type; `on` combines with `nested` and `args(…)` (the arguments are `X`'s field's).
+- An `on` field must be `Option<_>` or have `#[serde(default)]` (on the field or the struct): it's absent from the JSON of every other type, so a required field would fail on the first notification of another type.
+- A `typename` field must also carry `#[serde(rename = "__typename")]` (or `rename(deserialize = "__typename")`), since the derive and serde name fields independently.
+- `on` needs `#[graphql(full_type = …)]`.
+- One `on` per field (a repeated `on`, `nested`, `typename` or `args` is a compile error); for the same field on several possible types, use one field per type.
+- A field named `typename`, or one read from `__typename`, needs `#[graphql(typename)]`; without it the selection would ask for `typename`, which Linear rejects.
+
+The generated types work as full types too. An interface is a struct with the interface's fields plus `typename: Option<String>` (`__typename`); its full selection is `__typename` and its scalar fields, so `client.notifications::<Notification>()` deserializes any notification. A union is an enum tagged by `__typename`, one variant per member and `Unknown` for members Linear adds later:
+
+```rust
+use lineark_sdk::generated::types::AgentActivityContent;
+
+match activity.content {
+    Some(AgentActivityContent::AgentActivityResponseContent(r)) => println!("{:?}", r.body),
+    Some(AgentActivityContent::Unknown) => { /* a newer kind of content */ }
+    _ => {}
+}
+```
+
+A union's full selection is `__typename ... on M { <M's scalar fields> }` for each member. Serializing `Unknown` gives `{"__typename":"Unknown"}`: the member's real name isn't kept. And `strict::from_value` can't see unknown keys inside a union variant (serde buffers an internally tagged enum's content before picking the variant), so strict deserialization of a union checks only the tag.
+
 ## Mutations
 
 Mutations follow the same rule as queries. A mutation whose arguments are all required is an `async fn`; one with optional arguments returns a builder: required arguments in the call, optional ones as setters, then `.send()`. Mutations whose payload has an entity are generic over its selection — use turbofish or let the type be inferred:

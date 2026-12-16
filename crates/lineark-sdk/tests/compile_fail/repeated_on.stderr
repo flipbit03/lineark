@@ -1,0 +1,5 @@
+error: `on` is repeated on this field: one `on` per field; for several possible types use separate fields
+  --> tests/compile_fail/repeated_on.rs:10:39
+   |
+10 |     #[graphql(on = IssueNotification, on = ProjectNotification)]
+   |                                       ^^

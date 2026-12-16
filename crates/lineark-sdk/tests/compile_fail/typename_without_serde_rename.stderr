@@ -1,0 +1,5 @@
+error: `#[graphql(typename)]` selects `__typename`, but serde reads field `kind` from another key: add `#[serde(rename = "__typename")]` to the field
+ --> tests/compile_fail/typename_without_serde_rename.rs:9:15
+  |
+9 |     #[graphql(typename)]
+  |               ^^^^^^^^

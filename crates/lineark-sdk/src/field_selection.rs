@@ -9,6 +9,10 @@
 //! - Generated types implement `GraphQLFields` with `FullType = Self`
 //! - Custom types use `#[graphql(full_type = X)]` to validate fields at compile time
 //!
+//! Fields of one possible type of an interface or union
+//! (`#[graphql(on = IssueNotification)]`) are selected in an inline fragment
+//! (`... on IssueNotification { … }`); [`PossibleType`] links the two.
+//!
 //! Arguments on nested fields (`#[graphql(nested, args(first = 250))]`) are sent
 //! as GraphQL variables: [`GraphQLFields::arguments`] lists them, and every
 //! operation that sends a selection declares them in its header with [`declare`].
@@ -183,6 +187,28 @@ pub fn variable_definitions(root: &str, nested: &[String]) -> String {
 pub trait ConnectionOf {
     /// The generated connection type whose `nodes` are `Self`.
     type Connection;
+}
+
+/// `Self` is a possible type of the interface or union `A`: an object (or
+/// interface) that implements the interface `A`, or a member of the union `A`.
+///
+/// Codegen emits one impl per `implements` entry in the schema (inherited
+/// interfaces included: `IssueNotification` is a possible type of
+/// `Notification`, `Entity` and `Node`) and per union member. The derive's
+/// `#[graphql(on = X)]` uses it twice in one expression: `X` must be a possible
+/// type of the struct's `full_type` (else this trait's compile error), and
+/// [`TYPE_NAME`](Self::TYPE_NAME) is what it writes in `... on <TYPE_NAME> { … }`,
+/// whatever path or alias names `X` in the source.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a possible type of `{A}`",
+    label = "not a possible type of `{A}`",
+    note = "`#[graphql(on = X)]` needs `X` to be a possible type of `{A}`: a type that implements \
+            the interface, or a member of the union, in Linear's schema"
+)]
+pub trait PossibleType<A> {
+    /// The GraphQL name of `Self` (`"IssueNotification"`), as `__typename`
+    /// returns it.
+    const TYPE_NAME: &'static str;
 }
 
 // Nullable queries: Option<T> delegates to T's selection.

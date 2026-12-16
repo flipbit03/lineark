@@ -44,9 +44,9 @@ pub struct OperationsOutput {
 }
 
 /// Emit the queries, mutations and `impl Client` modules for the allowed
-/// operations. Panics when an operation can't be expressed (interface or
-/// union result, non-object mutation result) or when two operations would
-/// generate the same method name.
+/// operations. Panics when an operation can't be expressed (nothing to
+/// select, non-object mutation result) or when two operations would generate
+/// the same method name.
 pub fn emit_operations(
     schema: &parser::ParsedSchema,
     allowed_queries: &HashSet<String>,
@@ -402,9 +402,9 @@ mod tests {
             .map(|o| (o.name.as_str(), o))
             .collect();
 
-        // Every root operation except those codegen refuses (interface/union
-        // results, nothing to select), with the renames the colliding queries
-        // need.
+        // Every root operation except those codegen refuses (nothing to
+        // select), with the renames the colliding queries need. Interface and
+        // union results are included.
         let refused: Vec<&str> = schema
             .query_fields
             .iter()
@@ -417,15 +417,7 @@ mod tests {
         refused_sorted.sort_unstable();
         assert_eq!(
             refused_sorted,
-            [
-                "inboxNotifications",
-                "issueRepositorySuggestions",
-                "notification",
-                "notificationSubscription",
-                "notificationSubscriptions",
-                "notifications",
-                "organizationInviteDetails",
-            ],
+            ["issueRepositorySuggestions"],
             "the set of refused operations changed; update scripts/check-all-operations.sh"
         );
         let allowed_queries: HashSet<String> = schema
@@ -472,16 +464,23 @@ mod tests {
             if let Err(e) = syn::parse_file(&code) {
                 panic!("generated {file} doesn't parse: {e}");
             }
-            // (c) Every referenced type is an object codegen emits, with a
+            // (c) Every referenced type is a type codegen emits, with a
             // non-empty default selection: each is either an operation's
             // `FullType` or a payload field selected with its full selection,
-            // and `x { }` is invalid GraphQL.
+            // and `x { }` is invalid GraphQL. Interfaces and unions always
+            // select `__typename`.
             let referenced = referenced_types(&code);
             assert!(
                 !referenced.is_empty(),
                 "generated {file} names no super::types::X; the check would pass vacuously"
             );
             for name in referenced {
+                if matches!(
+                    schema.type_kind_map.get(name.as_str()),
+                    Some(parser::TypeKind::Interface) | Some(parser::TypeKind::Union)
+                ) {
+                    continue;
+                }
                 let obj = object_map.get(name.as_str()).unwrap_or_else(|| {
                     panic!(
                         "generated {file} names super::types::{name}, which codegen doesn't emit"

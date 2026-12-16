@@ -1,0 +1,5 @@
+error: `on = …` needs `#[graphql(full_type = …)]` on the struct: the fragment's type must be a possible type of the full type
+ --> tests/compile_fail/on_without_full_type.rs:9:20
+  |
+9 |     #[graphql(on = IssueNotification)]
+  |                    ^^^^^^^^^^^^^^^^^
