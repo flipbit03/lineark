@@ -155,18 +155,22 @@ mod tests {
             .await
     }
 
-    /// A real connect error: a port that was just bound and released.
+    /// A real connect error: a port that is bound but not listening.
     async fn connect_error() -> LinearError {
-        let url = closed_port_url();
+        let (url, _held) = closed_port();
         let c = client(url, 0);
         run(&c, QUERY).await.unwrap_err()
     }
 
-    fn closed_port_url() -> String {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        drop(listener);
-        format!("http://127.0.0.1:{port}")
+    /// The URL of a port connections are refused on, and the socket that holds it.
+    /// The socket is bound but never listens: binding reserves the port (a port
+    /// released right away could be taken by a parallel test's server before the
+    /// request), and without `listen` every connect is refused. Keep it alive.
+    fn closed_port() -> (String, tokio::net::TcpSocket) {
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+        let port = socket.local_addr().unwrap().port();
+        (format!("http://127.0.0.1:{port}"), socket)
     }
 
     async fn timeout_error() -> LinearError {
@@ -617,7 +621,8 @@ mod tests {
 
     #[tokio::test]
     async fn network_error_keeps_variant_after_retries() {
-        let err = run(&client(closed_port_url(), 1), QUERY).await.unwrap_err();
+        let (url, _held) = closed_port();
+        let err = run(&client(url, 1), QUERY).await.unwrap_err();
         match &err {
             LinearError::Network(e) => {
                 assert_eq!(e.attempts(), 2);
@@ -656,7 +661,8 @@ mod tests {
 
     #[tokio::test]
     async fn closed_port_retries_then_reports_attempts() {
-        let c = client(closed_port_url(), 3);
+        let (url, _held) = closed_port();
+        let c = client(url, 3);
         let err = run(&c, QUERY).await.unwrap_err();
         assert_eq!(c.recorded_waits().len(), 3);
         let msg = err.to_string();
@@ -689,7 +695,8 @@ mod tests {
         assert_eq!(requests(&s).await, 1);
         assert_eq!(err.to_string(), "HTTP error 503: down");
 
-        let c = client(closed_port_url(), 0);
+        let (url, _held) = closed_port();
+        let c = client(url, 0);
         let err = run(&c, QUERY).await.unwrap_err();
         assert!(matches!(err, LinearError::Network(_)));
     }
