@@ -453,7 +453,12 @@ This selects `__typename ... on IssueNotification { id issue { identifier } } ..
 - A variant is either a one-field tuple variant holding a lean type, or the one unit variant marked `#[serde(other)]`. Struct variants, several fields, and other unit variants are refused.
 - A variant's concrete type is its lean type's `full_type`, which must be a possible type of the enum's `full_type` (the same `PossibleType` error as `on`).
 - A variant's serde tag must equal that type's GraphQL name: name the variant after the type, or add `#[serde(rename = "<TypeName>")]` (or `rename(deserialize = …)`). Otherwise every node of that type would land in `Other` at runtime. An enum-level `rename_all` other than `PascalCase` is refused, since it would change the tags.
+- A variant's lean type can't read `__typename` (no `#[graphql(typename)]` field): the enum's tag consumes it. The variant tells you the type.
+- A variant's lean type must have a concrete object type as its `full_type` (`IssueNotification`, not the `Notification` interface): `__typename` always names the concrete type, so a variant for an interface would never match.
+- A variant whose lean type selects nothing gets no fragment; it's still chosen by `__typename`.
 - `Other` can't carry data: serde's `#[serde(other)]` must be a unit variant. To keep the common fields of every type (`id`, `createdAt`, …) whatever the type, use the struct form above, where fields without `on` are the interface's own.
+
+As with a generated union, `strict::from_value` can't see unknown keys inside a variant's payload (serde buffers an internally tagged enum's content), so strict deserialization of a derived enum checks only the tag.
 
 ## Mutations
 

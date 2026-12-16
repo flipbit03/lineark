@@ -1,0 +1,14 @@
+error[E0277]: `Notification` is not a concrete object type of Linear's schema
+  --> tests/compile_fail/enum_variant_interface.rs:17:18
+   |
+17 |     Notification(NotifRow),
+   |                  ^^^^^^^^ the full type of this variant's lean type
+   |
+   = help: the trait `lineark_sdk::field_selection::ObjectType` is not implemented for `Notification`
+   = note: a variant of a GraphQLFields enum needs a lean type whose `full_type` is a concrete object type (`IssueNotification`), not an interface or union: `__typename` always names the concrete type, so such a variant would never match
+note: required by a bound in `__object`
+  --> tests/compile_fail/enum_variant_interface.rs:13:10
+   |
+13 | #[derive(GraphQLFields, serde::Deserialize)]
+   |          ^^^^^^^^^^^^^ required by this bound in `__object`
+   = note: this error originates in the derive macro `GraphQLFields` (in Nightly builds, run with -Z macro-backtrace for more info)

@@ -2110,3 +2110,35 @@ async fn enum_forwards_nested_arguments() {
         "{query}"
     );
 }
+
+/// A variant whose lean type selects nothing.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = PostNotification)]
+struct PostSeen {}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+#[serde(tag = "__typename")]
+#[allow(dead_code)]
+enum KindsOnly {
+    PostNotification(PostSeen),
+    IssueNotification(IssueNotifRow),
+    #[serde(other)]
+    Other,
+}
+
+/// A variant with an empty selection gets no fragment (`... on X { }` isn't
+/// GraphQL), and still deserializes from its tag alone.
+#[test]
+fn enum_variant_with_empty_selection_has_no_fragment() {
+    assert_eq!(
+        <KindsOnly as GraphQLFields>::selection(),
+        "__typename ... on IssueNotification { id issue { identifier } }"
+    );
+    let post: KindsOnly =
+        serde_json::from_value(serde_json::json!({ "__typename": "PostNotification" })).unwrap();
+    assert!(matches!(post, KindsOnly::PostNotification(_)), "{post:?}");
+    let project: KindsOnly =
+        serde_json::from_value(serde_json::json!({ "__typename": "ProjectNotification" })).unwrap();
+    assert!(matches!(project, KindsOnly::Other), "{project:?}");
+}

@@ -119,9 +119,13 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 /// - At most one unit variant, marked `#[serde(other)]`, gets every type the enum
 ///   doesn't list. It can't hold data (serde's rule).
 ///
-/// The selection starts with `__typename`. Other variant shapes, a missing or
-/// different serde `tag`, `untagged`, `content`, and a `rename_all` other than
-/// `PascalCase` (it would change the tags) are compile errors.
+/// The selection starts with `__typename`; a variant whose lean type selects
+/// nothing gets no fragment. A variant's lean type's full type must be a concrete
+/// object type (`ObjectType`), and the lean type can't read `__typename` (the
+/// enum's tag consumes it): both are compile errors. So are other variant shapes,
+/// `untagged`/`skip`/`skip_deserializing` variants, attributes on a variant's
+/// field, generics, a missing or different serde `tag`, `untagged`, `content`, and
+/// a `rename_all` other than `PascalCase` (it would change the tags).
 #[proc_macro_derive(GraphQLFields, attributes(graphql))]
 pub fn derive_graphql_fields(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
@@ -163,6 +167,8 @@ struct SerdeAttrs {
     rename_all: Option<syn::LitStr>,
     /// Variant: `other`.
     other: bool,
+    /// Variant: `skip` or `skip_deserializing`, as written.
+    skip: Option<syn::Path>,
 }
 
 /// One entry of the selection: a field, or an inline fragment holding the fields
@@ -211,6 +217,7 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     // The checks against the full type, then one group per `on` type.
     let mut validation_checks = Vec::new();
     let mut on_checks: Vec<(String, syn::Path, Vec<proc_macro2::TokenStream>)> = Vec::new();
+    let mut reads_typename = false;
 
     for field in fields {
         let field_name = field.ident.as_ref().expect("named field should have ident");
@@ -243,6 +250,7 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                 ));
             }
             entries.push(Entry::Field(quote! { "__typename".to_string() }));
+            reads_typename = true;
             continue;
         }
         // A plain `typename` field would select `typename`, which no Linear type has
@@ -473,9 +481,17 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         }
     };
 
+    // A derived enum's variant can't read `__typename`: the enum's tag consumes it.
+    let reads_typename_const = if reads_typename {
+        quote! { const READS_TYPENAME: bool = true; }
+    } else {
+        quote! {}
+    };
+
     Ok(quote! {
         impl GraphQLFields for #name {
             #full_type_assoc
+            #reads_typename_const
 
             fn selection() -> String {
                 let parts: Vec<String> = vec![
@@ -504,6 +520,12 @@ const ENUM_SHAPES: &str = "a variant of a GraphQLFields enum is either a one-fie
 /// per variant), the arguments, and the compile-time checks.
 fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_macro2::TokenStream> {
     let name = &input.ident;
+    if !input.generics.params.is_empty() {
+        return Err(syn::Error::new_spanned(
+            &input.generics,
+            "generic GraphQLFields enums aren't supported yet (#218)",
+        ));
+    }
     let full_type = parse_enum_full_type(input)?;
     let serde = parse_serde_attrs(&input.attrs);
 
@@ -565,6 +587,25 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
         }
         let variant_serde = parse_serde_attrs(&variant.attrs);
         let ident = &variant.ident;
+        if let Some(span) = variant_serde.untagged {
+            return Err(syn::Error::new(
+                span,
+                format!(
+                    "variant `{ident}` can't be `untagged`: serde picks the variant by \
+                     `__typename`: {ENUM_SHAPES}"
+                ),
+            ));
+        }
+        if let Some(skip) = &variant_serde.skip {
+            return Err(syn::Error::new_spanned(
+                skip,
+                format!(
+                    "variant `{ident}` can't be `{}`: drop the variant instead (its type then \
+                     goes to the `#[serde(other)]` variant): {ENUM_SHAPES}",
+                    quote!(#skip)
+                ),
+            ));
+        }
         match &variant.fields {
             Fields::Unit => {
                 if !variant_serde.other {
@@ -587,6 +628,20 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
                 other = Some(ident);
             }
             Fields::Unnamed(fields) if fields.unnamed.len() == 1 => {
+                let field = &fields.unnamed[0];
+                if let Some(attr) = field
+                    .attrs
+                    .iter()
+                    .find(|a| a.path().is_ident("graphql") || a.path().is_ident("serde"))
+                {
+                    return Err(syn::Error::new_spanned(
+                        attr,
+                        format!(
+                            "variant `{ident}`'s field takes no `#[graphql(…)]` or `#[serde(…)]`: \
+                             the lean type it holds says what to select and how to read it"
+                        ),
+                    ));
+                }
                 if variant_serde.other {
                     return Err(syn::Error::new_spanned(
                         variant,
@@ -603,7 +658,7 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
                         format!("`{first}` already has tag `{tag}`: one variant per concrete type"),
                     ));
                 }
-                variants.push((ident, &fields.unnamed[0].ty, tag));
+                variants.push((ident, &field.ty, tag));
             }
             Fields::Unnamed(_) => {
                 return Err(syn::Error::new_spanned(
@@ -635,25 +690,49 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
     let tag_checks = variants
         .iter()
         .zip(&type_names)
-        .map(|((ident, _, tag), type_name)| {
+        .map(|((ident, ty, tag), type_name)| {
+            let lean = quote!(#ty).to_string().replace(' ', "");
+            let message = format!(
+                "variant `{ident}` has serde tag `{tag}`, which must equal the GraphQL type name \
+                 of `{lean}`'s full_type (name the variant after the type, or add \
+                 #[serde(rename = \"<TypeName>\")])"
+            );
             quote_spanned! {ident.span()=>
-                ::lineark_sdk::field_selection::__private::assert_tag(#type_name, #tag);
+                ::lineark_sdk::field_selection::__private::assert_tag(#type_name, #tag, #message);
             }
         });
+    // The enum's tag consumes `__typename`, so a variant's lean type can't read it.
+    let typename_checks = variants.iter().map(|(ident, ty, _)| {
+        let message = format!(
+            "variant `{ident}`: a variant's lean type can't read `__typename`, the enum's serde \
+             tag consumes it; drop the `typename` field"
+        );
+        quote_spanned! {ty.span()=>
+            ::core::assert!(!<#ty as ::lineark_sdk::GraphQLFields>::READS_TYPENAME, #message);
+        }
+    });
+    // `__typename` always names a concrete type: an interface variant never matches.
+    let object_checks = tys.iter().map(|ty| {
+        quote_spanned! {ty.span()=>
+            __object::<<#ty as ::lineark_sdk::GraphQLFields>::FullType>();
+        }
+    });
 
     Ok(quote! {
         impl ::lineark_sdk::GraphQLFields for #name {
             type FullType = #full_type;
+            const READS_TYPENAME: bool = true;
 
             fn selection() -> ::std::string::String {
                 let mut __parts: ::std::vec::Vec<::std::string::String> =
                     ::std::vec![::std::string::String::from("__typename")];
                 #(
-                    __parts.push(::std::format!(
-                        "... on {} {{ {} }}",
-                        #type_names,
-                        <#tys as ::lineark_sdk::GraphQLFields>::selection()
-                    ));
+                    // A lean type with no fields: no fragment (`{ }` isn't GraphQL);
+                    // the node still deserializes into it from its tag alone.
+                    let __inner = <#tys as ::lineark_sdk::GraphQLFields>::selection();
+                    if !__inner.is_empty() {
+                        __parts.push(::std::format!("... on {} {{ {} }}", #type_names, __inner));
+                    }
                 )*
                 __parts.join(" ")
             }
@@ -670,6 +749,13 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
 
         const _: () = {
             #(#tag_checks)*
+            #(#typename_checks)*
+            #[allow(dead_code)]
+            fn __object<T: ::lineark_sdk::field_selection::ObjectType + ?::core::marker::Sized>() {}
+            #[allow(dead_code)]
+            fn __objects() {
+                #(#object_checks)*
+            }
         };
     })
 }
@@ -803,6 +889,8 @@ fn parse_serde_attrs(attrs: &[syn::Attribute]) -> SerdeAttrs {
                 out.untagged = Some(meta.path.span());
             } else if meta.path.is_ident("other") {
                 out.other = true;
+            } else if meta.path.is_ident("skip") || meta.path.is_ident("skip_deserializing") {
+                out.skip = Some(meta.path.clone());
             } else {
                 skip_meta(&meta)?;
             }
@@ -1091,6 +1179,64 @@ mod tests {
                     enum E { A(Ar) }
                 },
                 "`rename_all` would rename the variant tags",
+            ),
+        ];
+        for (input, expected) in cases {
+            let err = enum_error(input);
+            assert!(err.contains(expected), "{expected:?} not in {err:?}");
+        }
+    }
+
+    #[test]
+    fn enum_variant_attributes_are_checked() {
+        let cases: Vec<(DeriveInput, &str)> = vec![
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Notification)]
+                    #[serde(tag = "__typename")]
+                    enum E { #[serde(untagged)] A(Ar) }
+                },
+                "variant `A` can't be `untagged`",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Notification)]
+                    #[serde(tag = "__typename")]
+                    enum E { #[serde(skip)] A(Ar) }
+                },
+                "variant `A` can't be `skip`",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Notification)]
+                    #[serde(tag = "__typename")]
+                    enum E { #[serde(skip_deserializing)] A(Ar) }
+                },
+                "variant `A` can't be `skip_deserializing`",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Notification)]
+                    #[serde(tag = "__typename")]
+                    enum E { A(#[graphql(nested)] Ar) }
+                },
+                "variant `A`'s field takes no `#[graphql(…)]` or `#[serde(…)]`",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Notification)]
+                    #[serde(tag = "__typename")]
+                    enum E { A(#[serde(default)] Ar) }
+                },
+                "variant `A`'s field takes no `#[graphql(…)]` or `#[serde(…)]`",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Notification)]
+                    #[serde(tag = "__typename")]
+                    enum E<T> { A(T) }
+                },
+                "generic GraphQLFields enums aren't supported yet (#218)",
             ),
         ];
         for (input, expected) in cases {

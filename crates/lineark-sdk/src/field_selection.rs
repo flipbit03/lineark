@@ -66,6 +66,13 @@ pub trait GraphQLFields {
     fn arguments() -> Vec<Argument> {
         Vec::new()
     }
+
+    /// Whether this type reads `__typename` itself (a `#[graphql(typename)]`
+    /// field, or a derived enum's tag). A derived enum's variant can't: the enum's
+    /// serde tag consumes `__typename` before the variant sees it, and the
+    /// derive checks this at compile time. Default: `false`.
+    #[doc(hidden)]
+    const READS_TYPENAME: bool = false;
 }
 
 /// A GraphQL variable used by an argument on a nested field: its name (without
@@ -217,15 +224,30 @@ pub trait PossibleType<A> {
     const TYPE_NAME: &'static str;
 }
 
+/// A concrete object type of the schema (`IssueNotification`), not an interface or
+/// union. Codegen implements it for every object type. A derived enum's variant
+/// needs one as its lean type's full type: `__typename` always names a concrete
+/// type, so a variant for an interface would never match.
+#[doc(hidden)]
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a concrete object type of Linear's schema",
+    label = "the full type of this variant's lean type",
+    note = "a variant of a GraphQLFields enum needs a lean type whose `full_type` is a concrete \
+            object type (`IssueNotification`), not an interface or union: `__typename` always \
+            names the concrete type, so such a variant would never match"
+)]
+pub trait ObjectType {}
+
 /// Helpers for the code `#[derive(GraphQLFields)]` generates. Not a public API.
 #[doc(hidden)]
 pub mod __private {
     /// The derive's check, for an enum over an interface or union, that a variant's
     /// serde tag equals the GraphQL name of its lean type's full type. Called in a
-    /// `const _: () = …` item, so a mismatch is a compile error: serde would put
-    /// every node of that type in the `#[serde(other)]` variant at runtime.
+    /// `const _: () = …` item, so a mismatch is a compile error (with `message`,
+    /// which names the variant and its tag): serde would put every node of that
+    /// type in the `#[serde(other)]` variant at runtime.
     #[track_caller]
-    pub const fn assert_tag(type_name: &str, tag: &str) {
+    pub const fn assert_tag(type_name: &str, tag: &str, message: &str) {
         let (a, b) = (type_name.as_bytes(), tag.as_bytes());
         let mut equal = a.len() == b.len();
         let mut i = 0;
@@ -234,10 +256,7 @@ pub mod __private {
             i += 1;
         }
         if !equal {
-            panic!(
-                "variant tag must equal the GraphQL type name of its full_type (name the variant \
-                 after the type, or add #[serde(rename = \"<TypeName>\")])"
-            );
+            panic!("{}", message);
         }
     }
 }

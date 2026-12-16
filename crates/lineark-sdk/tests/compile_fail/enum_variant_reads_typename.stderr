@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: variant `IssueNotification`: a variant's lean type can't read `__typename`, the enum's serde tag consumes it; drop the `typename` field
+  --> tests/compile_fail/enum_variant_reads_typename.rs:20:23
+   |
+20 |     IssueNotification(IssueNotifRow),
+   |                       ^^^^^^^^^^^^^ evaluation of `_` failed here
