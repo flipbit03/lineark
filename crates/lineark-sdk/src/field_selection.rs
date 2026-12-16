@@ -89,6 +89,16 @@ impl FieldCompatible<String> for chrono::DateTime<chrono::Utc> {}
 impl FieldCompatible<Option<String>> for Option<chrono::DateTime<chrono::Utc>> {}
 impl FieldCompatible<String> for Option<chrono::DateTime<chrono::Utc>> {}
 
+// Cross-type: the date-or-duration scalars serialize as strings and deserialize from
+// them. They appear only in filter inputs today; these keep a lean `String` field
+// compiling if Linear ever returns one.
+impl FieldCompatible<String> for Option<crate::time_scalars::DateTimeOrDuration> {}
+impl FieldCompatible<Option<String>> for Option<crate::time_scalars::DateTimeOrDuration> {}
+impl FieldCompatible<String> for Option<crate::time_scalars::TimelessDateOrDuration> {}
+impl FieldCompatible<Option<String>> for Option<crate::time_scalars::TimelessDateOrDuration> {}
+impl FieldCompatible<String> for Option<crate::time_scalars::IsoDuration> {}
+impl FieldCompatible<Option<String>> for Option<crate::time_scalars::IsoDuration> {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,6 +111,15 @@ mod tests {
         fn selection() -> String {
             "id title url".to_string()
         }
+    }
+
+    #[test]
+    fn string_is_compatible_with_relative_scalars() {
+        use crate::time_scalars::{DateTimeOrDuration, IsoDuration, TimelessDateOrDuration};
+        fn compatible<Full: FieldCompatible<String> + FieldCompatible<Option<String>>>() {}
+        compatible::<Option<DateTimeOrDuration>>();
+        compatible::<Option<TimelessDateOrDuration>>();
+        compatible::<Option<IsoDuration>>();
     }
 
     #[test]

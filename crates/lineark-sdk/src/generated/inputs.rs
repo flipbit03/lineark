@@ -1634,28 +1634,28 @@ pub struct CycleUpdateInput {
 pub struct DateComparator {
     /// Matches the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub eq: MaybeUndefined<serde_json::Value>,
+    pub eq: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Excludes the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub neq: MaybeUndefined<serde_json::Value>,
+    pub neq: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Values to include in the match. For scalar comparisons, matches any listed value. An empty list matches nothing.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub r#in: MaybeUndefined<Vec<serde_json::Value>>,
+    pub r#in: MaybeUndefined<Vec<crate::time_scalars::DateTimeOrDuration>>,
     /// Values to exclude from the match. For scalar comparisons, an empty list adds no restriction.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub nin: MaybeUndefined<Vec<serde_json::Value>>,
+    pub nin: MaybeUndefined<Vec<crate::time_scalars::DateTimeOrDuration>>,
     /// Matches values less than the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub lt: MaybeUndefined<serde_json::Value>,
+    pub lt: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Matches values less than or equal to the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub lte: MaybeUndefined<serde_json::Value>,
+    pub lte: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Matches values greater than the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub gt: MaybeUndefined<serde_json::Value>,
+    pub gt: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Matches values greater than or equal to the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub gte: MaybeUndefined<serde_json::Value>,
+    pub gte: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
 }
 /// Issue delegate sorting options.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5006,31 +5006,31 @@ pub struct NullableCycleFilter {
 pub struct NullableDateComparator {
     /// Matches the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub eq: MaybeUndefined<serde_json::Value>,
+    pub eq: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Excludes the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub neq: MaybeUndefined<serde_json::Value>,
+    pub neq: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Matches any value in the list. An empty list matches nothing.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub r#in: MaybeUndefined<Vec<serde_json::Value>>,
+    pub r#in: MaybeUndefined<Vec<crate::time_scalars::DateTimeOrDuration>>,
     /// Excludes every value in the list, and includes null. An empty list adds no restriction.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub nin: MaybeUndefined<Vec<serde_json::Value>>,
+    pub nin: MaybeUndefined<Vec<crate::time_scalars::DateTimeOrDuration>>,
     /// Set to true to match resources with no value, or false to require a value. For example, `{ null: true }` finds unset values; `{ eq: null }` is not a substitute.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
     pub null: MaybeUndefined<bool>,
     /// Matches values less than the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub lt: MaybeUndefined<serde_json::Value>,
+    pub lt: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Matches values less than or equal to the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub lte: MaybeUndefined<serde_json::Value>,
+    pub lte: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Matches values greater than the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub gt: MaybeUndefined<serde_json::Value>,
+    pub gt: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
     /// Matches values greater than or equal to the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub gte: MaybeUndefined<serde_json::Value>,
+    pub gte: MaybeUndefined<crate::time_scalars::DateTimeOrDuration>,
 }
 /// Conditions on an optional document content relation. Use null to test whether the relation is set, or supply document content fields to filter the related record. Combine conditions with `and` or `or`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5141,31 +5141,31 @@ pub struct NullableDocumentFilter {
 pub struct NullableDurationComparator {
     /// Matches the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub eq: MaybeUndefined<serde_json::Value>,
+    pub eq: MaybeUndefined<crate::time_scalars::IsoDuration>,
     /// Excludes the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub neq: MaybeUndefined<serde_json::Value>,
+    pub neq: MaybeUndefined<crate::time_scalars::IsoDuration>,
     /// Matches any value in the list. An empty list matches nothing.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub r#in: MaybeUndefined<Vec<serde_json::Value>>,
+    pub r#in: MaybeUndefined<Vec<crate::time_scalars::IsoDuration>>,
     /// Excludes every value in the list, and includes null. An empty list adds no restriction.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub nin: MaybeUndefined<Vec<serde_json::Value>>,
+    pub nin: MaybeUndefined<Vec<crate::time_scalars::IsoDuration>>,
     /// Set to true to match resources with no value, or false to require a value. For example, `{ null: true }` finds unset values; `{ eq: null }` is not a substitute.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
     pub null: MaybeUndefined<bool>,
     /// Matches values less than the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub lt: MaybeUndefined<serde_json::Value>,
+    pub lt: MaybeUndefined<crate::time_scalars::IsoDuration>,
     /// Matches values less than or equal to the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub lte: MaybeUndefined<serde_json::Value>,
+    pub lte: MaybeUndefined<crate::time_scalars::IsoDuration>,
     /// Matches values greater than the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub gt: MaybeUndefined<serde_json::Value>,
+    pub gt: MaybeUndefined<crate::time_scalars::IsoDuration>,
     /// Matches values greater than or equal to the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub gte: MaybeUndefined<serde_json::Value>,
+    pub gte: MaybeUndefined<crate::time_scalars::IsoDuration>,
 }
 /// Filters an optional relation to initiatives. Use null to test whether the relation is set, or supply property conditions to filter the related object.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -5898,31 +5898,31 @@ pub struct NullableTemplateFilter {
 pub struct NullableTimelessDateComparator {
     /// Matches the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub eq: MaybeUndefined<serde_json::Value>,
+    pub eq: MaybeUndefined<crate::time_scalars::TimelessDateOrDuration>,
     /// Excludes the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub neq: MaybeUndefined<serde_json::Value>,
+    pub neq: MaybeUndefined<crate::time_scalars::TimelessDateOrDuration>,
     /// Matches any value in the list. An empty list matches nothing.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub r#in: MaybeUndefined<Vec<serde_json::Value>>,
+    pub r#in: MaybeUndefined<Vec<crate::time_scalars::TimelessDateOrDuration>>,
     /// Excludes every value in the list, and includes null. An empty list adds no restriction.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub nin: MaybeUndefined<Vec<serde_json::Value>>,
+    pub nin: MaybeUndefined<Vec<crate::time_scalars::TimelessDateOrDuration>>,
     /// Set to true to match resources with no value, or false to require a value. For example, `{ null: true }` finds unset values; `{ eq: null }` is not a substitute.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
     pub null: MaybeUndefined<bool>,
     /// Matches values less than the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub lt: MaybeUndefined<serde_json::Value>,
+    pub lt: MaybeUndefined<crate::time_scalars::TimelessDateOrDuration>,
     /// Matches values less than or equal to the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub lte: MaybeUndefined<serde_json::Value>,
+    pub lte: MaybeUndefined<crate::time_scalars::TimelessDateOrDuration>,
     /// Matches values greater than the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub gt: MaybeUndefined<serde_json::Value>,
+    pub gt: MaybeUndefined<crate::time_scalars::TimelessDateOrDuration>,
     /// Matches values greater than or equal to the given value.
     #[serde(default, skip_serializing_if = "MaybeUndefined::is_undefined")]
-    pub gte: MaybeUndefined<serde_json::Value>,
+    pub gte: MaybeUndefined<crate::time_scalars::TimelessDateOrDuration>,
 }
 /// Filters an optional relation to users. Use null to test whether the relation is set, or supply property conditions to filter the related object.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

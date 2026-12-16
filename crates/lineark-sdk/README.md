@@ -157,6 +157,37 @@ let results = client.search_issues::<IssueSearchResult>("bug")
 
 All collection queries support `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)`, and `.include_archived(bool)`.
 
+### Date filters
+
+Date comparators (`DateComparator`, `NullableDateComparator`, `NullableTimelessDateComparator`, `NullableDurationComparator`) take typed values: `DateTimeOrDuration`, `TimelessDateOrDuration` and `IsoDuration`. A duration is relative to when the filter runs, so `-P7D` means seven days ago. Invalid values fail when they're built, not at Linear:
+
+```rust
+use lineark_sdk::generated::inputs::{DateComparator, IssueFilter};
+use lineark_sdk::{DateTimeOrDuration, IsoDuration};
+
+// Issues updated in the last 7 days.
+let recent = IssueFilter {
+    updated_at: DateComparator {
+        gte: DateTimeOrDuration::from(IsoDuration::days(-7)).into(),
+        ..Default::default()
+    }
+    .into(),
+    ..Default::default()
+};
+
+// Issues created before a fixed time (a chrono timestamp), or parsed from a string.
+let older = IssueFilter {
+    created_at: DateComparator {
+        lt: DateTimeOrDuration::from(chrono::Utc::now() - chrono::TimeDelta::hours(1)).into(),
+        gte: "2026-01-01".parse::<DateTimeOrDuration>()?.into(),
+        ..Default::default()
+    }
+    .into(),
+    ..Default::default()
+};
+let issues = client.issues::<Issue>().filter(recent).first(50).send().await?;
+```
+
 ### Operation names
 
 Every generated operation carries a name, sent as `operationName` and shown in errors (`GraphQL errors in Issues_MentionRow: …`). Generated operations are named `<RootField>_<SelectionType>` (e.g. `Issues_MentionRow`, `IssueCreate_IssueRef`), so logs, traces and gateways tell call sites apart; mutations that return their payload type (no selection type) use the bare root name (`CommentDelete`). The default comes from `std::any::type_name` and is for humans, not for matching. For a stable name, set one per call site:

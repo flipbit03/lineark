@@ -7,7 +7,7 @@ use lineark_sdk::generated::types::{
     Comment, CommentConnection, Issue, IssueConnection, IssueLabel, IssueLabelConnection,
     IssueRelation, IssueRelationConnection, IssueSearchResult, PageInfo, User,
 };
-use lineark_sdk::{Client, GraphQLFields, MaybeUndefined};
+use lineark_sdk::{Client, DateTimeOrDuration, GraphQLFields, MaybeUndefined};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
@@ -98,12 +98,14 @@ pub enum IssuesAction {
         /// Filter by cycle name, number, or UUID (resolved within --team).
         #[arg(long, requires = "team")]
         cycle: Option<String>,
-        /// Only issues created on or after this date (YYYY-MM-DD or RFC 3339).
-        #[arg(long, value_name = "DATE", value_parser = parse_date_arg)]
-        created_after: Option<String>,
-        /// Only issues updated on or after this date (YYYY-MM-DD or RFC 3339).
-        #[arg(long, value_name = "DATE", value_parser = parse_date_arg)]
-        updated_after: Option<String>,
+        /// Only issues created on or after DATE: YYYY-MM-DD, RFC 3339, or an ISO 8601
+        /// duration relative to now (e.g. -P7D; `--created-after=-P7D` also works).
+        #[arg(long, value_name = "DATE", value_parser = parse_date_arg, allow_hyphen_values = true)]
+        created_after: Option<DateTimeOrDuration>,
+        /// Only issues updated on or after DATE: YYYY-MM-DD, RFC 3339, or an ISO 8601
+        /// duration relative to now (e.g. -P7D; `--updated-after=-P7D` also works).
+        #[arg(long, value_name = "DATE", value_parser = parse_date_arg, allow_hyphen_values = true)]
+        updated_after: Option<DateTimeOrDuration>,
         /// Filter by team key, name (or a unique name prefix), or UUID.
         #[arg(long)]
         team: Option<String>,
@@ -2032,20 +2034,22 @@ async fn fetch_all_issues(
     }
 }
 
-/// `--created-after` / `--updated-after`: `YYYY-MM-DD` (UTC midnight) or RFC 3339,
-/// normalized to RFC 3339 for Linear's `DateComparator`.
-fn parse_date_arg(s: &str) -> Result<String, String> {
-    if let Ok(d) = chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d") {
-        return Ok(format!("{d}T00:00:00.000Z"));
+/// `--created-after` / `--updated-after`: `YYYY-MM-DD` (UTC midnight), RFC 3339, or an
+/// ISO 8601 duration relative to now, for Linear's `DateComparator`.
+fn parse_date_arg(s: &str) -> Result<DateTimeOrDuration, String> {
+    // clap prefixes the error with the rejected value.
+    let parsed = s.parse::<DateTimeOrDuration>().map_err(|_| {
+        "use YYYY-MM-DD, RFC 3339 (e.g. 2026-09-01T12:00:00Z), or an ISO 8601 duration \
+         relative to now (e.g. -P7D)"
+            .to_string()
+    })?;
+    match parsed {
+        // Sent as a timestamp, as before: midnight UTC of that date.
+        DateTimeOrDuration::Date(d) => Ok(DateTimeOrDuration::At(
+            d.and_time(chrono::NaiveTime::MIN).and_utc(),
+        )),
+        other => Ok(other),
     }
-    chrono::DateTime::parse_from_rfc3339(s)
-        .map(|dt| {
-            dt.with_timezone(&chrono::Utc)
-                .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
-        })
-        .map_err(|_| {
-            format!("invalid date '{s}': use YYYY-MM-DD or RFC 3339 (e.g. 2026-09-01T12:00:00Z)")
-        })
 }
 
 /// Resolve a workflow state name to its UUID for a given team.
@@ -3251,6 +3255,24 @@ async fn apply_reorder(client: &Client, plan: ReorderPlan) -> anyhow::Result<Vec
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn parse_date_arg_accepts_duration() {
+        let parsed = |s: &str| serde_json::to_value(super::parse_date_arg(s).unwrap()).unwrap();
+        assert_eq!(parsed("-P7D"), "-P7D");
+        assert_eq!(parsed("PT2H"), "PT2H");
+        assert_eq!(parsed("2026-09-01"), "2026-09-01T00:00:00.000Z");
+        assert_eq!(
+            parsed("2026-09-01T12:00:00+02:00"),
+            "2026-09-01T10:00:00.000Z"
+        );
+        for bad in ["yesterday", "P-7D", "2026-13-01"] {
+            let err = super::parse_date_arg(bad).unwrap_err();
+            for form in ["YYYY-MM-DD", "RFC 3339", "ISO 8601 duration"] {
+                assert!(err.contains(form), "{bad}: {err}");
+            }
+        }
+    }
+
     #[test]
     fn issue_detail_lists_are_plain_arrays() {
         let detail: IssueDetail = serde_json::from_value(serde_json::json!({

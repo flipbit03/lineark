@@ -2286,7 +2286,9 @@ fn issues_list_rejects_bad_dates() {
         ])
         .assert()
         .failure()
-        .stderr(predicate::str::contains("use YYYY-MM-DD or RFC 3339"));
+        .stderr(predicate::str::contains(
+            "use YYYY-MM-DD, RFC 3339 (e.g. 2026-09-01T12:00:00Z), or an ISO 8601 duration",
+        ));
 }
 
 #[test]

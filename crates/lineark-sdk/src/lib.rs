@@ -17,6 +17,7 @@ pub mod pagination;
 pub mod rate_limit;
 mod retry;
 mod telemetry;
+pub mod time_scalars;
 
 // Re-export key types at crate root for convenience.
 pub use auth::{AuthScheme, Credential, StaticToken, TokenProvider};
@@ -32,3 +33,4 @@ pub use pagination::{Connection, PageInfo};
 pub use rate_limit::RateLimitInfo;
 /// The reqwest version lineark uses, to build a client for [`Client::with_http_client`].
 pub use reqwest;
+pub use time_scalars::{DateTimeOrDuration, IsoDuration, TimelessDateOrDuration};
