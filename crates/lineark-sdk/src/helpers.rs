@@ -195,7 +195,11 @@ impl Download<'_> {
             } else {
                 None
             };
-            let mut request = self.client.http().get(&self.url);
+            let mut request = self
+                .client
+                .http()
+                .get(&self.url)
+                .header("User-Agent", self.client.user_agent().clone());
             if let Some(cred) = &cred {
                 request = request.header("Authorization", cred.header_value());
             }
@@ -434,6 +438,7 @@ impl Client {
         let mut request = self
             .http()
             .put(upload_url)
+            .header("User-Agent", self.user_agent().clone())
             .header("Content-Type", content_type)
             .body(bytes);
 

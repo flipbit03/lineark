@@ -51,6 +51,8 @@ pub struct ClientCredentials {
     scope_sets: Vec<Vec<String>>,
     endpoints: Endpoints,
     http: Option<reqwest::Client>,
+    /// The `User-Agent` of the token and revoke requests.
+    user_agent: reqwest::header::HeaderValue,
     /// Where the token is kept across restarts ([`ClientCredentials::with_store`]).
     store: Option<std::sync::Arc<dyn TokenStore>>,
     /// The default HTTP client, built once.
@@ -179,6 +181,7 @@ impl ClientCredentials {
             endpoints: Endpoints::linear(),
             http: None,
             store: None,
+            user_agent: crate::client::default_user_agent(),
             default_http: Default::default(),
             state: Default::default(),
             fetch_lock: tokio::sync::Mutex::new(()),
@@ -216,6 +219,13 @@ impl ClientCredentials {
     pub fn with_store(mut self, store: std::sync::Arc<dyn TokenStore>) -> Self {
         self.store = Some(store);
         self
+    }
+
+    /// Name your product in the `User-Agent` of the token and revoke requests, like
+    /// [`Client::with_user_agent`](crate::Client::with_user_agent).
+    pub fn with_user_agent(mut self, product: &str) -> Result<Self, LinearError> {
+        self.user_agent = crate::client::product_user_agent(product)?;
+        Ok(self)
     }
 
     /// Use this HTTP client (like [`Client::with_http_client`](crate::Client::with_http_client)).
@@ -445,7 +455,7 @@ impl ClientCredentials {
                 .timeout(crate::client::DEFAULT_TIMEOUT)
                 .basic_auth(&self.client_id, Some(&self.client_secret))
                 .header("Content-Type", "application/x-www-form-urlencoded")
-                .header("User-Agent", crate::client::user_agent())
+                .header("User-Agent", self.user_agent.clone())
                 .body(body)
                 .send()
                 .await?;
@@ -534,7 +544,7 @@ impl ClientCredentials {
             .post(self.endpoints.oauth_revoke())
             .timeout(crate::client::DEFAULT_TIMEOUT)
             .header("Authorization", credential.header_value())
-            .header("User-Agent", crate::client::user_agent())
+            .header("User-Agent", self.user_agent.clone())
             .send()
             .await?;
         match response.status().as_u16() {
@@ -1359,6 +1369,20 @@ mod tests {
             Credential::bearer("tok-1")
         );
         assert_eq!(requests_to(&server, "/oauth/token").await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn client_credentials_sends_user_agent() {
+        let server = server_with(tokens(Some(3600))).await;
+        let p = provider(&server).with_user_agent("acme/9").unwrap();
+        p.credential().await.unwrap();
+        p.revoke().await.unwrap();
+        let expected = format!("acme/9 lineark-sdk/{}", env!("CARGO_PKG_VERSION"));
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 2);
+        for r in requests {
+            assert_eq!(r.headers.get("user-agent").unwrap(), expected.as_str());
+        }
     }
 
     #[tokio::test]

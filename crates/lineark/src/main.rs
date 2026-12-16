@@ -253,7 +253,9 @@ fn fail(e: anyhow::Error) -> ! {
 /// `LINEARK_MAX_RETRIES` (0 turns retries off) and `LINEARK_TIMEOUT_SECS` override.
 fn configure_client(client: Client) -> anyhow::Result<Client> {
     let retries = env_number("LINEARK_MAX_RETRIES")?.unwrap_or(DEFAULT_MAX_RETRIES);
-    let mut client = client.with_max_retries(retries);
+    let mut client = client
+        .with_user_agent(concat!("lineark/", env!("CARGO_PKG_VERSION")))?
+        .with_max_retries(retries);
     if let Some(secs) = env_number("LINEARK_TIMEOUT_SECS")? {
         if secs == 0 {
             anyhow::bail!("LINEARK_TIMEOUT_SECS must be at least 1");

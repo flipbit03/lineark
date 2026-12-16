@@ -651,3 +651,17 @@ async fn debug_values() {
         );
     }
 }
+
+#[tokio::test]
+async fn cli_sends_its_user_agent() {
+    let server = mock_linear().await;
+    answer(&server, "viewer", viewer_ok()).await;
+    let output = lineark_at(&server).arg("whoami").output().unwrap();
+    stdout_json(&output);
+    let v = env!("CARGO_PKG_VERSION");
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(
+        requests[0].headers.get("user-agent").unwrap(),
+        format!("lineark/{v} lineark-sdk/{v}").as_str()
+    );
+}

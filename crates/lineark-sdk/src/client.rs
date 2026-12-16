@@ -39,6 +39,8 @@ pub struct Client {
     timeout: Duration,
     max_retries: u32,
     max_download_size: u64,
+    /// The `User-Agent` of every request ([`Client::with_user_agent`]).
+    user_agent: reqwest::header::HeaderValue,
     /// `public-file-urls-expire-in` for every GraphQL request ([`Client::with_signed_file_urls`]).
     signed_file_urls: Option<Duration>,
     /// Fixed operation name for every SDK-built document ([`Client::with_operation_name`]).
@@ -144,9 +146,23 @@ fn short_type_name<T: ?Sized>() -> String {
     out.trim_matches('_').to_string()
 }
 
-/// The `User-Agent` of every request the SDK sends.
-pub(crate) fn user_agent() -> String {
-    format!("lineark-sdk/{}", env!("CARGO_PKG_VERSION"))
+/// lineark's own product token: the default `User-Agent`.
+pub(crate) fn default_user_agent() -> reqwest::header::HeaderValue {
+    reqwest::header::HeaderValue::from_str(&format!("lineark-sdk/{}", env!("CARGO_PKG_VERSION")))
+        .expect("a valid header value")
+}
+
+/// `<product> lineark-sdk/<version>`, validated now so a bad value shows at startup.
+pub(crate) fn product_user_agent(
+    product: &str,
+) -> Result<reqwest::header::HeaderValue, LinearError> {
+    let value = format!(
+        "{} {}",
+        product.trim(),
+        default_user_agent().to_str().unwrap_or("")
+    );
+    reqwest::header::HeaderValue::from_str(&value)
+        .map_err(|_| LinearError::Config(format!("invalid User-Agent product token '{product}'")))
 }
 
 /// The value at `path` in `data` (`&[]` is `data` itself). A missing key or a `null`
@@ -226,6 +242,7 @@ impl Client {
             timeout: DEFAULT_TIMEOUT,
             max_retries: 0,
             max_download_size: DEFAULT_MAX_DOWNLOAD_SIZE,
+            user_agent: default_user_agent(),
             signed_file_urls: None,
             operation_name: None,
             rate_limit: Default::default(),
@@ -329,6 +346,22 @@ impl Client {
 
     pub(crate) fn max_download_size(&self) -> u64 {
         self.max_download_size
+    }
+
+    /// Name your product in the `User-Agent`, in front of lineark's:
+    /// `with_user_agent("acme-triage-bot/2.3")` sends
+    /// `acme-triage-bot/2.3 lineark-sdk/<version>` on every request (GraphQL and file
+    /// transfers). A second call replaces the first. An invalid header value is
+    /// [`LinearError::Config`]. A `User-Agent` default header on a client passed to
+    /// [`with_http_client`](Self::with_http_client) is replaced by this one.
+    pub fn with_user_agent(mut self, product: &str) -> Result<Self, LinearError> {
+        self.user_agent = product_user_agent(product)?;
+        Ok(self)
+    }
+
+    /// The `User-Agent` sent on every request.
+    pub(crate) fn user_agent(&self) -> &reqwest::header::HeaderValue {
+        &self.user_agent
     }
 
     /// Use this HTTP client for every request: GraphQL, file upload and download,
@@ -556,7 +589,7 @@ impl Client {
             .post(self.endpoints.graphql().clone())
             .header("Authorization", cred.header_value())
             .header("Content-Type", "application/json")
-            .header("User-Agent", user_agent())
+            .header("User-Agent", self.user_agent.clone())
             .timeout(self.timeout);
         if let Some(expires_in) = self.signed_file_urls {
             let secs = expires_in
@@ -2041,5 +2074,164 @@ mod auth_tests {
             "{err:?}"
         );
         assert_eq!(requests(&server).await, 2);
+    }
+}
+
+#[cfg(test)]
+mod user_agent_tests {
+    use super::*;
+    use wiremock::matchers::method;
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    fn sdk() -> String {
+        format!("lineark-sdk/{}", env!("CARGO_PKG_VERSION"))
+    }
+
+    async fn sent_user_agents(client: Client, server: &MockServer) -> Vec<String> {
+        let client = client.with_api_base(&server.uri()).unwrap();
+        let _ = client
+            .execute::<serde_json::Value>(
+                "query { viewer { id } }",
+                serde_json::json!({}),
+                "viewer",
+            )
+            .await;
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .map(|r| {
+                r.headers
+                    .get("user-agent")
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .to_string()
+            })
+            .collect()
+    }
+
+    async fn server() -> MockServer {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({ "data": { "viewer": { "id": "u" } } })),
+            )
+            .mount(&server)
+            .await;
+        server
+    }
+
+    #[tokio::test]
+    async fn default_user_agent_is_sdk_only() {
+        let s = server().await;
+        assert_eq!(
+            sent_user_agents(Client::from_token("t").unwrap(), &s).await,
+            vec![sdk()]
+        );
+    }
+
+    #[tokio::test]
+    async fn custom_user_agent_prefixes_sdk_token() {
+        let s = server().await;
+        let c = Client::from_token("t")
+            .unwrap()
+            .with_user_agent("acme-triage-bot/2.3")
+            .unwrap();
+        assert_eq!(
+            sent_user_agents(c, &s).await,
+            vec![format!("acme-triage-bot/2.3 {}", sdk())]
+        );
+    }
+
+    #[tokio::test]
+    async fn user_agent_replaced_not_accumulated() {
+        let s = server().await;
+        let c = Client::from_token("t")
+            .unwrap()
+            .with_user_agent("first/1")
+            .unwrap()
+            .with_user_agent("second/2")
+            .unwrap();
+        assert_eq!(
+            sent_user_agents(c, &s).await,
+            vec![format!("second/2 {}", sdk())]
+        );
+    }
+
+    #[test]
+    fn invalid_user_agent_is_config_error() {
+        let err = Client::from_token("t")
+            .unwrap()
+            .with_user_agent("bad\nvalue")
+            .unwrap_err();
+        assert!(matches!(err, LinearError::Config(_)), "{err:?}");
+    }
+
+    #[tokio::test]
+    async fn user_agent_beats_custom_client_default_header() {
+        let s = server().await;
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert("user-agent", reqwest::header::HeaderValue::from_static("x"));
+        let http = reqwest::Client::builder()
+            .default_headers(headers)
+            .build()
+            .unwrap();
+        let c = Client::from_token("t")
+            .unwrap()
+            .with_http_client(http)
+            .with_user_agent("mine/1")
+            .unwrap();
+        assert_eq!(
+            sent_user_agents(c, &s).await,
+            vec![format!("mine/1 {}", sdk())]
+        );
+    }
+
+    #[tokio::test]
+    async fn user_agent_on_file_transfers() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![1]))
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "data": { "fileUpload": { "success": true, "uploadFile": {
+                    "uploadUrl": format!("{}/put", server.uri()), "assetUrl": "https://uploads.linear.app/a",
+                    "filename": "f", "contentType": "text/plain", "size": 1, "headers": []
+                } } }
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("PUT"))
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server)
+            .await;
+        let c = Client::from_token("t")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap()
+            .with_user_agent("files/1")
+            .unwrap();
+        let url = format!("{}/f", server.uri());
+        c.download(&url).bytes().await.unwrap();
+        c.download(&url).to_writer(&mut Vec::new()).await.unwrap();
+        c.upload_file("f", "text/plain", vec![1], false)
+            .await
+            .unwrap();
+        let expected = format!("files/1 {}", sdk());
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 4);
+        for r in requests {
+            assert_eq!(
+                r.headers.get("user-agent").unwrap(),
+                expected.as_str(),
+                "{}",
+                r.method
+            );
+        }
     }
 }

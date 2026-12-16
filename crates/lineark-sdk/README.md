@@ -461,6 +461,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
 
 - It is used as is for every request (GraphQL, file upload and download, OAuth). On GraphQL requests lineark still sets the overall timeout, `User-Agent`, `Content-Type` and `Authorization`; `with_timeout` doesn't replace your client. File uploads and downloads rely on the client's own connect and read timeouts, so give it a read timeout.
 - `lineark_sdk::reqwest` is the re-exported reqwest version the SDK uses.
+- `Client::with_user_agent("my-app/1.0")` names your product in front of lineark's: every request (file transfers included) sends `User-Agent: my-app/1.0 lineark-sdk/<version>`. A `User-Agent` default header on your own `reqwest::Client` is replaced by it. `ClientCredentials::with_user_agent` does the same for the OAuth requests.
 
 The URLs the SDK talks to live in one type, `Endpoints` (GraphQL, OAuth token and revoke, and the file host trusted with the token on downloads):
 
