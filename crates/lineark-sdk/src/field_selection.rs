@@ -122,13 +122,37 @@ pub fn call_args<A: FieldArguments>(prefix: &str, args: &A) -> String {
 pub fn declare(args: Vec<Argument>, variables: &mut Map<String, Value>) -> Vec<String> {
     let mut declarations = Vec::new();
     for arg in args {
-        if variables.contains_key(&arg.name) {
+        if let Some(existing) = variables.get(&arg.name) {
+            // Nested names (`<field>_<hash>_<arg>`) are unique per lean type and
+            // module, so a repeat is the same field of the same type: same value.
+            // Anything else would send one field the other's value; refuse it.
+            assert!(
+                !arg.name.contains('_') || *existing == arg.value,
+                "nested argument variable `${}` is set to two different values ({existing} and {}); \
+                 argument values in `#[graphql(args(...))]` must be constant",
+                arg.name,
+                arg.value
+            );
             continue;
         }
         declarations.push(format!("${}: {}", arg.name, arg.gql_type));
         variables.insert(arg.name, arg.value);
     }
     declarations
+}
+
+/// `<field>_<hash>` with the hash re-mixed with the lean type's module path, so
+/// same-named lean types in different modules get different variable names. Used
+/// by `#[derive(GraphQLFields)]`.
+#[doc(hidden)]
+pub fn scoped_prefix(prefix: &str, module_path: &str) -> String {
+    let (field, hash) = prefix.rsplit_once('_').unwrap_or((prefix, ""));
+    let mut h: u32 = 0x811c_9dc5;
+    for b in hash.bytes().chain([0]).chain(module_path.bytes()) {
+        h ^= u32::from(b);
+        h = h.wrapping_mul(0x0100_0193);
+    }
+    format!("{field}_{h:08x}")
 }
 
 /// An operation's variable definitions: `root` (the root arguments' `$a: T, …`,
@@ -348,7 +372,7 @@ mod tests {
     }
 
     #[test]
-    fn declare_first_wins_and_never_overwrites() {
+    fn declare_once_and_never_overwrites() {
         let arg = |name: &str, value: i64| Argument {
             name: name.into(),
             gql_type: "Int",
@@ -357,7 +381,9 @@ mod tests {
         let mut vars = Map::new();
         vars.insert("id".into(), Value::from("ENG-1"));
         let decls = declare(
-            vec![arg("a_1_first", 1), arg("a_1_first", 2), arg("id", 9)],
+            // A repeat of a nested name carries the same value (one lean type used
+            // twice); a different value panics (`declare_refuses_…` in tests/offline.rs).
+            vec![arg("a_1_first", 1), arg("a_1_first", 1), arg("id", 9)],
             &mut vars,
         );
         assert_eq!(decls, ["$a_1_first: Int"]);

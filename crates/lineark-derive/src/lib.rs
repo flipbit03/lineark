@@ -154,6 +154,11 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                 });
 
                 let prefix = variable_prefix(name, full_type, &gql_name, args);
+                // Scoped by the module at runtime too, so two lean types with one name in
+                // different modules (whose `args` may evaluate differently) never share a name.
+                let prefix = quote! {
+                    &::lineark_sdk::field_selection::scoped_prefix(#prefix, ::core::module_path!())
+                };
                 argument_parts.push(quote! {
                     __args.extend(::lineark_sdk::field_selection::variables(#prefix, &Self::#helper()));
                 });
@@ -302,7 +307,8 @@ fn parse_field_attrs(field: &syn::Field) -> syn::Result<FieldAttrs> {
 }
 
 /// `<field>_<hash>`: FNV-1a 32 over the struct, its full type, the GraphQL field
-/// name and the `args(…)` tokens.
+/// name and the `args(…)` tokens. `scoped_prefix` folds the module path in at
+/// runtime (a proc macro can't see it).
 fn variable_prefix(
     owner: &Ident,
     full_type: &syn::Path,

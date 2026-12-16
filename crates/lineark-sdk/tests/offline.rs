@@ -1580,3 +1580,66 @@ async fn scalar_field_args_are_sent() {
     );
     assert_eq!(body["variables"][&var], true);
 }
+
+// Two lean types with one name in different modules whose `args` read the same but
+// evaluate differently: their variables must not be shared (review of #213).
+mod same_name_a {
+    use super::*;
+    const N: i64 = 3;
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = Issue)]
+    #[allow(dead_code)]
+    pub struct Row {
+        #[graphql(nested, args(first = N))]
+        labels: Connection<LabelRow>,
+    }
+}
+mod same_name_b {
+    use super::*;
+    const N: i64 = 7;
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = Issue)]
+    #[allow(dead_code)]
+    pub struct Row {
+        #[graphql(nested, args(first = N))]
+        labels: Connection<LabelRow>,
+    }
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct TwoModules {
+    #[graphql(nested)]
+    parent: Option<same_name_a::Row>,
+    #[graphql(nested)]
+    children: Connection<same_name_b::Row>,
+}
+
+#[test]
+fn same_named_types_in_two_modules_get_their_own_variables() {
+    let args = <TwoModules as GraphQLFields>::arguments();
+    let mut values: Vec<i64> = args.iter().map(|a| a.value.as_i64().unwrap()).collect();
+    values.sort();
+    assert_eq!(values, [3, 7], "{args:?}");
+    assert_ne!(args[0].name, args[1].name);
+    let mut vars = serde_json::Map::new();
+    let decls = lineark_sdk::field_selection::declare(args, &mut vars);
+    assert_eq!(decls.len(), 2, "{decls:?}");
+    let selection = <TwoModules as GraphQLFields>::selection();
+    for (name, _) in &vars {
+        assert!(selection.contains(&format!("${name}")), "{selection}");
+    }
+}
+
+#[test]
+#[should_panic(expected = "set to two different values")]
+fn declare_refuses_one_nested_name_with_two_values() {
+    let arg = |v: i64| lineark_sdk::Argument {
+        name: "labels_00000000_first".into(),
+        gql_type: "Int",
+        value: v.into(),
+    };
+    let mut vars = serde_json::Map::new();
+    lineark_sdk::field_selection::declare(vec![arg(3), arg(7)], &mut vars);
+}
