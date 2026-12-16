@@ -9,7 +9,7 @@ use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{read_text_arg, resolve_project_id};
+use super::helpers::{filter, read_text_arg, resolve_project_id};
 use crate::output::{self, Format};
 
 /// Manage project milestones.
@@ -176,10 +176,8 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
         MilestonesAction::List { project, limit } => {
             let project_id = resolve_project_id(client, &project).await?;
 
-            let filter: ProjectMilestoneFilter = serde_json::from_value(
-                serde_json::json!({ "project": { "id": { "eq": project_id } } }),
-            )
-            .expect("valid ProjectMilestoneFilter");
+            let filter: ProjectMilestoneFilter =
+                filter(serde_json::json!({ "project": { "id": { "eq": project_id } } }))?;
 
             let conn = client
                 .project_milestones::<MilestoneSummary>()
@@ -328,8 +326,7 @@ async fn resolve_milestone_id(
     let project_id = resolve_project_id(client, project_name).await?;
 
     let filter: ProjectMilestoneFilter =
-        serde_json::from_value(serde_json::json!({ "project": { "id": { "eq": project_id } } }))
-            .expect("valid ProjectMilestoneFilter");
+        filter(serde_json::json!({ "project": { "id": { "eq": project_id } } }))?;
 
     let conn = client
         .project_milestones::<MilestoneSummary>()

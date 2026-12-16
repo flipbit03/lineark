@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{
-    ensure_single_id, parse_priority, read_text_arg, resolve_cycle_id, resolve_issue_id,
+    ensure_single_id, filter, parse_priority, read_text_arg, resolve_cycle_id, resolve_issue_id,
     resolve_label_ids, resolve_project_id, resolve_team_id, resolve_user_id_or_me, split_ids,
     viewer_id, with_mention_hint, CycleRef, IssueSearchLookup, ProjectRef, StateRef, TeamRef,
 };
@@ -1283,8 +1283,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 );
             }
 
-            let filter: IssueFilter = serde_json::from_value(serde_json::Value::Object(filter_map))
-                .expect("valid IssueFilter");
+            let filter: IssueFilter = filter(serde_json::Value::Object(filter_map))?;
 
             let issues = if all {
                 fetch_all_issues(client, &filter, page_size).await?
@@ -1365,9 +1364,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 );
             }
             if !filter_map.is_empty() {
-                let filter: IssueFilter =
-                    serde_json::from_value(serde_json::Value::Object(filter_map))
-                        .expect("valid IssueFilter");
+                let filter: IssueFilter = filter(serde_json::Value::Object(filter_map))?;
                 builder = builder.filter(filter);
             }
 
@@ -2068,8 +2065,7 @@ async fn resolve_state_id(
     state_name: &str,
 ) -> anyhow::Result<String> {
     let filter: WorkflowStateFilter =
-        serde_json::from_value(serde_json::json!({ "team": { "id": { "eq": team_id } } }))
-            .expect("valid WorkflowStateFilter");
+        filter(serde_json::json!({ "team": { "id": { "eq": team_id } } }))?;
 
     let conn = client
         .workflow_states::<StateRef>()
@@ -3157,9 +3153,9 @@ impl ReorderPlan {
 /// All non-archived issues matching `filter`, following pagination.
 async fn fetch_issues(
     client: &Client,
-    filter: serde_json::Value,
+    filter_json: serde_json::Value,
 ) -> anyhow::Result<Vec<IssueOrder>> {
-    let filter: IssueFilter = serde_json::from_value(filter).expect("valid IssueFilter");
+    let filter: IssueFilter = filter(filter_json)?;
     let mut issues = Vec::new();
     let mut after: Option<String> = None;
     loop {

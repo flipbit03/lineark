@@ -122,6 +122,7 @@ There's a Claude Code command for the full workflow (fetch + codegen + fix break
 - **Async only.** The SDK uses tokio + reqwest async. Consumers who need sync access can wrap calls with `tokio::runtime::Runtime::block_on()`.
 - **Generic queries.** All query and mutation functions are generic over `T: DeserializeOwned + GraphQLFields`. Generated types have auto-generated `impl GraphQLFields` from codegen. Consumers can define custom lean types with `#[derive(GraphQLFields)]` to avoid overfetching.
 - **No full generated types in the CLI.** The CLI never selects a full generated type (e.g. `client.teams::<Team>()`); define a lean `#[derive(GraphQLFields)]` type. Exception: commands that print a whole entity may select its full type, so nothing is hidden from the user; they're on the allowlist of the `no_full_types_outside_display` guard test in `crates/lineark/tests/offline.rs`. Shared lookup types for name resolution live in `crates/lineark/src/commands/helpers.rs`.
+- **Strict filters.** The CLI builds filters with `helpers::filter` (`lineark_sdk::strict::from_value`: an unknown key is an error), never `serde_json::from_value`, which drops a misspelled key and widens the filter. The `cli_filters_are_built_strictly` offline test enforces it.
 - **Minimal proc macros.** The only proc macro is `#[derive(GraphQLFields)]` in `lineark-derive` — it enables consumer-defined lean types for field selection. Codegen emits plain Rust structs and `impl GraphQLFields` blocks.
 
 ## CLI discoverability
@@ -185,6 +186,7 @@ Issue tracking for lineark development happens in GitHub Issues, not in Linear. 
 | HTTP client | `reqwest` 0.13 (async; rustls; Mozilla roots merged from `webpki-root-certs` so static binaries work without a system CA bundle). The CLI has no reqwest dependency of its own: it uses the SDK's re-export `lineark_sdk::reqwest`, so the workspace never pulls two versions |
 | Async runtime | `tokio` |
 | Serialization | `serde` + `serde_json` |
+| Strict deserialization: report unknown keys | `serde_ignored` (SDK: `lineark_sdk::strict`) |
 | Date/time | `chrono` |
 | CLI framework | `clap` (derive) |
 | Table output | `tabled` |

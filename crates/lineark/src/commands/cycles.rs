@@ -5,7 +5,7 @@ use lineark_sdk::Client;
 use serde::Serialize;
 use tabled::Tabled;
 
-use super::helpers::{resolve_team_id, CycleRef};
+use super::helpers::{filter, resolve_team_id, CycleRef};
 use crate::output::{self, Format};
 
 /// Manage cycles.
@@ -102,8 +102,7 @@ pub async fn run(cmd: CyclesCmd, client: &Client, format: Format) -> anyhow::Res
                 filter_map.insert("isActive".into(), serde_json::json!({ "eq": true }));
             }
 
-            let filter: CycleFilter = serde_json::from_value(serde_json::Value::Object(filter_map))
-                .expect("valid CycleFilter");
+            let filter: CycleFilter = filter(serde_json::Value::Object(filter_map))?;
 
             let conn = client
                 .cycles::<Cycle>()
@@ -174,8 +173,7 @@ pub async fn run(cmd: CyclesCmd, client: &Client, format: Format) -> anyhow::Res
                 filter_map.insert("name".into(), serde_json::json!({ "eq": id }));
             }
 
-            let filter: CycleFilter = serde_json::from_value(serde_json::Value::Object(filter_map))
-                .expect("valid CycleFilter");
+            let filter: CycleFilter = filter(serde_json::Value::Object(filter_map))?;
 
             let conn = client
                 .cycles::<CycleRef>()

@@ -7,7 +7,7 @@ use lineark_sdk::{Client, GraphQLFields, MaybeUndefined};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{read_text_arg, resolve_team_id};
+use super::helpers::{filter, read_text_arg, resolve_team_id};
 use crate::output::{self, Format};
 
 /// Manage issue labels.
@@ -176,10 +176,8 @@ pub async fn run(cmd: LabelsCmd, client: &Client, format: Format) -> anyhow::Res
 
             if let Some(ref team_key) = team {
                 let team_id = resolve_team_id(client, team_key).await?;
-                let filter: IssueLabelFilter = serde_json::from_value(
-                    serde_json::json!({ "team": { "id": { "eq": team_id } } }),
-                )
-                .expect("valid IssueLabelFilter");
+                let filter: IssueLabelFilter =
+                    filter(serde_json::json!({ "team": { "id": { "eq": team_id } } }))?;
                 query = query.filter(filter);
             }
 

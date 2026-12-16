@@ -6,6 +6,17 @@ use lineark_sdk::generated::types::{
 use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 
+/// Build a filter (or any input) from JSON strictly: a key the type doesn't
+/// know, at any depth, is an error. `serde_json::from_value` would drop it and
+/// return a smaller filter, which matches more (an empty filter matches every
+/// issue). The JSON is the CLI's own, so a failure is an internal error (exit 1).
+/// The `cli_filters_are_built_strictly` offline test keeps `serde_json::from_value`
+/// out of non-test code.
+pub fn filter<T: serde::de::DeserializeOwned>(value: serde_json::Value) -> anyhow::Result<T> {
+    lineark_sdk::strict::from_value(value)
+        .map_err(|e| anyhow::anyhow!("internal error: invalid filter: {e}"))
+}
+
 // ── Lean lookup types ───────────────────────────────────────────────────────
 //
 // Name resolution prints nothing, so it selects only the fields it reads. A full
@@ -291,13 +302,12 @@ pub async fn resolve_label_ids(
 
     if let Some(tid) = team_id {
         // Team-scoped labels first.
-        let filter: lineark_sdk::generated::inputs::IssueLabelFilter =
-            serde_json::from_value(serde_json::json!({ "team": { "id": { "eq": tid } } }))
-                .expect("valid IssueLabelFilter");
+        let team_filter: lineark_sdk::generated::inputs::IssueLabelFilter =
+            filter(serde_json::json!({ "team": { "id": { "eq": tid } } }))?;
         let conn = client
             .issue_labels::<IssueLabelLookup>()
             .first(250)
-            .filter(filter)
+            .filter(team_filter)
             .send()
             .await
             .map_err(anyhow::Error::from)?;
@@ -305,8 +315,7 @@ pub async fn resolve_label_ids(
 
         // Workspace-wide labels (no team).
         let ws_filter: lineark_sdk::generated::inputs::IssueLabelFilter =
-            serde_json::from_value(serde_json::json!({ "team": { "null": true } }))
-                .expect("valid IssueLabelFilter");
+            filter(serde_json::json!({ "team": { "null": true } }))?;
         let ws_conn = client
             .issue_labels::<IssueLabelLookup>()
             .first(250)
@@ -418,8 +427,7 @@ pub async fn resolve_archived_project_id(
         return Ok(name_or_id.to_string());
     }
     let filter: lineark_sdk::generated::inputs::ProjectFilter =
-        serde_json::from_value(serde_json::json!({ "name": { "eqIgnoreCase": name_or_id } }))
-            .expect("valid ProjectFilter");
+        filter(serde_json::json!({ "name": { "eqIgnoreCase": name_or_id } }))?;
     let conn = client
         .projects::<ArchivedProjectLookup>()
         .filter(filter)
@@ -463,8 +471,7 @@ pub async fn resolve_cycle_id(
     }
 
     let filter: lineark_sdk::generated::inputs::CycleFilter =
-        serde_json::from_value(serde_json::json!({ "team": { "id": { "eq": team_id } } }))
-            .expect("valid CycleFilter");
+        filter(serde_json::json!({ "team": { "id": { "eq": team_id } } }))?;
 
     let conn = client
         .cycles::<CycleRef>()
@@ -963,5 +970,67 @@ mod mention_hint_tests {
     fn other_errors_pass_through() {
         let out = with_mention_hint(anyhow::anyhow!("HTTP error 503: down")).to_string();
         assert_eq!(out, "HTTP error 503: down");
+    }
+}
+
+#[cfg(test)]
+mod filter_tests {
+    use super::filter;
+    use lineark_sdk::generated::inputs::{
+        CommentFilter, CycleFilter, DocumentFilter, IssueFilter, IssueLabelFilter, ProjectFilter,
+        ProjectMilestoneFilter, WorkflowStateFilter,
+    };
+    use serde_json::json;
+
+    /// Every filter shape the CLI builds, with every key it can set, passes strictly.
+    #[test]
+    fn cli_filter_shapes_are_valid() {
+        let id = "00000000-0000-0000-0000-000000000001";
+        for value in [
+            // issues list (state either way), issues search, issues reorder.
+            json!({
+                "state": { "name": { "in": ["Todo", "Done"] } },
+                "team": { "id": { "eq": id } },
+                "labels": { "some": { "name": { "in": ["bug"] } } },
+                "assignee": { "id": { "eq": id } },
+                "creator": { "id": { "eq": id } },
+                "cycle": { "id": { "eq": id } },
+                "createdAt": { "gte": "2024-01-01" },
+                "updatedAt": { "gte": "-P7D" },
+                "project": { "id": { "eq": id } },
+                "parent": { "id": { "eq": id } }
+            }),
+            json!({ "state": { "type": { "nin": ["completed", "canceled"] } } }),
+            json!({ "team": { "id": { "in": [id] } }, "priority": { "in": [1.0, 2.0] } }),
+        ] {
+            filter::<IssueFilter>(value).unwrap();
+        }
+        filter::<IssueLabelFilter>(json!({ "team": { "id": { "eq": id } } })).unwrap();
+        filter::<IssueLabelFilter>(json!({ "team": { "null": true } })).unwrap();
+        filter::<ProjectFilter>(json!({ "name": { "eqIgnoreCase": "Alpha" } })).unwrap();
+        filter::<ProjectFilter>(json!({ "lead": { "id": { "eq": id } } })).unwrap();
+        filter::<CycleFilter>(
+            json!({ "team": { "id": { "eq": id } }, "isActive": { "eq": true } }),
+        )
+        .unwrap();
+        filter::<CycleFilter>(json!({ "number": { "eq": 3 }, "name": { "eq": "Sprint" } }))
+            .unwrap();
+        filter::<ProjectMilestoneFilter>(json!({ "project": { "id": { "eq": id } } })).unwrap();
+        filter::<DocumentFilter>(json!({
+            "project": { "id": { "eq": id } },
+            "issue": { "id": { "eq": id } }
+        }))
+        .unwrap();
+        filter::<CommentFilter>(json!({ "issue": { "id": { "eq": id } } })).unwrap();
+        filter::<WorkflowStateFilter>(json!({ "team": { "id": { "eq": id } } })).unwrap();
+    }
+
+    #[test]
+    fn typo_is_an_internal_error() {
+        let err = filter::<IssueFilter>(json!({ "tema": { "id": { "eq": "x" } } })).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "internal error: invalid filter: unknown field(s): tema"
+        );
     }
 }

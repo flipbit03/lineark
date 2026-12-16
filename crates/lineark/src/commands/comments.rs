@@ -6,7 +6,7 @@ use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{read_text_arg, resolve_issue_id, with_mention_hint};
+use super::helpers::{filter, read_text_arg, resolve_issue_id, with_mention_hint};
 use crate::output::{self, Format};
 
 /// Manage comments.
@@ -240,8 +240,7 @@ async fn fetch_issue_comments(
     page_size: i64,
 ) -> anyhow::Result<Vec<CommentRow>> {
     let filter: CommentFilter =
-        serde_json::from_value(serde_json::json!({ "issue": { "id": { "eq": issue_id } } }))
-            .expect("valid CommentFilter");
+        filter(serde_json::json!({ "issue": { "id": { "eq": issue_id } } }))?;
     let mut comments = Vec::new();
     let mut after: Option<String> = None;
     loop {

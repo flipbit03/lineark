@@ -16,6 +16,7 @@ pub mod oauth;
 pub mod pagination;
 pub mod rate_limit;
 mod retry;
+pub mod strict;
 mod telemetry;
 pub mod time_scalars;
 
