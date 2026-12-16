@@ -156,6 +156,8 @@ pub struct Pages<S: PageSource> {
     source: S,
     /// The `after` of the next request.
     cursor: Option<String>,
+    /// Returned by the next call instead of a request (a page that can't be followed).
+    pending: Option<LinearError>,
     done: bool,
 }
 
@@ -166,11 +168,16 @@ impl<S: PageSource> Pages<S> {
         Self {
             source,
             cursor,
+            pending: None,
             done: false,
         }
     }
 
     /// The next page; `None` once the last page or an error was returned.
+    ///
+    /// After a page that says `hasNextPage` without an `endCursor`, or with the cursor
+    /// it was requested with, the next call returns [`LinearError::Internal`] (it
+    /// could only end in a partial list reported as complete, or in paging forever).
     ///
     /// With `last` or `before` set on the builder, the first call returns
     /// [`LinearError::Internal`] without sending a request: paging is forward only.
@@ -178,16 +185,46 @@ impl<S: PageSource> Pages<S> {
         if self.done {
             return None;
         }
+        if let Some(e) = self.pending.take() {
+            self.done = true;
+            return Some(Err(e));
+        }
         if self.source.backward() {
             self.done = true;
             return Some(Err(backward_error()));
         }
-        let result = self.source.fetch_page(self.cursor.clone()).await;
-        match result.as_ref().map(|page| page.page_info.next_cursor()) {
-            Ok(Some(next)) => self.cursor = Some(next.to_owned()),
-            Ok(None) | Err(_) => self.done = true,
+        let sent = self.cursor.clone();
+        let result = self.source.fetch_page(sent.clone()).await;
+        let page = match result {
+            Ok(page) => page,
+            Err(e) => {
+                self.done = true;
+                return Some(Err(e));
+            }
+        };
+        let info = &page.page_info;
+        if !info.has_next_page {
+            self.done = true;
+            return Some(Ok(page));
         }
-        Some(result)
+        // Linear says there is more but gives no way to get it, or hands back the
+        // cursor it was just sent (which would page forever): this page is returned,
+        // and the next call is an error rather than a partial list reported as
+        // complete, or a loop.
+        match info.end_cursor.as_deref() {
+            None => {
+                self.pending = Some(LinearError::Internal(
+                    "Linear returned hasNextPage without an endCursor".to_string(),
+                ));
+            }
+            Some(next) if sent.as_deref() == Some(next) => {
+                self.pending = Some(LinearError::Internal(format!(
+                    "Linear returned the same endCursor ({next}) twice"
+                )));
+            }
+            Some(next) => self.cursor = Some(next.to_owned()),
+        }
+        Some(Ok(page))
     }
 }
 
@@ -215,7 +252,9 @@ pub async fn collect_all<S: PageSource>(
     let mut pages = Pages::new(source);
     while let Some(page) = pages.next().await {
         let page = page?;
-        let more = page.page_info.next_cursor().is_some();
+        // `has_next_page`, not `next_cursor()`: a page that says there is more but
+        // has no cursor still means the list was cut.
+        let more = page.page_info.has_next_page;
         let room = cap - nodes.len();
         if page.nodes.len() > room {
             nodes.extend(page.nodes.into_iter().take(room));

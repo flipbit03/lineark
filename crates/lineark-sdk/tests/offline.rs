@@ -3156,3 +3156,57 @@ fn all_future_is_send() {
     assert_send(pages.next());
     assert_send(pages);
 }
+
+/// A server that answers every `issues` request with one node and the given page info.
+async fn fixed_page_server(page_info: Value) -> (MockServer, Client) {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "data": { "issues": { "nodes": [{ "id": "x" }], "pageInfo": page_info } }
+        })))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
+    (server, client)
+}
+
+#[tokio::test]
+async fn all_stops_when_linear_repeats_a_cursor() {
+    let (server, client) =
+        fixed_page_server(serde_json::json!({ "hasNextPage": true, "endCursor": "same" })).await;
+    let err = client
+        .issues::<PagedIssue>()
+        .all(usize::MAX)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&err, lineark_sdk::LinearError::Internal(m) if m.contains("same endCursor")),
+        "{err:?}"
+    );
+    // The first page hands out `same`; the second request sends it and gets it back.
+    assert_eq!(sent_variables(&server).await.len(), 2);
+}
+
+#[tokio::test]
+async fn all_refuses_has_next_page_without_cursor() {
+    let (server, client) =
+        fixed_page_server(serde_json::json!({ "hasNextPage": true, "endCursor": null })).await;
+    let err = client.issues::<PagedIssue>().all(100).await.unwrap_err();
+    assert!(
+        matches!(&err, lineark_sdk::LinearError::Internal(m) if m.contains("without an endCursor")),
+        "{err:?}"
+    );
+    assert_eq!(sent_variables(&server).await.len(), 1);
+    // A cap the page already meets is fine: more existed, so it's truncated.
+    let capped = client.issues::<PagedIssue>().all(1).await.unwrap();
+    assert_eq!(ids(&capped.nodes), ["x"]);
+    assert!(capped.truncated);
+    // `pages()` returns the page, then the error once, then ends.
+    let mut pages = client.issues::<PagedIssue>().pages();
+    assert!(matches!(pages.next().await, Some(Ok(_))));
+    assert!(matches!(pages.next().await, Some(Err(_))));
+    assert!(pages.next().await.is_none());
+}
