@@ -15,8 +15,14 @@ use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
 
-/// A boxed, `Send` future: what [`TokenProvider::credential`] returns (`async fn` in a
-/// trait isn't object-safe, and the client stores `Arc<dyn TokenProvider>`).
+/// A boxed, `Send` future, also at the crate root as `lineark_sdk::BoxFuture`.
+///
+/// [`TokenProvider::credential`] returns one (`async fn` in a trait isn't
+/// object-safe, and the client stores `Arc<dyn TokenProvider>`), and so does a
+/// connection builder's `.all(cap)`. Every future the SDK returns is boxed
+/// (`.send()` and `.await` give a [`RequestFuture`](crate::RequestFuture)), and
+/// builders box their input-object arguments, so awaiting a lineark call adds only
+/// a pointer-sized future to the caller's async state, however deep the call chain.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// Where a [`Client`](crate::Client) gets the credential for each request.

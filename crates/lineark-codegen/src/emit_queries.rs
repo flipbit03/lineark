@@ -269,7 +269,7 @@ fn emit_request_query(
         (constructor_params, field_inits)
     } else {
         let direct = emit_args::direct_parts(args);
-        (direct.params, direct.call_args)
+        (direct.params, direct.field_inits)
     };
 
     let paging = connection_paging(field, args, shape);
@@ -376,8 +376,14 @@ fn emit_request_query(
                     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
                     /// while more nodes existed. Forward only: with `last` or `before`
                     /// set it returns [`LinearError::Internal`] without a request.
-                    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-                        crate::pagination::collect_all(self, cap).await
+                    ///
+                    /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+                    /// adds a pointer to the caller's state, not the builder and its pages.
+                    pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+                    where
+                        T: 'a,
+                    {
+                        Box::pin(crate::pagination::collect_all(self, cap))
                     }
 
                     /// The pages one at a time, from the builder's `after`; see [`Pages`].
@@ -658,11 +664,12 @@ mod tests {
     }
 
     const PAGING_SCHEMA: &str = r#"
+        input IssueFilter { title: String }
         type PageInfo { hasNextPage: Boolean! endCursor: String }
         type Issue { id: ID! title: String }
         type IssueConnection { nodes: [Issue!]! pageInfo: PageInfo! }
         type Query {
-            issues(before: String, after: String, first: Int, last: Int): IssueConnection!
+            issues(before: String, after: String, first: Int, last: Int, filter: IssueFilter): IssueConnection!
             inbox(first: Int, after: String): IssueConnection!
             unpaged(first: Int): IssueConnection!
             shadowing(after: String, all: Boolean): IssueConnection!
@@ -692,9 +699,25 @@ mod tests {
             "{code}"
         );
         assert!(
-            code.contains("pub async fn all (self , cap : usize)"),
+            code.contains("pub fn all (self , cap : usize) -> crate :: BoxFuture < 'a , Result < Collected < T > , LinearError >>"),
             "{code}"
         );
+        assert!(
+            code.contains("Box :: pin (crate :: pagination :: collect_all (self , cap))"),
+            "{code}"
+        );
+        assert!(!code.contains("async fn all"), "{code}");
+        // An input-object argument is stored boxed; its setter takes it unboxed.
+        assert!(
+            code.contains("filter : Option < Box < IssueFilter > >"),
+            "{code}"
+        );
+        assert!(
+            code.contains("pub fn filter (mut self , value : IssueFilter) -> Self { self . filter = Some (Box :: new (value)) ; self }"),
+            "{code}"
+        );
+        // Scalars are not boxed.
+        assert!(code.contains("first : Option < i64 >"), "{code}");
         assert!(
             code.contains("pub fn pages (self) -> Pages < Self >"),
             "{code}"

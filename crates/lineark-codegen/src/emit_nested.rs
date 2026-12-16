@@ -353,7 +353,7 @@ fn emit_pair(
     .concat();
     let render = quote! {
         #root_variables
-        let args = super::args::#args_ident { after, ..self.args.clone() };
+        let args = super::args::#args_ident { after, ..(*self.args).clone() };
         let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
         let (call, mut declarations) = #root_args_call;
         declarations.extend(own);
@@ -430,7 +430,9 @@ fn emit_pair(
         pub struct #builder_name<'a, T> {
             client: &'a Client,
             #(#struct_fields,)*
-            args: super::args::#args_ident,
+            // Boxed: the field's arguments can hold an input object (a filter of
+            // several KB), and the builder stays small whatever they are.
+            args: Box<super::args::#args_ident>,
             _marker: std::marker::PhantomData<fn() -> T>,
         }
 
@@ -448,8 +450,14 @@ fn emit_pair(
             /// Linear's default, 50); `truncated` is true when it stopped at `cap`
             /// while more nodes existed. Forward only: with `last` or `before`
             /// set it returns [`LinearError::Internal`] without a request.
-            pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
-                crate::pagination::collect_all(self, cap).await
+            ///
+            /// The future is boxed ([`BoxFuture`](crate::BoxFuture)): awaiting it
+            /// adds a pointer to the caller's state, not the builder and its pages.
+            pub fn all(self, cap: usize) -> crate::BoxFuture<'a, Result<Collected<T>, LinearError>>
+            where
+                T: 'a,
+            {
+                Box::pin(crate::pagination::collect_all(self, cap))
             }
 
             /// The pages one at a time, from the builder's `after`; see [`Pages`].
@@ -480,7 +488,7 @@ fn emit_pair(
             #builder_name {
                 client,
                 #(#field_inits,)*
-                args: Default::default(),
+                args: Box::default(),
                 _marker: std::marker::PhantomData,
             }
         }
@@ -555,7 +563,9 @@ mod tests {
     #[test]
     fn nested_emits_builder_with_field_args() {
         let (_, code) = emitted(&[]);
-        assert!(code.contains("pubstructHistoryOfIssueQueryBuilder<'a,T>{client:&'aClient,id:String,args:super::args::IssueHistoryArgs,"), "{code}");
+        assert!(code.contains("pubstructHistoryOfIssueQueryBuilder<'a,T>{client:&'aClient,id:String,args:Box<super::args::IssueHistoryArgs>,"), "{code}");
+        assert!(code.contains("args:Box::default(),"), "{code}");
+        assert!(code.contains("pubfnall(self,cap:usize)->crate::BoxFuture<'a,Result<Collected<T>,LinearError>>whereT:'a,{Box::pin(crate::pagination::collect_all(self,cap))}"), "{code}");
         for setter in [
             "pubfnfirst(mutself,value:i64)->Self{self.args.first=Some(value);self}",
             "pubfnafter(mutself,value:implInto<String>)->Self{self.args.after=Some(value.into());self}",

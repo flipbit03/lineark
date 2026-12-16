@@ -26,7 +26,7 @@ use crate::error::LinearError;
 #[must_use]
 pub struct OrganizationUpdateMutation<'a, T> {
     client: &'a Client,
-    input: OrganizationUpdateInput,
+    input: Box<OrganizationUpdateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -160,7 +160,7 @@ impl<'a> std::future::IntoFuture for OrganizationDeleteChallengeMutation<'a> {
 #[must_use]
 pub struct OrganizationDeleteMutation<'a> {
     client: &'a Client,
-    input: DeleteOrganizationInput,
+    input: Box<DeleteOrganizationInput>,
 }
 impl<'a> OrganizationDeleteMutation<'a> {
     pub fn send(self) -> crate::batch::RequestFuture<'a, super::types::OrganizationDeletePayload> {
@@ -286,7 +286,7 @@ impl<'a> std::future::IntoFuture for OrganizationCancelDeleteMutation<'a> {
 #[must_use]
 pub struct OrganizationStartTrialForPlanMutation<'a> {
     client: &'a Client,
-    input: OrganizationStartTrialInput,
+    input: Box<OrganizationStartTrialInput>,
 }
 impl<'a> OrganizationStartTrialForPlanMutation<'a> {
     pub fn send(
@@ -413,7 +413,7 @@ impl<'a> std::future::IntoFuture for OrganizationStartTrialMutation<'a> {
 #[must_use]
 pub struct AgentActivityCreateMutation<'a, T> {
     client: &'a Client,
-    input: AgentActivityCreateInput,
+    input: Box<AgentActivityCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -487,7 +487,7 @@ impl<
 #[must_use]
 pub struct AgentSessionCreateOnCommentMutation<'a, T> {
     client: &'a Client,
-    input: AgentSessionCreateOnComment,
+    input: Box<AgentSessionCreateOnComment>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -561,7 +561,7 @@ impl<
 #[must_use]
 pub struct AgentSessionCreateOnIssueMutation<'a, T> {
     client: &'a Client,
-    input: AgentSessionCreateOnIssue,
+    input: Box<AgentSessionCreateOnIssue>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -635,7 +635,7 @@ impl<
 #[must_use]
 pub struct AgentSessionUpdateExternalUrlMutation<'a, T> {
     client: &'a Client,
-    input: AgentSessionUpdateExternalUrlInput,
+    input: Box<AgentSessionUpdateExternalUrlInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -721,7 +721,7 @@ impl<
 #[must_use]
 pub struct AgentSessionUpdateMutation<'a, T> {
     client: &'a Client,
-    input: AgentSessionUpdateInput,
+    input: Box<AgentSessionUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -799,7 +799,7 @@ impl<
 #[must_use]
 pub struct AgentSkillCreateMutation<'a, T> {
     client: &'a Client,
-    input: AgentSkillCreateInput,
+    input: Box<AgentSkillCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -873,7 +873,7 @@ impl<
 #[must_use]
 pub struct AgentSkillUpdateMutation<'a, T> {
     client: &'a Client,
-    input: AgentSkillUpdateInput,
+    input: Box<AgentSkillUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -1005,7 +1005,7 @@ impl<'a> std::future::IntoFuture for AgentSkillDeleteMutation<'a> {
 #[must_use]
 pub struct AttachmentCreateMutation<'a, T> {
     client: &'a Client,
-    input: AttachmentCreateInput,
+    input: Box<AttachmentCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -1079,7 +1079,7 @@ impl<
 #[must_use]
 pub struct AttachmentUpdateMutation<'a, T> {
     client: &'a Client,
-    input: AttachmentUpdateInput,
+    input: Box<AttachmentUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -2660,7 +2660,7 @@ impl<'a> std::future::IntoFuture for AttachmentDeleteMutation<'a> {
 #[must_use]
 pub struct EmailUserAccountAuthChallengeMutation<'a> {
     client: &'a Client,
-    input: EmailUserAccountAuthChallengeInput,
+    input: Box<EmailUserAccountAuthChallengeInput>,
 }
 impl<'a> EmailUserAccountAuthChallengeMutation<'a> {
     pub fn send(
@@ -2726,7 +2726,7 @@ impl<'a> std::future::IntoFuture for EmailUserAccountAuthChallengeMutation<'a> {
 #[must_use]
 pub struct EmailTokenUserAccountAuthMutation<'a, T> {
     client: &'a Client,
-    input: TokenUserAccountAuthInput,
+    input: Box<TokenUserAccountAuthInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -2800,7 +2800,7 @@ impl<
 #[must_use]
 pub struct SamlTokenUserAccountAuthMutation<'a, T> {
     client: &'a Client,
-    input: TokenUserAccountAuthInput,
+    input: Box<TokenUserAccountAuthInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -2874,7 +2874,7 @@ impl<
 #[must_use]
 pub struct GoogleUserAccountAuthMutation<'a, T> {
     client: &'a Client,
-    input: GoogleUserAccountAuthInput,
+    input: Box<GoogleUserAccountAuthInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -3192,7 +3192,7 @@ impl<'a> std::future::IntoFuture for LogoutOtherSessionsMutationBuilder<'a> {
 #[must_use]
 pub struct CommentCreateMutation<'a, T> {
     client: &'a Client,
-    input: CommentCreateInput,
+    input: Box<CommentCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -3267,7 +3267,7 @@ impl<
 #[must_use]
 pub struct CommentUpdateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: CommentUpdateInput,
+    input: Box<CommentUpdateInput>,
     id: String,
     skip_edited_at: Option<bool>,
     _marker: std::marker::PhantomData<fn() -> T>,
@@ -3569,7 +3569,7 @@ impl<
 #[must_use]
 pub struct ContactCreateMutation<'a> {
     client: &'a Client,
-    input: ContactCreateInput,
+    input: Box<ContactCreateInput>,
 }
 impl<'a> ContactCreateMutation<'a> {
     pub fn send(self) -> crate::batch::RequestFuture<'a, super::types::ContactPayload> {
@@ -3626,7 +3626,7 @@ impl<'a> std::future::IntoFuture for ContactCreateMutation<'a> {
 #[must_use]
 pub struct ProjectCreateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: ProjectCreateInput,
+    input: Box<ProjectCreateInput>,
     ai_conversation_id: Option<String>,
     project_draft_id: Option<String>,
     slack_channel_name: Option<String>,
@@ -3731,7 +3731,7 @@ impl<
 #[must_use]
 pub struct ProjectUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ProjectUpdateInput,
+    input: Box<ProjectUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -4277,7 +4277,7 @@ impl<
 #[must_use]
 pub struct CustomViewCreateMutation<'a, T> {
     client: &'a Client,
-    input: CustomViewCreateInput,
+    input: Box<CustomViewCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -4351,7 +4351,7 @@ impl<
 #[must_use]
 pub struct CustomViewUpdateMutation<'a, T> {
     client: &'a Client,
-    input: CustomViewUpdateInput,
+    input: Box<CustomViewUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -4483,7 +4483,7 @@ impl<'a> std::future::IntoFuture for CustomViewDeleteMutation<'a> {
 #[must_use]
 pub struct CustomerNeedCreateMutation<'a, T> {
     client: &'a Client,
-    input: CustomerNeedCreateInput,
+    input: Box<CustomerNeedCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -4557,7 +4557,7 @@ impl<
 #[must_use]
 pub struct CustomerNeedCreateFromAttachmentMutation<'a, T> {
     client: &'a Client,
-    input: CustomerNeedCreateFromAttachmentInput,
+    input: Box<CustomerNeedCreateFromAttachmentInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -4634,7 +4634,7 @@ impl<
 #[must_use]
 pub struct CustomerNeedUpdateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: CustomerNeedUpdateInput,
+    input: Box<CustomerNeedUpdateInput>,
     id: String,
     clear_attachment: Option<bool>,
     _marker: std::marker::PhantomData<fn() -> T>,
@@ -4934,7 +4934,7 @@ impl<
 #[must_use]
 pub struct CustomerCreateMutation<'a, T> {
     client: &'a Client,
-    input: CustomerCreateInput,
+    input: Box<CustomerCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -5008,7 +5008,7 @@ impl<
 #[must_use]
 pub struct CustomerUpdateMutation<'a, T> {
     client: &'a Client,
-    input: CustomerUpdateInput,
+    input: Box<CustomerUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -5227,7 +5227,7 @@ impl<
 #[must_use]
 pub struct CustomerUpsertMutation<'a, T> {
     client: &'a Client,
-    input: CustomerUpsertInput,
+    input: Box<CustomerUpsertInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -5374,7 +5374,7 @@ impl<
 #[must_use]
 pub struct CustomerStatusCreateMutation<'a, T> {
     client: &'a Client,
-    input: CustomerStatusCreateInput,
+    input: Box<CustomerStatusCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -5448,7 +5448,7 @@ impl<
 #[must_use]
 pub struct CustomerStatusUpdateMutation<'a, T> {
     client: &'a Client,
-    input: CustomerStatusUpdateInput,
+    input: Box<CustomerStatusUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -5580,7 +5580,7 @@ impl<'a> std::future::IntoFuture for CustomerStatusDeleteMutation<'a> {
 #[must_use]
 pub struct CustomerTierCreateMutation<'a, T> {
     client: &'a Client,
-    input: CustomerTierCreateInput,
+    input: Box<CustomerTierCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -5654,7 +5654,7 @@ impl<
 #[must_use]
 pub struct CustomerTierUpdateMutation<'a, T> {
     client: &'a Client,
-    input: CustomerTierUpdateInput,
+    input: Box<CustomerTierUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -5786,7 +5786,7 @@ impl<'a> std::future::IntoFuture for CustomerTierDeleteMutation<'a> {
 #[must_use]
 pub struct CycleCreateMutation<'a, T> {
     client: &'a Client,
-    input: CycleCreateInput,
+    input: Box<CycleCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -5860,7 +5860,7 @@ impl<
 #[must_use]
 pub struct CycleUpdateMutation<'a, T> {
     client: &'a Client,
-    input: CycleUpdateInput,
+    input: Box<CycleUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -6009,7 +6009,7 @@ impl<
 #[must_use]
 pub struct CycleShiftAllMutation<'a, T> {
     client: &'a Client,
-    input: CycleShiftAllInput,
+    input: Box<CycleShiftAllInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -6156,7 +6156,7 @@ impl<
 #[must_use]
 pub struct DocumentCreateMutation<'a, T> {
     client: &'a Client,
-    input: DocumentCreateInput,
+    input: Box<DocumentCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -6230,7 +6230,7 @@ impl<
 #[must_use]
 pub struct DocumentUpdateMutation<'a, T> {
     client: &'a Client,
-    input: DocumentUpdateInput,
+    input: Box<DocumentUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -6572,7 +6572,7 @@ impl<
 #[must_use]
 pub struct EmailIntakeAddressCreateMutation<'a, T> {
     client: &'a Client,
-    input: EmailIntakeAddressCreateInput,
+    input: Box<EmailIntakeAddressCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -6729,7 +6729,7 @@ impl<
 #[must_use]
 pub struct EmailIntakeAddressUpdateMutation<'a, T> {
     client: &'a Client,
-    input: EmailIntakeAddressUpdateInput,
+    input: Box<EmailIntakeAddressUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -6944,7 +6944,7 @@ impl<'a> std::future::IntoFuture for EmailIntakeAddressDeleteMutation<'a> {
 #[must_use]
 pub struct EmailUnsubscribeMutation<'a> {
     client: &'a Client,
-    input: EmailUnsubscribeInput,
+    input: Box<EmailUnsubscribeInput>,
 }
 impl<'a> EmailUnsubscribeMutation<'a> {
     pub fn send(self) -> crate::batch::RequestFuture<'a, super::types::EmailUnsubscribePayload> {
@@ -7007,7 +7007,7 @@ impl<'a> std::future::IntoFuture for EmailUnsubscribeMutation<'a> {
 #[must_use]
 pub struct EmojiCreateMutation<'a, T> {
     client: &'a Client,
-    input: EmojiCreateInput,
+    input: Box<EmojiCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -7135,7 +7135,7 @@ impl<'a> std::future::IntoFuture for EmojiDeleteMutation<'a> {
 #[must_use]
 pub struct EntityExternalLinkCreateMutation<'a, T> {
     client: &'a Client,
-    input: EntityExternalLinkCreateInput,
+    input: Box<EntityExternalLinkCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -7214,7 +7214,7 @@ impl<
 #[must_use]
 pub struct EntityExternalLinkUpdateMutation<'a, T> {
     client: &'a Client,
-    input: EntityExternalLinkUpdateInput,
+    input: Box<EntityExternalLinkUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -7357,7 +7357,7 @@ impl<'a> std::future::IntoFuture for EntityExternalLinkDeleteMutation<'a> {
 #[must_use]
 pub struct TrackAnonymousEventMutation<'a> {
     client: &'a Client,
-    input: EventTrackingInput,
+    input: Box<EventTrackingInput>,
 }
 impl<'a> TrackAnonymousEventMutation<'a> {
     pub fn send(self) -> crate::batch::RequestFuture<'a, super::types::EventTrackingPayload> {
@@ -7418,7 +7418,7 @@ impl<'a> std::future::IntoFuture for TrackAnonymousEventMutation<'a> {
 #[must_use]
 pub struct FavoriteCreateMutation<'a, T> {
     client: &'a Client,
-    input: FavoriteCreateInput,
+    input: Box<FavoriteCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -7492,7 +7492,7 @@ impl<
 #[must_use]
 pub struct FavoriteUpdateMutation<'a, T> {
     client: &'a Client,
-    input: FavoriteUpdateInput,
+    input: Box<FavoriteUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -7960,7 +7960,7 @@ impl<'a> std::future::IntoFuture for FileUploadDangerouslyDeleteMutation<'a> {
 #[must_use]
 pub struct GitAutomationStateCreateMutation<'a, T> {
     client: &'a Client,
-    input: GitAutomationStateCreateInput,
+    input: Box<GitAutomationStateCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -8039,7 +8039,7 @@ impl<
 #[must_use]
 pub struct GitAutomationStateUpdateMutation<'a, T> {
     client: &'a Client,
-    input: GitAutomationStateUpdateInput,
+    input: Box<GitAutomationStateUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -8182,7 +8182,7 @@ impl<'a> std::future::IntoFuture for GitAutomationStateDeleteMutation<'a> {
 #[must_use]
 pub struct GitAutomationTargetBranchCreateMutation<'a, T> {
     client: &'a Client,
-    input: GitAutomationTargetBranchCreateInput,
+    input: Box<GitAutomationTargetBranchCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -8269,7 +8269,7 @@ impl<
 #[must_use]
 pub struct GitAutomationTargetBranchUpdateMutation<'a, T> {
     client: &'a Client,
-    input: GitAutomationTargetBranchUpdateInput,
+    input: Box<GitAutomationTargetBranchUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -8418,7 +8418,7 @@ impl<'a> std::future::IntoFuture for GitAutomationTargetBranchDeleteMutation<'a>
 #[must_use]
 pub struct InitiativeCreateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeCreateInput,
+    input: Box<InitiativeCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -8492,7 +8492,7 @@ impl<
 #[must_use]
 pub struct InitiativeUpdateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeUpdateInput,
+    input: Box<InitiativeUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -8922,7 +8922,7 @@ impl<
 #[must_use]
 pub struct InitiativeLabelCreateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeLabelCreateInput,
+    input: Box<InitiativeLabelCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -8996,7 +8996,7 @@ impl<
 #[must_use]
 pub struct InitiativeLabelUpdateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeLabelUpdateInput,
+    input: Box<InitiativeLabelUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -9274,7 +9274,7 @@ impl<
 #[must_use]
 pub struct InitiativeRelationCreateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeRelationCreateInput,
+    input: Box<InitiativeRelationCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -9353,7 +9353,7 @@ impl<
 #[must_use]
 pub struct InitiativeRelationUpdateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeRelationUpdateInput,
+    input: Box<InitiativeRelationUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -9496,7 +9496,7 @@ impl<'a> std::future::IntoFuture for InitiativeRelationDeleteMutation<'a> {
 #[must_use]
 pub struct InitiativeToProjectCreateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeToProjectCreateInput,
+    input: Box<InitiativeToProjectCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -9575,7 +9575,7 @@ impl<
 #[must_use]
 pub struct InitiativeToProjectUpdateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeToProjectUpdateInput,
+    input: Box<InitiativeToProjectUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -9718,7 +9718,7 @@ impl<'a> std::future::IntoFuture for InitiativeToProjectDeleteMutation<'a> {
 #[must_use]
 pub struct InitiativeUpdateCreateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeUpdateCreateInput,
+    input: Box<InitiativeUpdateCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -9792,7 +9792,7 @@ impl<
 #[must_use]
 pub struct InitiativeUpdateUpdateMutation<'a, T> {
     client: &'a Client,
-    input: InitiativeUpdateUpdateInput,
+    input: Box<InitiativeUpdateUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -10094,7 +10094,7 @@ impl<
 #[must_use]
 pub struct IntegrationRequestMutation<'a> {
     client: &'a Client,
-    input: IntegrationRequestInput,
+    input: Box<IntegrationRequestInput>,
 }
 impl<'a> IntegrationRequestMutation<'a> {
     pub fn send(self) -> crate::batch::RequestFuture<'a, super::types::IntegrationRequestPayload> {
@@ -11140,7 +11140,7 @@ impl<
 #[must_use]
 pub struct AirbyteIntegrationConnectMutation<'a, T> {
     client: &'a Client,
-    input: AirbyteConfigurationInput,
+    input: Box<AirbyteConfigurationInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -11582,7 +11582,7 @@ impl<
 #[must_use]
 pub struct IntegrationIntercomSettingsUpdateMutation<'a, T> {
     client: &'a Client,
-    input: IntercomSettingsInput,
+    input: Box<IntercomSettingsInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -13770,7 +13770,7 @@ impl<'a> std::future::IntoFuture for IntegrationArchiveMutation<'a> {
 #[must_use]
 pub struct IntegrationTemplateCreateMutation<'a, T> {
     client: &'a Client,
-    input: IntegrationTemplateCreateInput,
+    input: Box<IntegrationTemplateCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -13906,7 +13906,7 @@ impl<'a> std::future::IntoFuture for IntegrationTemplateDeleteMutation<'a> {
 #[must_use]
 pub struct IntegrationsSettingsCreateMutation<'a, T> {
     client: &'a Client,
-    input: IntegrationsSettingsCreateInput,
+    input: Box<IntegrationsSettingsCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -13985,7 +13985,7 @@ impl<
 #[must_use]
 pub struct IntegrationsSettingsUpdateMutation<'a, T> {
     client: &'a Client,
-    input: IntegrationsSettingsUpdateInput,
+    input: Box<IntegrationsSettingsUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -14912,7 +14912,7 @@ impl<
 #[must_use]
 pub struct IssueImportUpdateMutation<'a, T> {
     client: &'a Client,
-    input: IssueImportUpdateInput,
+    input: Box<IssueImportUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -14991,7 +14991,7 @@ impl<
 #[must_use]
 pub struct IssueLabelCreateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: IssueLabelCreateInput,
+    input: Box<IssueLabelCreateInput>,
     replace_team_labels: Option<bool>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -15079,7 +15079,7 @@ impl<
 #[must_use]
 pub struct IssueLabelUpdateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: IssueLabelUpdateInput,
+    input: Box<IssueLabelUpdateInput>,
     id: String,
     replace_team_labels: Option<bool>,
     _marker: std::marker::PhantomData<fn() -> T>,
@@ -15370,7 +15370,7 @@ impl<
 #[must_use]
 pub struct IssueRelationCreateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: IssueRelationCreateInput,
+    input: Box<IssueRelationCreateInput>,
     override_created_at: Option<chrono::DateTime<chrono::Utc>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -15457,7 +15457,7 @@ impl<
 #[must_use]
 pub struct IssueRelationUpdateMutation<'a, T> {
     client: &'a Client,
-    input: IssueRelationUpdateInput,
+    input: Box<IssueRelationUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -15589,7 +15589,7 @@ impl<'a> std::future::IntoFuture for IssueRelationDeleteMutation<'a> {
 #[must_use]
 pub struct IssueCreateMutation<'a, T> {
     client: &'a Client,
-    input: IssueCreateInput,
+    input: Box<IssueCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -15663,7 +15663,7 @@ impl<
 #[must_use]
 pub struct IssueBatchCreateMutation<'a, T> {
     client: &'a Client,
-    input: IssueBatchCreateInput,
+    input: Box<IssueBatchCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -15737,7 +15737,7 @@ impl<
 #[must_use]
 pub struct IssueUpdateMutation<'a, T> {
     client: &'a Client,
-    input: IssueUpdateInput,
+    input: Box<IssueUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -15813,7 +15813,7 @@ impl<
 #[must_use]
 pub struct IssueBatchUpdateMutation<'a, T> {
     client: &'a Client,
-    input: IssueUpdateInput,
+    input: Box<IssueUpdateInput>,
     ids: Vec<String>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -16786,7 +16786,7 @@ impl<
 #[must_use]
 pub struct IssueToReleaseCreateMutation<'a, T> {
     client: &'a Client,
-    input: IssueToReleaseCreateInput,
+    input: Box<IssueToReleaseCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -16978,7 +16978,7 @@ impl<'a> std::future::IntoFuture for IssueToReleaseDeleteMutation<'a> {
 #[must_use]
 pub struct JiraProjectBatchMigrateMutation<'a, T> {
     client: &'a Client,
-    input: JiraProjectBatchMigrateInput,
+    input: Box<JiraProjectBatchMigrateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -17058,7 +17058,7 @@ impl<
 #[must_use]
 pub struct NotificationUpdateMutation<'a, T> {
     client: &'a Client,
-    input: NotificationUpdateInput,
+    input: Box<NotificationUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -17136,7 +17136,7 @@ impl<
 #[must_use]
 pub struct InboxNotificationUpdateMutation<'a, T> {
     client: &'a Client,
-    input: InboxNotificationUpdateInput,
+    input: Box<InboxNotificationUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -17218,7 +17218,7 @@ impl<
 pub struct NotificationMarkReadAllMutation<'a, T> {
     client: &'a Client,
     read_at: chrono::DateTime<chrono::Utc>,
-    input: NotificationEntityInput,
+    input: Box<NotificationEntityInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -17303,7 +17303,7 @@ impl<
 #[must_use]
 pub struct NotificationMarkUnreadAllMutation<'a, T> {
     client: &'a Client,
-    input: NotificationEntityInput,
+    input: Box<NotificationEntityInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -17383,7 +17383,7 @@ impl<
 pub struct NotificationSnoozeAllMutation<'a, T> {
     client: &'a Client,
     snoozed_until_at: chrono::DateTime<chrono::Utc>,
-    input: NotificationEntityInput,
+    input: Box<NotificationEntityInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -17467,7 +17467,7 @@ impl<
 pub struct NotificationUnsnoozeAllMutation<'a, T> {
     client: &'a Client,
     unsnoozed_at: chrono::DateTime<chrono::Utc>,
-    input: NotificationEntityInput,
+    input: Box<NotificationEntityInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -17628,7 +17628,7 @@ impl<
 #[must_use]
 pub struct NotificationArchiveAllMutation<'a, T> {
     client: &'a Client,
-    input: NotificationEntityInput,
+    input: Box<NotificationEntityInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -17780,7 +17780,7 @@ impl<
 #[must_use]
 pub struct NotificationSubscriptionCreateMutation<'a, T> {
     client: &'a Client,
-    input: NotificationSubscriptionCreateInput,
+    input: Box<NotificationSubscriptionCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -17859,7 +17859,7 @@ impl<
 #[must_use]
 pub struct NotificationSubscriptionUpdateMutation<'a, T> {
     client: &'a Client,
-    input: NotificationSubscriptionUpdateInput,
+    input: Box<NotificationSubscriptionUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -18002,7 +18002,7 @@ impl<'a> std::future::IntoFuture for NotificationSubscriptionDeleteMutation<'a> 
 #[must_use]
 pub struct OauthApplicationCreateMutation<'a, T> {
     client: &'a Client,
-    input: OAuthApplicationCreateInput,
+    input: Box<OAuthApplicationCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -18076,7 +18076,7 @@ impl<
 #[must_use]
 pub struct OauthApplicationUpdateMutation<'a, T> {
     client: &'a Client,
-    input: OAuthApplicationUpdateInput,
+    input: Box<OAuthApplicationUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -18407,7 +18407,7 @@ impl<'a> std::future::IntoFuture for OrganizationDomainDeleteMutation<'a> {
 #[must_use]
 pub struct OrganizationInviteCreateMutation<'a, T> {
     client: &'a Client,
-    input: OrganizationInviteCreateInput,
+    input: Box<OrganizationInviteCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -18486,7 +18486,7 @@ impl<
 #[must_use]
 pub struct OrganizationInviteUpdateMutation<'a, T> {
     client: &'a Client,
-    input: OrganizationInviteUpdateInput,
+    input: Box<OrganizationInviteUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -18744,7 +18744,7 @@ impl<'a> std::future::IntoFuture for OrganizationInviteDeleteMutation<'a> {
 #[must_use]
 pub struct ProjectLabelCreateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: ProjectLabelCreateInput,
+    input: Box<ProjectLabelCreateInput>,
     replace_team_labels: Option<bool>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -18832,7 +18832,7 @@ impl<
 #[must_use]
 pub struct ProjectLabelUpdateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: ProjectLabelUpdateInput,
+    input: Box<ProjectLabelUpdateInput>,
     id: String,
     replace_team_labels: Option<bool>,
     _marker: std::marker::PhantomData<fn() -> T>,
@@ -19122,7 +19122,7 @@ impl<
 #[must_use]
 pub struct ProjectMilestoneCreateMutation<'a, T> {
     client: &'a Client,
-    input: ProjectMilestoneCreateInput,
+    input: Box<ProjectMilestoneCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -19196,7 +19196,7 @@ impl<
 #[must_use]
 pub struct ProjectMilestoneUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ProjectMilestoneUpdateInput,
+    input: Box<ProjectMilestoneUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -19328,7 +19328,7 @@ impl<'a> std::future::IntoFuture for ProjectMilestoneDeleteMutation<'a> {
 #[must_use]
 pub struct ProjectMilestoneMoveMutation<'a, T> {
     client: &'a Client,
-    input: ProjectMilestoneMoveInput,
+    input: Box<ProjectMilestoneMoveInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -19406,7 +19406,7 @@ impl<
 #[must_use]
 pub struct ProjectRelationCreateMutation<'a, T> {
     client: &'a Client,
-    input: ProjectRelationCreateInput,
+    input: Box<ProjectRelationCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -19480,7 +19480,7 @@ impl<
 #[must_use]
 pub struct ProjectRelationUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ProjectRelationUpdateInput,
+    input: Box<ProjectRelationUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -19612,7 +19612,7 @@ impl<'a> std::future::IntoFuture for ProjectRelationDeleteMutation<'a> {
 #[must_use]
 pub struct ProjectStatusCreateMutation<'a, T> {
     client: &'a Client,
-    input: ProjectStatusCreateInput,
+    input: Box<ProjectStatusCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -19686,7 +19686,7 @@ impl<
 #[must_use]
 pub struct ProjectStatusUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ProjectStatusUpdateInput,
+    input: Box<ProjectStatusUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -19910,7 +19910,7 @@ impl<
 #[must_use]
 pub struct ProjectUpdateCreateMutation<'a, T> {
     client: &'a Client,
-    input: ProjectUpdateCreateInput,
+    input: Box<ProjectUpdateCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -19984,7 +19984,7 @@ impl<
 #[must_use]
 pub struct ProjectUpdateUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ProjectUpdateUpdateInput,
+    input: Box<ProjectUpdateUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -20339,7 +20339,7 @@ impl<'a> std::future::IntoFuture for CreateProjectUpdateReminderMutationBuilder<
 #[must_use]
 pub struct PushSubscriptionCreateMutation<'a, T> {
     client: &'a Client,
-    input: PushSubscriptionCreateInput,
+    input: Box<PushSubscriptionCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -20486,7 +20486,7 @@ impl<
 #[must_use]
 pub struct ReactionCreateMutation<'a, T> {
     client: &'a Client,
-    input: ReactionCreateInput,
+    input: Box<ReactionCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -20614,7 +20614,7 @@ impl<'a> std::future::IntoFuture for ReactionDeleteMutation<'a> {
 #[must_use]
 pub struct ReleaseNoteCreateMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseNoteCreateInput,
+    input: Box<ReleaseNoteCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -20688,7 +20688,7 @@ impl<
 #[must_use]
 pub struct ReleaseNoteUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseNoteUpdateInput,
+    input: Box<ReleaseNoteUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -20820,7 +20820,7 @@ impl<'a> std::future::IntoFuture for ReleaseNoteDeleteMutation<'a> {
 #[must_use]
 pub struct ReleasePipelineCreateMutation<'a, T> {
     client: &'a Client,
-    input: ReleasePipelineCreateInput,
+    input: Box<ReleasePipelineCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -20894,7 +20894,7 @@ impl<
 #[must_use]
 pub struct ReleasePipelineUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ReleasePipelineUpdateInput,
+    input: Box<ReleasePipelineUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -21191,7 +21191,7 @@ impl<
 #[must_use]
 pub struct ReleaseSyncMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseSyncInput,
+    input: Box<ReleaseSyncInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -21265,7 +21265,7 @@ impl<
 #[must_use]
 pub struct ReleaseCreateMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseCreateInput,
+    input: Box<ReleaseCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -21339,7 +21339,7 @@ impl<
 #[must_use]
 pub struct ReleaseUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseUpdateInput,
+    input: Box<ReleaseUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -21417,7 +21417,7 @@ impl<
 #[must_use]
 pub struct ReleaseCompleteMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseCompleteInput,
+    input: Box<ReleaseCompleteInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -21491,7 +21491,7 @@ impl<
 #[must_use]
 pub struct ReleaseUpdateByPipelineMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseUpdateByPipelineInput,
+    input: Box<ReleaseUpdateByPipelineInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -21784,7 +21784,7 @@ impl<
 #[must_use]
 pub struct ReleaseSyncByAccessKeyMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseSyncInputBase,
+    input: Box<ReleaseSyncInputBase>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -21858,7 +21858,7 @@ impl<
 #[must_use]
 pub struct ReleaseCompleteByAccessKeyMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseCompleteInputBase,
+    input: Box<ReleaseCompleteInputBase>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -21932,7 +21932,7 @@ impl<
 #[must_use]
 pub struct ReleaseUpdateByPipelineByAccessKeyMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseUpdateByPipelineInputBase,
+    input: Box<ReleaseUpdateByPipelineInputBase>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -22012,7 +22012,7 @@ impl<
 #[must_use]
 pub struct ReleaseStageCreateMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseStageCreateInput,
+    input: Box<ReleaseStageCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -22086,7 +22086,7 @@ impl<
 #[must_use]
 pub struct ReleaseStageUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ReleaseStageUpdateInput,
+    input: Box<ReleaseStageUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -22401,7 +22401,7 @@ impl<'a> std::future::IntoFuture for CreateCsvExportReportMutationBuilder<'a> {
 #[must_use]
 pub struct RoadmapCreateMutation<'a, T> {
     client: &'a Client,
-    input: RoadmapCreateInput,
+    input: Box<RoadmapCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -22475,7 +22475,7 @@ impl<
 #[must_use]
 pub struct RoadmapUpdateMutation<'a, T> {
     client: &'a Client,
-    input: RoadmapUpdateInput,
+    input: Box<RoadmapUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -22753,7 +22753,7 @@ impl<'a> std::future::IntoFuture for RoadmapDeleteMutation<'a> {
 #[must_use]
 pub struct RoadmapToProjectCreateMutation<'a, T> {
     client: &'a Client,
-    input: RoadmapToProjectCreateInput,
+    input: Box<RoadmapToProjectCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -22827,7 +22827,7 @@ impl<
 #[must_use]
 pub struct RoadmapToProjectUpdateMutation<'a, T> {
     client: &'a Client,
-    input: RoadmapToProjectUpdateInput,
+    input: Box<RoadmapToProjectUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -23013,7 +23013,7 @@ impl<'a> std::future::IntoFuture for TeamKeyDeleteMutation<'a> {
 #[must_use]
 pub struct TeamMembershipCreateMutation<'a, T> {
     client: &'a Client,
-    input: TeamMembershipCreateInput,
+    input: Box<TeamMembershipCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -23087,7 +23087,7 @@ impl<
 #[must_use]
 pub struct TeamMembershipUpdateMutation<'a, T> {
     client: &'a Client,
-    input: TeamMembershipUpdateInput,
+    input: Box<TeamMembershipUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -23235,7 +23235,7 @@ impl<'a> std::future::IntoFuture for TeamMembershipDeleteMutationBuilder<'a> {
 #[must_use]
 pub struct TeamCreateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: TeamCreateInput,
+    input: Box<TeamCreateInput>,
     copy_settings_from_team_id: Option<String>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -23326,9 +23326,9 @@ impl<
 #[must_use]
 pub struct TeamUpdateMutationBuilder<'a, T> {
     client: &'a Client,
-    input: TeamUpdateInput,
+    input: Box<TeamUpdateInput>,
     id: String,
-    mapping: Option<InheritanceEntityMapping>,
+    mapping: Option<Box<InheritanceEntityMapping>>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -23338,7 +23338,7 @@ impl<
     > TeamUpdateMutationBuilder<'a, T>
 {
     pub fn mapping(mut self, value: InheritanceEntityMapping) -> Self {
-        self.mapping = Some(value);
+        self.mapping = Some(Box::new(value));
         self
     }
     pub fn send(self) -> crate::batch::RequestFuture<'a, T> {
@@ -23616,7 +23616,7 @@ impl<
 #[must_use]
 pub struct TemplateCreateMutation<'a, T> {
     client: &'a Client,
-    input: TemplateCreateInput,
+    input: Box<TemplateCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -23690,7 +23690,7 @@ impl<
 #[must_use]
 pub struct TemplateUpdateMutation<'a, T> {
     client: &'a Client,
-    input: TemplateUpdateInput,
+    input: Box<TemplateUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -23822,7 +23822,7 @@ impl<'a> std::future::IntoFuture for TemplateDeleteMutation<'a> {
 #[must_use]
 pub struct TimeScheduleCreateMutation<'a, T> {
     client: &'a Client,
-    input: TimeScheduleCreateInput,
+    input: Box<TimeScheduleCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -23896,7 +23896,7 @@ impl<
 #[must_use]
 pub struct TimeScheduleUpdateMutation<'a, T> {
     client: &'a Client,
-    input: TimeScheduleUpdateInput,
+    input: Box<TimeScheduleUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -23974,7 +23974,7 @@ impl<
 #[must_use]
 pub struct TimeScheduleUpsertExternalMutation<'a, T> {
     client: &'a Client,
-    input: TimeScheduleUpdateInput,
+    input: Box<TimeScheduleUpdateInput>,
     external_id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -24191,7 +24191,7 @@ impl<
 #[must_use]
 pub struct TriageResponsibilityCreateMutation<'a, T> {
     client: &'a Client,
-    input: TriageResponsibilityCreateInput,
+    input: Box<TriageResponsibilityCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -24270,7 +24270,7 @@ impl<
 #[must_use]
 pub struct TriageResponsibilityUpdateMutation<'a, T> {
     client: &'a Client,
-    input: TriageResponsibilityUpdateInput,
+    input: Box<TriageResponsibilityUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -24413,7 +24413,7 @@ impl<'a> std::future::IntoFuture for TriageResponsibilityDeleteMutation<'a> {
 #[must_use]
 pub struct UserUpdateMutation<'a, T> {
     client: &'a Client,
-    input: UserUpdateInput,
+    input: Box<UserUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -25027,7 +25027,7 @@ impl<'a> std::future::IntoFuture for UserUnlinkFromIdentityProviderMutation<'a> 
 #[must_use]
 pub struct UserSettingsUpdateMutation<'a, T> {
     client: &'a Client,
-    input: UserSettingsUpdateInput,
+    input: Box<UserSettingsUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -25345,7 +25345,7 @@ impl<
 #[must_use]
 pub struct ViewPreferencesCreateMutation<'a, T> {
     client: &'a Client,
-    input: ViewPreferencesCreateInput,
+    input: Box<ViewPreferencesCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -25419,7 +25419,7 @@ impl<
 #[must_use]
 pub struct ViewPreferencesUpdateMutation<'a, T> {
     client: &'a Client,
-    input: ViewPreferencesUpdateInput,
+    input: Box<ViewPreferencesUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -25551,7 +25551,7 @@ impl<'a> std::future::IntoFuture for ViewPreferencesDeleteMutation<'a> {
 #[must_use]
 pub struct WebhookCreateMutation<'a, T> {
     client: &'a Client,
-    input: WebhookCreateInput,
+    input: Box<WebhookCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -25625,7 +25625,7 @@ impl<
 #[must_use]
 pub struct WebhookUpdateMutation<'a, T> {
     client: &'a Client,
-    input: WebhookUpdateInput,
+    input: Box<WebhookUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -25819,7 +25819,7 @@ impl<'a> std::future::IntoFuture for WebhookRotateSecretMutation<'a> {
 #[must_use]
 pub struct WorkflowStateCreateMutation<'a, T> {
     client: &'a Client,
-    input: WorkflowStateCreateInput,
+    input: Box<WorkflowStateCreateInput>,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<
@@ -25893,7 +25893,7 @@ impl<
 #[must_use]
 pub struct WorkflowStateUpdateMutation<'a, T> {
     client: &'a Client,
-    input: WorkflowStateUpdateInput,
+    input: Box<WorkflowStateUpdateInput>,
     id: String,
     _marker: std::marker::PhantomData<fn() -> T>,
 }
@@ -26048,7 +26048,7 @@ pub fn organization_update<
 ) -> OrganizationUpdateMutation<'a, T> {
     OrganizationUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26067,7 +26067,10 @@ pub fn organization_delete<'a>(
     client: &'a Client,
     input: DeleteOrganizationInput,
 ) -> OrganizationDeleteMutation<'a> {
-    OrganizationDeleteMutation { client, input }
+    OrganizationDeleteMutation {
+        client,
+        input: Box::new(input),
+    }
 }
 /// Cancels a scheduled workspace deletion while the deletion process still permits cancellation. Requires workspace-settings permission.
 ///
@@ -26082,7 +26085,10 @@ pub fn organization_start_trial_for_plan<'a>(
     client: &'a Client,
     input: OrganizationStartTrialInput,
 ) -> OrganizationStartTrialForPlanMutation<'a> {
-    OrganizationStartTrialForPlanMutation { client, input }
+    OrganizationStartTrialForPlanMutation {
+        client,
+        input: Box::new(input),
+    }
 }
 /// `DEPRECATED` Starts a trial for the workspace.
 ///
@@ -26104,7 +26110,7 @@ pub fn agent_activity_create<
 ) -> AgentActivityCreateMutation<'a, T> {
     AgentActivityCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26121,7 +26127,7 @@ pub fn agent_session_create_on_comment<
 ) -> AgentSessionCreateOnCommentMutation<'a, T> {
     AgentSessionCreateOnCommentMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26138,7 +26144,7 @@ pub fn agent_session_create_on_issue<
 ) -> AgentSessionCreateOnIssueMutation<'a, T> {
     AgentSessionCreateOnIssueMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26156,7 +26162,7 @@ pub fn agent_session_update_external_url<
 ) -> AgentSessionUpdateExternalUrlMutation<'a, T> {
     AgentSessionUpdateExternalUrlMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -26175,7 +26181,7 @@ pub fn agent_session_update<
 ) -> AgentSessionUpdateMutation<'a, T> {
     AgentSessionUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -26193,7 +26199,7 @@ pub fn agent_skill_create<
 ) -> AgentSkillCreateMutation<'a, T> {
     AgentSkillCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26211,7 +26217,7 @@ pub fn agent_skill_update<
 ) -> AgentSkillUpdateMutation<'a, T> {
     AgentSkillUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -26235,7 +26241,7 @@ pub fn attachment_create<
 ) -> AttachmentCreateMutation<'a, T> {
     AttachmentCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26253,7 +26259,7 @@ pub fn attachment_update<
 ) -> AttachmentUpdateMutation<'a, T> {
     AttachmentUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -26510,7 +26516,10 @@ pub fn email_user_account_auth_challenge<'a>(
     client: &'a Client,
     input: EmailUserAccountAuthChallengeInput,
 ) -> EmailUserAccountAuthChallengeMutation<'a> {
-    EmailUserAccountAuthChallengeMutation { client, input }
+    EmailUserAccountAuthChallengeMutation {
+        client,
+        input: Box::new(input),
+    }
 }
 /// Completes email sign-in using the emailed token and the same clientAuthCode sent with emailUserAccountAuthChallenge. Successful authentication consumes the client binding and sets a session cookie. Use the returned memberships and available or locked workspaces to continue into a workspace; the deprecated token field is not populated. An expired token or a code from a different client cannot complete this flow.
 ///
@@ -26525,7 +26534,7 @@ pub fn email_token_user_account_auth<
 ) -> EmailTokenUserAccountAuthMutation<'a, T> {
     EmailTokenUserAccountAuthMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26542,7 +26551,7 @@ pub fn saml_token_user_account_auth<
 ) -> SamlTokenUserAccountAuthMutation<'a, T> {
     SamlTokenUserAccountAuthMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26559,7 +26568,7 @@ pub fn google_user_account_auth<
 ) -> GoogleUserAccountAuthMutation<'a, T> {
     GoogleUserAccountAuthMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26609,7 +26618,7 @@ pub fn comment_create<
 ) -> CommentCreateMutation<'a, T> {
     CommentCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26623,7 +26632,7 @@ pub fn comment_update<'a, T>(
 ) -> CommentUpdateMutationBuilder<'a, T> {
     CommentUpdateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         id: id.into(),
         skip_edited_at: None,
         _marker: std::marker::PhantomData,
@@ -26673,7 +26682,10 @@ pub fn contact_create<'a>(
     client: &'a Client,
     input: ContactCreateInput,
 ) -> ContactCreateMutation<'a> {
-    ContactCreateMutation { client, input }
+    ContactCreateMutation {
+        client,
+        input: Box::new(input),
+    }
 }
 /// Creates a project in the supplied teams. You can apply a project template to fill in defaults and create its milestones, initial issues, and initiative associations. The new project must have at least one accessible team.
 ///
@@ -26684,7 +26696,7 @@ pub fn project_create<'a, T>(
 ) -> ProjectCreateMutationBuilder<'a, T> {
     ProjectCreateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         ai_conversation_id: None,
         project_draft_id: None,
         slack_channel_name: None,
@@ -26705,7 +26717,7 @@ pub fn project_update<
 ) -> ProjectUpdateMutation<'a, T> {
     ProjectUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -26829,7 +26841,7 @@ pub fn custom_view_create<
 ) -> CustomViewCreateMutation<'a, T> {
     CustomViewCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26847,7 +26859,7 @@ pub fn custom_view_update<
 ) -> CustomViewUpdateMutation<'a, T> {
     CustomViewUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -26871,7 +26883,7 @@ pub fn customer_need_create<
 ) -> CustomerNeedCreateMutation<'a, T> {
     CustomerNeedCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26888,7 +26900,7 @@ pub fn customer_need_create_from_attachment<
 ) -> CustomerNeedCreateFromAttachmentMutation<'a, T> {
     CustomerNeedCreateFromAttachmentMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26902,7 +26914,7 @@ pub fn customer_need_update<'a, T>(
 ) -> CustomerNeedUpdateMutationBuilder<'a, T> {
     CustomerNeedUpdateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         id: id.into(),
         clear_attachment: None,
         _marker: std::marker::PhantomData,
@@ -26968,7 +26980,7 @@ pub fn customer_create<
 ) -> CustomerCreateMutation<'a, T> {
     CustomerCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -26986,7 +26998,7 @@ pub fn customer_update<
 ) -> CustomerUpdateMutation<'a, T> {
     CustomerUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27029,7 +27041,7 @@ pub fn customer_upsert<
 ) -> CustomerUpsertMutation<'a, T> {
     CustomerUpsertMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27063,7 +27075,7 @@ pub fn customer_status_create<
 ) -> CustomerStatusCreateMutation<'a, T> {
     CustomerStatusCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27081,7 +27093,7 @@ pub fn customer_status_update<
 ) -> CustomerStatusUpdateMutation<'a, T> {
     CustomerStatusUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27108,7 +27120,7 @@ pub fn customer_tier_create<
 ) -> CustomerTierCreateMutation<'a, T> {
     CustomerTierCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27126,7 +27138,7 @@ pub fn customer_tier_update<
 ) -> CustomerTierUpdateMutation<'a, T> {
     CustomerTierUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27151,7 +27163,7 @@ pub fn cycle_create<
 ) -> CycleCreateMutation<'a, T> {
     CycleCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27169,7 +27181,7 @@ pub fn cycle_update<
 ) -> CycleUpdateMutation<'a, T> {
     CycleUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27204,7 +27216,7 @@ pub fn cycle_shift_all<
 ) -> CycleShiftAllMutation<'a, T> {
     CycleShiftAllMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27238,7 +27250,7 @@ pub fn document_create<
 ) -> DocumentCreateMutation<'a, T> {
     DocumentCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27256,7 +27268,7 @@ pub fn document_update<
 ) -> DocumentUpdateMutation<'a, T> {
     DocumentUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27322,7 +27334,7 @@ pub fn email_intake_address_create<
 ) -> EmailIntakeAddressCreateMutation<'a, T> {
     EmailIntakeAddressCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27357,7 +27369,7 @@ pub fn email_intake_address_update<
 ) -> EmailIntakeAddressUpdateMutation<'a, T> {
     EmailIntakeAddressUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27387,7 +27399,10 @@ pub fn email_unsubscribe<'a>(
     client: &'a Client,
     input: EmailUnsubscribeInput,
 ) -> EmailUnsubscribeMutation<'a> {
-    EmailUnsubscribeMutation { client, input }
+    EmailUnsubscribeMutation {
+        client,
+        input: Box::new(input),
+    }
 }
 /// Creates a custom emoji from an image already uploaded to Linear. Its name must be unique in the workspace. The current user is recorded as the creator, and the source is user.
 ///
@@ -27402,7 +27417,7 @@ pub fn emoji_create<
 ) -> EmojiCreateMutation<'a, T> {
     EmojiCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27425,7 +27440,7 @@ pub fn entity_external_link_create<
 ) -> EntityExternalLinkCreateMutation<'a, T> {
     EntityExternalLinkCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27443,7 +27458,7 @@ pub fn entity_external_link_update<
 ) -> EntityExternalLinkUpdateMutation<'a, T> {
     EntityExternalLinkUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27464,7 +27479,10 @@ pub fn track_anonymous_event<'a>(
     client: &'a Client,
     input: EventTrackingInput,
 ) -> TrackAnonymousEventMutation<'a> {
-    TrackAnonymousEventMutation { client, input }
+    TrackAnonymousEventMutation {
+        client,
+        input: Box::new(input),
+    }
 }
 /// Creates a sidebar favorite for the authenticated user. If it already exists, updates its position and supplied folder instead.
 ///
@@ -27479,7 +27497,7 @@ pub fn favorite_create<
 ) -> FavoriteCreateMutation<'a, T> {
     FavoriteCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27497,7 +27515,7 @@ pub fn favorite_update<
 ) -> FavoriteUpdateMutation<'a, T> {
     FavoriteUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27576,7 +27594,7 @@ pub fn git_automation_state_create<
 ) -> GitAutomationStateCreateMutation<'a, T> {
     GitAutomationStateCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27594,7 +27612,7 @@ pub fn git_automation_state_update<
 ) -> GitAutomationStateUpdateMutation<'a, T> {
     GitAutomationStateUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27621,7 +27639,7 @@ pub fn git_automation_target_branch_create<
 ) -> GitAutomationTargetBranchCreateMutation<'a, T> {
     GitAutomationTargetBranchCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27639,7 +27657,7 @@ pub fn git_automation_target_branch_update<
 ) -> GitAutomationTargetBranchUpdateMutation<'a, T> {
     GitAutomationTargetBranchUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27666,7 +27684,7 @@ pub fn initiative_create<
 ) -> InitiativeCreateMutation<'a, T> {
     InitiativeCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27684,7 +27702,7 @@ pub fn initiative_update<
 ) -> InitiativeUpdateMutation<'a, T> {
     InitiativeUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27780,7 +27798,7 @@ pub fn initiative_label_create<
 ) -> InitiativeLabelCreateMutation<'a, T> {
     InitiativeLabelCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27798,7 +27816,7 @@ pub fn initiative_label_update<
 ) -> InitiativeLabelUpdateMutation<'a, T> {
     InitiativeLabelUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27859,7 +27877,7 @@ pub fn initiative_relation_create<
 ) -> InitiativeRelationCreateMutation<'a, T> {
     InitiativeRelationCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27877,7 +27895,7 @@ pub fn initiative_relation_update<
 ) -> InitiativeRelationUpdateMutation<'a, T> {
     InitiativeRelationUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27904,7 +27922,7 @@ pub fn initiative_to_project_create<
 ) -> InitiativeToProjectCreateMutation<'a, T> {
     InitiativeToProjectCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27922,7 +27940,7 @@ pub fn initiative_to_project_update<
 ) -> InitiativeToProjectUpdateMutation<'a, T> {
     InitiativeToProjectUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -27949,7 +27967,7 @@ pub fn initiative_update_create<
 ) -> InitiativeUpdateCreateMutation<'a, T> {
     InitiativeUpdateCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -27967,7 +27985,7 @@ pub fn initiative_update_update<
 ) -> InitiativeUpdateUpdateMutation<'a, T> {
     InitiativeUpdateUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -28026,7 +28044,10 @@ pub fn integration_request<'a>(
     client: &'a Client,
     input: IntegrationRequestInput,
 ) -> IntegrationRequestMutation<'a> {
-    IntegrationRequestMutation { client, input }
+    IntegrationRequestMutation {
+        client,
+        input: Box::new(input),
+    }
 }
 /// Creates the workspace's GitHub commit integration and returns its webhook secret. Use the secret when configuring the webhook in GitHub; creating this record alone does not configure GitHub to send events.
 ///
@@ -28229,7 +28250,7 @@ pub fn airbyte_integration_connect<
 ) -> AirbyteIntegrationConnectMutation<'a, T> {
     AirbyteIntegrationConnectMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28307,7 +28328,7 @@ pub fn integration_intercom_settings_update<
 ) -> IntegrationIntercomSettingsUpdateMutation<'a, T> {
     IntegrationIntercomSettingsUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28765,7 +28786,7 @@ pub fn integration_template_create<
 ) -> IntegrationTemplateCreateMutation<'a, T> {
     IntegrationTemplateCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28791,7 +28812,7 @@ pub fn integrations_settings_create<
 ) -> IntegrationsSettingsCreateMutation<'a, T> {
     IntegrationsSettingsCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -28809,7 +28830,7 @@ pub fn integrations_settings_update<
 ) -> IntegrationsSettingsUpdateMutation<'a, T> {
     IntegrationsSettingsUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -28965,7 +28986,7 @@ pub fn issue_import_update<
 ) -> IssueImportUpdateMutation<'a, T> {
     IssueImportUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -28979,7 +29000,7 @@ pub fn issue_label_create<'a, T>(
 ) -> IssueLabelCreateMutationBuilder<'a, T> {
     IssueLabelCreateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         replace_team_labels: None,
         _marker: std::marker::PhantomData,
     }
@@ -28994,7 +29015,7 @@ pub fn issue_label_update<'a, T>(
 ) -> IssueLabelUpdateMutationBuilder<'a, T> {
     IssueLabelUpdateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         id: id.into(),
         replace_team_labels: None,
         _marker: std::marker::PhantomData,
@@ -29049,7 +29070,7 @@ pub fn issue_relation_create<'a, T>(
 ) -> IssueRelationCreateMutationBuilder<'a, T> {
     IssueRelationCreateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         override_created_at: None,
         _marker: std::marker::PhantomData,
     }
@@ -29068,7 +29089,7 @@ pub fn issue_relation_update<
 ) -> IssueRelationUpdateMutation<'a, T> {
     IssueRelationUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29095,7 +29116,7 @@ pub fn issue_create<
 ) -> IssueCreateMutation<'a, T> {
     IssueCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29112,7 +29133,7 @@ pub fn issue_batch_create<
 ) -> IssueBatchCreateMutation<'a, T> {
     IssueBatchCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29130,7 +29151,7 @@ pub fn issue_update<
 ) -> IssueUpdateMutation<'a, T> {
     IssueUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29149,7 +29170,7 @@ pub fn issue_batch_update<
 ) -> IssueBatchUpdateMutation<'a, T> {
     IssueBatchUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         ids,
         _marker: std::marker::PhantomData,
     }
@@ -29354,7 +29375,7 @@ pub fn issue_to_release_create<
 ) -> IssueToReleaseCreateMutation<'a, T> {
     IssueToReleaseCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29394,7 +29415,7 @@ pub fn jira_project_batch_migrate<
 ) -> JiraProjectBatchMigrateMutation<'a, T> {
     JiraProjectBatchMigrateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29412,7 +29433,7 @@ pub fn notification_update<
 ) -> NotificationUpdateMutation<'a, T> {
     NotificationUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29431,7 +29452,7 @@ pub fn inbox_notification_update<
 ) -> InboxNotificationUpdateMutation<'a, T> {
     InboxNotificationUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29451,7 +29472,7 @@ pub fn notification_mark_read_all<
     NotificationMarkReadAllMutation {
         client,
         read_at,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29468,7 +29489,7 @@ pub fn notification_mark_unread_all<
 ) -> NotificationMarkUnreadAllMutation<'a, T> {
     NotificationMarkUnreadAllMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29487,7 +29508,7 @@ pub fn notification_snooze_all<
     NotificationSnoozeAllMutation {
         client,
         snoozed_until_at,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29506,7 +29527,7 @@ pub fn notification_unsnooze_all<
     NotificationUnsnoozeAllMutation {
         client,
         unsnoozed_at,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29540,7 +29561,7 @@ pub fn notification_archive_all<
 ) -> NotificationArchiveAllMutation<'a, T> {
     NotificationArchiveAllMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29574,7 +29595,7 @@ pub fn notification_subscription_create<
 ) -> NotificationSubscriptionCreateMutation<'a, T> {
     NotificationSubscriptionCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29592,7 +29613,7 @@ pub fn notification_subscription_update<
 ) -> NotificationSubscriptionUpdateMutation<'a, T> {
     NotificationSubscriptionUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29620,7 +29641,7 @@ pub fn oauth_application_create<
 ) -> OauthApplicationCreateMutation<'a, T> {
     OauthApplicationCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29638,7 +29659,7 @@ pub fn oauth_application_update<
 ) -> OauthApplicationUpdateMutation<'a, T> {
     OauthApplicationUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29692,7 +29713,7 @@ pub fn organization_invite_create<
 ) -> OrganizationInviteCreateMutation<'a, T> {
     OrganizationInviteCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29710,7 +29731,7 @@ pub fn organization_invite_update<
 ) -> OrganizationInviteUpdateMutation<'a, T> {
     OrganizationInviteUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29751,7 +29772,7 @@ pub fn project_label_create<'a, T>(
 ) -> ProjectLabelCreateMutationBuilder<'a, T> {
     ProjectLabelCreateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         replace_team_labels: None,
         _marker: std::marker::PhantomData,
     }
@@ -29766,7 +29787,7 @@ pub fn project_label_update<'a, T>(
 ) -> ProjectLabelUpdateMutationBuilder<'a, T> {
     ProjectLabelUpdateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         id: id.into(),
         replace_team_labels: None,
         _marker: std::marker::PhantomData,
@@ -29825,7 +29846,7 @@ pub fn project_milestone_create<
 ) -> ProjectMilestoneCreateMutation<'a, T> {
     ProjectMilestoneCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29843,7 +29864,7 @@ pub fn project_milestone_update<
 ) -> ProjectMilestoneUpdateMutation<'a, T> {
     ProjectMilestoneUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29871,7 +29892,7 @@ pub fn project_milestone_move<
 ) -> ProjectMilestoneMoveMutation<'a, T> {
     ProjectMilestoneMoveMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29889,7 +29910,7 @@ pub fn project_relation_create<
 ) -> ProjectRelationCreateMutation<'a, T> {
     ProjectRelationCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29907,7 +29928,7 @@ pub fn project_relation_update<
 ) -> ProjectRelationUpdateMutation<'a, T> {
     ProjectRelationUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -29934,7 +29955,7 @@ pub fn project_status_create<
 ) -> ProjectStatusCreateMutation<'a, T> {
     ProjectStatusCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -29952,7 +29973,7 @@ pub fn project_status_update<
 ) -> ProjectStatusUpdateMutation<'a, T> {
     ProjectStatusUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30004,7 +30025,7 @@ pub fn project_update_create<
 ) -> ProjectUpdateCreateMutation<'a, T> {
     ProjectUpdateCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30022,7 +30043,7 @@ pub fn project_update_update<
 ) -> ProjectUpdateUpdateMutation<'a, T> {
     ProjectUpdateUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30097,7 +30118,7 @@ pub fn push_subscription_create<
 ) -> PushSubscriptionCreateMutation<'a, T> {
     PushSubscriptionCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30131,7 +30152,7 @@ pub fn reaction_create<
 ) -> ReactionCreateMutation<'a, T> {
     ReactionCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30154,7 +30175,7 @@ pub fn release_note_create<
 ) -> ReleaseNoteCreateMutation<'a, T> {
     ReleaseNoteCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30172,7 +30193,7 @@ pub fn release_note_update<
 ) -> ReleaseNoteUpdateMutation<'a, T> {
     ReleaseNoteUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30196,7 +30217,7 @@ pub fn release_pipeline_create<
 ) -> ReleasePipelineCreateMutation<'a, T> {
     ReleasePipelineCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30214,7 +30235,7 @@ pub fn release_pipeline_update<
 ) -> ReleasePipelineUpdateMutation<'a, T> {
     ReleasePipelineUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30283,7 +30304,7 @@ pub fn release_sync<
 ) -> ReleaseSyncMutation<'a, T> {
     ReleaseSyncMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30300,7 +30321,7 @@ pub fn release_create<
 ) -> ReleaseCreateMutation<'a, T> {
     ReleaseCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30318,7 +30339,7 @@ pub fn release_update<
 ) -> ReleaseUpdateMutation<'a, T> {
     ReleaseUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30336,7 +30357,7 @@ pub fn release_complete<
 ) -> ReleaseCompleteMutation<'a, T> {
     ReleaseCompleteMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30353,7 +30374,7 @@ pub fn release_update_by_pipeline<
 ) -> ReleaseUpdateByPipelineMutation<'a, T> {
     ReleaseUpdateByPipelineMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30421,7 +30442,7 @@ pub fn release_sync_by_access_key<
 ) -> ReleaseSyncByAccessKeyMutation<'a, T> {
     ReleaseSyncByAccessKeyMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30438,7 +30459,7 @@ pub fn release_complete_by_access_key<
 ) -> ReleaseCompleteByAccessKeyMutation<'a, T> {
     ReleaseCompleteByAccessKeyMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30455,7 +30476,7 @@ pub fn release_update_by_pipeline_by_access_key<
 ) -> ReleaseUpdateByPipelineByAccessKeyMutation<'a, T> {
     ReleaseUpdateByPipelineByAccessKeyMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30472,7 +30493,7 @@ pub fn release_stage_create<
 ) -> ReleaseStageCreateMutation<'a, T> {
     ReleaseStageCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30490,7 +30511,7 @@ pub fn release_stage_update<
 ) -> ReleaseStageUpdateMutation<'a, T> {
     ReleaseStageUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30555,7 +30576,7 @@ pub fn roadmap_create<
 ) -> RoadmapCreateMutation<'a, T> {
     RoadmapCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30574,7 +30595,7 @@ pub fn roadmap_update<
 ) -> RoadmapUpdateMutation<'a, T> {
     RoadmapUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30635,7 +30656,7 @@ pub fn roadmap_to_project_create<
 ) -> RoadmapToProjectCreateMutation<'a, T> {
     RoadmapToProjectCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30653,7 +30674,7 @@ pub fn roadmap_to_project_update<
 ) -> RoadmapToProjectUpdateMutation<'a, T> {
     RoadmapToProjectUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30686,7 +30707,7 @@ pub fn team_membership_create<
 ) -> TeamMembershipCreateMutation<'a, T> {
     TeamMembershipCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30704,7 +30725,7 @@ pub fn team_membership_update<
 ) -> TeamMembershipUpdateMutation<'a, T> {
     TeamMembershipUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30731,7 +30752,7 @@ pub fn team_create<'a, T>(
 ) -> TeamCreateMutationBuilder<'a, T> {
     TeamCreateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         copy_settings_from_team_id: None,
         _marker: std::marker::PhantomData,
     }
@@ -30746,7 +30767,7 @@ pub fn team_update<'a, T>(
 ) -> TeamUpdateMutationBuilder<'a, T> {
     TeamUpdateMutationBuilder {
         client,
-        input,
+        input: Box::new(input),
         id: id.into(),
         mapping: None,
         _marker: std::marker::PhantomData,
@@ -30805,7 +30826,7 @@ pub fn template_create<
 ) -> TemplateCreateMutation<'a, T> {
     TemplateCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30823,7 +30844,7 @@ pub fn template_update<
 ) -> TemplateUpdateMutation<'a, T> {
     TemplateUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30847,7 +30868,7 @@ pub fn time_schedule_create<
 ) -> TimeScheduleCreateMutation<'a, T> {
     TimeScheduleCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30865,7 +30886,7 @@ pub fn time_schedule_update<
 ) -> TimeScheduleUpdateMutation<'a, T> {
     TimeScheduleUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30884,7 +30905,7 @@ pub fn time_schedule_upsert_external<
 ) -> TimeScheduleUpsertExternalMutation<'a, T> {
     TimeScheduleUpsertExternalMutation {
         client,
-        input,
+        input: Box::new(input),
         external_id,
         _marker: std::marker::PhantomData,
     }
@@ -30925,7 +30946,7 @@ pub fn triage_responsibility_create<
 ) -> TriageResponsibilityCreateMutation<'a, T> {
     TriageResponsibilityCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -30943,7 +30964,7 @@ pub fn triage_responsibility_update<
 ) -> TriageResponsibilityUpdateMutation<'a, T> {
     TriageResponsibilityUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -30971,7 +30992,7 @@ pub fn user_update<
 ) -> UserUpdateMutation<'a, T> {
     UserUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -31091,7 +31112,7 @@ pub fn user_settings_update<
 ) -> UserSettingsUpdateMutation<'a, T> {
     UserSettingsUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -31155,7 +31176,7 @@ pub fn view_preferences_create<
 ) -> ViewPreferencesCreateMutation<'a, T> {
     ViewPreferencesCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31173,7 +31194,7 @@ pub fn view_preferences_update<
 ) -> ViewPreferencesUpdateMutation<'a, T> {
     ViewPreferencesUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -31200,7 +31221,7 @@ pub fn webhook_create<
 ) -> WebhookCreateMutation<'a, T> {
     WebhookCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31218,7 +31239,7 @@ pub fn webhook_update<
 ) -> WebhookUpdateMutation<'a, T> {
     WebhookUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }
@@ -31251,7 +31272,7 @@ pub fn workflow_state_create<
 ) -> WorkflowStateCreateMutation<'a, T> {
     WorkflowStateCreateMutation {
         client,
-        input,
+        input: Box::new(input),
         _marker: std::marker::PhantomData,
     }
 }
@@ -31269,7 +31290,7 @@ pub fn workflow_state_update<
 ) -> WorkflowStateUpdateMutation<'a, T> {
     WorkflowStateUpdateMutation {
         client,
-        input,
+        input: Box::new(input),
         id,
         _marker: std::marker::PhantomData,
     }

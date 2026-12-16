@@ -22,7 +22,7 @@ mod telemetry;
 pub mod time_scalars;
 
 // Re-export key types at crate root for convenience.
-pub use auth::{AuthScheme, Credential, StaticToken, TokenProvider};
+pub use auth::{AuthScheme, BoxFuture, Credential, StaticToken, TokenProvider};
 pub use batch::{Batch, BatchResult, Handle, MutationKind, QueryKind, RequestFuture};
 pub use client::{http_client_builder, Client};
 pub use endpoints::Endpoints;

@@ -22,6 +22,10 @@ pub struct ArgInfo {
     pub is_required: bool,
     /// `String`/`ID`: constructor parameters and setters take `impl Into<…>`.
     pub is_string_type: bool,
+    /// An input object held as is (not in a `Vec`): a builder or request struct
+    /// stores it as `Box<T>`, so the request stays small whatever the input's size
+    /// (an `IssueFilter` is several KB). Parameters and setters still take `T`.
+    pub boxed: bool,
 }
 
 /// How list arguments of enum or input-object type are typed.
@@ -49,6 +53,7 @@ pub fn classify_args(
         .map(|arg| {
             let base = arg.ty.base_name();
             let is_scalar = matches!(type_kind_map.get(base), Some(TypeKind::Scalar));
+            let is_input = matches!(type_kind_map.get(base), Some(TypeKind::InputObject));
             let rust_inner_type = if is_scalar || named_lists == NamedLists::Vec {
                 resolve_arg_inner(&arg.ty)
             } else {
@@ -61,9 +66,30 @@ pub fn classify_args(
                 gql_type_str: gql_type_string(&arg.ty),
                 is_required: matches!(arg.ty, GqlType::NonNull(_)),
                 is_string_type: matches!(base, "String" | "ID"),
+                boxed: is_input && (named_lists == NamedLists::Single || !is_list(&arg.ty)),
             }
         })
         .collect()
+}
+
+/// Whether a type is a list (possibly non-null).
+fn is_list(ty: &GqlType) -> bool {
+    match ty {
+        GqlType::List(_) => true,
+        GqlType::NonNull(inner) => is_list(inner),
+        GqlType::Named(_) => false,
+    }
+}
+
+/// The type a request stores an argument as: `Box<T>` for a boxed input object,
+/// else the argument's own type.
+fn stored_type(a: &ArgInfo) -> TokenStream {
+    let ty = &a.rust_inner_type;
+    if a.boxed {
+        quote! { Box<#ty> }
+    } else {
+        quote! { #ty }
+    }
 }
 
 /// The Rust type of an argument, without nullability.
@@ -96,8 +122,10 @@ pub fn needs_builder(args: &[ArgInfo]) -> bool {
 pub struct DirectParts {
     /// `name: Type` parameters, in schema order.
     pub params: Vec<TokenStream>,
-    /// The parameter names, to forward the call (and initialize the struct).
+    /// The parameter names, to forward the call.
     pub call_args: Vec<TokenStream>,
+    /// The struct's field initializers (`input: Box::new(input)` for a boxed one).
+    pub field_inits: Vec<TokenStream>,
 }
 
 pub fn direct_parts(args: &[ArgInfo]) -> DirectParts {
@@ -115,6 +143,17 @@ pub fn direct_parts(args: &[ArgInfo]) -> DirectParts {
             .map(|a| {
                 let name = &a.param_name;
                 quote! { #name }
+            })
+            .collect(),
+        field_inits: args
+            .iter()
+            .map(|a| {
+                let name = &a.param_name;
+                if a.boxed {
+                    quote! { #name: Box::new(#name) }
+                } else {
+                    quote! { #name }
+                }
             })
             .collect(),
     }
@@ -181,12 +220,12 @@ pub fn builder_parts(args: &[ArgInfo]) -> BuilderParts {
     let mut struct_fields = Vec::new();
     for a in &required {
         let name = &a.param_name;
-        let ty = &a.rust_inner_type;
+        let ty = stored_type(a);
         struct_fields.push(quote! { #name: #ty });
     }
     for a in &optional {
         let name = &a.param_name;
-        let ty = &a.rust_inner_type;
+        let ty = stored_type(a);
         struct_fields.push(quote! { #name: Option<#ty> });
     }
 
@@ -203,9 +242,14 @@ pub fn builder_parts(args: &[ArgInfo]) -> BuilderParts {
                     }
                 }
             } else {
+                let value = if a.boxed {
+                    quote! { Box::new(value) }
+                } else {
+                    quote! { value }
+                };
                 quote! {
                     pub fn #name(mut self, value: #ty) -> Self {
-                        self.#name = Some(value);
+                        self.#name = Some(#value);
                         self
                     }
                 }
@@ -231,6 +275,8 @@ pub fn builder_parts(args: &[ArgInfo]) -> BuilderParts {
         let name = &a.param_name;
         if a.is_string_type {
             field_inits.push(quote! { #name: #name.into() });
+        } else if a.boxed {
+            field_inits.push(quote! { #name: Box::new(#name) });
         } else {
             field_inits.push(quote! { #name });
         }
