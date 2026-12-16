@@ -186,6 +186,37 @@ pub struct BuilderParts {
     pub call_args: Vec<TokenStream>,
 }
 
+/// `let mut map = …;` from a builder's `self`: required arguments always, optional
+/// ones when set. `local` names an optional argument read from a local
+/// `Option<…>` of the same name instead of `self` (a connection's `after`, which
+/// `fetch` takes as a parameter).
+pub fn builder_variables(args: &[ArgInfo], local: Option<&str>) -> TokenStream {
+    let required_inserts = args.iter().filter(|a| a.is_required).map(|a| {
+        let gql_name = &a.gql_name;
+        let name = &a.param_name;
+        quote! { map.insert(#gql_name.to_string(), serde_json::json!(self.#name)); }
+    });
+    let optional_inserts = args.iter().filter(|a| !a.is_required).map(|a| {
+        let gql_name = &a.gql_name;
+        let name = &a.param_name;
+        let source = if local == Some(a.gql_name.as_str()) {
+            quote! { #name }
+        } else {
+            quote! { self.#name }
+        };
+        quote! {
+            if let Some(ref v) = #source {
+                map.insert(#gql_name.to_string(), serde_json::json!(v));
+            }
+        }
+    });
+    quote! {
+        let mut map = serde_json::Map::new();
+        #(#required_inserts)*
+        #(#optional_inserts)*
+    }
+}
+
 pub fn builder_parts(args: &[ArgInfo]) -> BuilderParts {
     let required: Vec<&ArgInfo> = args.iter().filter(|a| a.is_required).collect();
     let optional: Vec<&ArgInfo> = args.iter().filter(|a| !a.is_required).collect();
@@ -225,25 +256,7 @@ pub fn builder_parts(args: &[ArgInfo]) -> BuilderParts {
         })
         .collect();
 
-    let required_inserts = required.iter().map(|a| {
-        let gql_name = &a.gql_name;
-        let name = &a.param_name;
-        quote! { map.insert(#gql_name.to_string(), serde_json::json!(self.#name)); }
-    });
-    let optional_inserts = optional.iter().map(|a| {
-        let gql_name = &a.gql_name;
-        let name = &a.param_name;
-        quote! {
-            if let Some(ref v) = self.#name {
-                map.insert(#gql_name.to_string(), serde_json::json!(v));
-            }
-        }
-    });
-    let build_variables = quote! {
-        let mut map = serde_json::Map::new();
-        #(#required_inserts)*
-        #(#optional_inserts)*
-    };
+    let build_variables = builder_variables(args, None);
 
     let constructor_params = required
         .iter()

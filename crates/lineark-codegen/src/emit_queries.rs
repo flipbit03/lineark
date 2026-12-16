@@ -57,7 +57,7 @@ pub fn emit(
         use crate::client::Client;
         use crate::error::LinearError;
         use crate::field_selection::GraphQLFields;
-        use crate::pagination::Connection;
+        use crate::pagination::{Collected, Connection, Pages};
         use serde::de::DeserializeOwned;
         use super::enums::*;
         use super::inputs::*;
@@ -356,10 +356,18 @@ fn emit_builder_query(
     // ── send() return type and body ──
     let query_build = query_build_tokens(field, args, shape, quote! { self.client });
     let send_return_type = &shape.return_type;
-    let send_body = quote! {
-        #build_variables
-        #query_build
+    let execute = quote! {
         self.client.execute_at::<#send_return_type>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
+    };
+    let paging = connection_paging(field, args, shape);
+    let send_body = if paging.is_some() {
+        quote! { self.fetch(self.after.clone()).await }
+    } else {
+        quote! {
+            #build_variables
+            #query_build
+            #execute
+        }
     };
 
     // ── Builder struct + impl ──
@@ -375,16 +383,29 @@ fn emit_builder_query(
         }
     };
 
+    let paging_doc = if paging.is_some() {
+        quote! {
+            ///
+            /// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+            /// the cursors and returns every node up to `cap`, and
+            /// [`.pages()`](Self::pages) returns the pages one at a time.
+        }
+    } else {
+        quote! {}
+    };
     let builder_tokens = quote! {
         #builder_doc
         ///
         /// Use setter methods to configure optional parameters, then call
         /// [`.send()`](Self::send) to execute the query.
+        #paging_doc
         #[must_use]
         pub struct #builder_name<'a, T> {
             client: &'a Client,
             #(#struct_fields,)*
-            _marker: std::marker::PhantomData<T>,
+            // `fn() -> T`: the builder holds no `T`, so it is `Send` and `Sync`
+            // whatever `T` is (the futures of `all()` and `pages()` borrow it).
+            _marker: std::marker::PhantomData<fn() -> T>,
         }
 
         impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>> #builder_name<'a, T> {
@@ -395,6 +416,60 @@ fn emit_builder_query(
             }
         }
     };
+    let paging_tokens = match &paging {
+        None => quote! {},
+        Some(ConnectionPaging { backward }) => {
+            let fetch_variables = emit_args::builder_variables(args, Some("after"));
+            let backward = if backward.is_empty() {
+                quote! { false }
+            } else {
+                quote! { #(self.#backward.is_some())||* }
+            };
+            quote! {
+                impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>> #builder_name<'a, T> {
+                    /// One page: the builder's arguments, with `after` in place of its own.
+                    async fn fetch(&self, after: Option<String>) -> Result<#send_return_type, LinearError> {
+                        #fetch_variables
+                        #query_build
+                        #execute
+                    }
+                }
+
+                impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident> + Send> #builder_name<'a, T> {
+                    /// Every node, following cursors from the builder's `after`, up to
+                    /// `cap` nodes. Each request asks for the builder's `first` (else
+                    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+                    /// while more nodes existed. Forward only: with `last` or `before`
+                    /// set it returns [`LinearError::Internal`] without a request.
+                    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+                        crate::pagination::collect_all(self, cap).await
+                    }
+
+                    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+                    pub fn pages(self) -> Pages<Self> {
+                        Pages::new(self)
+                    }
+                }
+
+                impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident> + Send> crate::pagination::PageSource for #builder_name<'a, T> {
+                    type Node = T;
+
+                    fn backward(&self) -> bool {
+                        #backward
+                    }
+
+                    fn start_cursor(&self) -> Option<String> {
+                        self.after.clone()
+                    }
+
+                    fn fetch_page(&self, after: Option<String>) -> impl std::future::Future<Output = Result<#send_return_type, LinearError>> + Send + '_ {
+                        self.fetch(after)
+                    }
+                }
+            }
+        }
+    };
+    let builder_tokens = quote! { #builder_tokens #paging_tokens };
 
     // ── Standalone factory function ──
     let standalone_fn = quote! {
@@ -423,6 +498,49 @@ fn emit_builder_query(
         client_method,
     }
 }
+
+/// What a connection builder's `all()` / `pages()` need from its arguments.
+struct ConnectionPaging {
+    /// The backward-paging arguments it has (`last`, `before`).
+    backward: Vec<proc_macro2::Ident>,
+}
+
+/// `Some` for a connection query that can page forward (it has an optional `after`),
+/// which gets `fetch`, `all`, `pages` and a `PageSource` impl. Panics if one of its
+/// arguments would shadow those methods.
+fn connection_paging(
+    field: &FieldDef,
+    args: &[ArgInfo],
+    shape: &QueryShape,
+) -> Option<ConnectionPaging> {
+    if !shape.is_connection {
+        return None;
+    }
+    for a in args {
+        let name = a.param_name.to_string();
+        if PAGING_METHODS.contains(&name.as_str()) {
+            panic!(
+                "query `{}`: argument `{}` would shadow the connection builder's `{}()`",
+                field.name, a.gql_name, name
+            );
+        }
+    }
+    let has_after = args
+        .iter()
+        .any(|a| a.gql_name == "after" && !a.is_required && a.is_string_type);
+    if !has_after {
+        return None;
+    }
+    let backward = args
+        .iter()
+        .filter(|a| !a.is_required && (a.gql_name == "last" || a.gql_name == "before"))
+        .map(|a| a.param_name.clone())
+        .collect();
+    Some(ConnectionPaging { backward })
+}
+
+/// The methods a connection builder gets besides its setters and `send`.
+const PAGING_METHODS: &[&str] = &["all", "pages", "fetch"];
 
 /// The builder type of a root query with optional arguments: `IssuesQueryBuilder`.
 pub fn query_builder_name(rust_name: &str) -> String {
@@ -572,5 +690,81 @@ mod tests {
     )]
     fn empty_selection_panics_with_operation_name() {
         emit_one("suggestions");
+    }
+
+    const PAGING_SCHEMA: &str = r#"
+        type PageInfo { hasNextPage: Boolean! endCursor: String }
+        type Issue { id: ID! title: String }
+        type IssueConnection { nodes: [Issue!]! pageInfo: PageInfo! }
+        type Query {
+            issues(before: String, after: String, first: Int, last: Int): IssueConnection!
+            inbox(first: Int, after: String): IssueConnection!
+            unpaged(first: Int): IssueConnection!
+            shadowing(after: String, all: Boolean): IssueConnection!
+        }
+    "#;
+
+    fn emit_paging(name: &str) -> String {
+        let schema = parser::parse(PAGING_SCHEMA);
+        let allowed: HashSet<String> = [name.to_string()].into();
+        let result = emit(
+            &schema.query_fields,
+            &allowed,
+            &HashMap::new(),
+            &schema.objects,
+            &schema.type_kind_map,
+        );
+        let code = result.queries_tokens.to_string();
+        syn::parse_file(&code).expect("emitted queries parse");
+        code
+    }
+
+    #[test]
+    fn connection_with_after_pages() {
+        let code = emit_paging("issues");
+        assert!(
+            code.contains("crate :: pagination :: PageSource for IssuesQueryBuilder"),
+            "{code}"
+        );
+        assert!(
+            code.contains("pub async fn all (self , cap : usize)"),
+            "{code}"
+        );
+        assert!(
+            code.contains("pub fn pages (self) -> Pages < Self >"),
+            "{code}"
+        );
+        // `send` is the first page of `fetch`, which reads `after` from its parameter.
+        assert!(
+            code.contains("self . fetch (self . after . clone ()) . await"),
+            "{code}"
+        );
+        assert!(code.contains("if let Some (ref v) = after {"), "{code}");
+        assert!(
+            code.contains("self . before . is_some () || self . last . is_some ()"),
+            "{code}"
+        );
+    }
+
+    #[test]
+    fn connection_without_backward_arguments_never_pages_backward() {
+        let code = emit_paging("inbox");
+        assert!(
+            code.contains("fn backward (& self) -> bool { false }"),
+            "{code}"
+        );
+    }
+
+    #[test]
+    fn connection_without_after_does_not_page() {
+        let code = emit_paging("unpaged");
+        assert!(!code.contains("PageSource"), "{code}");
+        assert!(!code.contains("fn fetch"), "{code}");
+    }
+
+    #[test]
+    #[should_panic(expected = "query `shadowing`: argument `all` would shadow")]
+    fn argument_named_like_a_paging_method_panics() {
+        emit_paging("shadowing");
     }
 }

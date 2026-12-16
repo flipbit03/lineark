@@ -241,23 +241,14 @@ async fn fetch_issue_comments(
 ) -> anyhow::Result<Vec<CommentRow>> {
     let filter: CommentFilter =
         filter(serde_json::json!({ "issue": { "id": { "eq": issue_id } } }))?;
-    let mut comments = Vec::new();
-    let mut after: Option<String> = None;
-    loop {
-        let mut query = client
-            .comments::<CommentRow>()
-            .filter(filter.clone())
-            .first(page_size);
-        if let Some(cursor) = after.take() {
-            query = query.after(cursor);
-        }
-        let conn = query.send().await.map_err(anyhow::Error::from)?;
-        comments.extend(conn.nodes);
-        match conn.page_info.end_cursor {
-            Some(cursor) if conn.page_info.has_next_page => after = Some(cursor),
-            _ => break,
-        }
-    }
+    let mut comments = client
+        .comments::<CommentRow>()
+        .filter(filter)
+        .first(page_size)
+        .all(usize::MAX)
+        .await
+        .map_err(anyhow::Error::from)?
+        .nodes;
     // Ties (same millisecond) fall back to the id, so the order is stable.
     comments.sort_by(|a, b| {
         a.created_at

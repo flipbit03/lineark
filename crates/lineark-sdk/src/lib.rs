@@ -33,7 +33,7 @@ pub use field_selection::PossibleType;
 pub use field_update::MaybeUndefined;
 pub use lineark_derive::GraphQLFields;
 pub use oauth::{ClientCredentials, FileTokenStore, StoredToken, TokenStore};
-pub use pagination::{Connection, PageInfo};
+pub use pagination::{Collected, Connection, PageInfo, Pages};
 pub use rate_limit::RateLimitInfo;
 /// The reqwest version lineark uses, to build a client for [`Client::with_http_client`].
 pub use reqwest;

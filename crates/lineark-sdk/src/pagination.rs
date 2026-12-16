@@ -6,9 +6,17 @@
 //! Both implement [`GraphQLFields`], so a lean type can hold a nested
 //! connection: `#[graphql(nested)] labels: Connection<LabelRow>` selects
 //! `labels { nodes { … } pageInfo { … } }`.
+//!
+//! Every generated connection builder (`client.issues()`, `client.comments()`, …)
+//! also reads past the first page: `.all(cap)` returns every node up to `cap` as a
+//! [`Collected`], and `.pages()` hands out one page at a time as [`Pages`]. Both
+//! page forward with `after`, starting from the builder's own `after`, and each
+//! request asks for the builder's `first` (else Linear's default, 50).
 
+use crate::error::LinearError;
 use crate::field_selection::{ConnectionOf, GraphQLFields};
 use serde::{Deserialize, Serialize};
+use std::future::Future;
 
 /// Relay-style page info for cursor-based pagination.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -18,6 +26,18 @@ pub struct PageInfo {
     pub end_cursor: Option<String>,
     pub has_previous_page: Option<bool>,
     pub start_cursor: Option<String>,
+}
+
+impl PageInfo {
+    /// The cursor of the next page: `end_cursor` when `has_next_page`, else `None`
+    /// (the last page, or a page without a cursor).
+    pub fn next_cursor(&self) -> Option<&str> {
+        if self.has_next_page {
+            self.end_cursor.as_deref()
+        } else {
+            None
+        }
+    }
 }
 
 /// Selects all four fields, so both forward (`after`) and backward (`before`)
@@ -79,6 +99,143 @@ where
     fn arguments() -> Vec<crate::field_selection::Argument> {
         T::arguments()
     }
+}
+
+/// The nodes `.all(cap)` collected from a connection builder.
+#[derive(Debug, Clone)]
+pub struct Collected<T> {
+    /// At most `cap` nodes, in the order Linear returned them.
+    pub nodes: Vec<T>,
+    /// True when `all()` stopped at the cap while more nodes existed (left in the
+    /// last page it read, or on a next page). False when every node was returned.
+    pub truncated: bool,
+}
+
+/// What `all()` and `pages()` need from a generated connection builder. Implemented
+/// by codegen; not meant to be implemented or called by hand.
+#[doc(hidden)]
+pub trait PageSource {
+    type Node;
+    /// Whether the builder pages backward (`last` or `before` set).
+    fn backward(&self) -> bool;
+    /// The builder's `after`: the cursor the first page starts from.
+    fn start_cursor(&self) -> Option<String>;
+    /// One page, with the builder's arguments and `after` in place of its own.
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl Future<Output = Result<Connection<Self::Node>, LinearError>> + Send + '_;
+}
+
+fn backward_error() -> LinearError {
+    LinearError::Internal("all()/pages() page forward; don't set last/before".into())
+}
+
+/// The pages of a connection, one request at a time: from a builder's `.pages()`.
+///
+/// Each [`next`](Self::next) sends one request (through the client's retries and
+/// rate-limit handling) and returns that page; the next one starts from its
+/// `endCursor`. It returns `None` after the last page and after the first error,
+/// so the pages read before an error stay with the caller. Stop whenever you like:
+/// nothing is fetched ahead.
+///
+/// ```no_run
+/// # async fn f(client: &lineark_sdk::Client) -> Result<(), lineark_sdk::LinearError> {
+/// use lineark_sdk::generated::types::Comment;
+/// let mut pages = client.comments::<Comment>().first(100).pages();
+/// while let Some(page) = pages.next().await {
+///     let page = page?;
+///     println!("{} comments", page.nodes.len());
+/// }
+/// # Ok(()) }
+/// ```
+///
+/// It is not a `Stream`; wrap it with `futures::stream::unfold` to get one.
+#[must_use]
+pub struct Pages<S: PageSource> {
+    source: S,
+    /// The `after` of the next request.
+    cursor: Option<String>,
+    done: bool,
+}
+
+impl<S: PageSource> Pages<S> {
+    #[doc(hidden)]
+    pub fn new(source: S) -> Self {
+        let cursor = source.start_cursor();
+        Self {
+            source,
+            cursor,
+            done: false,
+        }
+    }
+
+    /// The next page; `None` once the last page or an error was returned.
+    ///
+    /// With `last` or `before` set on the builder, the first call returns
+    /// [`LinearError::Internal`] without sending a request: paging is forward only.
+    pub async fn next(&mut self) -> Option<Result<Connection<S::Node>, LinearError>> {
+        if self.done {
+            return None;
+        }
+        if self.source.backward() {
+            self.done = true;
+            return Some(Err(backward_error()));
+        }
+        let result = self.source.fetch_page(self.cursor.clone()).await;
+        match result.as_ref().map(|page| page.page_info.next_cursor()) {
+            Ok(Some(next)) => self.cursor = Some(next.to_owned()),
+            Ok(None) | Err(_) => self.done = true,
+        }
+        Some(result)
+    }
+}
+
+/// `.all(cap)` of a generated connection builder: every node up to `cap`.
+///
+/// A page that crosses the cap is cut, and `truncated` says whether nodes were left
+/// (in that page, or on a next page). A cap of 0 sends no request and returns no
+/// nodes, untruncated. The first error is returned and the nodes read so far are
+/// dropped; use [`Pages`] to keep them.
+#[doc(hidden)]
+pub async fn collect_all<S: PageSource>(
+    source: S,
+    cap: usize,
+) -> Result<Collected<S::Node>, LinearError> {
+    if source.backward() {
+        return Err(backward_error());
+    }
+    let mut nodes = Vec::new();
+    if cap == 0 {
+        return Ok(Collected {
+            nodes,
+            truncated: false,
+        });
+    }
+    let mut pages = Pages::new(source);
+    while let Some(page) = pages.next().await {
+        let page = page?;
+        let more = page.page_info.next_cursor().is_some();
+        let room = cap - nodes.len();
+        if page.nodes.len() > room {
+            nodes.extend(page.nodes.into_iter().take(room));
+            return Ok(Collected {
+                nodes,
+                truncated: true,
+            });
+        }
+        nodes.extend(page.nodes);
+        if nodes.len() == cap {
+            return Ok(Collected {
+                nodes,
+                truncated: more,
+            });
+        }
+    }
+    Ok(Collected {
+        nodes,
+        truncated: false,
+    })
 }
 
 #[cfg(test)]
@@ -180,6 +337,30 @@ mod tests {
         let conn: Connection<serde_json::Value> = serde_json::from_str(json).unwrap();
         assert!(conn.nodes.is_empty());
         assert!(!conn.page_info.has_next_page);
+    }
+
+    fn page_info(has_next_page: bool, end_cursor: Option<&str>) -> PageInfo {
+        PageInfo {
+            has_next_page,
+            end_cursor: end_cursor.map(String::from),
+            ..PageInfo::default()
+        }
+    }
+
+    #[test]
+    fn next_cursor_is_end_cursor_when_there_is_a_next_page() {
+        assert_eq!(page_info(true, Some("c1")).next_cursor(), Some("c1"));
+    }
+
+    #[test]
+    fn next_cursor_is_none_on_the_last_page() {
+        assert_eq!(page_info(false, Some("c1")).next_cursor(), None);
+        assert_eq!(page_info(false, None).next_cursor(), None);
+    }
+
+    #[test]
+    fn next_cursor_is_none_without_a_cursor() {
+        assert_eq!(page_info(true, None).next_cursor(), None);
     }
 
     #[test]
