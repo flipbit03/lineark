@@ -11,7 +11,7 @@ pub fn scalar_to_rust_type(name: &str) -> Option<TokenStream> {
         "JSONObject" => Some(quote! { serde_json::Value }),
         "UUID" => Some(quote! { String }),
         "DateTimeOrDuration" | "TimelessDateOrDuration" | "Duration" => {
-            Some(quote! { serde_json::Value })
+            Some(graphql_type_to_rust(name))
         }
         _ => None,
     }
@@ -53,10 +53,10 @@ pub fn graphql_type_to_rust(name: &str) -> TokenStream {
         "TimelessDate" => quote! { chrono::NaiveDate },
         "JSON" => quote! { serde_json::Value },
         "JSONObject" => quote! { serde_json::Value },
-        // Custom Linear scalars that represent flexible types.
-        "DateTimeOrDuration" | "TimelessDateOrDuration" | "Duration" => {
-            quote! { serde_json::Value }
-        }
+        // Date-or-duration scalars: hand-written typed values in `time_scalars.rs`.
+        "DateTimeOrDuration" => quote! { crate::time_scalars::DateTimeOrDuration },
+        "TimelessDateOrDuration" => quote! { crate::time_scalars::TimelessDateOrDuration },
+        "Duration" => quote! { crate::time_scalars::IsoDuration },
         other => {
             // For enum types, use the type name directly (they're defined in enums.rs).
             // For anything else unknown, fall back to serde_json::Value.
@@ -97,6 +97,19 @@ mod tests {
     }
 
     #[test]
+    fn graphql_time_scalars_map_to_time_scalars() {
+        for (scalar, rust) in [
+            ("DateTimeOrDuration", "DateTimeOrDuration"),
+            ("TimelessDateOrDuration", "TimelessDateOrDuration"),
+            ("Duration", "IsoDuration"),
+        ] {
+            let want = format!("crate :: time_scalars :: {rust}");
+            assert_eq!(graphql_type_to_rust(scalar).to_string(), want);
+            assert_eq!(scalar_to_rust_type(scalar).unwrap().to_string(), want);
+        }
+    }
+
+    #[test]
     fn graphql_unknown_maps_to_ident() {
         let ts = graphql_type_to_rust("IssueStatus").to_string();
         assert_eq!(ts, "IssueStatus");
@@ -108,6 +121,9 @@ mod tests {
         assert!(scalar_to_rust_type("JSON").is_some());
         assert!(scalar_to_rust_type("UUID").is_some());
         assert!(scalar_to_rust_type("TimelessDate").is_some());
+        assert!(scalar_to_rust_type("DateTimeOrDuration").is_some());
+        assert!(scalar_to_rust_type("TimelessDateOrDuration").is_some());
+        assert!(scalar_to_rust_type("Duration").is_some());
     }
 
     #[test]

@@ -242,6 +242,38 @@ async fn issue_create_sends_expected_input() {
 }
 
 #[tokio::test]
+async fn issues_list_accepts_negative_duration_value() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "issues",
+        graphql_ok(
+            "issues",
+            json!({ "nodes": [], "pageInfo": { "hasNextPage": false, "endCursor": null } }),
+        ),
+    )
+    .await;
+
+    // `--updated-after -P7D`: clap must take `-P7D` as the value, not as a flag.
+    let output = lineark_at(&server)
+        .args([
+            "issues",
+            "list",
+            "--updated-after",
+            "-P7D",
+            "--created-after=-P7D",
+        ])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json, json!([]));
+
+    let filter = &variables_of(&server, "issues").await["filter"];
+    assert_eq!(filter["updatedAt"], json!({ "gte": "-P7D" }), "{filter}");
+    assert_eq!(filter["createdAt"], json!({ "gte": "-P7D" }), "{filter}");
+}
+
+#[tokio::test]
 async fn embeds_download_writes_file() {
     let server = mock_linear().await;
     Mock::given(method("GET"))

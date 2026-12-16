@@ -157,6 +157,37 @@ let results = client.search_issues::<IssueSearchResult>("bug")
 
 All collection queries support `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)`, and `.include_archived(bool)`.
 
+### Date filters
+
+Date comparators (`DateComparator`, `NullableDateComparator`, `NullableTimelessDateComparator`, `NullableDurationComparator`) take typed values: `DateTimeOrDuration`, `TimelessDateOrDuration` and `IsoDuration`. A duration is relative to when the filter runs, so `-P7D` means seven days ago. Invalid values fail when they're built, not at Linear:
+
+```rust
+use lineark_sdk::generated::inputs::{DateComparator, IssueFilter};
+use lineark_sdk::{DateTimeOrDuration, IsoDuration};
+
+// Issues updated in the last 7 days.
+let recent = IssueFilter {
+    updated_at: DateComparator {
+        gte: DateTimeOrDuration::from(IsoDuration::days(-7)).into(),
+        ..Default::default()
+    }
+    .into(),
+    ..Default::default()
+};
+
+// Issues created before a fixed time (a chrono timestamp), or parsed from a string.
+let older = IssueFilter {
+    created_at: DateComparator {
+        lt: DateTimeOrDuration::from(chrono::Utc::now() - chrono::TimeDelta::hours(1)).into(),
+        gte: "2026-01-01".parse::<DateTimeOrDuration>()?.into(),
+        ..Default::default()
+    }
+    .into(),
+    ..Default::default()
+};
+let issues = client.issues::<Issue>().filter(recent).first(50).send().await?;
+```
+
 ### Operation names
 
 Every generated operation carries a name, sent as `operationName` and shown in errors (`GraphQL errors in Issues_MentionRow: …`). Generated operations are named `<RootField>_<SelectionType>` (e.g. `Issues_MentionRow`, `IssueCreate_IssueRef`), so logs, traces and gateways tell call sites apart; mutations that return their payload type (no selection type) use the bare root name (`CommentDelete`). The default comes from `std::any::type_name` and is for humans, not for matching. For a stable name, set one per call site:
@@ -256,7 +287,7 @@ println!("deleted {:?}", payload.entity_id);
 
 Scalar arguments use the same Rust types as everywhere else: a `DateTime` argument is a `chrono::DateTime<Utc>` (`issue_relation_create(input).override_created_at(at)`), `JSON` stays `serde_json::Value`.
 
-**Migrating from v6.** Mutations with optional arguments return a builder: `client.issue_delete::<T>(Some(true), id).await` becomes `client.issue_delete::<T>(id).permanently_delete(true).send().await` (`comment_update`, `comment_resolve`, `project_create`, `document_delete`, `file_upload`, `issue_label_create`, `issue_label_update`, `issue_relation_create`, `issue_archive`, `issue_delete`, `team_membership_delete`, `team_create`, `team_update`). Mutations without an entity return their typed payload instead of `serde_json::Value` (`comment_delete`, `issue_label_delete`, `issue_relation_delete`, `project_milestone_delete`, `team_delete`, `team_membership_delete`, `image_upload_from_url`); `file_upload` is generic over the `UploadFile` selection. `issue_relation_create`'s `override_created_at` is `chrono::DateTime<Utc>` instead of `serde_json::Value`.
+**Migrating from v6.** Mutations with optional arguments return a builder: `client.issue_delete::<T>(Some(true), id).await` becomes `client.issue_delete::<T>(id).permanently_delete(true).send().await` (`comment_update`, `comment_resolve`, `project_create`, `document_delete`, `file_upload`, `issue_label_create`, `issue_label_update`, `issue_relation_create`, `issue_archive`, `issue_delete`, `team_membership_delete`, `team_create`, `team_update`). Mutations without an entity return their typed payload instead of `serde_json::Value` (`comment_delete`, `issue_label_delete`, `issue_relation_delete`, `project_milestone_delete`, `team_delete`, `team_membership_delete`, `image_upload_from_url`); `file_upload` is generic over the `UploadFile` selection. `issue_relation_create`'s `override_created_at` is `chrono::DateTime<Utc>` instead of `serde_json::Value`. Date filter comparators take `DateTimeOrDuration` / `TimelessDateOrDuration` / `IsoDuration` instead of `serde_json::Value`: `gte: json!("-P7D").into()` becomes `gte: DateTimeOrDuration::from(IsoDuration::days(-7)).into()` (or `"-P7D".parse::<DateTimeOrDuration>()?.into()`); filters deserialized from JSON keep working.
 
 ### Three-state fields on update/create inputs
 

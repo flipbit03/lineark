@@ -194,6 +194,28 @@ async fn issues_first_and_include_archived() {
     assert_eq!(vars["includeArchived"], true);
 }
 
+#[tokio::test]
+async fn date_comparator_sends_relative_duration() {
+    use lineark_sdk::generated::inputs::{DateComparator, IssueFilter};
+    use lineark_sdk::{DateTimeOrDuration, IsoDuration};
+
+    let (server, client) = setup("issues").await;
+    let filter = IssueFilter {
+        updated_at: DateComparator {
+            gte: DateTimeOrDuration::from(IsoDuration::days(-7)).into(),
+            ..Default::default()
+        }
+        .into(),
+        ..Default::default()
+    };
+    let _ = client.issues::<Issue>().filter(filter).send().await;
+    let vars = extract_variables(&server.received_requests().await.unwrap());
+    assert_eq!(
+        vars["filter"]["updatedAt"],
+        serde_json::json!({ "gte": "-P7D" })
+    );
+}
+
 // ── CyclesQueryBuilder ──────────────────────────────────────────────────────────────
 
 #[tokio::test]

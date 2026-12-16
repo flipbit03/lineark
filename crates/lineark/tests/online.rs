@@ -4091,6 +4091,66 @@ mod online {
         assert!(count(&["--include-disabled"]) >= count(&[]));
     }
 
+    /// Linear resolves an ISO 8601 duration in `--updated-after` relative to now.
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn issues_list_updated_after_relative_duration() {
+        let token = test_token();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let team = create_test_team();
+        let (_id, identifier, _issue_guard) = create_test_issue(
+            &token,
+            &team.key,
+            &format!("[test] CLI updated-after duration {suffix}"),
+            &[],
+        );
+
+        let list = |after: &str| -> Result<Vec<String>, String> {
+            let output = lineark()
+                .args([
+                    "--api-token",
+                    token.as_str(),
+                    "--format",
+                    "json",
+                    "issues",
+                    "list",
+                    "--team",
+                    team.key.as_str(),
+                    "--updated-after",
+                    after,
+                ])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if !output.status.success() {
+                return Err(format!(
+                    "issues list --updated-after {after} failed\nstdout: {stdout}\nstderr: {stderr}"
+                ));
+            }
+            let items: Vec<serde_json::Value> =
+                serde_json::from_str(&stdout).map_err(|e| format!("{e}: {stdout}"))?;
+            Ok(items
+                .iter()
+                .filter_map(|i| i["identifier"].as_str().map(str::to_string))
+                .collect())
+        };
+
+        // Updated within the last day: found once the filter index catches up.
+        retry_with_backoff(8, || {
+            let got = list("-P1D")?;
+            if got.contains(&identifier) {
+                Ok(())
+            } else {
+                Err(format!("-P1D: {identifier} not in {got:?}"))
+            }
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+
+        // A day from now: nothing was updated after that.
+        let got = list("P1D").unwrap_or_else(|e| panic!("{e}"));
+        assert!(got.is_empty(), "P1D should match nothing: {got:?}");
+    }
+
     // ── Issues history ───────────────────────────────────────────────────────
 
     // The free test workspaces return an empty `history` for every issue (checked
