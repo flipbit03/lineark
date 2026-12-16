@@ -1,0 +1,10 @@
+error[E0599]: no associated function or constant named `__args_identifier` found for struct `lineark_sdk::generated::types::Issue` in the current scope
+  --> tests/compile_fail/field_args_checked_against_schema_field.rs:10:37
+   |
+ 6 | #[derive(serde::Deserialize, GraphQLFields)]
+   |                              ------------- in this derive macro expansion
+...
+10 |     #[graphql(field = "identifier", args(first = 1))]
+   |                                     ^^^^ associated function or constant not found in `lineark_sdk::generated::types::Issue`
+   |
+   = note: this error originates in the derive macro `GraphQLFields` (in Nightly builds, run with -Z macro-backtrace for more info)

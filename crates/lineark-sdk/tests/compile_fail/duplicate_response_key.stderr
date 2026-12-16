@@ -1,0 +1,5 @@
+error: response key `fooBar` is already field `foo_bar`'s: each field needs its own key (its camelCase name); rename this field, and select the schema field with `#[graphql(field = "…")]`
+  --> tests/compile_fail/duplicate_response_key.rs:15:5
+   |
+15 |     fooBar: Option<String>,
+   |     ^^^^^^

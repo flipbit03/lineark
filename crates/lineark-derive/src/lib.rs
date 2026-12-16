@@ -31,6 +31,10 @@
 //! each argument in `args(…)` exists on that field with a compatible type. An
 //! unknown or malformed `#[graphql(…)]` key is a compile error.
 //!
+//! `#[graphql(field = "children")]` selects the schema field `children` under the
+//! struct field's camelCase name, a GraphQL alias (`openChildren: children(…)`), so
+//! one schema field can be selected twice.
+//!
 //! For an interface or union full type, `#[graphql(on = IssueNotification)]`
 //! selects a field in an inline fragment (`... on IssueNotification { … }`), and
 //! `#[graphql(typename)]` selects `__typename`.
@@ -54,7 +58,7 @@
 //! Generates: `"__typename ... on IssueNotification { <IssueNotifRow::selection()> }
 //! ... on ProjectNotification { <ProjectNotifRow::selection()> }"`.
 
-use heck::{ToLowerCamelCase, ToSnakeCase};
+use heck::ToSnakeCase;
 use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::{format_ident, quote, quote_spanned};
@@ -71,6 +75,7 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 ///   `camelCaseName(name: $var, …)`, the values sent as GraphQL variables.
 /// - `#[graphql(on = X)]` → inside `... on X { … }` (see below)
 /// - `#[graphql(typename)]` → `__typename`
+/// - `#[graphql(field = "children")]` → `camelCaseName: children` (see "Aliases")
 ///
 /// # Struct-level attributes
 ///
@@ -79,9 +84,9 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 ///   validation is performed (used by codegen for full types). Required for
 ///   `args(…)`.
 ///
-/// It's the only struct-level key; a field takes `nested`, `args(…)`, `on = …` and
-/// `typename`. Any other key, a repeated one, or a malformed value is a compile
-/// error at its tokens.
+/// It's the only struct-level key; a field takes `nested`, `args(…)`, `on = …`,
+/// `typename` and `field = "…"`. Any other key, a repeated one, or a malformed
+/// value is a compile error at its tokens.
 ///
 /// # Checks against the full type
 ///
@@ -109,10 +114,41 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 /// `args` on a field that takes none is a compile error. Values must be constant
 /// expressions: they're evaluated each time the selection is built.
 ///
-/// A field's variables are named `<field>_<hash>_<argument>`, the hash taken over
-/// the struct, its full type, the `on` type (if any), the field and the `args(…)`
-/// tokens: the same lean type used twice in one request declares its variables
-/// once, and two lean types with different arguments on one field don't clash.
+/// A field's variables are named `<key>_<hash>_<argument>` (`key` is its response
+/// key, see "Aliases"), the hash taken over the struct, its full type, the `on`
+/// type (if any), the schema field and the `args(…)` tokens: the same lean type
+/// used twice in one request declares its variables once, and two lean types with
+/// different arguments on one field don't clash.
+///
+/// # Aliases
+///
+/// A field's response key is its Rust name as serde's `rename_all = "camelCase"`
+/// writes it (each `_` dropped and the next letter uppercased: `open_children` →
+/// `openChildren`, `r#type` → `type`), so serde reads it with that attribute.
+/// Without `field` the key is also the schema field, and must be its exact name.
+/// `#[graphql(field = "<name>")]`
+/// names the schema field to select, as the schema writes it (a string: it may be a
+/// Rust keyword); when it differs from the key, the selection is `<key>: <name>`, a
+/// GraphQL alias. So one schema field can be selected twice with different
+/// arguments, and a field can get a clearer Rust name:
+///
+/// ```ignore
+/// #[graphql(field = "children", nested, args(filter = open_filter()))]
+/// open_children: Connection<ChildRow>,   // openChildren: children(filter: $…)
+/// #[graphql(field = "type")]
+/// kind: Option<String>,                  // kind: type
+/// ```
+///
+/// The checks (existence and type, the nested check, `args(…)`) are the schema
+/// field's. Its exact name is checked through the hidden `__field_<name>` marker
+/// codegen emits on every object and interface type (so `assigned_issues` or
+/// `TYPE` is a compile error at the string), and its type through its field on
+/// the generated struct (codegen's name: snake_case, `r#` for a keyword). Two fields with one response key (`foo_bar` and `fooBar`, or a
+/// `typename` field and another `__typename`) are a compile error at the second,
+/// and so is a field-level `#[serde(rename = "x")]` other than the key (serde would
+/// read another key than the selection asks for). Keys of different variants of a
+/// derived enum aren't compared: Linear refuses `... on A { x: foo } ... on B { x:
+/// bar }` when the two differ in type, so give such fields different names.
 ///
 /// # Interfaces and unions
 ///
@@ -168,6 +204,8 @@ struct FieldAttrs {
     on: Option<syn::Path>,
     /// `typename`: select `__typename`; the span of `typename`.
     typename: Option<Span>,
+    /// `field = "name"`: the schema field to select, under the field's response key.
+    field: Option<syn::LitStr>,
 }
 
 /// What `#[serde(…)]` says about a field, struct, enum or variant, as far as the
@@ -241,25 +279,27 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     let mut validation_checks = Vec::new();
     let mut on_checks: Vec<(String, syn::Path, Vec<proc_macro2::TokenStream>)> = Vec::new();
     let mut reads_typename = false;
+    // Each response key and the field that has it: one field per key.
+    let mut keys: Vec<(String, &Ident)> = Vec::new();
 
     for field in fields {
         let field_name = field.ident.as_ref().expect("named field should have ident");
 
-        // Convert Rust snake_case field name to GraphQL camelCase.
-        // Handle raw identifiers (r#type → type).
+        // The response key: the name serde reads the field from with `rename_all =
+        // "camelCase"` (raw identifiers too: r#type → type).
         let rust_name = field_name.to_string();
         let clean_name = rust_name.strip_prefix("r#").unwrap_or(&rust_name);
-        let gql_name = clean_name.to_lower_camel_case();
+        let key = serde_camel_case(clean_name);
 
         let attrs = parse_field_attrs(field)?;
         let field_serde = parse_serde_attrs(&field.attrs);
 
         if let Some(typename_span) = attrs.typename {
-            if attrs.nested || attrs.args.is_some() || attrs.on.is_some() {
+            if attrs.nested || attrs.args.is_some() || attrs.on.is_some() || attrs.field.is_some() {
                 return Err(syn::Error::new(
                     typename_span,
                     "`typename` selects `__typename` only: it can't be combined with \
-                     `nested`, `args(…)` or `on = …`",
+                     `nested`, `args(…)`, `on = …` or `field = …`",
                 ));
             }
             if field_serde.deserialize_name.as_deref() != Some("__typename") {
@@ -272,24 +312,63 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                     ),
                 ));
             }
+            claim_key(&mut keys, "__typename", field_name)?;
             entries.push(Entry::Field(
                 quote! { ::std::string::ToString::to_string("__typename") },
             ));
             reads_typename = true;
             continue;
         }
+        // The schema field: `field = "…"`, or the response key.
+        let schema_name = attrs
+            .field
+            .as_ref()
+            .map_or_else(|| key.clone(), |f| f.value());
         // A plain `typename` field would select `typename`, which no Linear type has
         // (the generated interface structs' `typename` is `__typename`).
-        if gql_name == "typename" || field_serde.deserialize_name.as_deref() == Some("__typename") {
+        if schema_name == "typename"
+            || field_serde.deserialize_name.as_deref() == Some("__typename")
+        {
             return Err(syn::Error::new_spanned(
                 field_name,
                 format!(
                     "field `{rust_name}` reads `__typename`: add `#[graphql(typename)]` so the \
-                     selection asks for `__typename` (without it, it selects `{gql_name}`, which \
-                     Linear rejects)"
+                     selection asks for `__typename` (without it, it selects `{schema_name}`, \
+                     which Linear rejects)"
                 ),
             ));
         }
+        if !is_graphql_name(&key) {
+            return Err(syn::Error::new_spanned(
+                field_name,
+                format!(
+                    "field `{rust_name}`'s response key `{key}` (its camelCase name) isn't a \
+                     GraphQL name (`[_A-Za-z][_0-9A-Za-z]*`, not starting with `__`): rename the \
+                     field"
+                ),
+            ));
+        }
+        // Serde must read the field from the key the selection asks for.
+        if let Some(de) = &field_serde.deserialize_name {
+            if *de != key {
+                return Err(syn::Error::new_spanned(
+                    field_name,
+                    format!(
+                        "serde reads field `{rust_name}` from `{de}`, but the selection's \
+                         response key is `{key}` (the field's camelCase name): remove the serde \
+                         rename, and to select another schema field use \
+                         `#[graphql(field = \"{de}\")]`"
+                    ),
+                ));
+            }
+        }
+        claim_key(&mut keys, &key, field_name)?;
+        // `<key>: <field>` when they differ (a GraphQL alias), else the field.
+        let head = if key == schema_name {
+            key.clone()
+        } else {
+            format!("{key}: {schema_name}")
+        };
 
         // `on = X`: the field is X's, in X's fragment; its arguments are X's field's.
         if let Some(on) = &attrs.on {
@@ -328,7 +407,13 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                     ));
                 };
                 let helper = format_ident!("__lineark_args_{}", clean_name);
-                let ctor = format_ident!("__args_{}", gql_name.to_snake_case(), span = *args_span);
+                // Located at `args`, with the derive's context: rustc would otherwise
+                // suggest replacing `args` by a similarly named `__field_…` marker.
+                let ctor = format_ident!(
+                    "__args_{}",
+                    schema_name.to_snake_case(),
+                    span = Span::call_site().located_at(*args_span)
+                );
                 let sets = args.iter().map(|(arg, value)| {
                     let into = quote_spanned! {value.span()=>
                         ::core::option::Option::Some(::core::convert::Into::into(#value))
@@ -347,7 +432,8 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                     }
                 });
 
-                let prefix = variable_prefix(name, full_type, attrs.on.as_ref(), &gql_name, args);
+                let prefix =
+                    variable_prefix(name, full_type, attrs.on.as_ref(), &key, &schema_name, args);
                 // Scoped by the module at runtime too, so two lean types with one name in
                 // different modules (whose `args` may evaluate differently) never share a name.
                 let prefix = quote! {
@@ -379,16 +465,16 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                 quote! {
                     {
                         let nested = <#inner_ty as ::lineark_sdk::GraphQLFields>::selection();
-                        ::std::format!("{}{} {{ {} }}", #gql_name, #call, nested)
+                        ::std::format!("{}{} {{ {} }}", #head, #call, nested)
                     }
                 },
                 rebuild_with_full_type(&field.ty),
             )
         } else {
             let part = if attrs.args.is_some() {
-                quote! { ::std::format!("{}{}", #gql_name, #call) }
+                quote! { ::std::format!("{}{}", #head, #call) }
             } else {
-                quote! { ::std::string::ToString::to_string(#gql_name) }
+                quote! { ::std::string::ToString::to_string(#head) }
             };
             (part, field.ty.clone())
         };
@@ -401,19 +487,35 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         } else {
             field.ty.span()
         });
-        let check = quote_spanned! {check_span=>
-            {
-                fn __check<__F: ::lineark_sdk::FieldCompatible<__C>, __C>(_: &__F) {}
-                __check::<_, #expected_ty>(&__v.#field_name);
+        //
+        // The owner's hidden `__field_<name>` marker (codegen emits one per field,
+        // named as the schema writes it) makes the name exact: `assigned_issues`
+        // or `TYPE` would still find the snake_case struct field. Both are named at
+        // the `field` string if there is one, so a misspelling is reported there;
+        // only the location is the string's (rustc would suggest replacing the
+        // string by a bare identifier).
+        let check = match owner_type {
+            None => None,
+            Some(owner) => {
+                let name_span = attrs.field.as_ref().map_or(field_name.span(), |f| {
+                    Span::call_site().located_at(f.span())
+                });
+                let accessor = field_accessor(&schema_name, name_span)?;
+                let marker = Ident::new(&format!("__field_{schema_name}"), name_span);
+                Some(quote_spanned! {check_span=>
+                    {
+                        let _: () = <#owner>::#marker;
+                        fn __check<__F: ::lineark_sdk::FieldCompatible<__C>, __C>(_: &__F) {}
+                        __check::<_, #expected_ty>(&__v.#accessor);
+                    }
+                })
             }
         };
 
         match &attrs.on {
             None => {
                 entries.push(Entry::Field(part));
-                if full_type_path.is_some() {
-                    validation_checks.push(check);
-                }
+                validation_checks.extend(check);
             }
             Some(on) => {
                 let key = quote!(#on).to_string();
@@ -429,6 +531,7 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                         parts: vec![part],
                     }),
                 }
+                let check = check.expect("`on` needs `full_type`, checked above");
                 match on_checks.iter_mut().find(|(k, _, _)| *k == key) {
                     Some((_, _, checks)) => checks.push(check),
                     None => on_checks.push((key, on.clone(), vec![check])),
@@ -840,6 +943,7 @@ const FIELD_KEYS: &[(&str, &str)] = &[
     ("args", "`args(…)`"),
     ("on", "`on = …`"),
     ("typename", "`typename`"),
+    ("field", "`field = \"…\"`"),
 ];
 
 /// The error for a key `level` (`"struct"`, `"field"`) doesn't take, listing the
@@ -896,7 +1000,8 @@ fn parse_struct_attrs(attrs: &[syn::Attribute]) -> syn::Result<Option<syn::Path>
     Ok(full_type)
 }
 
-/// Parse a field's `#[graphql(nested, args(name = value, …), on = X, typename)]`.
+/// Parse a field's `#[graphql(nested, args(name = value, …), on = X, typename,
+/// field = "name")]`.
 /// An unknown, repeated or malformed key is an error at its tokens.
 fn parse_field_attrs(field: &syn::Field) -> syn::Result<FieldAttrs> {
     let mut attrs = FieldAttrs::default();
@@ -958,6 +1063,15 @@ fn parse_field_attrs(field: &syn::Field) -> syn::Result<FieldAttrs> {
                         Ok(())
                     })?;
                     attrs.args = Some((span, args));
+                }
+                "field" => {
+                    if attrs.field.is_some() {
+                        return repeated();
+                    }
+                    if !meta.input.peek(syn::Token![=]) {
+                        return Err(meta.error("expected `field = \"<schema field name>\"`"));
+                    }
+                    attrs.field = Some(parse_field_name(meta.value()?)?);
                 }
                 _ => unreachable!("every key of FIELD_KEYS is handled"),
             }
@@ -1056,33 +1170,176 @@ fn peel(ty: &Type) -> &Type {
     }
 }
 
-/// `<field>_<hash>`: FNV-1a 32 over the struct, its full type, the `on` type (if
-/// any: the same field in two fragments gets two names), the GraphQL field name
-/// and the `args(…)` tokens. `scoped_prefix` folds the module path in at runtime
-/// (a proc macro can't see it).
+/// `<key>_<hash>`, `key` being the field's response key (two aliases of one field
+/// get two names): FNV-1a 32 over the struct, its full type, the `on` type (if any:
+/// the same field in two fragments gets two names), the schema field name and the
+/// `args(…)` tokens. `scoped_prefix` folds the module path in at runtime (a proc
+/// macro can't see it).
 fn variable_prefix(
     owner: &Ident,
     full_type: &syn::Path,
     on: Option<&syn::Path>,
-    gql_name: &str,
+    key: &str,
+    schema_name: &str,
     args: &[(Ident, Expr)],
 ) -> String {
     let args_tokens: Vec<String> = args
         .iter()
         .map(|(name, value)| quote!(#name = #value).to_string())
         .collect();
-    let mut key = format!(
+    let prefix_key = key;
+    let mut hashed = format!(
         "{}\0{}\0{}\0{}",
         owner,
         quote!(#full_type),
-        gql_name,
+        schema_name,
         args_tokens.join(",")
     );
     // Appended only with `on`, so plain fields keep their names.
     if let Some(on) = on {
-        key.push_str(&format!("\0on {}", quote!(#on)));
+        hashed.push_str(&format!("\0on {}", quote!(#on)));
     }
-    format!("{gql_name}_{:08x}", fnv1a32(key.as_bytes()))
+    format!("{prefix_key}_{:08x}", fnv1a32(hashed.as_bytes()))
+}
+
+/// Record `key` as `field`'s response key: an error at `field` if another field
+/// already has it (GraphQL merges two selections under one key only when they're
+/// identical, and serde reads one key into one field).
+fn claim_key<'a>(
+    keys: &mut Vec<(String, &'a Ident)>,
+    key: &str,
+    field: &'a Ident,
+) -> syn::Result<()> {
+    if let Some((_, first)) = keys.iter().find(|(k, _)| k == key) {
+        return Err(syn::Error::new_spanned(
+            field,
+            format!(
+                "response key `{key}` is already field `{first}`'s: each field needs its own \
+                 key (its camelCase name); rename this field, and select the schema field with \
+                 `#[graphql(field = \"…\")]`"
+            ),
+        ));
+    }
+    keys.push((key.to_string(), field));
+    Ok(())
+}
+
+/// `field` as serde's `rename_all = "camelCase"` names it: drop each `_` and
+/// uppercase the letter after it, then lowercase the first letter; other letters
+/// are kept (`subscribed_to_dpa` → `subscribedToDpa`, `subscribedToDPA` stays).
+fn serde_camel_case(field: &str) -> String {
+    let mut pascal = String::with_capacity(field.len());
+    let mut capitalize = true;
+    for ch in field.chars() {
+        if ch == '_' {
+            capitalize = true;
+        } else if capitalize {
+            pascal.push(ch.to_ascii_uppercase());
+            capitalize = false;
+        } else {
+            pascal.push(ch);
+        }
+    }
+    let mut chars = pascal.chars();
+    match chars.next() {
+        Some(first) => first.to_ascii_lowercase().to_string() + chars.as_str(),
+        None => pascal,
+    }
+}
+
+/// Whether `name` is a GraphQL name a lean type may select or alias:
+/// `[_A-Za-z][_0-9A-Za-z]*`, not starting with `__` (reserved for introspection).
+fn is_graphql_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars
+        .next()
+        .is_some_and(|c| c == '_' || c.is_ascii_alphabetic())
+        && chars.all(|c| c == '_' || c.is_ascii_alphanumeric())
+        && !name.starts_with("__")
+}
+
+/// `field = "<schema field name>"`'s value: a string literal holding a GraphQL name.
+fn parse_field_name(input: syn::parse::ParseStream) -> syn::Result<syn::LitStr> {
+    let value: Expr = input.parse()?;
+    let Expr::Lit(syn::ExprLit {
+        lit: syn::Lit::Str(lit),
+        ..
+    }) = &value
+    else {
+        return Err(syn::Error::new_spanned(
+            &value,
+            format!(
+                "`field` takes the schema field's name as a string: `field = \"{}\"`",
+                quote!(#value).to_string().replace(' ', "")
+            ),
+        ));
+    };
+    if lit.value() == "__typename" {
+        return Err(syn::Error::new_spanned(
+            lit,
+            "select `__typename` with `#[graphql(typename)]`",
+        ));
+    }
+    if lit.value() == "typename" {
+        return Err(syn::Error::new_spanned(
+            lit,
+            "no Linear type has a field `typename` (generated types' `typename` is \
+             `__typename`): select `__typename` with `#[graphql(typename)]`",
+        ));
+    }
+    if !is_graphql_name(&lit.value()) {
+        return Err(syn::Error::new_spanned(
+            lit,
+            format!(
+                "`{}` isn't a GraphQL field name (`[_A-Za-z][_0-9A-Za-z]*`, not starting with \
+                 `__`): write the field as the schema does, e.g. `field = \"children\"`",
+                lit.value()
+            ),
+        ));
+    }
+    Ok(lit.clone())
+}
+
+/// Rust keywords: a schema field with one of these names is a raw identifier on
+/// the generated struct (`r#type`). Codegen's list (`parser::RUST_KEYWORDS`).
+const RUST_KEYWORDS: &[&str] = &[
+    "as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn", "for",
+    "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return",
+    "self", "Self", "static", "struct", "super", "trait", "true", "type", "unsafe", "use", "where",
+    "while", "async", "await", "dyn", "abstract", "become", "box", "do", "final", "macro",
+    "override", "priv", "typeof", "unsized", "virtual", "yield", "try",
+];
+
+/// The name codegen gives schema field `name` on a generated struct: snake_case,
+/// `r#` before a Rust keyword (codegen's `to_snake_case` + `parser::safe_ident`).
+fn field_accessor_name(name: &str) -> String {
+    let snake = name.to_snake_case();
+    if RUST_KEYWORDS.contains(&snake.as_str()) {
+        format!("r#{snake}")
+    } else {
+        snake
+    }
+}
+
+/// [`field_accessor_name`] as an identifier at `span`: an error there for a name
+/// no generated struct can have (`self`, `crate`, … can't be raw identifiers).
+fn field_accessor(name: &str, span: Span) -> syn::Result<Ident> {
+    let accessor = field_accessor_name(name);
+    let ident = match accessor.strip_prefix("r#") {
+        Some(raw) if !["self", "Self", "super", "crate"].contains(&raw) => {
+            Some(Ident::new_raw(raw, span))
+        }
+        Some(_) => None,
+        None => syn::parse_str::<Ident>(&accessor)
+            .ok()
+            .map(|i| Ident::new(&i.to_string(), span)),
+    };
+    ident.ok_or_else(|| {
+        syn::Error::new(
+            span,
+            format!("schema field `{name}` has no Rust field `{accessor}` on a generated type"),
+        )
+    })
 }
 
 fn fnv1a32(bytes: &[u8]) -> u32 {
@@ -1182,14 +1439,23 @@ mod tests {
         let full: syn::Path = syn::parse_quote!(Issue);
         let a: Vec<(Ident, Expr)> = vec![(syn::parse_quote!(first), syn::parse_quote!(250))];
         let b: Vec<(Ident, Expr)> = vec![(syn::parse_quote!(first), syn::parse_quote!(3))];
-        let p = variable_prefix(&owner, &full, None, "labels", &a);
+        let p = variable_prefix(&owner, &full, None, "labels", "labels", &a);
         assert!(
             p.starts_with("labels_") && p.len() == "labels_".len() + 8,
             "{p}"
         );
-        assert_eq!(p, variable_prefix(&owner, &full, None, "labels", &a));
-        assert_ne!(p, variable_prefix(&owner, &full, None, "labels", &b));
-        assert_ne!(p, variable_prefix(&other, &full, None, "labels", &a));
+        assert_eq!(
+            p,
+            variable_prefix(&owner, &full, None, "labels", "labels", &a)
+        );
+        assert_ne!(
+            p,
+            variable_prefix(&owner, &full, None, "labels", "labels", &b)
+        );
+        assert_ne!(
+            p,
+            variable_prefix(&other, &full, None, "labels", "labels", &a)
+        );
     }
 
     #[test]
@@ -1199,11 +1465,228 @@ mod tests {
         let issue: syn::Path = syn::parse_quote!(IssueNotification);
         let project: syn::Path = syn::parse_quote!(ProjectNotification);
         let a: Vec<(Ident, Expr)> = vec![(syn::parse_quote!(first), syn::parse_quote!(5))];
-        let plain = variable_prefix(&owner, &full, None, "subscriptions", &a);
-        let on_issue = variable_prefix(&owner, &full, Some(&issue), "subscriptions", &a);
-        let on_project = variable_prefix(&owner, &full, Some(&project), "subscriptions", &a);
+        let plain = variable_prefix(&owner, &full, None, "subscriptions", "subscriptions", &a);
+        let on_issue = variable_prefix(
+            &owner,
+            &full,
+            Some(&issue),
+            "subscriptions",
+            "subscriptions",
+            &a,
+        );
+        let on_project = variable_prefix(
+            &owner,
+            &full,
+            Some(&project),
+            "subscriptions",
+            "subscriptions",
+            &a,
+        );
         assert_ne!(on_issue, on_project);
         assert_ne!(on_issue, plain);
+    }
+
+    #[test]
+    fn prefix_names_the_response_key_and_hashes_the_schema_field() {
+        let owner: Ident = syn::parse_quote!(IssueChildren);
+        let full: syn::Path = syn::parse_quote!(Issue);
+        let a: Vec<(Ident, Expr)> = vec![(syn::parse_quote!(first), syn::parse_quote!(5))];
+        let open = variable_prefix(&owner, &full, None, "openChildren", "children", &a);
+        let done = variable_prefix(&owner, &full, None, "doneChildren", "children", &a);
+        let plain = variable_prefix(&owner, &full, None, "children", "children", &a);
+        assert!(open.starts_with("openChildren_"), "{open}");
+        assert!(done.starts_with("doneChildren_"), "{done}");
+        // The hash is the schema field's, whatever the key.
+        assert_eq!(
+            open.rsplit_once('_').unwrap().1,
+            plain.rsplit_once('_').unwrap().1
+        );
+        let other = variable_prefix(&owner, &full, None, "openChildren", "comments", &a);
+        assert_ne!(open, other);
+    }
+
+    // Codegen's `parser::safe_ident` cases (after `to_snake_case`, as codegen names
+    // a generated struct's fields).
+    #[test]
+    fn field_accessor_follows_codegen() {
+        assert_eq!(field_accessor_name("type"), "r#type");
+        assert_eq!(field_accessor_name("match"), "r#match");
+        assert_eq!(field_accessor_name("async"), "r#async");
+        assert_eq!(field_accessor_name("self"), "r#self");
+        assert_eq!(field_accessor_name("name"), "name");
+        assert_eq!(field_accessor_name("id"), "id");
+        assert_eq!(field_accessor_name("user_name"), "user_name");
+        assert_eq!(field_accessor_name("issueCount"), "issue_count");
+        assert_eq!(field_accessor_name("assignedIssues"), "assigned_issues");
+        let span = Span::call_site();
+        assert_eq!(field_accessor("type", span).unwrap().to_string(), "r#type");
+        assert_eq!(
+            field_accessor("children", span).unwrap().to_string(),
+            "children"
+        );
+        // `r#self` isn't an identifier: no generated type has it.
+        assert!(field_accessor("self", span).is_err());
+        assert!(field_accessor("crate", span).is_err());
+    }
+
+    #[test]
+    fn response_key_is_serde_camel_case() {
+        for (field, key) in [
+            ("issue_count", "issueCount"),
+            ("type", "type"),
+            ("id", "id"),
+            ("subscribed_to_dpa", "subscribedToDpa"),
+            ("subscribedToDPA", "subscribedToDPA"),
+            ("url_v2", "urlV2"),
+            ("issue_2fa", "issue2fa"),
+            ("_private", "private"),
+        ] {
+            assert_eq!(serde_camel_case(field), key, "{field}");
+        }
+    }
+
+    #[test]
+    fn graphql_names() {
+        for ok in ["children", "_x", "issueCount", "a1"] {
+            assert!(is_graphql_name(ok), "{ok}");
+        }
+        for bad in ["", "1a", "foo-bar", "__typename", "__schema", "café"] {
+            assert!(!is_graphql_name(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn field_key_is_parsed_and_checked() {
+        let field: syn::Field =
+            syn::parse_quote! { #[graphql(field = "type")] kind: Option<String> };
+        let attrs = parse_field_attrs(&field).unwrap();
+        assert_eq!(attrs.field.map(|f| f.value()).as_deref(), Some("type"));
+        let cases: Vec<(syn::Field, &str)> = vec![
+            (
+                syn::parse_quote! { #[graphql(field = children)] a: Option<String> },
+                "`field` takes the schema field's name as a string: `field = \"children\"`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(field = 3)] a: Option<String> },
+                "`field` takes the schema field's name as a string",
+            ),
+            (
+                syn::parse_quote! { #[graphql(field)] a: Option<String> },
+                "expected `field = \"<schema field name>\"`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(field = "foo-bar")] a: Option<String> },
+                "`foo-bar` isn't a GraphQL field name",
+            ),
+            (
+                syn::parse_quote! { #[graphql(field = "__typename")] a: Option<String> },
+                "select `__typename` with `#[graphql(typename)]`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(field = "typename")] a: Option<String> },
+                "no Linear type has a field `typename`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(field = "a", field = "b")] a: Option<String> },
+                "`field` is repeated on this field",
+            ),
+        ];
+        for (field, expected) in cases {
+            let err = parse_field_attrs(&field).err().expect(expected);
+            assert!(
+                err.to_string().contains(expected),
+                "{expected:?} not in {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn response_keys_are_unique_and_agree_with_serde() {
+        let cases: Vec<(DeriveInput, &str)> = vec![
+            (
+                syn::parse_quote! {
+                    struct S { foo_bar: Option<String>, #[allow(non_snake_case)] fooBar: Option<String> }
+                },
+                "response key `fooBar` is already field `foo_bar`'s",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Notification)]
+                    struct S {
+                        title: Option<String>,
+                        #[graphql(on = IssueNotification, field = "issue")]
+                        title_: Option<String>,
+                    }
+                },
+                "response key `title` is already field `title`'s",
+            ),
+            (
+                syn::parse_quote! {
+                    struct S {
+                        #[graphql(typename)]
+                        #[serde(rename = "__typename")]
+                        a: String,
+                        #[graphql(typename)]
+                        #[serde(rename = "__typename")]
+                        b: String,
+                    }
+                },
+                "response key `__typename` is already field `a`'s",
+            ),
+            (
+                syn::parse_quote! {
+                    struct S { #[graphql(field = "type")] #[serde(rename = "type")] kind: Option<String> }
+                },
+                "serde reads field `kind` from `type`, but the selection's response key is `kind`",
+            ),
+            (
+                syn::parse_quote! {
+                    struct S { #[graphql(typename, field = "x")] #[serde(rename = "__typename")] a: String }
+                },
+                "can't be combined with `nested`, `args(…)`, `on = …` or `field = …`",
+            ),
+            (
+                syn::parse_quote! {
+                    struct S { typename: Option<String> }
+                },
+                "add `#[graphql(typename)]`",
+            ),
+        ];
+        for (input, expected) in cases {
+            let err = expand_error(input);
+            assert!(err.contains(expected), "{expected:?} not in {err:?}");
+        }
+        // A serde rename equal to the key is fine.
+        let ok: DeriveInput = syn::parse_quote! {
+            struct S { #[serde(rename = "issueCount")] issue_count: Option<i64> }
+        };
+        assert!(expand(&ok).is_ok());
+    }
+
+    // Without `full_type` nothing is checked, so no accessor is needed: `self_`
+    // has none (`r#self` isn't an identifier) and still derives.
+    #[test]
+    fn unchecked_fields_need_no_accessor() {
+        let input: DeriveInput = syn::parse_quote! {
+            struct S { self_: Option<String>, crate_: Option<String>, super_: Option<String> }
+        };
+        assert!(expand(&input).is_ok());
+    }
+
+    #[test]
+    fn alias_is_emitted_only_when_key_and_field_differ() {
+        let input: DeriveInput = syn::parse_quote! {
+            struct S {
+                #[graphql(field = "type")]
+                kind: Option<String>,
+                #[graphql(field = "title")]
+                title: Option<String>,
+            }
+        };
+        let out = expand(&input).unwrap().to_string();
+        assert!(out.contains("\"kind: type\""), "{out}");
+        assert!(out.contains("\"title\""), "{out}");
+        assert!(!out.contains("title: title"), "{out}");
     }
 
     #[test]
@@ -1212,7 +1695,7 @@ mod tests {
             (
                 syn::parse_quote! { #[graphql(nestd)] a: Option<String> },
                 "unknown `#[graphql(…)]` key `nestd` on a field: expected `nested`, `args(…)`, \
-                 `on = …`, `typename`",
+                 `on = …`, `typename`, `field = \"…\"`",
             ),
             (
                 syn::parse_quote! { #[graphql(full_type = Issue)] a: Option<String> },
