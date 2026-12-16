@@ -78,7 +78,14 @@ pub fn emit_operations(
         &schema.type_kind_map,
     );
 
-    let nested_result = emit_nested::emit(schema, nested_renames);
+    // Root queries left out of `allowed_queries` (`[exclude]`) get no nested builders.
+    let excluded_roots: HashSet<String> = schema
+        .query_fields
+        .iter()
+        .map(|f| f.name.clone())
+        .filter(|n| !allowed_queries.contains(n))
+        .collect();
+    let nested_result = emit_nested::emit(schema, nested_renames, &excluded_roots);
 
     let mut methods = query_result.methods;
     methods.extend(mutation_result.methods);
@@ -436,6 +443,11 @@ mod tests {
             excluded,
             ["Query.issueRepositorySuggestions"],
             "the set of excluded operations changed; update this test"
+        );
+        assert!(
+            ops.expressible_excluded.is_empty(),
+            "[exclude] entries for operations codegen can express now: {:?}; remove them",
+            ops.expressible_excluded
         );
         assert_eq!(
             ops.queries.len() + ops.mutations.len() + excluded.len(),

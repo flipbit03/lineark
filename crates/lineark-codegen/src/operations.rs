@@ -98,7 +98,12 @@ pub fn resolve(text: &str, schema: &ParsedSchema) -> Result<Operations, String> 
                     ))
                 }
                 (false, true) => ("Mutation", key.as_str()),
-                _ => ("Query", key.as_str()),
+                (true, false) => ("Query", key.as_str()),
+                (false, false) => {
+                    return Err(format!(
+                        "operations.toml [exclude] key '{key}' names no root query or mutation in the schema"
+                    ))
+                }
             },
         };
         let (names, renamed, section_name) = if root == "Query" {
@@ -297,7 +302,7 @@ mod tests {
         let err = resolve(&text, &schema()).unwrap_err();
         assert_eq!(
             err,
-            "operations.toml [exclude] key 'nope' names no root query in the schema"
+            "operations.toml [exclude] key 'nope' names no root query or mutation in the schema"
         );
         let text = format!("{BASE}\n\"Mutation.issue\" = \"a query, not a mutation\"\n");
         let err = resolve(&text, &schema()).unwrap_err();

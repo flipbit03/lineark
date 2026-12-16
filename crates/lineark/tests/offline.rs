@@ -2644,6 +2644,9 @@ const RAW_GRAPHQL_CALLS: &[&str] = &[
     ".execute(",
     ".execute::<",
     ".execute_connection",
+    "::execute(",
+    "::execute::<",
+    "::execute_connection",
     ".query::<",
     ".query_connection",
 ];
@@ -2678,8 +2681,15 @@ mod tests {
 }
 
 fn after(client: &Client) { client.query::<Value>(q).await; }
+
+async fn ufcs(client: &Client) {
+    let _: Value = Client::execute(client, q, v, "x").await?;
+    let _ = lineark_sdk::Client::execute::<Value>(client, q, v, "x").await?;
+    let _ = Client::execute_connection::<Issue>(client, q, v, "issues").await?;
+    let _ = execute_issue(client);
+}
 "#;
-    assert_eq!(raw_graphql_calls(src), vec![4, 6, 15]);
+    assert_eq!(raw_graphql_calls(src), vec![4, 6, 15, 18, 19, 20]);
 }
 
 /// The CLI sends only generated operations: no command or flag takes GraphQL text,

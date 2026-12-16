@@ -1940,8 +1940,13 @@ mod online {
             .await;
             assert_eq!(reaction.emoji, "eyes");
 
-            let deleted = client.reaction_delete(reaction.id.clone()).await.unwrap();
-            assert!(deleted.success.unwrap_or(false), "{deleted:?}");
+            // Retried on transient errors (pillar 3).
+            let deleted = retry_search(
+                || client.reaction_delete(reaction.id.clone()),
+                |p| p.success.unwrap_or(false),
+            )
+            .await;
+            assert!(deleted.is_some(), "reactionDelete never succeeded");
         })
     }
 
@@ -1987,11 +1992,13 @@ mod online {
             .await;
             assert!(found.is_some(), "attachmentsForURL never returned {url}");
 
-            let deleted = client
-                .attachment_delete(attachment.id.clone())
-                .await
-                .unwrap();
-            assert!(deleted.success.unwrap_or(false), "{deleted:?}");
+            // Retried on transient errors (pillar 3).
+            let deleted = retry_search(
+                || client.attachment_delete(attachment.id.clone()),
+                |p| p.success.unwrap_or(false),
+            )
+            .await;
+            assert!(deleted.is_some(), "attachmentDelete never succeeded");
         })
     }
 
@@ -2071,11 +2078,11 @@ mod online {
             assert_eq!(read.id, update.id);
             assert_eq!(read.body, body);
 
-            // And in the list of updates.
+            // And in the project's updates (`project(id) { projectUpdates }`).
             let listed = retry_search(
                 || {
                     client
-                        .project_updates::<ProjectUpdateRow>()
+                        .project_updates_of_project::<ProjectUpdateRow>(project.id.clone())
                         .first(50)
                         .send()
                 },
@@ -2084,7 +2091,7 @@ mod online {
             .await;
             assert!(
                 listed.is_some(),
-                "projectUpdates never listed {}",
+                "project.projectUpdates never listed {}",
                 update.id
             );
         })
