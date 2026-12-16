@@ -48,6 +48,17 @@ jobs:
         env:
           LINEAR_TEST_TOKEN: ${{ secrets.LINEAR_TEST_TOKEN }}
 
+      # The OAuth app's client credentials (#205). Written only when the secret is set,
+      # so the app test skips instead of failing without it.
+      - name: Set up test app credentials
+        run: |
+          if [ -n "$LINEAR_TEST_APP_CREDENTIALS" ]; then
+            echo "$LINEAR_TEST_APP_CREDENTIALS" > ~/.linear_app_credentials_test
+            chmod 600 ~/.linear_app_credentials_test
+          fi
+        env:
+          LINEAR_TEST_APP_CREDENTIALS: ${{ secrets.LINEAR_TEST_APP_CREDENTIALS }}
+
       - name: Clean test workspace
         run: cargo run -p lineark-test-utils --bin cleanup-test-workspace
 

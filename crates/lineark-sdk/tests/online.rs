@@ -1581,6 +1581,62 @@ mod online {
         })
     }
 
+    // ── OAuth app (client credentials) ───────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_app_credentials)]
+    fn client_credentials_lifecycle() {
+        block_on(async {
+            use lineark_sdk::{ClientCredentials, LinearError, TokenProvider};
+            use std::sync::Arc;
+            let (id, secret) = test_app_credentials();
+            // `admin` isn't allowed for app actors: the narrower set is the fallback.
+            let auth = Arc::new(
+                ClientCredentials::new(id, secret, ["read", "write", "admin"])
+                    .or_scopes(["read", "write"]),
+            );
+            // Revokes whatever token is cached, even when an assert below panics.
+            struct RevokeOnDrop(Arc<ClientCredentials>);
+            impl Drop for RevokeOnDrop {
+                fn drop(&mut self) {
+                    let auth = self.0.clone();
+                    let _ =
+                        std::thread::spawn(move || block_on(async move { auth.revoke().await }))
+                            .join();
+                }
+            }
+            let _revoke = RevokeOnDrop(auth.clone());
+            let client = Client::from_token_provider(auth.clone()).unwrap();
+
+            let me = client.whoami::<User>().await.unwrap();
+            assert_eq!(me.app, Some(true), "the token acts as the app");
+            let scopes = auth.granted_scopes().expect("a token was fetched");
+            assert!(!scopes.iter().any(|s| s == "admin"), "{scopes:?}");
+
+            // A revoked token is refused.
+            let old = auth.credential().await.unwrap();
+            auth.revoke().await.unwrap();
+            // Revocation may take a moment to propagate.
+            let stale = Client::from_oauth_token(old.secret()).unwrap();
+            let mut refused = None;
+            for wait in [0, 2, 5, 10] {
+                tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
+                match stale.whoami::<User>().await {
+                    Err(LinearError::Authentication { .. }) => {
+                        refused = Some(());
+                        break;
+                    }
+                    other => eprintln!("revoked token not refused yet: {other:?}"),
+                }
+            }
+            assert!(refused.is_some(), "a revoked token must be refused");
+
+            // The provider fetches a new one, and the test revokes it too.
+            client.whoami::<User>().await.unwrap();
+            assert_ne!(auth.credential().await.unwrap(), old);
+            auth.revoke().await.unwrap();
+        })
+    }
+
     // ── Error classification ─────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]
