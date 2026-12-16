@@ -1,3 +1,4 @@
+use anyhow::Context;
 use clap::Args;
 use lineark_sdk::generated::inputs::{ProjectCreateInput, ProjectFilter, ProjectUpdateInput};
 use lineark_sdk::generated::types::{
@@ -330,7 +331,7 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
                 builder = builder.filter(filter);
             }
 
-            let conn = builder.send().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+            let conn = builder.send().await.map_err(anyhow::Error::from)?;
 
             let rows: Vec<ProjectRow> = conn
                 .nodes
@@ -354,7 +355,7 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
             let project = client
                 .project::<ProjectDetail>(project_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
             output::print_one(&project, format);
         }
         ProjectsAction::Create {
@@ -413,7 +414,7 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
             let project = client
                 .project_create::<ProjectRef>(None, None, None, input)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&project, format);
         }
@@ -519,9 +520,7 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
                     let current = client
                         .project::<ProjectText>(project_id.clone())
                         .await
-                        .map_err(|e| {
-                            anyhow::anyhow!("Could not read the current text to back it up: {e}")
-                        })?;
+                        .context("Could not read the current text to back it up")?;
                     let save = |kind: &str, set: bool, text: &Option<String>| {
                         if set {
                             crate::backup::save(kind, &project_id, text.as_deref().unwrap_or(""))
@@ -557,7 +556,7 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
             let project = client
                 .project_update::<ProjectRef>(input, project_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one_with_backups(
                 &project,
@@ -571,7 +570,7 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
             let project = client
                 .project_delete::<Option<ProjectLifecycleRef>>(project_id.clone())
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
             print_lifecycle_result(project, project_id, format);
         }
         ProjectsAction::Unarchive { id } => {
@@ -579,7 +578,7 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
             let project = client
                 .project_unarchive::<Option<ProjectLifecycleRef>>(project_id.clone())
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
             print_lifecycle_result(project, project_id, format);
         }
     }

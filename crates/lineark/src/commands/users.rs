@@ -49,7 +49,7 @@ pub async fn run(cmd: UsersCmd, client: &Client, format: Format) -> anyhow::Resu
                 .last(250)
                 .send()
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             let rows: Vec<UserRow> = conn
                 .nodes

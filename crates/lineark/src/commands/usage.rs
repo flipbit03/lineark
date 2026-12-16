@@ -136,6 +136,8 @@ GLOBAL OPTIONS:
   --format human|json   Force output format (auto-detected by default)
   -d - / --body -       Read the text from stdin (no shell expansion)
 
+EXIT CODES: 1 other, 2 usage, 3 auth, 4 forbidden, 5 not found, 6 rate limited, 7 invalid input
+
 AUTH (in precedence order):
   1. --api-token flag
   2. $LINEAR_API_TOKEN env var{env_hint}

@@ -1,3 +1,4 @@
+use anyhow::Context;
 use clap::Args;
 use lineark_sdk::Client;
 use serde::{Deserialize, Serialize};
@@ -90,10 +91,7 @@ pub async fn run(cmd: EmbedsCmd, client: &Client, format: Format) -> anyhow::Res
                 ));
             }
 
-            let result = client
-                .download_url(&url)
-                .await
-                .map_err(|e| anyhow::anyhow!("Download failed: {}", e))?;
+            let result = client.download_url(&url).await.context("Download failed")?;
 
             tokio::fs::write(&output_path, &result.bytes)
                 .await
@@ -127,7 +125,7 @@ pub async fn run(cmd: EmbedsCmd, client: &Client, format: Format) -> anyhow::Res
             let result = client
                 .upload_file(&filename, &content_type, file_bytes, public)
                 .await
-                .map_err(|e| anyhow::anyhow!("Upload failed: {}", e))?;
+                .context("Upload failed")?;
 
             let info = UploadOutput {
                 asset_url: result.asset_url,

@@ -197,6 +197,23 @@ Each request times out after 60 s (connecting: 10 s).
 | `LINEARK_MAX_RETRIES` | `3` | Retries per request; `0` turns them off |
 | `LINEARK_TIMEOUT_SECS` | `60` | Overall timeout per API request, in seconds |
 
+## Exit codes
+
+The exit code says what kind of failure it was, so scripts and agents can branch on it instead of parsing stderr:
+
+| Code | Meaning |
+|---|---|
+| 0 | success |
+| 1 | any other error (network, 5xx, `success: false`, local I/O) |
+| 2 | usage error (bad arguments) |
+| 3 | authentication: no token found, unreadable token file, unknown `--profile`, or the token was refused |
+| 4 | forbidden |
+| 5 | not found (an issue, team, user, label, … that doesn't exist) |
+| 6 | rate limited (after retries) |
+| 7 | invalid input (Linear refused the arguments) |
+
+A code's meaning never changes; new classes get new numbers. Test `!= 0` for "failed".
+
 ## LLM / AI agent setup
 
 Add this to your LLM's context (e.g. `CLAUDE.md`, `.cursorrules`, system prompt):

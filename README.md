@@ -40,7 +40,7 @@ We use the `lineark` CLI tool for communicating with Linear. Use your Bash tool 
 `lineark` executable. Run `lineark usage` to see usage information.
 ```
 
-Your agent discovers all commands at runtime via `lineark usage` — no tool schemas, no function definitions, no context bloat.
+Your agent discovers all commands at runtime via `lineark usage` — no tool schemas, no function definitions, no context bloat. Failures exit with a code per class (3 auth, 5 not found, 6 rate limited, …), so an agent can branch on the exit code instead of parsing the message.
 
 ### Authenticate
 

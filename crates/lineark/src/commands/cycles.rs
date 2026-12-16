@@ -111,7 +111,7 @@ pub async fn run(cmd: CyclesCmd, client: &Client, format: Format) -> anyhow::Res
                 .first(limit)
                 .send()
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             let items: Vec<&Cycle> = if let Some(n) = around_active {
                 around_active_filter(&conn.nodes, n)
@@ -146,7 +146,7 @@ pub async fn run(cmd: CyclesCmd, client: &Client, format: Format) -> anyhow::Res
                 let cycle = client
                     .cycle::<Cycle>(id)
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
+                    .map_err(anyhow::Error::from)?;
                 output::print_one(&cycle, format);
                 return Ok(());
             }
@@ -183,10 +183,10 @@ pub async fn run(cmd: CyclesCmd, client: &Client, format: Format) -> anyhow::Res
                 .first(1)
                 .send()
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             let cycle = conn.nodes.into_iter().next().ok_or_else(|| {
-                anyhow::anyhow!("Cycle '{}' not found in team '{}'", id, team_key)
+                crate::exit::not_found(format!("Cycle '{}' not found in team '{}'", id, team_key))
             })?;
 
             // Re-fetch with full detail using the cycle's ID.
@@ -195,7 +195,7 @@ pub async fn run(cmd: CyclesCmd, client: &Client, format: Format) -> anyhow::Res
             let full_cycle = client
                 .cycle::<Cycle>(cycle_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&full_cycle, format);
         }

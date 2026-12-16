@@ -187,8 +187,8 @@ async fn issue_read_not_found_exits_nonzero() {
         .output()
         .unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);
-    // Today: exit 1 with Linear's message (#201 maps "not found" to its own code).
-    assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
+    // Exit 5: not found (#201).
+    assert_eq!(output.status.code(), Some(5), "stderr: {stderr}");
     assert!(stderr.contains("Entity not found"), "stderr: {stderr}");
     assert!(output.stdout.is_empty());
 }
@@ -268,4 +268,190 @@ async fn embeds_download_writes_file() {
         requests[0].headers.get("authorization").unwrap(),
         "test-token"
     );
+}
+
+// ── Exit codes (#201) ────────────────────────────────────────────────────────
+
+/// Answer every GraphQL request with `response`.
+async fn answer_all(server: &MockServer, response: ResponseTemplate) {
+    Mock::given(method("POST"))
+        .and(wiremock::matchers::path("/graphql"))
+        .respond_with(response)
+        .mount(server)
+        .await;
+}
+
+/// Run `args` against a server answering every request with `response`; return the
+/// exit code and stderr.
+async fn exit_of(response: ResponseTemplate, args: &[&str]) -> (Option<i32>, String) {
+    let server = mock_linear().await;
+    answer_all(&server, response).await;
+    let output = lineark_at(&server).args(args).output().unwrap();
+    (
+        output.status.code(),
+        String::from_utf8_lossy(&output.stderr).into_owned(),
+    )
+}
+
+#[tokio::test]
+async fn exit_3_on_401() {
+    let (code, stderr) = exit_of(
+        ResponseTemplate::new(401).set_body_string("Unauthorized"),
+        &["whoami"],
+    )
+    .await;
+    assert_eq!(code, Some(3), "{stderr}");
+}
+
+#[tokio::test]
+async fn exit_3_on_auth_code_200() {
+    let (code, stderr) = exit_of(
+        graphql_error(200, "AUTHENTICATION_ERROR", "Authentication required"),
+        &["whoami"],
+    )
+    .await;
+    assert_eq!(code, Some(3), "{stderr}");
+}
+
+#[test]
+fn exit_3_on_missing_token() {
+    let home = tempfile::tempdir().unwrap();
+    #[allow(deprecated)]
+    let output = Command::cargo_bin("lineark")
+        .unwrap()
+        .env("HOME", home.path())
+        .env_remove("LINEAR_API_TOKEN")
+        .args(["--format", "json", "whoami"])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(3), "{stderr}");
+}
+
+#[tokio::test]
+async fn exit_4_on_forbidden() {
+    let (code, stderr) = exit_of(
+        graphql_error(200, "FORBIDDEN", "You don't have access"),
+        &["whoami"],
+    )
+    .await;
+    assert_eq!(code, Some(4), "{stderr}");
+}
+
+#[tokio::test]
+async fn exit_5_on_entity_not_found() {
+    let (code, stderr) = exit_of(
+        graphql_error(200, "INPUT_ERROR", "Entity not found: Issue"),
+        &["issues", "read", "NOPE-1"],
+    )
+    .await;
+    assert_eq!(code, Some(5), "{stderr}");
+}
+
+#[tokio::test]
+async fn exit_5_on_cli_resolution() {
+    let (code, stderr) = exit_of(
+        graphql_ok(
+            "teams",
+            json!({
+                "nodes": [{ "id": TEAM_ID, "key": "ENG", "name": "Engineering" }],
+                "pageInfo": { "hasNextPage": false, "endCursor": null }
+            }),
+        ),
+        &["issues", "create", "T", "--team", "NOPE"],
+    )
+    .await;
+    assert_eq!(code, Some(5), "{stderr}");
+    assert!(stderr.contains("Team 'NOPE' not found"), "{stderr}");
+}
+
+#[tokio::test]
+async fn exit_6_on_rate_limit() {
+    let (code, stderr) = exit_of(
+        graphql_error(400, "RATELIMITED", "Rate limit exceeded"),
+        &["whoami"],
+    )
+    .await;
+    assert_eq!(code, Some(6), "{stderr}");
+}
+
+#[tokio::test]
+async fn exit_7_on_validation() {
+    let (code, stderr) = exit_of(
+        graphql_error(400, "GRAPHQL_VALIDATION_FAILED", "Cannot query field"),
+        &["whoami"],
+    )
+    .await;
+    assert_eq!(code, Some(7), "{stderr}");
+}
+
+#[tokio::test]
+async fn exit_7_on_input_error() {
+    let (code, stderr) = exit_of(
+        graphql_error(200, "INPUT_ERROR", "Argument Validation Error"),
+        &["whoami"],
+    )
+    .await;
+    assert_eq!(code, Some(7), "{stderr}");
+}
+
+#[tokio::test]
+async fn exit_1_on_500() {
+    let (code, stderr) = exit_of(
+        ResponseTemplate::new(500).set_body_string("<html>oops</html>"),
+        &["whoami"],
+    )
+    .await;
+    assert_eq!(code, Some(1), "{stderr}");
+}
+
+#[tokio::test]
+async fn exit_1_on_mutation_failed() {
+    let (code, stderr) = exit_of(
+        graphql_ok("commentDelete", json!({ "success": false })),
+        &["comments", "delete", "6f6a1c1e-1b9a-4c3e-9a3e-2b1a9c8d7e6f"],
+    )
+    .await;
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(stderr.contains("returned success: false"), "{stderr}");
+}
+
+#[tokio::test]
+async fn wrapped_download_error_keeps_text_and_class() {
+    let server = mock_linear().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(404).set_body_string("missing"))
+        .mount(&server)
+        .await;
+    let dir = tempfile::tempdir().unwrap();
+    let output = lineark_at(&server)
+        .args(["embeds", "download"])
+        .arg(format!("{}/files/gone.png", server.uri()))
+        .arg("--output")
+        .arg(dir.path().join("gone.png"))
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(5), "{stderr}");
+    assert!(
+        stderr.contains("Error: Download failed: HTTP error 404: missing"),
+        "{stderr}"
+    );
+}
+
+#[tokio::test]
+async fn mention_hint_keeps_text_and_class() {
+    let (code, stderr) = exit_of(
+        graphql_error(200, "INPUT_ERROR", "Cannot mention multiple app users"),
+        &[
+            "comments",
+            "create",
+            "6f6a1c1e-1b9a-4c3e-9a3e-2b1a9c8d7e6f",
+            "--body",
+            "hi @bot",
+        ],
+    )
+    .await;
+    assert_eq!(code, Some(7), "{stderr}");
+    assert!(stderr.contains("hint: Linear reads \"@name\""), "{stderr}");
 }

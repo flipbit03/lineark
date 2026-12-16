@@ -1,3 +1,4 @@
+use anyhow::Context;
 use clap::Args;
 use lineark_sdk::generated::enums::ProjectMilestoneStatus;
 use lineark_sdk::generated::inputs::{
@@ -186,7 +187,7 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
                 .first(limit)
                 .send()
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             match format {
                 Format::Json => {
@@ -206,7 +207,7 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
             let milestone = client
                 .project_milestone::<ProjectMilestone>(milestone_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&milestone, format);
         }
@@ -235,7 +236,7 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
             let milestone = client
                 .project_milestone_create::<MilestoneRef>(input)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&milestone, format);
         }
@@ -271,9 +272,7 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
                 let current = client
                     .project_milestone::<MilestoneText>(milestone_id.clone())
                     .await
-                    .map_err(|e| {
-                        anyhow::anyhow!("Could not read the current description to back it up: {e}")
-                    })?;
+                    .context("Could not read the current description to back it up")?;
                 crate::backup::save(
                     "milestone",
                     &milestone_id,
@@ -286,7 +285,7 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
             let milestone = client
                 .project_milestone_update::<MilestoneRef>(input, milestone_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one_with_backups(&milestone, &[("backup", backup)], format);
         }
@@ -296,7 +295,7 @@ pub async fn run(cmd: MilestonesCmd, client: &Client, format: Format) -> anyhow:
             let result = client
                 .project_milestone_delete(milestone_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&result, format);
         }
@@ -335,7 +334,7 @@ async fn resolve_milestone_id(
         .first(250)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     conn.nodes
         .iter()
@@ -348,18 +347,17 @@ async fn resolve_milestone_id(
         .ok_or_else(|| {
             let available: Vec<String> = conn.nodes.iter().filter_map(|m| m.name.clone()).collect();
             if available.is_empty() {
-                anyhow::anyhow!(
+                crate::exit::not_found(format!(
                     "Milestone '{}' not found in project '{}'",
-                    name_or_id,
-                    project_name
-                )
+                    name_or_id, project_name
+                ))
             } else {
-                anyhow::anyhow!(
+                crate::exit::not_found(format!(
                     "Milestone '{}' not found in project '{}'. Available: {}",
                     name_or_id,
                     project_name,
                     available.join(", ")
-                )
+                ))
             }
         })
 }

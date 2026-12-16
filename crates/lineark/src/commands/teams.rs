@@ -293,7 +293,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 .first(250)
                 .send()
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             let rows: Vec<TeamRow> = conn
                 .nodes
@@ -312,7 +312,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             let mut team = client
                 .team::<TeamDetail>(team_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
             if let Some(states) = team.states.as_mut() {
                 sort_states(&mut states.nodes);
             }
@@ -353,7 +353,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             let mut team = client
                 .team_create::<TeamRef>(None, input)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             // Linear no longer exposes `private` on TeamCreateInput in its public
             // schema (only on TeamUpdateInput), so privacy is applied right after
@@ -470,7 +470,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             let team = client
                 .team_update::<TeamRef>(None, input, team_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&team, format);
         }
@@ -481,7 +481,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             let result = client
                 .team_delete(team_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&result, format);
         }
@@ -499,7 +499,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let membership = client
                     .team_membership_create::<TeamMembershipRef>(input)
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
+                    .map_err(anyhow::Error::from)?;
 
                 output::print_one(&membership, format);
             }
@@ -511,7 +511,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let team_detail = client
                     .team::<TeamDetail>(team_id)
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
+                    .map_err(anyhow::Error::from)?;
 
                 let empty = Vec::new();
                 let member_nodes = team_detail
@@ -533,7 +533,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let team_with_memberships = client
                     .team::<TeamMembershipLookup>(team_detail.id.clone().unwrap_or_default())
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
+                    .map_err(anyhow::Error::from)?;
 
                 let membership_id = team_with_memberships
                     .memberships
@@ -554,7 +554,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let result = client
                     .team_membership_delete(None, membership_id)
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
+                    .map_err(anyhow::Error::from)?;
 
                 output::print_one(&result, format);
             }

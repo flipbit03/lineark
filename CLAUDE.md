@@ -126,6 +126,7 @@ There's a Claude Code command for the full workflow (fetch + codegen + fix break
 - **`--help`** on every command/subcommand is the detailed reference. All flags, descriptions, defaults, and examples go here via clap doc comments. Commands should be fully self-discoverable via `--help`.
 - Rule of thumb: `usage` = "what can I do?", `--help` = "how exactly does this work?"
 - **`usage` has a byte budget enforced by `usage_stays_within_budget`** (8,000 bytes, in `crates/lineark/tests/offline.rs`). A new command gets one row, flags fold into existing rows, and details go to `--help`. Make room by shortening or merging rows, not by raising the number; if it ever must go up, justify it in the PR description.
+- **Errors keep their class (exit codes).** A new error a user can hit returns a typed error (`crate::exit::not_found(..)`, or a `LinearError` kept in the chain with `?`, `.context(..)` or `exit::framed(..)`); never rebuild an SDK error as a new string (`anyhow!("{}", e)`), or its exit code is lost. The exit-code table (`crates/lineark/src/exit.rs`, shown in `--help` and `usage`) is a contract: codes never change meaning. The `not_found_errors_are_typed` guard test enforces the "not found" part.
 - **Keep `usage` in sync with structural changes.** When adding or removing a command, or materially changing a flag's shape/semantics (not cosmetic tweaks, renames of hidden internals, or adding a `visible_alias`), review `crates/lineark/src/commands/usage.rs` and update it. If the "what can I do?" answer changed, `usage` must reflect it.
 
 ## PR guidelines

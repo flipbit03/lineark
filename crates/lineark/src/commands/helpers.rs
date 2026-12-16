@@ -1,3 +1,4 @@
+use anyhow::Context;
 use lineark_sdk::generated::types::{
     Cycle, IssueLabel, IssueSearchResult, Project, ProjectLabel, ProjectStatus, Team, User,
     WorkflowState,
@@ -92,7 +93,7 @@ pub async fn viewer_id(client: &Client) -> anyhow::Result<String> {
     client
         .whoami::<UserLookup>()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?
+        .map_err(anyhow::Error::from)?
         .id
         .ok_or_else(|| anyhow::anyhow!("Could not determine authenticated user ID"))
 }
@@ -109,7 +110,7 @@ pub async fn resolve_team_id(client: &Client, team_key: &str) -> anyhow::Result<
         .first(250)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
     pick_team(&conn.nodes, team_key)
 }
 
@@ -129,7 +130,7 @@ pub async fn resolve_team_ids(
         .first(250)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
     team_keys
         .iter()
         .map(|key| {
@@ -155,7 +156,7 @@ pub async fn resolve_issue_id(client: &Client, identifier: &str) -> anyhow::Resu
         .include_archived(true)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     conn.nodes
         .iter()
@@ -165,7 +166,7 @@ pub async fn resolve_issue_id(client: &Client, identifier: &str) -> anyhow::Resu
                 .is_some_and(|id| id.eq_ignore_ascii_case(identifier))
         })
         .and_then(|n| n.id.clone())
-        .ok_or_else(|| anyhow::anyhow!("Issue '{}' not found", identifier))
+        .ok_or_else(|| crate::exit::not_found(format!("Issue '{}' not found", identifier)))
 }
 
 /// Resolve a user name, display name, UUID, or the special alias `me` to a user UUID.
@@ -176,7 +177,7 @@ pub async fn resolve_user_id_or_me(client: &Client, name_or_id: &str) -> anyhow:
         let viewer = client
             .whoami::<UserLookup>()
             .await
-            .map_err(|e| anyhow::anyhow!("Failed to resolve 'me': {}", e))?;
+            .context("Failed to resolve 'me'")?;
         return viewer
             .id
             .ok_or_else(|| anyhow::anyhow!("Could not determine authenticated user ID"));
@@ -196,7 +197,7 @@ pub async fn resolve_user_ids_or_me(
         let viewer = client
             .whoami::<UserLookup>()
             .await
-            .map_err(|e| anyhow::anyhow!("Failed to resolve 'me': {}", e))?;
+            .context("Failed to resolve 'me'")?;
         Some(
             viewer
                 .id
@@ -229,7 +230,7 @@ pub async fn resolve_user_id(client: &Client, name_or_id: &str) -> anyhow::Resul
         .last(250)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     let matches: Vec<&UserLookup> = conn
         .nodes
@@ -245,7 +246,10 @@ pub async fn resolve_user_id(client: &Client, name_or_id: &str) -> anyhow::Resul
         .collect();
 
     match matches.len() {
-        0 => Err(anyhow::anyhow!("User '{}' not found", name_or_id)),
+        0 => Err(crate::exit::not_found(format!(
+            "User '{}' not found",
+            name_or_id
+        ))),
         1 => Ok(matches[0].id.clone().unwrap_or_default()),
         _ => {
             let names: Vec<String> = matches
@@ -296,7 +300,7 @@ pub async fn resolve_label_ids(
             .filter(filter)
             .send()
             .await
-            .map_err(|e| anyhow::anyhow!("{}", e))?;
+            .map_err(anyhow::Error::from)?;
         all_labels.extend(conn.nodes);
 
         // Workspace-wide labels (no team).
@@ -309,7 +313,7 @@ pub async fn resolve_label_ids(
             .filter(ws_filter)
             .send()
             .await
-            .map_err(|e| anyhow::anyhow!("{}", e))?;
+            .map_err(anyhow::Error::from)?;
         all_labels.extend(ws_conn.nodes);
     } else {
         let conn = client
@@ -317,7 +321,7 @@ pub async fn resolve_label_ids(
             .first(250)
             .send()
             .await
-            .map_err(|e| anyhow::anyhow!("{}", e))?;
+            .map_err(anyhow::Error::from)?;
         all_labels = conn.nodes;
     }
 
@@ -336,11 +340,11 @@ pub async fn resolve_label_ids(
                 None => {
                     let available: Vec<String> =
                         all_labels.iter().filter_map(|l| l.name.clone()).collect();
-                    return Err(anyhow::anyhow!(
+                    return Err(crate::exit::not_found(format!(
                         "Label '{}' not found. Available: {}",
                         item,
                         available.join(", ")
-                    ));
+                    )));
                 }
             }
         }
@@ -359,7 +363,7 @@ pub async fn resolve_project_id(client: &Client, name_or_id: &str) -> anyhow::Re
         .first(250)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     let matches: Vec<&ProjectRef> = conn
         .nodes
@@ -374,11 +378,11 @@ pub async fn resolve_project_id(client: &Client, name_or_id: &str) -> anyhow::Re
     match matches.len() {
         0 => {
             let available: Vec<String> = conn.nodes.iter().filter_map(|p| p.name.clone()).collect();
-            Err(anyhow::anyhow!(
+            Err(crate::exit::not_found(format!(
                 "Project '{}' not found. Available: {}",
                 name_or_id,
                 available.join(", ")
-            ))
+            )))
         }
         1 => Ok(matches[0].id.clone().unwrap_or_default()),
         _ => {
@@ -423,7 +427,7 @@ pub async fn resolve_archived_project_id(
         .include_archived(true)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     let matches: Vec<String> = conn
         .nodes
@@ -468,7 +472,7 @@ pub async fn resolve_cycle_id(
         .first(250)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     // Try matching by number first (e.g. "3" → cycle number 3).
     if let Ok(num) = name_or_id.parse::<f64>() {
@@ -498,11 +502,11 @@ pub async fn resolve_cycle_id(
             format!("#{} {}", num, name)
         })
         .collect();
-    Err(anyhow::anyhow!(
+    Err(crate::exit::not_found(format!(
         "Cycle '{}' not found. Available: {}",
         name_or_id,
         available.join(", ")
-    ))
+    )))
 }
 
 /// Resolve a project status name or UUID to a status UUID.
@@ -520,7 +524,7 @@ pub async fn resolve_project_status_id(
         .first(250)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     let matches: Vec<&ProjectStatusLookup> = conn
         .nodes
@@ -535,11 +539,11 @@ pub async fn resolve_project_status_id(
     match matches.len() {
         0 => {
             let available: Vec<String> = conn.nodes.iter().filter_map(|s| s.name.clone()).collect();
-            Err(anyhow::anyhow!(
+            Err(crate::exit::not_found(format!(
                 "Project status '{}' not found. Available: {}",
                 name_or_id,
                 available.join(", ")
-            ))
+            )))
         }
         1 => Ok(matches[0].id.clone().unwrap_or_default()),
         _ => {
@@ -571,7 +575,7 @@ pub async fn resolve_project_label_ids(
         .first(250)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     let mut resolved = Vec::with_capacity(names_or_ids.len());
     for item in names_or_ids {
@@ -588,11 +592,11 @@ pub async fn resolve_project_label_ids(
                 None => {
                     let available: Vec<String> =
                         conn.nodes.iter().filter_map(|l| l.name.clone()).collect();
-                    return Err(anyhow::anyhow!(
+                    return Err(crate::exit::not_found(format!(
                         "Project label '{}' not found. Available: {}",
                         item,
                         available.join(", ")
-                    ));
+                    )));
                 }
             }
         }
@@ -786,7 +790,7 @@ pub async fn resolve_team_id_exact(client: &Client, team_key: &str) -> anyhow::R
         .first(250)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
     let pairs: Vec<(&str, &str)> = conn
         .nodes
         .iter()
@@ -799,7 +803,7 @@ pub async fn resolve_team_id_exact(client: &Client, team_key: &str) -> anyhow::R
         .collect();
     match match_team_exact(&pairs, team_key) {
         Some(i) => Ok(conn.nodes[i].id.clone().unwrap_or_default()),
-        None => Err(anyhow::anyhow!(
+        None => Err(crate::exit::not_found(format!(
             "Team '{}' not found (deleting needs the exact key, name or UUID). Available: {}",
             team_key,
             pairs
@@ -807,7 +811,7 @@ pub async fn resolve_team_id_exact(client: &Client, team_key: &str) -> anyhow::R
                 .map(|(k, n)| format!("{k} ({n})"))
                 .collect::<Vec<_>>()
                 .join(", ")
-        )),
+        ))),
     }
 }
 
@@ -830,14 +834,14 @@ fn pick_team(teams: &[TeamRef], query: &str) -> anyhow::Result<String> {
             query,
             several.iter().map(describe).collect::<Vec<_>>().join(", ")
         )),
-        Err(_) => Err(anyhow::anyhow!(
+        Err(_) => Err(crate::exit::not_found(format!(
             "Team '{}' not found. Available: {}",
             query,
             (0..pairs.len())
                 .map(|i| describe(&i))
                 .collect::<Vec<_>>()
                 .join(", ")
-        )),
+        ))),
     }
 }
 
@@ -918,14 +922,16 @@ const MENTION_REFUSALS: &[&str] = &["Cannot mention multiple app users", "App us
 /// mention of an app user and can refuse the whole write, without saying that
 /// the "@" text caused it. Other errors pass through unchanged.
 pub fn with_mention_hint(e: anyhow::Error) -> anyhow::Error {
-    let text = e.to_string();
-    let lower = text.to_lowercase();
+    let lower = crate::exit::render(&e).to_lowercase();
     if MENTION_REFUSALS
         .iter()
         .any(|m| lower.contains(&m.to_lowercase()))
     {
-        anyhow::anyhow!(
-            "{text}\nhint: Linear reads \"@name\" as a mention of an app user (bot), and refused it.\n      Write the name without \"@\"."
+        // Framed keeps the error (and its exit code) in the chain.
+        crate::exit::framed(
+            "",
+            e,
+            "\nhint: Linear reads \"@name\" as a mention of an app user (bot), and refused it.\n      Write the name without \"@\".",
         )
     } else {
         e
