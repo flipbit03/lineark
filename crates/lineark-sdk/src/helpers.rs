@@ -435,19 +435,33 @@ impl Client {
         // Step 2: PUT the file bytes to the signed upload URL.
         let span = telemetry::transfer_span(Transfer::Upload, None);
         let size = bytes.len() as u64;
-        let mut request = self
+        let request = self
             .http()
             .put(upload_url)
             .header("User-Agent", self.user_agent().clone())
             .header("Content-Type", content_type)
             .body(bytes);
 
+        // Linear's prescribed headers replace ours (`header()` would append a second).
+        let mut prescribed = reqwest::header::HeaderMap::new();
         for (key, value) in &headers {
-            request = request.header(key.as_str(), value.as_str());
+            if let (Ok(k), Ok(v)) = (
+                reqwest::header::HeaderName::from_bytes(key.as_bytes()),
+                reqwest::header::HeaderValue::from_str(value),
+            ) {
+                prescribed.insert(k, v);
+            }
+        }
+        let mut request = request.build().map_err(LinearError::from)?;
+        for (k, v) in prescribed {
+            if let Some(k) = k {
+                request.headers_mut().insert(k, v);
+            }
         }
 
+        let http = self.http().clone();
         let put = async {
-            let response = request.send().await?;
+            let response = http.execute(request).await?;
             let status = response.status();
             let sent = status.is_success().then_some(size);
             telemetry::record_transfer(&span, status.as_u16(), sent);

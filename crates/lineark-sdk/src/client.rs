@@ -88,6 +88,7 @@ impl std::fmt::Debug for Client {
             .field("timeout", &self.timeout)
             .field("max_retries", &self.max_retries)
             .field("max_download_size", &self.max_download_size)
+            .field("user_agent", &self.user_agent)
             .field("signed_file_urls", &self.signed_file_urls)
             .field("custom_http", &self.custom_http)
             .field("operation_name", &self.operation_name)
@@ -156,13 +157,20 @@ pub(crate) fn default_user_agent() -> reqwest::header::HeaderValue {
 pub(crate) fn product_user_agent(
     product: &str,
 ) -> Result<reqwest::header::HeaderValue, LinearError> {
+    let product = product.trim();
+    // Visible ASCII only, whatever the `http` crate version accepts.
+    if product.is_empty() || !product.bytes().all(|b| (0x20..0x7f).contains(&b)) {
+        return Err(LinearError::Config(format!(
+            "invalid User-Agent product token {product:?}: use visible ASCII, e.g. \"my-app/1.0\""
+        )));
+    }
     let value = format!(
         "{} {}",
-        product.trim(),
+        product,
         default_user_agent().to_str().unwrap_or("")
     );
     reqwest::header::HeaderValue::from_str(&value)
-        .map_err(|_| LinearError::Config(format!("invalid User-Agent product token '{product}'")))
+        .map_err(|_| LinearError::Config(format!("invalid User-Agent product token {product:?}")))
 }
 
 /// The value at `path` in `data` (`&[]` is `data` itself). A missing key or a `null`
@@ -368,9 +376,10 @@ impl Client {
     /// OAuth.
     ///
     /// The client is used as is: its proxies, TLS settings, pool, redirects and
-    /// connect/read timeouts apply. On GraphQL requests lineark still sets the
-    /// overall timeout ([`with_timeout`](Self::with_timeout)), `User-Agent`,
-    /// `Content-Type` and `Authorization`; file uploads and downloads rely on the
+    /// connect/read timeouts apply. lineark still sets the `User-Agent` on every
+    /// request ([`with_user_agent`](Self::with_user_agent)), and on GraphQL requests the
+    /// overall timeout ([`with_timeout`](Self::with_timeout)), `Content-Type` and
+    /// `Authorization`; file uploads and downloads rely on the
     /// client's own connect and read timeouts, so give it a read timeout.
     ///
     /// Start from [`http_client_builder`] to keep lineark's defaults (connect
@@ -2168,6 +2177,15 @@ mod user_agent_tests {
             .with_user_agent("bad\nvalue")
             .unwrap_err();
         assert!(matches!(err, LinearError::Config(_)), "{err:?}");
+        for bad in ["café/1", "", "   "] {
+            assert!(
+                Client::from_token("t")
+                    .unwrap()
+                    .with_user_agent(bad)
+                    .is_err(),
+                "{bad:?}"
+            );
+        }
     }
 
     #[tokio::test]
