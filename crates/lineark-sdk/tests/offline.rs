@@ -1096,17 +1096,17 @@ async fn upload_file_selects_headers() {
 
     let body = sent_body(&server).await;
     let query = body["query"].as_str().unwrap();
-    // Built by the generated `file_upload` (named `<Root>_<Type>`, with the
-    // generated variable list), not a hand-written document.
+    // Built by the generated `file_upload` (named `FileUpload`, with the generated
+    // variable list), not a hand-written document.
     assert!(
-        query.starts_with("mutation FileUpload_UploadTarget($metaData: JSON, $makePublic: Boolean, $size: Int!, $contentType: String!, $filename: String!) { fileUpload("),
+        query.starts_with("mutation FileUpload($metaData: JSON, $makePublic: Boolean, $size: Int!, $contentType: String!, $filename: String!) { fileUpload("),
         "{query}"
     );
     assert!(query.contains("success uploadFile { "), "{query}");
     assert!(query.contains("headers { key value }"), "{query}");
     assert!(query.contains("uploadUrl"), "{query}");
     assert!(query.contains("assetUrl"), "{query}");
-    assert_eq!(body["operationName"], "FileUpload_UploadTarget");
+    assert_eq!(body["operationName"], "FileUpload");
     assert_eq!(body["variables"]["size"], 3);
     assert_eq!(body["variables"]["makePublic"], true);
 }

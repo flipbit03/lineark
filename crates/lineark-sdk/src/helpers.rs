@@ -370,24 +370,26 @@ impl Client {
         let size = bytes.len() as i64;
 
         // Step 1: Request a signed upload URL from Linear's API.
-        let target = self
-            .file_upload::<UploadTarget>(size, content_type, filename)
-            .make_public(make_public)
-            .send()
-            .await
-            .map_err(|err| match err {
-                // `uploadFile` would hold the signed upload URL: keep it out of the error.
-                LinearError::MutationFailed {
-                    operation,
-                    mut payload,
-                } => {
-                    if let Some(obj) = payload.as_object_mut() {
-                        obj.remove("uploadFile");
-                    }
-                    LinearError::MutationFailed { operation, payload }
+        // Named `FileUpload` (or the caller's override), not after this private type;
+        // `makePublic` is sent only when set, like the request before #209.
+        let named = self.with_operation_name(self.op_name_plain("FileUpload"));
+        let mut upload = named.file_upload::<UploadTarget>(size, content_type, filename);
+        if make_public {
+            upload = upload.make_public(true);
+        }
+        let target = upload.send().await.map_err(|err| match err {
+            // `uploadFile` would hold the signed upload URL: keep it out of the error.
+            LinearError::MutationFailed {
+                operation,
+                mut payload,
+            } => {
+                if let Some(obj) = payload.as_object_mut() {
+                    obj.remove("uploadFile");
                 }
-                other => other,
-            })?;
+                LinearError::MutationFailed { operation, payload }
+            }
+            other => other,
+        })?;
 
         let upload_url = target.upload_url.ok_or_else(|| {
             LinearError::MissingData("No 'uploadUrl' in fileUpload response".to_string())
