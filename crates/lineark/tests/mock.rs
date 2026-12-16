@@ -566,7 +566,10 @@ async fn debug_on_prints_operation_line() {
     assert!(stderr.contains("lineark.attempts=1"), "{stderr}");
     assert!(stderr.contains("lineark.complexity=3"), "{stderr}");
     // The request's duration (span timing).
-    assert!(stderr.contains("time.busy=") && stderr.contains("time.idle="), "{stderr}");
+    assert!(
+        stderr.contains("time.busy=") && stderr.contains("time.idle="),
+        "{stderr}"
+    );
     assert!(stdout.contains("ada@example.com"), "stdout stays JSON");
 }
 
