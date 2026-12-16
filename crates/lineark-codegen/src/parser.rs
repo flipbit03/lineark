@@ -20,6 +20,8 @@ pub struct FieldDef {
     pub description: Option<String>,
     pub ty: GqlType,
     pub arguments: Vec<ArgumentDef>,
+    /// `Some(reason)` for a field marked `@deprecated` (`""` without a reason).
+    pub deprecated: Option<String>,
 }
 
 /// A simplified argument representation.
@@ -296,14 +298,36 @@ fn extract_fields(fields_def: &Option<cst::FieldsDefinition>) -> Vec<FieldDef> {
             let description = extract_description(&f.description());
             let ty = extract_type(&f.ty());
             let arguments = extract_arguments(&f.arguments_definition());
+            let deprecated = extract_deprecated(&f.directives());
             FieldDef {
                 name,
                 description,
                 ty,
                 arguments,
+                deprecated,
             }
         })
         .collect()
+}
+
+/// The reason of an `@deprecated` directive (`""` without one), if present.
+fn extract_deprecated(directives: &Option<cst::Directives>) -> Option<String> {
+    let directive = directives
+        .as_ref()?
+        .directives()
+        .find(|d| extract_name(&d.name()) == "deprecated")?;
+    let reason = directive
+        .arguments()
+        .and_then(|args| {
+            args.arguments()
+                .find(|a| extract_name(&a.name()) == "reason")
+        })
+        .and_then(|a| match a.value() {
+            Some(cst::Value::StringValue(v)) => Some(String::from(v)),
+            _ => None,
+        })
+        .unwrap_or_default();
+    Some(reason)
 }
 
 fn extract_arguments(args_def: &Option<cst::ArgumentsDefinition>) -> Vec<ArgumentDef> {
@@ -369,6 +393,7 @@ fn extract_input(i: &cst::InputObjectTypeDefinition) -> InputDef {
                         description: fdesc,
                         ty,
                         arguments: Vec::new(),
+                        deprecated: None,
                     }
                 })
                 .collect()
@@ -499,6 +524,25 @@ pub fn param_ident(gql_name: &str) -> proc_macro2::Ident {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_deprecated_directive() {
+        let schema = parse(
+            r#"
+            type Query {
+                old(id: String!): String! @deprecated(reason: "Use `new`.")
+                bare: String @deprecated
+                new: String
+            }
+            "#,
+        );
+        let reasons: Vec<Option<&str>> = schema
+            .query_fields
+            .iter()
+            .map(|f| f.deprecated.as_deref())
+            .collect();
+        assert_eq!(reasons, [Some("Use `new`."), Some(""), None]);
+    }
 
     const MINI_SCHEMA: &str = r#"
         "Represents a date and time." scalar DateTime

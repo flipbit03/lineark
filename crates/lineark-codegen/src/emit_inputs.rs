@@ -393,6 +393,7 @@ mod tests {
             description: None,
             ty,
             arguments: vec![],
+            deprecated: None,
         };
         let inputs = vec![InputDef {
             name: "Sample".to_string(),
@@ -445,6 +446,7 @@ mod tests {
             description: None,
             ty,
             arguments: vec![],
+            deprecated: None,
         };
 
         let inputs = vec![
@@ -525,6 +527,7 @@ mod tests {
             description: None,
             ty,
             arguments: vec![],
+            deprecated: None,
         };
 
         let inputs = vec![

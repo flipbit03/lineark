@@ -2211,7 +2211,21 @@ fn issues_history_help_lists_changes_and_limit() {
         .stdout(predicate::str::contains("{at, actor, change, from, to}"))
         .stdout(predicate::str::contains("description"))
         .stdout(predicate::str::contains("archived"))
-        .stdout(predicate::str::contains("newest 50"));
+        .stdout(predicate::str::contains("Reads the whole history"))
+        .stdout(predicate::str::contains("5000 entries"))
+        .stdout(predicate::str::contains("--page-size"))
+        .stdout(predicate::str::contains("newest 50").not());
+}
+
+#[test]
+fn issues_history_page_size_is_bounded() {
+    for bad in ["0", "251"] {
+        lineark()
+            .args(["issues", "history", "ENG-1", "--page-size", bad])
+            .assert()
+            .failure()
+            .stderr(predicate::str::contains("--page-size"));
+    }
 }
 
 // ── Issues list filters ─────────────────────────────────────────────────────

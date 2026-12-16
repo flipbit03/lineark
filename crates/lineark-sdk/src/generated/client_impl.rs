@@ -561,4 +561,1179 @@ impl Client {
     ) -> Result<super::types::DeletePayload, LinearError> {
         crate::generated::mutations::team_delete(self, id).await
     }
+    /// Users belonging to the workspace. By default only returns active users; use the includeDisabled argument to include deactivated users.
+    ///
+    /// The `users` connection of one [`Organization`](super::types::Organization): `organization { users }`.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub fn users_of_organization<T>(
+        &self,
+    ) -> crate::generated::queries::UsersOfOrganizationQueryBuilder<'_, T> {
+        crate::generated::queries::users_of_organization(self)
+    }
+    /// Loops in the workspace that are visible to the requesting user, including workspace and team loops. Includes enabled and disabled loops.
+    ///
+    /// The `loops` connection of one [`Organization`](super::types::Organization): `organization { loops }`.
+    ///
+    /// Full type: [`WorkflowDefinition`](super::types::WorkflowDefinition)
+    pub fn loops_of_organization<T>(
+        &self,
+    ) -> crate::generated::queries::LoopsOfOrganizationQueryBuilder<'_, T> {
+        crate::generated::queries::loops_of_organization(self)
+    }
+    /// Teams in the workspace. Returns only teams visible to the requesting user (all public teams plus private teams the user is a member of).
+    ///
+    /// The `teams` connection of one [`Organization`](super::types::Organization): `organization { teams }`.
+    ///
+    /// Full type: [`Team`](super::types::Team)
+    pub fn teams_of_organization<T>(
+        &self,
+    ) -> crate::generated::queries::TeamsOfOrganizationQueryBuilder<'_, T> {
+        crate::generated::queries::teams_of_organization(self)
+    }
+    /// Third-party integrations configured for the workspace (e.g., GitHub, Slack, Figma).
+    ///
+    /// The `integrations` connection of one [`Organization`](super::types::Organization): `organization { integrations }`.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integrations_of_organization<T>(
+        &self,
+    ) -> crate::generated::queries::IntegrationsOfOrganizationQueryBuilder<'_, T> {
+        crate::generated::queries::integrations_of_organization(self)
+    }
+    /// Workspace-level templates (not associated with any specific team). These templates are available across all teams in the workspace.
+    ///
+    /// The `templates` connection of one [`Organization`](super::types::Organization): `organization { templates }`.
+    ///
+    /// Full type: [`Template`](super::types::Template)
+    pub fn templates_of_organization<T>(
+        &self,
+    ) -> crate::generated::queries::TemplatesOfOrganizationQueryBuilder<'_, T> {
+        crate::generated::queries::templates_of_organization(self)
+    }
+    /// Workspace-level issue labels (not associated with any specific team). These labels are available across all teams in the workspace.
+    ///
+    /// The `labels` connection of one [`Organization`](super::types::Organization): `organization { labels }`.
+    ///
+    /// Full type: [`IssueLabel`](super::types::IssueLabel)
+    pub fn labels_of_organization<T>(
+        &self,
+    ) -> crate::generated::queries::LabelsOfOrganizationQueryBuilder<'_, T> {
+        crate::generated::queries::labels_of_organization(self)
+    }
+    /// Project labels available in the workspace for categorizing projects.
+    ///
+    /// The `projectLabels` connection of one [`Organization`](super::types::Organization): `organization { projectLabels }`.
+    ///
+    /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+    pub fn project_labels_of_organization<T>(
+        &self,
+    ) -> crate::generated::queries::ProjectLabelsOfOrganizationQueryBuilder<'_, T> {
+        crate::generated::queries::project_labels_of_organization(self)
+    }
+    /// Activities associated with this agent session.
+    ///
+    /// The `activities` connection of one [`AgentSession`](super::types::AgentSession): `agentSession(id) { activities }`.
+    ///
+    /// Full type: [`AgentActivity`](super::types::AgentActivity)
+    pub fn activities_of_agent_session<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ActivitiesOfAgentSessionQueryBuilder<'_, T> {
+        crate::generated::queries::activities_of_agent_session(self, id)
+    }
+    /// Initiatives that include this project. A project can belong to more than one initiative; use initiativeToProjects when you also need the association and its ordering.
+    ///
+    /// The `initiatives` connection of one [`Project`](super::types::Project): `project(id) { initiatives }`.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub fn initiatives_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::InitiativesOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::initiatives_of_project(self, id)
+    }
+    /// The associations that include this project in initiatives. Each association identifies the initiative and carries the project’s ordering within it.
+    ///
+    /// The `initiativeToProjects` connection of one [`Project`](super::types::Project): `project(id) { initiativeToProjects }`.
+    ///
+    /// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+    pub fn initiative_to_projects_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::InitiativeToProjectsOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::initiative_to_projects_of_project(self, id)
+    }
+    /// Teams associated with this project that you can access. Issues in the project can belong to any of its teams; inaccessible private teams are not included in this result.
+    ///
+    /// The `teams` connection of one [`Project`](super::types::Project): `project(id) { teams }`.
+    ///
+    /// Full type: [`Team`](super::types::Team)
+    pub fn teams_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::TeamsOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::teams_of_project(self, id)
+    }
+    /// Users who are members of this project. Project membership is separate from team membership, and the project lead is included among the members.
+    ///
+    /// The `members` connection of one [`Project`](super::types::Project): `project(id) { members }`.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub fn members_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::MembersOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::members_of_project(self, id)
+    }
+    /// Published status updates for this project. Each update contains a message, reported health, and a snapshot of progress at publication.
+    ///
+    /// The `projectUpdates` connection of one [`Project`](super::types::Project): `project(id) { projectUpdates }`.
+    ///
+    /// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+    pub fn project_updates_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ProjectUpdatesOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::project_updates_of_project(self, id)
+    }
+    /// Documents associated with the project.
+    ///
+    /// The `documents` connection of one [`Project`](super::types::Project): `project(id) { documents }`.
+    ///
+    /// Full type: [`Document`](super::types::Document)
+    pub fn documents_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::DocumentsOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::documents_of_project(self, id)
+    }
+    /// Milestones within this project. Use their sortOrder to understand their planned sequence and their progress to track the assigned issues.
+    ///
+    /// The `projectMilestones` connection of one [`Project`](super::types::Project): `project(id) { projectMilestones }`.
+    ///
+    /// Full type: [`ProjectMilestone`](super::types::ProjectMilestone)
+    pub fn project_milestones_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ProjectMilestonesOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::project_milestones_of_project(self, id)
+    }
+    /// Issues associated with the project.
+    ///
+    /// The `issues` connection of one [`Project`](super::types::Project): `project(id) { issues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issues_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::IssuesOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::issues_of_project(self, id)
+    }
+    /// External links associated with the project.
+    ///
+    /// The `externalLinks` connection of one [`Project`](super::types::Project): `project(id) { externalLinks }`.
+    ///
+    /// Full type: [`EntityExternalLink`](super::types::EntityExternalLink)
+    pub fn external_links_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ExternalLinksOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::external_links_of_project(self, id)
+    }
+    /// Attachments associated with the project.
+    ///
+    /// The `attachments` connection of one [`Project`](super::types::Project): `project(id) { attachments }`.
+    ///
+    /// Full type: [`ProjectAttachment`](super::types::ProjectAttachment)
+    pub fn attachments_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::AttachmentsOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::attachments_of_project(self, id)
+    }
+    /// History records associated with changes to this project. Each record belongs to the project and has its own creation and update times.
+    ///
+    /// The `history` connection of one [`Project`](super::types::Project): `project(id) { history }`.
+    ///
+    /// Full type: [`ProjectHistory`](super::types::ProjectHistory)
+    pub fn history_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::HistoryOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::history_of_project(self, id)
+    }
+    /// Labels associated with this project.
+    ///
+    /// The `labels` connection of one [`Project`](super::types::Project): `project(id) { labels }`.
+    ///
+    /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+    pub fn labels_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::LabelsOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::labels_of_project(self, id)
+    }
+    /// Comments associated with the project overview.
+    ///
+    /// The `comments` connection of one [`Project`](super::types::Project): `project(id) { comments }`.
+    ///
+    /// Full type: [`Comment`](super::types::Comment)
+    pub fn comments_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::CommentsOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::comments_of_project(self, id)
+    }
+    /// Dependencies where this project is the source. Anchor types determine the direction of the dependency.
+    ///
+    /// The `relations` connection of one [`Project`](super::types::Project): `project(id) { relations }`.
+    ///
+    /// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+    pub fn relations_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::RelationsOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::relations_of_project(self, id)
+    }
+    /// Dependencies where this project is the related project.
+    ///
+    /// The `inverseRelations` connection of one [`Project`](super::types::Project): `project(id) { inverseRelations }`.
+    ///
+    /// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+    pub fn inverse_relations_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::InverseRelationsOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::inverse_relations_of_project(self, id)
+    }
+    /// Customer needs associated with the project.
+    ///
+    /// The `needs` connection of one [`Project`](super::types::Project): `project(id) { needs }`.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub fn needs_of_project<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::NeedsOfProjectQueryBuilder<'_, T> {
+        crate::generated::queries::needs_of_project(self, id)
+    }
+    /// Projects that match both the saved project filter and any filter supplied with this query. The view’s team or initiative scope also applies. Returns an empty connection when modelName is not Project; includeSubTeams defaults to true for team views.
+    ///
+    /// The `projects` connection of one [`CustomView`](super::types::CustomView): `customView(id) { projects }`.
+    ///
+    /// Full type: [`Project`](super::types::Project)
+    pub fn projects_of_custom_view<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ProjectsOfCustomViewQueryBuilder<'_, T> {
+        crate::generated::queries::projects_of_custom_view(self, id)
+    }
+    /// Issues that match both the saved issue filter and any filter supplied with this query. The view’s project or team scope also applies. Returns an empty connection when modelName is not Issue; includeSubTeams defaults to false.
+    ///
+    /// The `issues` connection of one [`CustomView`](super::types::CustomView): `customView(id) { issues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issues_of_custom_view<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::IssuesOfCustomViewQueryBuilder<'_, T> {
+        crate::generated::queries::issues_of_custom_view(self, id)
+    }
+    /// Initiatives that match both the saved initiative filter and any filter supplied with this query. The additional filter narrows the view rather than replacing its saved criteria. Returns an empty connection when modelName is not Initiative.
+    ///
+    /// The `initiatives` connection of one [`CustomView`](super::types::CustomView): `customView(id) { initiatives }`.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub fn initiatives_of_custom_view<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::InitiativesOfCustomViewQueryBuilder<'_, T> {
+        crate::generated::queries::initiatives_of_custom_view(self, id)
+    }
+    /// Issues that are currently assigned to this cycle.
+    ///
+    /// The `issues` connection of one [`Cycle`](super::types::Cycle): `cycle(id) { issues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issues_of_cycle<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::IssuesOfCycleQueryBuilder<'_, T> {
+        crate::generated::queries::issues_of_cycle(self, id)
+    }
+    /// Issues recorded as unfinished when this cycle closed. These are a snapshot of cycle membership at closure; their current status or cycle may have changed since then.
+    ///
+    /// The `uncompletedIssuesUponClose` connection of one [`Cycle`](super::types::Cycle): `cycle(id) { uncompletedIssuesUponClose }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn uncompleted_issues_upon_close_of_cycle<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::UncompletedIssuesUponCloseOfCycleQueryBuilder<'_, T> {
+        crate::generated::queries::uncompleted_issues_upon_close_of_cycle(self, id)
+    }
+    /// Comments on the document’s content, including inline discussion threads. Use each comment’s parent, children, and resolution fields to present the discussion.
+    ///
+    /// The `comments` connection of one [`Document`](super::types::Document): `document(id) { comments }`.
+    ///
+    /// Full type: [`Comment`](super::types::Comment)
+    pub fn comments_of_document<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::CommentsOfDocumentQueryBuilder<'_, T> {
+        crate::generated::queries::comments_of_document(self, id)
+    }
+    /// Users who are subscribed to the document.
+    ///
+    /// The `subscribers` connection of one [`Document`](super::types::Document): `document(id) { subscribers }`.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub fn subscribers_of_document<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::SubscribersOfDocumentQueryBuilder<'_, T> {
+        crate::generated::queries::subscribers_of_document(self, id)
+    }
+    /// Children of the favorite. Only applies to favorites of type folder.
+    ///
+    /// The `children` connection of one [`Favorite`](super::types::Favorite): `favorite(id) { children }`.
+    ///
+    /// Full type: [`Favorite`](super::types::Favorite)
+    pub fn children_of_favorite<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ChildrenOfFavoriteQueryBuilder<'_, T> {
+        crate::generated::queries::children_of_favorite(self, id)
+    }
+    /// Projects linked to this initiative that you can access. By default, this also includes projects in its sub-initiatives; set includeSubInitiatives to false to return only directly linked projects.
+    ///
+    /// The `projects` connection of one [`Initiative`](super::types::Initiative): `initiative(id) { projects }`.
+    ///
+    /// Full type: [`Project`](super::types::Project)
+    pub fn projects_of_initiative<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ProjectsOfInitiativeQueryBuilder<'_, T> {
+        crate::generated::queries::projects_of_initiative(self, id)
+    }
+    /// Links associated with the initiative.
+    ///
+    /// The `links` connection of one [`Initiative`](super::types::Initiative): `initiative(id) { links }`.
+    ///
+    /// Full type: [`EntityExternalLink`](super::types::EntityExternalLink)
+    pub fn links_of_initiative<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::LinksOfInitiativeQueryBuilder<'_, T> {
+        crate::generated::queries::links_of_initiative(self, id)
+    }
+    /// History entries associated with the initiative.
+    ///
+    /// The `history` connection of one [`Initiative`](super::types::Initiative): `initiative(id) { history }`.
+    ///
+    /// Full type: [`InitiativeHistory`](super::types::InitiativeHistory)
+    pub fn history_of_initiative<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::HistoryOfInitiativeQueryBuilder<'_, T> {
+        crate::generated::queries::history_of_initiative(self, id)
+    }
+    /// Initiative updates associated with the initiative.
+    ///
+    /// The `initiativeUpdates` connection of one [`Initiative`](super::types::Initiative): `initiative(id) { initiativeUpdates }`.
+    ///
+    /// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+    pub fn initiative_updates_of_initiative<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::InitiativeUpdatesOfInitiativeQueryBuilder<'_, T> {
+        crate::generated::queries::initiative_updates_of_initiative(self, id)
+    }
+    /// The initiative’s direct children. Does not recursively include deeper descendants.
+    ///
+    /// The `subInitiatives` connection of one [`Initiative`](super::types::Initiative): `initiative(id) { subInitiatives }`.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub fn sub_initiatives_of_initiative<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::SubInitiativesOfInitiativeQueryBuilder<'_, T> {
+        crate::generated::queries::sub_initiatives_of_initiative(self, id)
+    }
+    /// Documents associated with the initiative.
+    ///
+    /// The `documents` connection of one [`Initiative`](super::types::Initiative): `initiative(id) { documents }`.
+    ///
+    /// Full type: [`Document`](super::types::Document)
+    pub fn documents_of_initiative<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::DocumentsOfInitiativeQueryBuilder<'_, T> {
+        crate::generated::queries::documents_of_initiative(self, id)
+    }
+    /// Labels associated with this initiative.
+    ///
+    /// The `labels` connection of one [`Initiative`](super::types::Initiative): `initiative(id) { labels }`.
+    ///
+    /// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+    pub fn labels_of_initiative<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::LabelsOfInitiativeQueryBuilder<'_, T> {
+        crate::generated::queries::labels_of_initiative(self, id)
+    }
+    /// Initiatives associated with the label.
+    ///
+    /// The `initiatives` connection of one [`InitiativeLabel`](super::types::InitiativeLabel): `initiativeLabel(id) { initiatives }`.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub fn initiatives_of_initiative_label<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::InitiativesOfInitiativeLabelQueryBuilder<'_, T> {
+        crate::generated::queries::initiatives_of_initiative_label(self, id)
+    }
+    /// Labels directly contained in this label group. Empty for labels that are not groups.
+    ///
+    /// The `children` connection of one [`InitiativeLabel`](super::types::InitiativeLabel): `initiativeLabel(id) { children }`.
+    ///
+    /// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+    pub fn children_of_initiative_label<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ChildrenOfInitiativeLabelQueryBuilder<'_, T> {
+        crate::generated::queries::children_of_initiative_label(self, id)
+    }
+    /// Comments associated with the initiative update.
+    ///
+    /// The `comments` connection of one [`InitiativeUpdate`](super::types::InitiativeUpdate): `initiativeUpdate(id) { comments }`.
+    ///
+    /// Full type: [`Comment`](super::types::Comment)
+    pub fn comments_of_initiative_update<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::CommentsOfInitiativeUpdateQueryBuilder<'_, T> {
+        crate::generated::queries::comments_of_initiative_update(self, id)
+    }
+    /// Issues associated with the label.
+    ///
+    /// The `issues` connection of one [`IssueLabel`](super::types::IssueLabel): `issueLabel(id) { issues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issues_of_issue_label<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::IssuesOfIssueLabelQueryBuilder<'_, T> {
+        crate::generated::queries::issues_of_issue_label(self, id)
+    }
+    /// Child labels within this label group. Only populated when the label is a group (isGroup is true).
+    ///
+    /// The `children` connection of one [`IssueLabel`](super::types::IssueLabel): `issueLabel(id) { children }`.
+    ///
+    /// Full type: [`IssueLabel`](super::types::IssueLabel)
+    pub fn children_of_issue_label<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ChildrenOfIssueLabelQueryBuilder<'_, T> {
+        crate::generated::queries::children_of_issue_label(self, id)
+    }
+    /// Documents associated with the issue.
+    ///
+    /// The `documents` connection of one [`Issue`](super::types::Issue): `issue(id) { documents }`.
+    ///
+    /// Full type: [`Document`](super::types::Document)
+    pub fn documents_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::DocumentsOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::documents_of_issue(self, id)
+    }
+    /// Users who are subscribed to the issue.
+    ///
+    /// The `subscribers` connection of one [`Issue`](super::types::Issue): `issue(id) { subscribers }`.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub fn subscribers_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::SubscribersOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::subscribers_of_issue(self, id)
+    }
+    /// The issue’s direct sub-issues that you can access. Use each child’s children field to read deeper levels of the hierarchy; this connection does not flatten the full tree.
+    ///
+    /// The `children` connection of one [`Issue`](super::types::Issue): `issue(id) { children }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn children_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ChildrenOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::children_of_issue(self, id)
+    }
+    /// Comments associated with the issue, including replies and inline comments on its description. Use each comment’s parent and children fields to reconstruct discussion threads.
+    ///
+    /// The `comments` connection of one [`Issue`](super::types::Issue): `issue(id) { comments }`.
+    ///
+    /// Full type: [`Comment`](super::types::Comment)
+    pub fn comments_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::CommentsOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::comments_of_issue(self, id)
+    }
+    /// Changes recorded for this issue, including updates to its properties and relations. Each entry contains only the changes it records, with previous and new values where available.
+    ///
+    /// The `history` connection of one [`Issue`](super::types::Issue): `issue(id) { history }`.
+    ///
+    /// Full type: [`IssueHistory`](super::types::IssueHistory)
+    pub fn history_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::HistoryOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::history_of_issue(self, id)
+    }
+    /// Labels associated with this issue.
+    ///
+    /// The `labels` connection of one [`Issue`](super::types::Issue): `issue(id) { labels }`.
+    ///
+    /// Full type: [`IssueLabel`](super::types::IssueLabel)
+    pub fn labels_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::LabelsOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::labels_of_issue(self, id)
+    }
+    /// Relations whose source is this issue. For a blocks relation, this issue blocks relatedIssue; also read inverseRelations to find relations pointing to this issue.
+    ///
+    /// The `relations` connection of one [`Issue`](super::types::Issue): `issue(id) { relations }`.
+    ///
+    /// Full type: [`IssueRelation`](super::types::IssueRelation)
+    pub fn relations_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::RelationsOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::relations_of_issue(self, id)
+    }
+    /// Relations whose target is this issue. For a blocks relation, the source issue blocks this issue; combine these with relations to read all links involving the issue.
+    ///
+    /// The `inverseRelations` connection of one [`Issue`](super::types::Issue): `issue(id) { inverseRelations }`.
+    ///
+    /// Full type: [`IssueRelation`](super::types::IssueRelation)
+    pub fn inverse_relations_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::InverseRelationsOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::inverse_relations_of_issue(self, id)
+    }
+    /// Attachments associated with the issue.
+    ///
+    /// The `attachments` connection of one [`Issue`](super::types::Issue): `issue(id) { attachments }`.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachments_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::AttachmentsOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::attachments_of_issue(self, id)
+    }
+    /// Attachments previously associated with the issue before being moved to another issue.
+    ///
+    /// The `formerAttachments` connection of one [`Issue`](super::types::Issue): `issue(id) { formerAttachments }`.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn former_attachments_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::FormerAttachmentsOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::former_attachments_of_issue(self, id)
+    }
+    /// Customer needs associated with the issue.
+    ///
+    /// The `needs` connection of one [`Issue`](super::types::Issue): `issue(id) { needs }`.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub fn needs_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::NeedsOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::needs_of_issue(self, id)
+    }
+    /// Customer needs previously associated with the issue before being moved to another issue.
+    ///
+    /// The `formerNeeds` connection of one [`Issue`](super::types::Issue): `issue(id) { formerNeeds }`.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub fn former_needs_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::FormerNeedsOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::former_needs_of_issue(self, id)
+    }
+    /// Releases associated with the issue.
+    ///
+    /// The `releases` connection of one [`Issue`](super::types::Issue): `issue(id) { releases }`.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub fn releases_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ReleasesOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::releases_of_issue(self, id)
+    }
+    /// The periods the issue spent in each status, ordered from oldest to newest. Re-entering a status creates a new interval; an interval with no endedAt is still open. Use last to fetch the most recent intervals.
+    ///
+    /// The `stateHistory` connection of one [`Issue`](super::types::Issue): `issue(id) { stateHistory }`.
+    ///
+    /// Full type: [`IssueStateSpan`](super::types::IssueStateSpan)
+    pub fn state_history_of_issue<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::StateHistoryOfIssueQueryBuilder<'_, T> {
+        crate::generated::queries::state_history_of_issue(self, id)
+    }
+    /// Documents associated with the issue.
+    ///
+    /// The `documents` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { documents }`.
+    ///
+    /// Full type: [`Document`](super::types::Document)
+    pub fn documents_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::DocumentsOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::documents_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Users who are subscribed to the issue.
+    ///
+    /// The `subscribers` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { subscribers }`.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub fn subscribers_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::SubscribersOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::subscribers_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// The issue’s direct sub-issues that you can access. Use each child’s children field to read deeper levels of the hierarchy; this connection does not flatten the full tree.
+    ///
+    /// The `children` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { children }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn children_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::ChildrenOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::children_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Comments associated with the issue, including replies and inline comments on its description. Use each comment’s parent and children fields to reconstruct discussion threads.
+    ///
+    /// The `comments` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { comments }`.
+    ///
+    /// Full type: [`Comment`](super::types::Comment)
+    pub fn comments_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::CommentsOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::comments_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Changes recorded for this issue, including updates to its properties and relations. Each entry contains only the changes it records, with previous and new values where available.
+    ///
+    /// The `history` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { history }`.
+    ///
+    /// Full type: [`IssueHistory`](super::types::IssueHistory)
+    pub fn history_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::HistoryOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::history_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Labels associated with this issue.
+    ///
+    /// The `labels` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { labels }`.
+    ///
+    /// Full type: [`IssueLabel`](super::types::IssueLabel)
+    pub fn labels_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::LabelsOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::labels_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Relations whose source is this issue. For a blocks relation, this issue blocks relatedIssue; also read inverseRelations to find relations pointing to this issue.
+    ///
+    /// The `relations` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { relations }`.
+    ///
+    /// Full type: [`IssueRelation`](super::types::IssueRelation)
+    pub fn relations_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::RelationsOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::relations_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Relations whose target is this issue. For a blocks relation, the source issue blocks this issue; combine these with relations to read all links involving the issue.
+    ///
+    /// The `inverseRelations` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { inverseRelations }`.
+    ///
+    /// Full type: [`IssueRelation`](super::types::IssueRelation)
+    pub fn inverse_relations_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::InverseRelationsOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::inverse_relations_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Attachments associated with the issue.
+    ///
+    /// The `attachments` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { attachments }`.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachments_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::AttachmentsOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::attachments_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Attachments previously associated with the issue before being moved to another issue.
+    ///
+    /// The `formerAttachments` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { formerAttachments }`.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn former_attachments_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::FormerAttachmentsOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::former_attachments_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Customer needs associated with the issue.
+    ///
+    /// The `needs` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { needs }`.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub fn needs_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::NeedsOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::needs_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Customer needs previously associated with the issue before being moved to another issue.
+    ///
+    /// The `formerNeeds` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { formerNeeds }`.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub fn former_needs_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::FormerNeedsOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::former_needs_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Releases associated with the issue.
+    ///
+    /// The `releases` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { releases }`.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub fn releases_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::ReleasesOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::releases_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// The periods the issue spent in each status, ordered from oldest to newest. Re-entering a status creates a new interval; an interval with no endedAt is still open. Use last to fetch the most recent intervals.
+    ///
+    /// The `stateHistory` connection of one [`Issue`](super::types::Issue): `issueVcsBranchSearch(branchName) { stateHistory }`.
+    ///
+    /// Full type: [`IssueStateSpan`](super::types::IssueStateSpan)
+    pub fn state_history_of_issue_vcs_branch_search<T>(
+        &self,
+        branch_name: impl Into<String>,
+    ) -> crate::generated::queries::StateHistoryOfIssueVcsBranchSearchQueryBuilder<'_, T> {
+        crate::generated::queries::state_history_of_issue_vcs_branch_search(self, branch_name)
+    }
+    /// Projects associated with the label.
+    ///
+    /// The `projects` connection of one [`ProjectLabel`](super::types::ProjectLabel): `projectLabel(id) { projects }`.
+    ///
+    /// Full type: [`Project`](super::types::Project)
+    pub fn projects_of_project_label<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ProjectsOfProjectLabelQueryBuilder<'_, T> {
+        crate::generated::queries::projects_of_project_label(self, id)
+    }
+    /// Labels directly contained in this label group. Empty for labels that are not groups.
+    ///
+    /// The `children` connection of one [`ProjectLabel`](super::types::ProjectLabel): `projectLabel(id) { children }`.
+    ///
+    /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+    pub fn children_of_project_label<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ChildrenOfProjectLabelQueryBuilder<'_, T> {
+        crate::generated::queries::children_of_project_label(self, id)
+    }
+    /// Issues associated with the project milestone.
+    ///
+    /// The `issues` connection of one [`ProjectMilestone`](super::types::ProjectMilestone): `projectMilestone(id) { issues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issues_of_project_milestone<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::IssuesOfProjectMilestoneQueryBuilder<'_, T> {
+        crate::generated::queries::issues_of_project_milestone(self, id)
+    }
+    /// Teams associated with this pipeline.
+    ///
+    /// The `teams` connection of one [`ReleasePipeline`](super::types::ReleasePipeline): `releasePipeline(id) { teams }`.
+    ///
+    /// Full type: [`Team`](super::types::Team)
+    pub fn teams_of_release_pipeline<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::TeamsOfReleasePipelineQueryBuilder<'_, T> {
+        crate::generated::queries::teams_of_release_pipeline(self, id)
+    }
+    /// Stages associated with this pipeline.
+    ///
+    /// The `stages` connection of one [`ReleasePipeline`](super::types::ReleasePipeline): `releasePipeline(id) { stages }`.
+    ///
+    /// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+    pub fn stages_of_release_pipeline<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::StagesOfReleasePipelineQueryBuilder<'_, T> {
+        crate::generated::queries::stages_of_release_pipeline(self, id)
+    }
+    /// Releases associated with this pipeline.
+    ///
+    /// The `releases` connection of one [`ReleasePipeline`](super::types::ReleasePipeline): `releasePipeline(id) { releases }`.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub fn releases_of_release_pipeline<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ReleasesOfReleasePipelineQueryBuilder<'_, T> {
+        crate::generated::queries::releases_of_release_pipeline(self, id)
+    }
+    /// History entries associated with the release.
+    ///
+    /// The `history` connection of one [`Release`](super::types::Release): `release(id) { history }`.
+    ///
+    /// Full type: [`ReleaseHistory`](super::types::ReleaseHistory)
+    pub fn history_of_release<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::HistoryOfReleaseQueryBuilder<'_, T> {
+        crate::generated::queries::history_of_release(self, id)
+    }
+    /// Documents associated with the release.
+    ///
+    /// The `documents` connection of one [`Release`](super::types::Release): `release(id) { documents }`.
+    ///
+    /// Full type: [`Document`](super::types::Document)
+    pub fn documents_of_release<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::DocumentsOfReleaseQueryBuilder<'_, T> {
+        crate::generated::queries::documents_of_release(self, id)
+    }
+    /// Issues associated with this release that you can access. These associations describe inclusion in the release; an issue can be associated with more than one release.
+    ///
+    /// The `issues` connection of one [`Release`](super::types::Release): `release(id) { issues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issues_of_release<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::IssuesOfReleaseQueryBuilder<'_, T> {
+        crate::generated::queries::issues_of_release(self, id)
+    }
+    /// Links associated with the release.
+    ///
+    /// The `links` connection of one [`Release`](super::types::Release): `release(id) { links }`.
+    ///
+    /// Full type: [`EntityExternalLink`](super::types::EntityExternalLink)
+    pub fn links_of_release<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::LinksOfReleaseQueryBuilder<'_, T> {
+        crate::generated::queries::links_of_release(self, id)
+    }
+    /// Releases associated with this stage.
+    ///
+    /// The `releases` connection of one [`ReleaseStage`](super::types::ReleaseStage): `releaseStage(id) { releases }`.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub fn releases_of_release_stage<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ReleasesOfReleaseStageQueryBuilder<'_, T> {
+        crate::generated::queries::releases_of_release_stage(self, id)
+    }
+    /// Issues belonging to the team. Supports filtering and optional inclusion of sub-team issues.
+    ///
+    /// The `issues` connection of one [`Team`](super::types::Team): `team(id) { issues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issues_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::IssuesOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::issues_of_team(self, id)
+    }
+    /// Loops owned by the team that are visible to the requesting user. Includes enabled and disabled loops.
+    ///
+    /// The `loops` connection of one [`Team`](super::types::Team): `team(id) { loops }`.
+    ///
+    /// Full type: [`WorkflowDefinition`](super::types::WorkflowDefinition)
+    pub fn loops_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::LoopsOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::loops_of_team(self, id)
+    }
+    /// Cycles associated with the team.
+    ///
+    /// The `cycles` connection of one [`Team`](super::types::Team): `team(id) { cycles }`.
+    ///
+    /// Full type: [`Cycle`](super::types::Cycle)
+    pub fn cycles_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::CyclesOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::cycles_of_team(self, id)
+    }
+    /// Users who are members of this team. Supports filtering and pagination.
+    ///
+    /// The `members` connection of one [`Team`](super::types::Team): `team(id) { members }`.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub fn members_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::MembersOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::members_of_team(self, id)
+    }
+    /// Membership records linking users to this team. Use these when you need each user’s owner flag or personal team ordering; use members when you only need user profiles.
+    ///
+    /// The `memberships` connection of one [`Team`](super::types::Team): `team(id) { memberships }`.
+    ///
+    /// Full type: [`TeamMembership`](super::types::TeamMembership)
+    pub fn memberships_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::MembershipsOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::memberships_of_team(self, id)
+    }
+    /// Projects associated with this team. Projects can be shared with other teams. Set includeSubTeams to true to include projects associated with descendant teams as well.
+    ///
+    /// The `projects` connection of one [`Team`](super::types::Team): `team(id) { projects }`.
+    ///
+    /// Full type: [`Project`](super::types::Project)
+    pub fn projects_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ProjectsOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::projects_of_team(self, id)
+    }
+    /// Release pipelines associated with the team.
+    ///
+    /// The `releasePipelines` connection of one [`Team`](super::types::Team): `team(id) { releasePipelines }`.
+    ///
+    /// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+    pub fn release_pipelines_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::ReleasePipelinesOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::release_pipelines_of_team(self, id)
+    }
+    /// Issue statuses available to the team, including inherited statuses.
+    ///
+    /// The `states` connection of one [`Team`](super::types::Team): `team(id) { states }`.
+    ///
+    /// Full type: [`WorkflowState`](super::types::WorkflowState)
+    pub fn states_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::StatesOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::states_of_team(self, id)
+    }
+    /// Rules that change issue status in response to Git events.
+    ///
+    /// The `gitAutomationStates` connection of one [`Team`](super::types::Team): `team(id) { gitAutomationStates }`.
+    ///
+    /// Full type: [`GitAutomationState`](super::types::GitAutomationState)
+    pub fn git_automation_states_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::GitAutomationStatesOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::git_automation_states_of_team(self, id)
+    }
+    /// Templates associated with the team.
+    ///
+    /// The `templates` connection of one [`Team`](super::types::Team): `team(id) { templates }`.
+    ///
+    /// Full type: [`Template`](super::types::Template)
+    pub fn templates_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::TemplatesOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::templates_of_team(self, id)
+    }
+    /// Labels associated with the team.
+    ///
+    /// The `labels` connection of one [`Team`](super::types::Team): `team(id) { labels }`.
+    ///
+    /// Full type: [`IssueLabel`](super::types::IssueLabel)
+    pub fn labels_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::LabelsOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::labels_of_team(self, id)
+    }
+    /// Webhooks associated with the team.
+    ///
+    /// The `webhooks` connection of one [`Team`](super::types::Team): `team(id) { webhooks }`.
+    ///
+    /// Full type: [`Webhook`](super::types::Webhook)
+    pub fn webhooks_of_team<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::WebhooksOfTeamQueryBuilder<'_, T> {
+        crate::generated::queries::webhooks_of_team(self, id)
+    }
+    /// The user's saved drafts.
+    ///
+    /// The `drafts` connection of one [`User`](super::types::User): `user(id) { drafts }`.
+    ///
+    /// Full type: [`Draft`](super::types::Draft)
+    pub fn drafts_of_user<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::DraftsOfUserQueryBuilder<'_, T> {
+        crate::generated::queries::drafts_of_user(self, id)
+    }
+    /// Issues assigned to the user.
+    ///
+    /// The `assignedIssues` connection of one [`User`](super::types::User): `user(id) { assignedIssues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn assigned_issues_of_user<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::AssignedIssuesOfUserQueryBuilder<'_, T> {
+        crate::generated::queries::assigned_issues_of_user(self, id)
+    }
+    /// Issues delegated to this user.
+    ///
+    /// The `delegatedIssues` connection of one [`User`](super::types::User): `user(id) { delegatedIssues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn delegated_issues_of_user<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::DelegatedIssuesOfUserQueryBuilder<'_, T> {
+        crate::generated::queries::delegated_issues_of_user(self, id)
+    }
+    /// Issues created by the user.
+    ///
+    /// The `createdIssues` connection of one [`User`](super::types::User): `user(id) { createdIssues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn created_issues_of_user<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::CreatedIssuesOfUserQueryBuilder<'_, T> {
+        crate::generated::queries::created_issues_of_user(self, id)
+    }
+    /// Teams the user is a member of. Supports filtering by team properties.
+    ///
+    /// The `teams` connection of one [`User`](super::types::User): `user(id) { teams }`.
+    ///
+    /// Full type: [`Team`](super::types::Team)
+    pub fn teams_of_user<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::TeamsOfUserQueryBuilder<'_, T> {
+        crate::generated::queries::teams_of_user(self, id)
+    }
+    /// The user’s team membership records that are visible to you. Each record includes team ownership and personal ordering. Use teams when you only need the associated teams.
+    ///
+    /// The `teamMemberships` connection of one [`User`](super::types::User): `user(id) { teamMemberships }`.
+    ///
+    /// Full type: [`TeamMembership`](super::types::TeamMembership)
+    pub fn team_memberships_of_user<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::TeamMembershipsOfUserQueryBuilder<'_, T> {
+        crate::generated::queries::team_memberships_of_user(self, id)
+    }
+    /// The user's saved drafts.
+    ///
+    /// The `drafts` connection of one [`User`](super::types::User): `viewer { drafts }`.
+    ///
+    /// Full type: [`Draft`](super::types::Draft)
+    pub fn drafts_of_viewer<T>(
+        &self,
+    ) -> crate::generated::queries::DraftsOfViewerQueryBuilder<'_, T> {
+        crate::generated::queries::drafts_of_viewer(self)
+    }
+    /// Issues assigned to the user.
+    ///
+    /// The `assignedIssues` connection of one [`User`](super::types::User): `viewer { assignedIssues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn assigned_issues_of_viewer<T>(
+        &self,
+    ) -> crate::generated::queries::AssignedIssuesOfViewerQueryBuilder<'_, T> {
+        crate::generated::queries::assigned_issues_of_viewer(self)
+    }
+    /// Issues delegated to this user.
+    ///
+    /// The `delegatedIssues` connection of one [`User`](super::types::User): `viewer { delegatedIssues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn delegated_issues_of_viewer<T>(
+        &self,
+    ) -> crate::generated::queries::DelegatedIssuesOfViewerQueryBuilder<'_, T> {
+        crate::generated::queries::delegated_issues_of_viewer(self)
+    }
+    /// Issues created by the user.
+    ///
+    /// The `createdIssues` connection of one [`User`](super::types::User): `viewer { createdIssues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn created_issues_of_viewer<T>(
+        &self,
+    ) -> crate::generated::queries::CreatedIssuesOfViewerQueryBuilder<'_, T> {
+        crate::generated::queries::created_issues_of_viewer(self)
+    }
+    /// Teams the user is a member of. Supports filtering by team properties.
+    ///
+    /// The `teams` connection of one [`User`](super::types::User): `viewer { teams }`.
+    ///
+    /// Full type: [`Team`](super::types::Team)
+    pub fn teams_of_viewer<T>(
+        &self,
+    ) -> crate::generated::queries::TeamsOfViewerQueryBuilder<'_, T> {
+        crate::generated::queries::teams_of_viewer(self)
+    }
+    /// The user’s team membership records that are visible to you. Each record includes team ownership and personal ordering. Use teams when you only need the associated teams.
+    ///
+    /// The `teamMemberships` connection of one [`User`](super::types::User): `viewer { teamMemberships }`.
+    ///
+    /// Full type: [`TeamMembership`](super::types::TeamMembership)
+    pub fn team_memberships_of_viewer<T>(
+        &self,
+    ) -> crate::generated::queries::TeamMembershipsOfViewerQueryBuilder<'_, T> {
+        crate::generated::queries::team_memberships_of_viewer(self)
+    }
+    /// Issues currently in this status, with cursor pagination and optional filters.
+    ///
+    /// The `issues` connection of one [`WorkflowState`](super::types::WorkflowState): `workflowState(id) { issues }`.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issues_of_workflow_state<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::queries::IssuesOfWorkflowStateQueryBuilder<'_, T> {
+        crate::generated::queries::issues_of_workflow_state(self, id)
+    }
 }

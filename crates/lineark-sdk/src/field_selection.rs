@@ -122,6 +122,30 @@ pub fn call_args<A: FieldArguments>(prefix: &str, args: &A) -> String {
     format!("({})", parts.join(", "))
 }
 
+/// The arguments of a field the operation itself calls (the connection of a
+/// generated `<field>_of_<root>` builder): each set argument goes into `variables`
+/// under its own GraphQL name. Returns the `$name: Type` declarations for the header
+/// and the field's call, `(first: $first, after: $after)`, or `""` when none is set.
+/// Used by generated code.
+#[doc(hidden)]
+pub fn own_arguments<A: FieldArguments>(
+    args: &A,
+    variables: &mut Map<String, Value>,
+) -> (Vec<String>, String) {
+    let set = args.set_arguments();
+    if set.is_empty() {
+        return (Vec::new(), String::new());
+    }
+    let mut declarations = Vec::with_capacity(set.len());
+    let mut call = Vec::with_capacity(set.len());
+    for (name, gql_type, value) in set {
+        declarations.push(format!("${name}: {gql_type}"));
+        call.push(format!("{name}: ${name}"));
+        variables.insert(name.to_string(), value);
+    }
+    (declarations, format!("({})", call.join(", ")))
+}
+
 /// Add the nested arguments `args` to an operation's `variables` and return their
 /// `$name: Type` declarations for its header. Several arguments with one name (the
 /// same lean type used twice in a tree gives the same names and values) are declared

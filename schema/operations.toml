@@ -70,3 +70,8 @@ issueLabelUpdate = true
 issueLabelDelete = true
 teamMembershipCreate = true
 teamMembershipDelete = true
+
+[nested]
+# Every (root lookup, connection field) pair gets a builder, `<field>_of_<root>`
+# (`issue.history` → `history_of_issue`); entries here only rename one:
+# "issue.history" = "issue_history". A key that names no generated pair is an error.

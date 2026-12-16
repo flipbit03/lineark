@@ -92,13 +92,28 @@ fn main() {
         .iter()
         .filter_map(|(k, c)| c.rename.as_ref().map(|r| (k.clone(), r.clone())))
         .collect();
+    let nested_renames = parse_nested_section(&operations);
     let ops = lineark_codegen::emit_operations(
         &schema,
         &allowed_queries,
         &query_renames,
         &allowed_mutations,
         &mutation_renames,
+        &nested_renames,
     );
+    let nested_count = ops
+        .methods
+        .iter()
+        .filter(|m| m.kind == "nested query")
+        .count();
+    println!(
+        "  {} nested connection builders ({} pairs skipped by rule)",
+        nested_count,
+        ops.nested_skipped.len()
+    );
+    for (key, reason) in &ops.nested_skipped {
+        println!("    skipped {key}: {}", reason.describe());
+    }
     write_formatted(&generated_dir.join("queries.rs"), ops.queries_tokens);
     write_formatted(&generated_dir.join("mutations.rs"), ops.mutations_tokens);
     write_formatted(
@@ -181,6 +196,36 @@ fn parse_operations_section(
     }
 
     (allowed, configs)
+}
+
+/// Parse the `[nested]` rename table of operations.toml: `"root.field" = "name"`
+/// or `"root.field" = { rename = "name" }`. Every eligible pair is generated
+/// without an entry; codegen panics on a key that names no generated pair.
+fn parse_nested_section(operations: &toml::Value) -> HashMap<String, String> {
+    let mut renames = HashMap::new();
+    let Some(table) = operations.get("nested") else {
+        return renames;
+    };
+    let table = table
+        .as_table()
+        .unwrap_or_else(|| panic!("operations.toml: [nested] must be a table"));
+    for (key, value) in table {
+        let rename = match value {
+            toml::Value::String(s) => s.clone(),
+            toml::Value::Table(t) => t
+                .get("rename")
+                .and_then(|v| v.as_str())
+                .map(String::from)
+                .unwrap_or_else(|| {
+                    panic!("operations.toml [nested] '{key}': expected {{ rename = \"…\" }}")
+                }),
+            _ => panic!(
+                "operations.toml [nested] '{key}': expected a rename string or {{ rename = \"…\" }}"
+            ),
+        };
+        renames.insert(key.clone(), rename);
+    }
+    renames
 }
 
 fn write_formatted(path: &Path, tokens: proc_macro2::TokenStream) {
