@@ -10,7 +10,7 @@ use super::inputs::*;
 use crate::client::Client;
 use crate::error::LinearError;
 use crate::field_selection::GraphQLFields;
-use crate::pagination::Connection;
+use crate::pagination::{Collected, Connection, Pages};
 use serde::de::DeserializeOwned;
 /// Query builder: All comments the user has access to in the workspace.
 ///
@@ -18,6 +18,10 @@ use serde::de::DeserializeOwned;
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct CommentsQueryBuilder<'a, T> {
     client: &'a Client,
@@ -28,7 +32,7 @@ pub struct CommentsQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
     CommentsQueryBuilder<'a, T>
@@ -62,6 +66,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
+    CommentsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -69,7 +81,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -112,6 +124,39 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment> + Send>
+    CommentsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment> + Send>
+    crate::pagination::PageSource for CommentsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: A comment by UUID or URL hash. Returns an error if no accessible comment matches.
 ///
 /// Full type: [`Comment`](super::types::Comment)
@@ -123,7 +168,7 @@ pub struct CommentQueryBuilder<'a, T> {
     client: &'a Client,
     id: Option<String>,
     hash: Option<String>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
     CommentQueryBuilder<'a, T>
@@ -174,6 +219,10 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct ProjectsQueryBuilder<'a, T> {
     client: &'a Client,
@@ -185,7 +234,7 @@ pub struct ProjectsQueryBuilder<'a, T> {
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
     sort: Option<ProjectSortInput>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
     ProjectsQueryBuilder<'a, T>
@@ -223,6 +272,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
+    ProjectsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -230,7 +287,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -276,12 +333,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project> + Send>
+    ProjectsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project> + Send>
+    crate::pagination::PageSource for ProjectsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: All cycles accessible to the user.
 ///
 /// Full type: [`Cycle`](super::types::Cycle)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct CyclesQueryBuilder<'a, T> {
     client: &'a Client,
@@ -292,7 +386,7 @@ pub struct CyclesQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
     CyclesQueryBuilder<'a, T>
@@ -326,6 +420,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
+    CyclesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -333,7 +435,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -376,12 +478,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle> + Send>
+    CyclesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle> + Send>
+    crate::pagination::PageSource for CyclesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Lists documents you can access, with filters and cursor pagination. Archived documents are excluded unless includeArchived is true; access still follows each document’s location and sharing settings.
 ///
 /// Full type: [`Document`](super::types::Document)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct DocumentsQueryBuilder<'a, T> {
     client: &'a Client,
@@ -393,7 +532,7 @@ pub struct DocumentsQueryBuilder<'a, T> {
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
     sort: Option<DocumentSortInput>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
     DocumentsQueryBuilder<'a, T>
@@ -431,6 +570,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
+    DocumentsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -438,7 +585,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -484,12 +631,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> + Send>
+    DocumentsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> + Send>
+    crate::pagination::PageSource for DocumentsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Workspace and team labels the caller can access, with cursor pagination and optional filters.
 ///
 /// Full type: [`IssueLabel`](super::types::IssueLabel)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct IssueLabelsQueryBuilder<'a, T> {
     client: &'a Client,
@@ -500,7 +684,7 @@ pub struct IssueLabelsQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel>>
     IssueLabelsQueryBuilder<'a, T>
@@ -534,6 +718,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel>>
+    IssueLabelsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -541,7 +733,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -584,12 +776,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel> + Send>
+    IssueLabelsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel> + Send>
+    crate::pagination::PageSource for IssueLabelsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Issue relations the caller can access, with cursor pagination.
 ///
 /// Full type: [`IssueRelation`](super::types::IssueRelation)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct IssueRelationsQueryBuilder<'a, T> {
     client: &'a Client,
@@ -599,7 +828,7 @@ pub struct IssueRelationsQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelation>>
     IssueRelationsQueryBuilder<'a, T>
@@ -629,11 +858,19 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelation>>
+    IssueRelationsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -676,12 +913,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelation> + Send>
+    IssueRelationsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelation> + Send>
+    crate::pagination::PageSource for IssueRelationsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Lists issues you can access. Use filter to narrow the results by team, assignee, status, labels, project, or cycle, and cursor arguments to fetch subsequent pages. Archived issues are excluded unless includeArchived is true.
 ///
 /// Full type: [`Issue`](super::types::Issue)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct IssuesQueryBuilder<'a, T> {
     client: &'a Client,
@@ -693,7 +967,7 @@ pub struct IssuesQueryBuilder<'a, T> {
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
     sort: Option<IssueSortInput>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
     IssuesQueryBuilder<'a, T>
@@ -731,6 +1005,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
+    IssuesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -738,7 +1020,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -784,12 +1066,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + Send>
+    IssuesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + Send>
+    crate::pagination::PageSource for IssuesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Returns individual notifications received by the authenticated user, with optional filters. Related activity can produce several notifications; use inboxNotifications for the grouped inbox view.
 ///
 /// Full type: [`Notification`](super::types::Notification)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct NotificationsQueryBuilder<'a, T> {
     client: &'a Client,
@@ -800,7 +1119,7 @@ pub struct NotificationsQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification>>
     NotificationsQueryBuilder<'a, T>
@@ -834,6 +1153,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notificati
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification>>
+    NotificationsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -841,7 +1168,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notificati
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -884,12 +1211,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notificati
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification> + Send>
+    NotificationsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification> + Send>
+    crate::pagination::PageSource for NotificationsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: All project labels. Returns a paginated list of labels visible to the authenticated user, including both workspace-level and team-scoped labels, with optional filtering.
 ///
 /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct ProjectLabelsQueryBuilder<'a, T> {
     client: &'a Client,
@@ -900,7 +1264,7 @@ pub struct ProjectLabelsQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLabel>>
     ProjectLabelsQueryBuilder<'a, T>
@@ -934,6 +1298,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLabel>>
+    ProjectLabelsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -941,7 +1313,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -984,12 +1356,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLabel> + Send>
+    ProjectLabelsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLabel> + Send>
+    crate::pagination::PageSource for ProjectLabelsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Returns all project milestones in the workspace, with optional filtering.
 ///
 /// Full type: [`ProjectMilestone`](super::types::ProjectMilestone)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct ProjectMilestonesQueryBuilder<'a, T> {
     client: &'a Client,
@@ -1000,7 +1409,7 @@ pub struct ProjectMilestonesQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMilestone>>
     ProjectMilestonesQueryBuilder<'a, T>
@@ -1034,6 +1443,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMilestone>>
+    ProjectMilestonesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -1041,7 +1458,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -1084,12 +1501,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMilestone> + Send>
+    ProjectMilestonesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMilestone> + Send>
+    crate::pagination::PageSource for ProjectMilestonesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Returns all project statuses in the workspace.
 ///
 /// Full type: [`ProjectStatus`](super::types::ProjectStatus)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct ProjectStatusesQueryBuilder<'a, T> {
     client: &'a Client,
@@ -1099,7 +1553,7 @@ pub struct ProjectStatusesQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectStatus>>
     ProjectStatusesQueryBuilder<'a, T>
@@ -1129,11 +1583,19 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSta
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectStatus>>
+    ProjectStatusesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -1176,12 +1638,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSta
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectStatus> + Send>
+    ProjectStatusesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectStatus> + Send>
+    crate::pagination::PageSource for ProjectStatusesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Searches accessible issues using text matching and meaning. Results are ordered by relevance unless orderBy is supplied; use includeComments to search discussion text too. The issue filter narrows the retrieved candidates, so totalCount is not the final filtered count. Limited to 30 requests per minute.
 ///
 /// Full type: [`IssueSearchResult`](super::types::IssueSearchResult)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct SearchIssuesQueryBuilder<'a, T> {
     client: &'a Client,
@@ -1195,7 +1694,7 @@ pub struct SearchIssuesQueryBuilder<'a, T> {
     order_by: Option<PaginationOrderBy>,
     include_comments: Option<bool>,
     team_id: Option<String>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearchResult>>
     SearchIssuesQueryBuilder<'a, T>
@@ -1237,6 +1736,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearc
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearchResult>>
+    SearchIssuesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         map.insert("term".to_string(), serde_json::json!(self.term));
         if let Some(ref v) = self.filter {
@@ -1245,7 +1752,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearc
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -1294,12 +1801,53 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearc
             .await
     }
 }
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearchResult> + Send,
+    > SearchIssuesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearchResult> + Send,
+    > crate::pagination::PageSource for SearchIssuesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: All teams whose issues the user can access. This includes public teams and private teams the user is a member of. This may differ from `administrableTeams`, which returns teams whose settings the user can change but whose issues they don't necessarily have access to.
 ///
 /// Full type: [`Team`](super::types::Team)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct TeamsQueryBuilder<'a, T> {
     client: &'a Client,
@@ -1310,7 +1858,7 @@ pub struct TeamsQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
     TeamsQueryBuilder<'a, T>
@@ -1344,6 +1892,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
+    TeamsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -1351,7 +1907,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -1394,12 +1950,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Send>
+    TeamsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Send>
+    crate::pagination::PageSource for TeamsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Users in the workspace, with filtering and pagination. Disabled accounts are excluded unless includeDisabled is true.
 ///
 /// Full type: [`User`](super::types::User)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct UsersQueryBuilder<'a, T> {
     client: &'a Client,
@@ -1412,7 +2005,7 @@ pub struct UsersQueryBuilder<'a, T> {
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
     sort: Option<UserSortInput>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
     UsersQueryBuilder<'a, T>
@@ -1454,6 +2047,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
+    UsersQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -1464,7 +2065,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -1510,12 +2111,49 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
             .await
     }
 }
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Send>
+    UsersQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Send>
+    crate::pagination::PageSource for UsersQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Issue statuses from teams the caller can access, with cursor pagination and optional filters.
 ///
 /// Full type: [`WorkflowState`](super::types::WorkflowState)
 ///
 /// Use setter methods to configure optional parameters, then call
 /// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
 #[must_use]
 pub struct WorkflowStatesQueryBuilder<'a, T> {
     client: &'a Client,
@@ -1526,7 +2164,7 @@ pub struct WorkflowStatesQueryBuilder<'a, T> {
     last: Option<i64>,
     include_archived: Option<bool>,
     order_by: Option<PaginationOrderBy>,
-    _marker: std::marker::PhantomData<T>,
+    _marker: std::marker::PhantomData<fn() -> T>,
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowState>>
     WorkflowStatesQueryBuilder<'a, T>
@@ -1560,6 +2198,14 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
         self
     }
     pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowState>>
+    WorkflowStatesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
         let mut map = serde_json::Map::new();
         if let Some(ref v) = self.filter {
             map.insert("filter".to_string(), serde_json::json!(v));
@@ -1567,7 +2213,7 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
         if let Some(ref v) = self.before {
             map.insert("before".to_string(), serde_json::json!(v));
         }
-        if let Some(ref v) = self.after {
+        if let Some(ref v) = after {
             map.insert("after".to_string(), serde_json::json!(v));
         }
         if let Some(ref v) = self.first {
@@ -1608,6 +2254,39 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
                 &["workflowStates"],
             )
             .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowState> + Send>
+    WorkflowStatesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowState> + Send>
+    crate::pagination::PageSource for WorkflowStatesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
     }
 }
 /// All comments the user has access to in the workspace.

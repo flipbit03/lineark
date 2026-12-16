@@ -102,7 +102,7 @@ graph TD
 
         subgraph "Hand-written"
             Client["client.rs — Client struct<br/><i>execute() · execute_connection()</i>"]
-            Support["auth.rs · endpoints.rs · error.rs<br/>pagination.rs · field_selection.rs"]
+            Support["auth.rs · endpoints.rs · error.rs<br/>pagination.rs (Connection, all() / pages()) · field_selection.rs"]
         end
 
         Client --> Support
@@ -120,6 +120,8 @@ The key trick: `Client` is defined in hand-written `client.rs`, but codegen adds
 `oauth/` is the built-in provider for OAuth apps (`oauth/store.rs` keeps its token across restarts: `TokenStore`, `FileTokenStore`): `ClientCredentials` fetches app-actor tokens (client credentials grant), renews them before expiry, falls back to narrower scopes, and revokes the tokens it replaces.
 
 `endpoints.rs` holds every URL the SDK talks to (`Endpoints`: GraphQL, OAuth, the file host), and `Client::with_http_client` lets a caller supply its own reqwest client.
+
+`pagination.rs` holds `Connection`/`PageInfo` and the paging loop behind every connection builder's `.all(cap)` and `.pages()`: codegen only implements a hidden `PageSource` trait per builder (one page for a given `after`), so the cursor loop and the truncation rule live in one tested place.
 
 `error.rs` classifies every response that isn't a success by its GraphQL errors' `extensions.code`, then `extensions.type`, then the HTTP status, whatever that status is; never by message text.
 

@@ -116,9 +116,8 @@ Clones of the client share the provider, so a renewal is seen by every task. Whe
 Collection queries use a builder pattern with optional pagination and filtering:
 
 ```rust
-// Paginate with first/last/after/before
+// One page; `first`/`last`/`after`/`before` page by hand
 let issues = client.issues::<Issue>().first(25).send().await?;
-let page2 = client.issues::<Issue>().first(25).after(issues.page_info.end_cursor.unwrap()).send().await?;
 
 // Search with extra filters
 let results = client.search_issues::<IssueSearchResult>("bug")
@@ -156,6 +155,37 @@ let results = client.search_issues::<IssueSearchResult>("bug")
 | `comment()` | `Comment` | Get a comment (`.id(..)` or `.hash(..)`) |
 
 All collection queries support `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)`, and `.include_archived(bool)`.
+
+### Reading every page
+
+`.send()` returns one page. Every collection builder also follows the cursors for you:
+
+```rust
+use lineark_sdk::Collected;
+
+// Every node, at most 5,000; `truncated` is true when more existed.
+let Collected { nodes, truncated } = client.issues::<Issue>()
+    .filter(filter)
+    .first(250)
+    .all(5_000)
+    .await?;
+
+// One page at a time; stop whenever you want.
+let mut pages = client.comments::<Comment>().first(100).pages();
+while let Some(page) = pages.next().await {
+    let page = page?;
+    if page.nodes.iter().any(|c| seen.contains(&c.id)) {
+        break;
+    }
+}
+```
+
+- **Page size** is the builder's `first`, else Linear's default (50): `all()` costs the same per request as `send()`. Linear refuses a query above 10,000 complexity points and a connection multiplies its nodes' cost by the page size, so set `.first(250)` for lean rows, and keep it lower for heavy selections.
+- **`all(cap)`** returns at most `cap` nodes (`usize::MAX` for no limit; 0 sends no request). `truncated` is true when it stopped at the cap while more nodes existed. A page cut at the cap leaves no cursor to resume from; use `pages()` to resume. The first error is returned and the nodes read so far are dropped.
+- **`pages()`** returns a `Pages`: `next().await` gives `Some(Ok(page))` per page, and `None` after the last page or the first error (pages already read stay yours). It isn't a `Stream`; wrap it with `futures::stream::unfold` if you need one.
+- **Forward only**: paging starts at the builder's `after` (resume from a saved cursor with `.after(cursor).pages()`). With `.last(n)` or `.before(cursor)` set, `all()` and `pages()` return `LinearError::Internal` without a request; loop with `send()` to page backward.
+- Each page goes through the client's retries and rate-limit handling; there is no extra throttling between pages. The futures are `Send`, so they run inside `tokio::spawn`.
+- `PageInfo::next_cursor()` gives the next page's cursor (`end_cursor` when `has_next_page`) for hand-written loops.
 
 ### Date filters
 

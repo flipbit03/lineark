@@ -1994,32 +1994,17 @@ async fn fetch_all_issues(
     filter: &IssueFilter,
     page_size: i64,
 ) -> anyhow::Result<Vec<IssueSummary>> {
-    let mut issues = Vec::new();
-    let mut after: Option<String> = None;
-    loop {
-        let mut query = client
-            .issues::<IssueSummary>()
-            .filter(filter.clone())
-            .first(page_size);
-        if let Some(cursor) = after.take() {
-            query = query.after(cursor);
-        }
-        let conn = query.send().await.map_err(anyhow::Error::from)?;
-        issues.extend(conn.nodes);
-        if issues.len() >= LIST_ALL_CAP {
-            if conn.page_info.has_next_page || issues.len() > LIST_ALL_CAP {
-                eprintln!(
-                    "Note: stopped at {LIST_ALL_CAP} issues; narrow the filters to see the rest."
-                );
-            }
-            issues.truncate(LIST_ALL_CAP);
-            return Ok(issues);
-        }
-        match conn.page_info.end_cursor {
-            Some(cursor) if conn.page_info.has_next_page => after = Some(cursor),
-            _ => return Ok(issues),
-        }
+    let collected = client
+        .issues::<IssueSummary>()
+        .filter(filter.clone())
+        .first(page_size)
+        .all(LIST_ALL_CAP)
+        .await
+        .map_err(anyhow::Error::from)?;
+    if collected.truncated {
+        eprintln!("Note: stopped at {LIST_ALL_CAP} issues; narrow the filters to see the rest.");
     }
+    Ok(collected.nodes)
 }
 
 /// `--created-after` / `--updated-after`: `YYYY-MM-DD` (UTC midnight), RFC 3339, or an
@@ -3126,24 +3111,14 @@ async fn fetch_issues(
     filter_json: serde_json::Value,
 ) -> anyhow::Result<Vec<IssueOrder>> {
     let filter: IssueFilter = filter(filter_json)?;
-    let mut issues = Vec::new();
-    let mut after: Option<String> = None;
-    loop {
-        let mut builder = client
-            .issues::<IssueOrder>()
-            .filter(filter.clone())
-            .first(250);
-        if let Some(cursor) = after.take() {
-            builder = builder.after(cursor);
-        }
-        let conn = builder.send().await.map_err(anyhow::Error::from)?;
-        issues.extend(conn.nodes);
-        match conn.page_info.end_cursor {
-            Some(cursor) if conn.page_info.has_next_page => after = Some(cursor),
-            _ => break,
-        }
-    }
-    Ok(issues)
+    let collected = client
+        .issues::<IssueOrder>()
+        .filter(filter)
+        .first(250)
+        .all(usize::MAX)
+        .await
+        .map_err(anyhow::Error::from)?;
+    Ok(collected.nodes)
 }
 
 /// Write the planned values (one `issueUpdate` per issue whose values change), then read

@@ -2885,3 +2885,328 @@ fn generic_enum_const_and_lifetime_params() {
         "__typename ... on IssueNotification { id }"
     );
 }
+
+// ── Pagination helpers: all() and pages() (#219) ────────────────────────────────
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct PagedIssue {
+    id: String,
+}
+
+/// Answers `issues` by the `after` variable: no `after` is page 0, `cursor-<i>` is
+/// page `i`. Every page's `endCursor` is `cursor-<i + 1>` (the last page's too, with
+/// `hasNextPage: false`). Page `fail_at` answers HTTP 500.
+struct PagedIssues {
+    pages: Vec<Vec<&'static str>>,
+    fail_at: Option<usize>,
+}
+
+impl wiremock::Respond for PagedIssues {
+    fn respond(&self, request: &wiremock::Request) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let index = match body["variables"]["after"].as_str() {
+            None => 0,
+            Some(cursor) => cursor.strip_prefix("cursor-").unwrap().parse().unwrap(),
+        };
+        if self.fail_at == Some(index) {
+            return ResponseTemplate::new(500).set_body_string("Internal Server Error");
+        }
+        let nodes: Vec<Value> = self.pages[index]
+            .iter()
+            .map(|id| serde_json::json!({ "id": id }))
+            .collect();
+        ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "data": { "issues": {
+                "nodes": nodes,
+                "pageInfo": {
+                    "hasNextPage": index + 1 < self.pages.len(),
+                    "endCursor": format!("cursor-{}", index + 1),
+                },
+            } }
+        }))
+    }
+}
+
+async fn paged_server(pages: &[&[&'static str]], fail_at: Option<usize>) -> (MockServer, Client) {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(PagedIssues {
+            pages: pages.iter().map(|p| p.to_vec()).collect(),
+            fail_at,
+        })
+        .mount(&server)
+        .await;
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
+    (server, client)
+}
+
+/// The variables of every request the server received, in order.
+async fn sent_variables(server: &MockServer) -> Vec<Value> {
+    server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| serde_json::from_slice::<Value>(&r.body).unwrap()["variables"].clone())
+        .collect()
+}
+
+fn ids(nodes: &[PagedIssue]) -> Vec<&str> {
+    nodes.iter().map(|n| n.id.as_str()).collect()
+}
+
+const SIX_IN_THREE: &[&[&str]] = &[&["a", "b"], &["c", "d"], &["e", "f"]];
+
+#[tokio::test]
+async fn all_follows_cursors_until_last_page() {
+    let (server, client) = paged_server(SIX_IN_THREE, None).await;
+    let collected = client.issues::<PagedIssue>().all(100).await.unwrap();
+    assert_eq!(ids(&collected.nodes), ["a", "b", "c", "d", "e", "f"]);
+    assert!(!collected.truncated);
+    let afters: Vec<Value> = sent_variables(&server)
+        .await
+        .iter()
+        .map(|v| v["after"].clone())
+        .collect();
+    assert_eq!(
+        afters,
+        [Value::Null, "cursor-1".into(), "cursor-2".into()],
+        "the 2nd and 3rd requests send the previous endCursor"
+    );
+}
+
+#[tokio::test]
+async fn all_stops_at_cap_and_flags_truncation() {
+    let (server, client) = paged_server(SIX_IN_THREE, None).await;
+    let collected = client.issues::<PagedIssue>().all(3).await.unwrap();
+    assert_eq!(ids(&collected.nodes), ["a", "b", "c"]);
+    assert!(collected.truncated);
+    assert_eq!(sent_variables(&server).await.len(), 2);
+}
+
+#[tokio::test]
+async fn all_cap_at_a_page_boundary_with_more_pages_is_truncated() {
+    let (server, client) = paged_server(SIX_IN_THREE, None).await;
+    let collected = client.issues::<PagedIssue>().all(2).await.unwrap();
+    assert_eq!(ids(&collected.nodes), ["a", "b"]);
+    assert!(collected.truncated);
+    assert_eq!(
+        sent_variables(&server).await.len(),
+        1,
+        "no request past the cap"
+    );
+}
+
+#[tokio::test]
+async fn all_cap_equal_to_total_is_not_truncated() {
+    let (server, client) = paged_server(&[&["a", "b"], &["c", "d"]], None).await;
+    let collected = client.issues::<PagedIssue>().all(4).await.unwrap();
+    assert_eq!(ids(&collected.nodes), ["a", "b", "c", "d"]);
+    assert!(!collected.truncated);
+    assert_eq!(sent_variables(&server).await.len(), 2);
+}
+
+#[tokio::test]
+async fn all_cap_zero_sends_no_request() {
+    let (server, client) = paged_server(SIX_IN_THREE, None).await;
+    let collected = client.issues::<PagedIssue>().all(0).await.unwrap();
+    assert!(collected.nodes.is_empty());
+    assert!(!collected.truncated);
+    assert!(sent_variables(&server).await.is_empty());
+}
+
+#[tokio::test]
+async fn all_max_cap_reads_everything() {
+    let (_server, client) = paged_server(SIX_IN_THREE, None).await;
+    let collected = client.issues::<PagedIssue>().all(usize::MAX).await.unwrap();
+    assert_eq!(collected.nodes.len(), 6);
+    assert!(!collected.truncated);
+}
+
+#[tokio::test]
+async fn all_uses_first_as_page_size() {
+    let (server, client) = paged_server(SIX_IN_THREE, None).await;
+    client
+        .issues::<PagedIssue>()
+        .first(7)
+        .all(100)
+        .await
+        .unwrap();
+    let sent = sent_variables(&server).await;
+    assert_eq!(sent.len(), 3);
+    assert!(sent.iter().all(|v| v["first"] == 7), "{sent:?}");
+
+    let (server, client) = paged_server(SIX_IN_THREE, None).await;
+    client.issues::<PagedIssue>().all(100).await.unwrap();
+    let sent = sent_variables(&server).await;
+    assert_eq!(sent.len(), 3);
+    assert!(sent.iter().all(|v| v.get("first").is_none()), "{sent:?}");
+}
+
+#[tokio::test]
+async fn all_keeps_the_builder_arguments_on_every_page() {
+    let (server, client) = paged_server(SIX_IN_THREE, None).await;
+    client
+        .issues::<PagedIssue>()
+        .include_archived(true)
+        .all(100)
+        .await
+        .unwrap();
+    let sent = sent_variables(&server).await;
+    assert!(
+        sent.iter().all(|v| v["includeArchived"] == true),
+        "{sent:?}"
+    );
+}
+
+#[tokio::test]
+async fn all_rejects_last_and_before() {
+    let (server, client) = paged_server(SIX_IN_THREE, None).await;
+    let last = client.issues::<PagedIssue>().last(5).all(10).await;
+    assert!(
+        matches!(&last, Err(lineark_sdk::LinearError::Internal(m)) if m.contains("last/before")),
+        "{last:?}"
+    );
+    let before = client
+        .issues::<PagedIssue>()
+        .before("cursor-1")
+        .all(10)
+        .await;
+    assert!(
+        matches!(before, Err(lineark_sdk::LinearError::Internal(_))),
+        "{before:?}"
+    );
+    let mut pages = client.issues::<PagedIssue>().last(5).pages();
+    assert!(matches!(
+        pages.next().await,
+        Some(Err(lineark_sdk::LinearError::Internal(_)))
+    ));
+    assert!(pages.next().await.is_none());
+    assert!(
+        sent_variables(&server).await.is_empty(),
+        "no request is sent"
+    );
+}
+
+#[tokio::test]
+async fn all_returns_the_first_error() {
+    let (server, client) = paged_server(SIX_IN_THREE, Some(1)).await;
+    let result = client.issues::<PagedIssue>().all(100).await;
+    assert!(
+        matches!(
+            result,
+            Err(lineark_sdk::LinearError::HttpError { status: 500, .. })
+        ),
+        "{result:?}"
+    );
+    assert_eq!(sent_variables(&server).await.len(), 2);
+}
+
+#[tokio::test]
+async fn pages_resumes_from_builder_after() {
+    let (server, client) = paged_server(SIX_IN_THREE, None).await;
+    let mut pages = client.issues::<PagedIssue>().after("cursor-1").pages();
+    let page = pages.next().await.unwrap().unwrap();
+    assert_eq!(ids(&page.nodes), ["c", "d"]);
+    let page = pages.next().await.unwrap().unwrap();
+    assert_eq!(ids(&page.nodes), ["e", "f"]);
+    assert!(pages.next().await.is_none(), "ends after the last page");
+    assert!(pages.next().await.is_none(), "and stays ended");
+    let afters: Vec<Value> = sent_variables(&server)
+        .await
+        .iter()
+        .map(|v| v["after"].clone())
+        .collect();
+    assert_eq!(afters, [Value::from("cursor-1"), "cursor-2".into()]);
+}
+
+#[tokio::test]
+async fn pages_is_fused_after_error() {
+    // HTTP 500 is never retried (only 502/503/504 are, and the default is no retries).
+    let (server, client) = paged_server(SIX_IN_THREE, Some(1)).await;
+    let mut pages = client.issues::<PagedIssue>().first(2).pages();
+    let first = pages.next().await.unwrap().unwrap();
+    assert_eq!(ids(&first.nodes), ["a", "b"]);
+    let second = pages.next().await;
+    assert!(
+        matches!(
+            second,
+            Some(Err(lineark_sdk::LinearError::HttpError { status: 500, .. }))
+        ),
+        "{second:?}"
+    );
+    assert!(pages.next().await.is_none());
+    assert_eq!(
+        sent_variables(&server).await.len(),
+        2,
+        "nothing after the error"
+    );
+}
+
+#[test]
+fn all_future_is_send() {
+    fn assert_send<F: Send>(_: F) {}
+    let client = Client::from_token("test-token").unwrap();
+    assert_send(client.issues::<PagedIssue>().all(10));
+    let mut pages = client.issues::<PagedIssue>().pages();
+    assert_send(pages.next());
+    assert_send(pages);
+}
+
+/// A server that answers every `issues` request with one node and the given page info.
+async fn fixed_page_server(page_info: Value) -> (MockServer, Client) {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "data": { "issues": { "nodes": [{ "id": "x" }], "pageInfo": page_info } }
+        })))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
+    (server, client)
+}
+
+#[tokio::test]
+async fn all_stops_when_linear_repeats_a_cursor() {
+    let (server, client) =
+        fixed_page_server(serde_json::json!({ "hasNextPage": true, "endCursor": "same" })).await;
+    let err = client
+        .issues::<PagedIssue>()
+        .all(usize::MAX)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&err, lineark_sdk::LinearError::Internal(m) if m.contains("same endCursor")),
+        "{err:?}"
+    );
+    // The first page hands out `same`; the second request sends it and gets it back.
+    assert_eq!(sent_variables(&server).await.len(), 2);
+}
+
+#[tokio::test]
+async fn all_refuses_has_next_page_without_cursor() {
+    let (server, client) =
+        fixed_page_server(serde_json::json!({ "hasNextPage": true, "endCursor": null })).await;
+    let err = client.issues::<PagedIssue>().all(100).await.unwrap_err();
+    assert!(
+        matches!(&err, lineark_sdk::LinearError::Internal(m) if m.contains("without an endCursor")),
+        "{err:?}"
+    );
+    assert_eq!(sent_variables(&server).await.len(), 1);
+    // A cap the page already meets is fine: more existed, so it's truncated.
+    let capped = client.issues::<PagedIssue>().all(1).await.unwrap();
+    assert_eq!(ids(&capped.nodes), ["x"]);
+    assert!(capped.truncated);
+    // `pages()` returns the page, then the error once, then ends.
+    let mut pages = client.issues::<PagedIssue>().pages();
+    assert!(matches!(pages.next().await, Some(Ok(_))));
+    assert!(matches!(pages.next().await, Some(Err(_))));
+    assert!(pages.next().await.is_none());
+}
