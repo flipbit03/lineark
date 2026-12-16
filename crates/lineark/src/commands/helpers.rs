@@ -1,9 +1,8 @@
 use anyhow::Context;
 use lineark_sdk::generated::types::{
-    Cycle, IssueLabel, IssueSearchResult, Project, ProjectLabel, ProjectStatus, Team, User,
-    WorkflowState,
+    Cycle, Issue, IssueLabel, Project, ProjectLabel, ProjectStatus, Team, User, WorkflowState,
 };
-use lineark_sdk::{Client, GraphQLFields};
+use lineark_sdk::{Client, GraphQLFields, LinearError};
 use serde::{Deserialize, Serialize};
 
 /// Build a filter (or any input) from JSON strictly: a key the type doesn't
@@ -58,10 +57,11 @@ pub struct StateRef {
     pub name: Option<String>,
 }
 
+/// An issue's UUID and current identifier, for resolving an identifier argument.
 #[derive(Debug, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = IssueSearchResult)]
+#[graphql(full_type = Issue)]
 #[serde(rename_all = "camelCase", default)]
-pub struct IssueSearchLookup {
+pub struct IssueKeyRef {
     pub id: Option<String>,
     pub identifier: Option<String>,
 }
@@ -154,30 +154,260 @@ pub async fn resolve_team_ids(
         .collect()
 }
 
-/// Resolve an issue identifier (e.g., ENG-123) to a UUID.
-/// If the input already looks like a UUID, return it as-is.
+/// Resolve an issue identifier (e.g., ENG-123) to a UUID, with one exact lookup
+/// (`issue(id:)`, archived issues included; see [`lookup_issue`]). A UUID is returned
+/// as-is, without a request.
 pub async fn resolve_issue_id(client: &Client, identifier: &str) -> anyhow::Result<String> {
+    let identifier = identifier.trim();
     ensure_single_id(identifier)?;
     if uuid::Uuid::parse_str(identifier).is_ok() {
         return Ok(identifier.to_string());
     }
-    let conn = client
-        .search_issues::<IssueSearchLookup>(identifier)
-        .first(5)
-        .include_archived(true)
-        .send()
-        .await
-        .map_err(anyhow::Error::from)?;
+    lookup_issue::<IssueKeyRef>(client, identifier)
+        .await?
+        .id
+        .ok_or_else(|| anyhow::anyhow!("Linear returned issue '{identifier}' without an id"))
+}
 
-    conn.nodes
-        .iter()
-        .find(|n| {
-            n.identifier
-                .as_deref()
-                .is_some_and(|id| id.eq_ignore_ascii_case(identifier))
-        })
-        .and_then(|n| n.id.clone())
-        .ok_or_else(|| crate::exit::not_found(format!("Issue '{}' not found", identifier)))
+/// A lean issue type that carries the issue's current identifier, so a lookup can say
+/// when the issue moved between teams.
+pub trait IssueIdentifier {
+    fn current_identifier(&self) -> Option<&str>;
+}
+
+impl IssueIdentifier for IssueKeyRef {
+    fn current_identifier(&self) -> Option<&str> {
+        self.identifier.as_deref()
+    }
+}
+
+/// The issue `input` names (a UUID or an identifier such as ENG-123, any case), read
+/// as `T` with `issue(id:)`: an exact lookup that includes archived issues and isn't
+/// subject to `searchIssues`' rate limit. An identifier is sent uppercased (team keys
+/// are), so `eng-12` works; messages keep the user's spelling. When the issue answers
+/// with another identifier, [`note_if_moved`] says so on stderr. Errors: see
+/// [`issue_lookup_error`].
+///
+/// `T` is any lean type over `Issue` (the bound names it through [`IssueKeyRef`], so
+/// the `no_full_types_outside_display` guard doesn't count a bound as a selection).
+pub async fn lookup_issue<T>(client: &Client, input: &str) -> anyhow::Result<T>
+where
+    T: serde::de::DeserializeOwned
+        + GraphQLFields<FullType = <IssueKeyRef as GraphQLFields>::FullType>
+        + IssueIdentifier,
+{
+    let input = input.trim();
+    ensure_single_id(input)?;
+    let is_uuid = uuid::Uuid::parse_str(input).is_ok();
+    let id = if is_uuid {
+        input.to_string()
+    } else {
+        input.to_uppercase()
+    };
+    let issue = client
+        .issue::<T>(id)
+        .await
+        .map_err(|e| issue_lookup_error(e, input, is_uuid))?;
+    note_if_moved(input, issue.current_identifier());
+    Ok(issue)
+}
+
+/// The error for a failed `issue(id: input)`. `Issue '<input>' not found` (exit 5)
+/// when Linear says the issue itself doesn't exist (not found at path `issue` or with
+/// no path, or HTTP 404), or, for an identifier, refuses the `id` argument
+/// (`INPUT_ERROR`: a malformed identifier such as `ENG-12x` names no issue either).
+/// Anything else keeps its class: a not-found error nested in the selection,
+/// validation, authentication, forbidden, rate limit, network.
+fn issue_lookup_error(e: LinearError, input: &str, is_uuid: bool) -> anyhow::Error {
+    let errors = e.graphql_errors();
+    let about_the_issue = errors.iter().all(|g| {
+        g.path
+            .as_deref()
+            .is_none_or(|p| p.is_empty() || p == [serde_json::json!("issue")])
+    });
+    let refused = match &e {
+        LinearError::GraphQL { .. } => {
+            e.is_not_found() || (!is_uuid && errors.iter().any(|g| g.code() == Some("INPUT_ERROR")))
+        }
+        LinearError::HttpError { .. } => e.is_not_found(),
+        _ => false,
+    };
+    if refused && about_the_issue {
+        crate::exit::not_found(format!("Issue '{input}' not found"))
+    } else {
+        anyhow::Error::from(e)
+    }
+}
+
+/// Identifiers already noted as moved in this process, so a command says it once
+/// per identifier.
+static NOTED_MOVES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// When `input` is an identifier (not a UUID) and Linear answered with another one
+/// (`current`, compared case-insensitively), the issue moved between teams: say so on
+/// stderr, once per identifier. Returns the note it printed.
+pub fn note_if_moved(input: &str, current: Option<&str>) -> Option<String> {
+    let input = input.trim();
+    let current = current?;
+    if uuid::Uuid::parse_str(input).is_ok() || input.eq_ignore_ascii_case(current) {
+        return None;
+    }
+    let key = input.to_ascii_uppercase();
+    let mut noted = NOTED_MOVES.lock().unwrap_or_else(|p| p.into_inner());
+    if noted.contains(&key) {
+        return None;
+    }
+    noted.push(key);
+    let note = format!("Note: {input} is now {current} (moved between teams).");
+    eprintln!("{note}");
+    Some(note)
+}
+
+#[cfg(test)]
+mod issue_lookup_tests {
+    use super::*;
+
+    #[test]
+    fn note_if_moved_prints_only_on_change() {
+        // Same identifier, another case: no note.
+        assert_eq!(note_if_moved("eng-12", Some("ENG-12")), None);
+        assert_eq!(note_if_moved(" ENG-12 ", Some("ENG-12")), None);
+        // A UUID input never gets a note.
+        assert_eq!(
+            note_if_moved("0b9e7c37-7b8a-4f5e-9d61-3f1c2a6e8b40", Some("ENG-12")),
+            None
+        );
+        // No identifier in the answer: nothing to compare.
+        assert_eq!(note_if_moved("MOV-1", None), None);
+        // Another identifier: the note, once per identifier.
+        assert_eq!(
+            note_if_moved("MOV-12", Some("OPS-4")).as_deref(),
+            Some("Note: MOV-12 is now OPS-4 (moved between teams).")
+        );
+        assert_eq!(note_if_moved("mov-12", Some("OPS-4")), None);
+    }
+
+    /// A real `LinearError` from a mock Linear answering `issue(id:)` with `response`.
+    async fn lookup_error(response: wiremock::ResponseTemplate) -> anyhow::Error {
+        lookup_error_for("ENG-999", response).await
+    }
+
+    async fn lookup_error_for(input: &str, response: wiremock::ResponseTemplate) -> anyhow::Error {
+        let server = wiremock::MockServer::start().await;
+        wiremock::Mock::given(wiremock::matchers::method("POST"))
+            .respond_with(response)
+            .mount(&server)
+            .await;
+        let client = Client::from_token("test-token")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap()
+            .with_max_retries(0);
+        lookup_issue::<IssueKeyRef>(&client, input)
+            .await
+            .unwrap_err()
+    }
+
+    /// A GraphQL error response: `code`, `message`, and `path` when given.
+    fn gql_error(code: &str, message: &str, path: Option<&[&str]>) -> wiremock::ResponseTemplate {
+        let mut error = serde_json::json!({ "message": message, "extensions": { "code": code } });
+        if let Some(path) = path {
+            error["path"] = serde_json::json!(path);
+        }
+        wiremock::ResponseTemplate::new(200)
+            .set_body_json(serde_json::json!({ "data": null, "errors": [error] }))
+    }
+
+    #[tokio::test]
+    async fn malformed_identifier_maps_to_issue_not_found() {
+        // An identifier Linear refuses as an argument names no issue: exit 5.
+        let e = lookup_error_for(
+            " eng-12x ",
+            gql_error("INPUT_ERROR", "Argument Validation Error", Some(&["issue"])),
+        )
+        .await;
+        assert!(e.is::<crate::exit::NotFound>(), "{e:?}");
+        assert_eq!(e.to_string(), "Issue 'eng-12x' not found");
+
+        // A UUID's INPUT_ERROR that isn't "not found" keeps its class (7).
+        let e = lookup_error_for(
+            "0b9e7c37-7b8a-4f5e-9d61-3f1c2a6e8b40",
+            gql_error("INPUT_ERROR", "Argument Validation Error", Some(&["issue"])),
+        )
+        .await;
+        assert!(e.downcast_ref::<LinearError>().is_some(), "{e:?}");
+        assert_eq!(crate::exit::exit_code(&e), crate::exit::EXIT_INVALID_INPUT);
+
+        // An invalid document isn't about the issue: it keeps its class (7).
+        let e = lookup_error(gql_error(
+            "GRAPHQL_VALIDATION_FAILED",
+            "Cannot query field \"nope\" on type \"Issue\".",
+            None,
+        ))
+        .await;
+        assert!(e.downcast_ref::<LinearError>().is_some(), "{e:?}");
+        assert_eq!(crate::exit::exit_code(&e), crate::exit::EXIT_INVALID_INPUT);
+    }
+
+    #[tokio::test]
+    async fn nested_not_found_passes_through() {
+        // Not found inside the selection (e.g. a deleted project) isn't the issue.
+        let e = lookup_error(gql_error(
+            "INPUT_ERROR",
+            "Entity not found: Project",
+            Some(&["issue", "project"]),
+        ))
+        .await;
+        assert!(e.downcast_ref::<LinearError>().is_some(), "{e:?}");
+        assert!(e.to_string().contains("Entity not found: Project"), "{e}");
+        // At path `issue`, it is the issue.
+        let e = lookup_error(gql_error(
+            "INPUT_ERROR",
+            "Entity not found: Issue",
+            Some(&["issue"]),
+        ))
+        .await;
+        assert!(e.is::<crate::exit::NotFound>(), "{e:?}");
+    }
+
+    #[tokio::test]
+    async fn not_found_maps_to_issue_not_found() {
+        let not_found = lookup_error(wiremock::ResponseTemplate::new(200).set_body_json(
+            serde_json::json!({
+                "data": null,
+                "errors": [{
+                    "message": "Entity not found: Issue",
+                    "extensions": { "code": "INPUT_ERROR" }
+                }]
+            }),
+        ))
+        .await;
+        assert!(not_found.is::<crate::exit::NotFound>(), "{not_found:?}");
+        assert_eq!(not_found.to_string(), "Issue 'ENG-999' not found");
+        assert_eq!(
+            crate::exit::exit_code(&not_found),
+            crate::exit::EXIT_NOT_FOUND
+        );
+
+        let auth = lookup_error(wiremock::ResponseTemplate::new(200).set_body_json(
+            serde_json::json!({
+                "data": null,
+                "errors": [{
+                    "message": "Authentication required",
+                    "extensions": { "code": "AUTHENTICATION_ERROR" }
+                }]
+            }),
+        ))
+        .await;
+        assert!(
+            matches!(
+                auth.downcast_ref::<LinearError>(),
+                Some(LinearError::Authentication { .. })
+            ),
+            "{auth:?}"
+        );
+        assert_eq!(crate::exit::exit_code(&auth), crate::exit::EXIT_AUTH);
+    }
 }
 
 /// Resolve a user name, display name, UUID, or the special alias `me` to a user UUID.
