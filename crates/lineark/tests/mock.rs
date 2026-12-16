@@ -723,3 +723,371 @@ async fn cli_sends_its_user_agent() {
         format!("lineark/{v} lineark-sdk/{v}").as_str()
     );
 }
+
+// ── Read output shapes (#212) ───────────────────────────────────────────────
+
+/// Linear's page info for a nested connection that fits one page.
+fn one_page() -> Value {
+    json!({ "hasNextPage": false, "endCursor": "c-end", "hasPreviousPage": false, "startCursor": "c-start" })
+}
+
+/// Run `args` against a mock answering `root` with `data`, and return stdout as text.
+async fn read_stdout(root: &'static str, data: Value, args: &[&str]) -> String {
+    let server = mock_linear().await;
+    answer(&server, root, graphql_ok(root, data)).await;
+    let output = lineark_at(&server).args(args).output().unwrap();
+    stdout_json(&output);
+    String::from_utf8(output.stdout).unwrap()
+}
+
+const ISSUE_ID: &str = "0b9e7c37-7b8a-4f5e-9d61-3f1c2a6e8b40";
+
+/// `issues read` prints each nested list as a plain array. Pinned to the bytes
+/// `origin/main` printed before #212 moved the lists to `Nodes<T>`.
+#[tokio::test]
+async fn issues_read_json_shape_is_unchanged() {
+    let state = json!({ "id": "s-1", "name": "In Progress" });
+    let issue = json!({
+        "id": ISSUE_ID,
+        "identifier": "ENG-7",
+        "title": "Fix the thing",
+        "description": "It is broken.",
+        "priorityLabel": "High",
+        "estimate": 3.0,
+        "url": "https://linear.app/acme/issue/ENG-7",
+        "createdAt": "2026-01-02T03:04:05.000Z",
+        "updatedAt": "2026-01-03T03:04:05.000Z",
+        "archivedAt": null,
+        "completedAt": null,
+        "canceledAt": null,
+        "sortOrder": -12.5,
+        "prioritySortOrder": 4.0,
+        "subIssueSortOrder": null,
+        "state": state,
+        "assignee": { "id": "u-1", "name": "Ada", "email": "ada@example.com" },
+        "team": { "id": TEAM_ID, "name": "Engineering", "key": "ENG" },
+        "project": null,
+        "projectMilestone": { "id": "m-1", "name": "Beta" },
+        "cycle": { "id": "cy-1", "name": null, "number": 4.0 },
+        "parent": { "id": "p-1", "identifier": "ENG-1", "title": "Epic" },
+        "creator": { "id": "u-2", "name": "Grace" },
+        "botActor": null,
+        "attachments": {
+            "nodes": [
+                { "title": "PR #9", "url": "https://github.com/acme/app/pull/9", "sourceType": "github" }
+            ],
+            "pageInfo": one_page()
+        },
+        "labels": {
+            "nodes": [{ "name": "Bug" }, { "name": "Backend" }],
+            "pageInfo": one_page()
+        },
+        "relations": {
+            "nodes": [{
+                "id": "r-1",
+                "type": "blocks",
+                "issue": { "id": ISSUE_ID, "identifier": "ENG-7", "title": "Fix the thing" },
+                "relatedIssue": { "id": "i-9", "identifier": "ENG-9", "title": "Ship it" }
+            }],
+            "pageInfo": one_page()
+        },
+        "inverseRelations": { "nodes": [], "pageInfo": one_page() },
+        "children": {
+            "nodes": [
+                {
+                    "identifier": "ENG-8", "title": "Part one", "sortOrder": 1.0,
+                    "prioritySortOrder": 2.0, "subIssueSortOrder": 0.5, "state": state
+                },
+                {
+                    "identifier": "ENG-10", "title": "Part two", "sortOrder": null,
+                    "prioritySortOrder": null, "subIssueSortOrder": null, "state": null
+                }
+            ],
+            "pageInfo": one_page()
+        },
+        "comments": {
+            "nodes": [
+                {
+                    "id": "c-1", "body": "Looks good",
+                    "user": { "id": "u-2", "name": "Grace", "email": "grace@example.com" },
+                    "createdAt": "2026-01-04T00:00:00.000Z"
+                },
+                { "id": "c-2", "body": "From a bot", "user": null, "createdAt": "2026-01-05T00:00:00.000Z" }
+            ],
+            "pageInfo": one_page()
+        }
+    });
+    let stdout = read_stdout("issue", issue, &["issues", "read", ISSUE_ID]).await;
+    assert_eq!(stdout, ISSUES_READ_JSON);
+}
+
+const ISSUES_READ_JSON: &str = r##"{
+  "id": "0b9e7c37-7b8a-4f5e-9d61-3f1c2a6e8b40",
+  "identifier": "ENG-7",
+  "title": "Fix the thing",
+  "description": "It is broken.",
+  "priority": "High",
+  "estimate": 3.0,
+  "url": "https://linear.app/acme/issue/ENG-7",
+  "createdAt": "2026-01-02T03:04:05.000Z",
+  "updatedAt": "2026-01-03T03:04:05.000Z",
+  "archivedAt": null,
+  "completedAt": null,
+  "canceledAt": null,
+  "sortOrder": -12.5,
+  "prioritySortOrder": 4.0,
+  "subIssueSortOrder": null,
+  "state": {
+    "id": "s-1",
+    "name": "In Progress"
+  },
+  "assignee": {
+    "id": "u-1",
+    "name": "Ada",
+    "email": "ada@example.com"
+  },
+  "team": {
+    "id": "6a3e4f41-6f8e-4b38-9d4e-2f4c3cf3c7a1",
+    "name": "Engineering",
+    "key": "ENG"
+  },
+  "project": null,
+  "projectMilestone": {
+    "id": "m-1",
+    "name": "Beta"
+  },
+  "cycle": {
+    "id": "cy-1",
+    "name": null,
+    "number": 4.0
+  },
+  "parent": {
+    "id": "p-1",
+    "identifier": "ENG-1",
+    "title": "Epic"
+  },
+  "creator": {
+    "id": "u-2",
+    "name": "Grace"
+  },
+  "botActor": null,
+  "attachments": [
+    {
+      "title": "PR #9",
+      "url": "https://github.com/acme/app/pull/9",
+      "sourceType": "github"
+    }
+  ],
+  "labels": [
+    "Bug",
+    "Backend"
+  ],
+  "relations": [
+    {
+      "id": "r-1",
+      "type": "blocks",
+      "issue": {
+        "id": "0b9e7c37-7b8a-4f5e-9d61-3f1c2a6e8b40",
+        "identifier": "ENG-7",
+        "title": "Fix the thing"
+      },
+      "relatedIssue": {
+        "id": "i-9",
+        "identifier": "ENG-9",
+        "title": "Ship it"
+      }
+    }
+  ],
+  "inverseRelations": [],
+  "children": [
+    {
+      "identifier": "ENG-8",
+      "title": "Part one",
+      "sortOrder": 1.0,
+      "prioritySortOrder": 2.0,
+      "subIssueSortOrder": 0.5,
+      "state": {
+        "id": "s-1",
+        "name": "In Progress"
+      }
+    },
+    {
+      "identifier": "ENG-10",
+      "title": "Part two",
+      "sortOrder": null,
+      "prioritySortOrder": null,
+      "subIssueSortOrder": null,
+      "state": null
+    }
+  ],
+  "comments": [
+    {
+      "id": "c-1",
+      "body": "Looks good",
+      "user": {
+        "id": "u-2",
+        "name": "Grace",
+        "email": "grace@example.com"
+      },
+      "createdAt": "2026-01-04T00:00:00.000Z"
+    },
+    {
+      "id": "c-2",
+      "body": "From a bot",
+      "user": null,
+      "createdAt": "2026-01-05T00:00:00.000Z"
+    }
+  ]
+}
+"##;
+
+/// `projects read` prints `members` and `teams` as plain arrays (pinned to `origin/main`'s
+/// bytes before #212).
+#[tokio::test]
+async fn projects_read_json_shape_is_unchanged() {
+    let project = json!({
+        "id": "9f0c6a52-3c1b-4e7a-8a51-5d2a7b9c1e04",
+        "name": "Launch",
+        "slugId": "abc123",
+        "description": "Ship v1",
+        "priority": 2,
+        "startDate": "2026-01-01",
+        "targetDate": null,
+        "url": "https://linear.app/acme/project/launch-abc123",
+        "status": { "name": "In Progress" },
+        "lead": { "id": "u-1", "name": "Ada", "displayName": "ada" },
+        "members": {
+            "nodes": [
+                { "id": "u-1", "name": "Ada", "displayName": "ada" },
+                { "id": "u-2", "name": "Grace", "displayName": null }
+            ],
+            "pageInfo": one_page()
+        },
+        "teams": { "nodes": [{ "key": "ENG", "name": "Engineering" }], "pageInfo": one_page() }
+    });
+    let stdout = read_stdout(
+        "project",
+        project,
+        &["projects", "read", "9f0c6a52-3c1b-4e7a-8a51-5d2a7b9c1e04"],
+    )
+    .await;
+    assert_eq!(stdout, PROJECTS_READ_JSON);
+}
+
+const PROJECTS_READ_JSON: &str = r##"{
+  "id": "9f0c6a52-3c1b-4e7a-8a51-5d2a7b9c1e04",
+  "name": "Launch",
+  "slugId": "abc123",
+  "description": "Ship v1",
+  "priority": 2,
+  "startDate": "2026-01-01",
+  "targetDate": null,
+  "url": "https://linear.app/acme/project/launch-abc123",
+  "status": {
+    "name": "In Progress"
+  },
+  "lead": {
+    "id": "u-1",
+    "name": "Ada",
+    "displayName": "ada"
+  },
+  "members": [
+    {
+      "id": "u-1",
+      "name": "Ada",
+      "displayName": "ada"
+    },
+    {
+      "id": "u-2",
+      "name": "Grace",
+      "displayName": null
+    }
+  ],
+  "teams": [
+    {
+      "key": "ENG",
+      "name": "Engineering"
+    }
+  ]
+}
+"##;
+
+/// `teams read` prints `members` and `states` (sorted) as plain arrays (pinned to
+/// `origin/main`'s bytes before #212).
+#[tokio::test]
+async fn teams_read_json_shape_is_unchanged() {
+    let team = json!({
+        "id": TEAM_ID,
+        "key": "ENG",
+        "name": "Engineering",
+        "description": null,
+        "icon": "Rocket",
+        "color": "#5e6ad2",
+        "private": false,
+        "cyclesEnabled": true,
+        "triageEnabled": false,
+        "timezone": "Europe/Lisbon",
+        "members": {
+            "nodes": [{ "id": "u-1", "name": "Ada", "displayName": "ada" }],
+            "pageInfo": one_page()
+        },
+        "defaultIssueState": { "id": "s-todo", "name": "Todo" },
+        "triageIssueState": null,
+        "states": {
+            "nodes": [
+                { "id": "s-done", "name": "Done", "type": "completed", "position": 3.0 },
+                { "id": "s-todo", "name": "Todo", "type": "unstarted", "position": 1.0 },
+                { "id": "s-back", "name": "Backlog", "type": "backlog", "position": 0.0 }
+            ],
+            "pageInfo": one_page()
+        }
+    });
+    let stdout = read_stdout("team", team, &["teams", "read", TEAM_ID]).await;
+    assert_eq!(stdout, TEAMS_READ_JSON);
+}
+
+const TEAMS_READ_JSON: &str = r##"{
+  "id": "6a3e4f41-6f8e-4b38-9d4e-2f4c3cf3c7a1",
+  "key": "ENG",
+  "name": "Engineering",
+  "description": null,
+  "icon": "Rocket",
+  "color": "#5e6ad2",
+  "private": false,
+  "cyclesEnabled": true,
+  "triageEnabled": false,
+  "timezone": "Europe/Lisbon",
+  "members": [
+    {
+      "id": "u-1",
+      "name": "Ada",
+      "displayName": "ada"
+    }
+  ],
+  "defaultIssueState": {
+    "id": "s-todo",
+    "name": "Todo"
+  },
+  "triageIssueState": null,
+  "states": [
+    {
+      "id": "s-back",
+      "name": "Backlog",
+      "type": "backlog",
+      "position": 0.0
+    },
+    {
+      "id": "s-todo",
+      "name": "Todo",
+      "type": "unstarted",
+      "position": 1.0
+    },
+    {
+      "id": "s-done",
+      "name": "Done",
+      "type": "completed",
+      "position": 3.0
+    }
+  ]
+}
+"##;

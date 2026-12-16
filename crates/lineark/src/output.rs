@@ -1,7 +1,8 @@
 use std::fmt::Display;
 
 use colored::Colorize;
-use serde::Serialize;
+use lineark_sdk::{Connection, GraphQLFields};
+use serde::{Deserialize, Serialize};
 use std::io::IsTerminal;
 use tabled::settings::Style;
 use tabled::{Table, Tabled};
@@ -128,17 +129,34 @@ fn print_value_human(value: &serde_json::Value, indent: usize) {
     }
 }
 
-/// Serialize connection wrappers (`{ nodes: [...] }` from the API) as their plain
-/// `nodes` array, so every list lineark prints is a JSON array (`.comments[]`).
-macro_rules! serialize_as_nodes {
-    ($($t:ty),+ $(,)?) => {
-        $(
-            impl ::serde::Serialize for $t {
-                fn serialize<S: ::serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-                    ::serde::Serialize::serialize(&self.nodes, serializer)
-                }
-            }
-        )+
-    };
+/// A nested connection printed as its plain node array, so every list lineark prints
+/// is a JSON array (`.comments[]`), not `{ "nodes": [...] }`. Selects and keeps the
+/// connection's `pageInfo` too.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(transparent)]
+pub struct Nodes<T>(pub Connection<T>);
+
+// By hand: the derive would require `T: Default`.
+impl<T> Default for Nodes<T> {
+    fn default() -> Self {
+        Self(Connection::default())
+    }
 }
-pub(crate) use serialize_as_nodes;
+
+impl<T: Serialize> Serialize for Nodes<T> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.nodes.serialize(serializer)
+    }
+}
+
+// By hand: `#[derive(GraphQLFields)]` doesn't support generics.
+impl<T> GraphQLFields for Nodes<T>
+where
+    Connection<T>: GraphQLFields,
+{
+    type FullType = <Connection<T> as GraphQLFields>::FullType;
+
+    fn selection() -> String {
+        <Connection<T> as GraphQLFields>::selection()
+    }
+}

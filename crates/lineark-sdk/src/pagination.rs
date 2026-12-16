@@ -2,7 +2,12 @@
 //!
 //! Linear uses Relay-style connections. [`Connection`] wraps a page of nodes
 //! with [`PageInfo`] for cursor-based traversal.
+//!
+//! Both implement [`GraphQLFields`], so a lean type can hold a nested
+//! connection: `#[graphql(nested)] labels: Connection<LabelRow>` selects
+//! `labels { nodes { … } pageInfo { … } }`.
 
+use crate::field_selection::{ConnectionOf, GraphQLFields};
 use serde::{Deserialize, Serialize};
 
 /// Relay-style page info for cursor-based pagination.
@@ -15,10 +20,29 @@ pub struct PageInfo {
     pub start_cursor: Option<String>,
 }
 
+/// Selects all four fields, so both forward (`after`) and backward (`before`)
+/// paging can be driven from the result.
+impl GraphQLFields for PageInfo {
+    type FullType = crate::generated::types::PageInfo;
+
+    fn selection() -> String {
+        "hasNextPage endCursor hasPreviousPage startCursor".into()
+    }
+}
+
 /// A paginated collection of nodes with page info.
+///
+/// As a field of a lean type (`#[graphql(nested)] labels: Connection<LabelRow>`)
+/// it selects `nodes { <T> } pageInfo { <PageInfo> }`. Its `FullType` is the
+/// schema's connection type for `T`'s full type (`IssueLabel` →
+/// `IssueLabelConnection`, through [`ConnectionOf`]), so the derive checks it
+/// against the parent field like any nested type.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[serde(bound(deserialize = "T: serde::de::DeserializeOwned"))]
+// `T: Deserialize<'de>`, not `DeserializeOwned`, so a generic type holding a
+// `Connection<C>` needs no bound of its own. Spelled out because serde would
+// otherwise also infer `T: Default` from `#[serde(default)]` on `nodes`.
+#[serde(bound(deserialize = "T: Deserialize<'de>"))]
 pub struct Connection<T> {
     #[serde(default)]
     pub nodes: Vec<T>,
@@ -26,9 +50,75 @@ pub struct Connection<T> {
     pub page_info: PageInfo,
 }
 
+// By hand: the derive would require `T: Default`.
+impl<T> Default for Connection<T> {
+    fn default() -> Self {
+        Self {
+            nodes: Vec::new(),
+            page_info: PageInfo::default(),
+        }
+    }
+}
+
+impl<T: GraphQLFields> GraphQLFields for Connection<T>
+where
+    T::FullType: ConnectionOf,
+{
+    type FullType = <T::FullType as ConnectionOf>::Connection;
+
+    fn selection() -> String {
+        format!(
+            "nodes {{ {} }} pageInfo {{ {} }}",
+            T::selection(),
+            PageInfo::selection()
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::generated::types::{IssueLabel, IssueLabelConnection};
+    // The trait and the derive.
+    use crate::GraphQLFields;
+
+    #[allow(dead_code)]
+    #[derive(GraphQLFields)]
+    #[graphql(full_type = IssueLabel)]
+    struct LabelRow {
+        name: Option<String>,
+    }
+
+    #[test]
+    fn connection_selection_wraps_nodes_and_page_info() {
+        assert_eq!(
+            <Connection<LabelRow> as GraphQLFields>::selection(),
+            "nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor }"
+        );
+    }
+
+    #[test]
+    fn connection_full_type_is_the_parent_connection() {
+        // Compile-time proof: Connection<LabelRow>'s full type is what `Issue.labels` holds.
+        fn f<T: GraphQLFields<FullType = IssueLabelConnection>>() {}
+        f::<Connection<LabelRow>>();
+    }
+
+    #[test]
+    fn page_info_selects_all_four_fields() {
+        assert_eq!(
+            <PageInfo as GraphQLFields>::selection(),
+            "hasNextPage endCursor hasPreviousPage startCursor"
+        );
+    }
+
+    #[test]
+    fn connection_default_needs_no_default_nodes() {
+        struct NoDefault;
+        let conn = Connection::<NoDefault>::default();
+        assert!(conn.nodes.is_empty());
+        assert!(!conn.page_info.has_next_page);
+    }
 
     #[test]
     fn page_info_deserializes_camel_case() {

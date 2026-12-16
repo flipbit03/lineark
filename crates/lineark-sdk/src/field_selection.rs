@@ -45,6 +45,19 @@ pub trait GraphQLFields {
     fn selection() -> String;
 }
 
+/// Links a generated node type to the schema's connection type for it:
+/// `IssueLabel` → `IssueLabelConnection`.
+///
+/// Codegen emits one impl per `*Connection` object type. It's what makes
+/// [`Connection<T>`](crate::Connection)'s `FullType` the parent field's
+/// connection type: `Connection<LabelRow>` (with `LabelRow`'s full type
+/// `IssueLabel`) has full type `IssueLabelConnection`, which is what
+/// `Issue.labels` holds.
+pub trait ConnectionOf {
+    /// The generated connection type whose `nodes` are `Self`.
+    type Connection;
+}
+
 // Nullable queries: Option<T> delegates to T's selection.
 // This allows `client.some_nullable_query::<Option<MyType>>()` to work
 // when the GraphQL schema returns a nullable type (e.g. `Issue` vs `Issue!`).

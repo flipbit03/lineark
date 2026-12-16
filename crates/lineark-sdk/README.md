@@ -254,6 +254,36 @@ struct LeanTeam {
 }
 ```
 
+A nested list is a `Connection<T>` of your lean node type. It selects `nodes { … }` and `pageInfo { hasNextPage endCursor hasPreviousPage startCursor }`, so you can tell when Linear cut the list at its page size:
+
+```rust
+use lineark_sdk::Connection;
+use lineark_sdk::generated::types::IssueLabel;
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct IssueWithLabels {
+    id: Option<String>,
+    #[graphql(nested)]
+    labels: Connection<LabelRow>,
+}
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueLabel)]
+struct LabelRow {
+    name: Option<String>,
+}
+
+let issue = client.issue::<IssueWithLabels>(id).await?;
+if issue.labels.page_info.has_next_page { /* more labels than this page */ }
+```
+
+`Connection<LabelRow>`'s full type is the schema's connection type for `LabelRow`'s full type: `IssueLabelConnection`, which is what the parent field `Issue.labels` holds. Codegen links each node type to its connection (the `ConnectionOf` trait), so there's no wrapper struct to write.
+
+Root connection queries (`client.issues::<T>()…send()`) select the same four `pageInfo` fields, so `has_previous_page` and `start_cursor` are filled and `.last()`/`.before()` paging works backward.
+
+For a hand-written GraphQL document, use `Client::execute`.
+
 ## Mutations
 
 Mutations follow the same rule as queries. A mutation whose arguments are all required is an `async fn`; one with optional arguments returns a builder: required arguments in the call, optional ones as setters, then `.send()`. Mutations whose payload has an entity are generic over its selection — use turbofish or let the type be inferred:

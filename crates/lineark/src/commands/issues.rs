@@ -4,10 +4,9 @@ use lineark_sdk::generated::inputs::{
     IssueCreateInput, IssueFilter, IssueUpdateInput, WorkflowStateFilter,
 };
 use lineark_sdk::generated::types::{
-    Comment, CommentConnection, Issue, IssueConnection, IssueLabel, IssueLabelConnection,
-    IssueRelation, IssueRelationConnection, IssueSearchResult, PageInfo, User,
+    Comment, Issue, IssueLabel, IssueLabelConnection, IssueRelation, IssueSearchResult, User,
 };
-use lineark_sdk::{Client, DateTimeOrDuration, GraphQLFields, MaybeUndefined};
+use lineark_sdk::{Client, Connection, DateTimeOrDuration, GraphQLFields, MaybeUndefined};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
@@ -17,7 +16,7 @@ use super::helpers::{
     viewer_id, with_mention_hint, CycleRef, IssueSearchLookup, ProjectRef, StateRef, TeamRef,
 };
 use super::issue_edit::{apply_edits, parse_edits_file, Edit};
-use crate::output::{self, Format};
+use crate::output::{self, Format, Nodes};
 
 const ISSUES_EDIT_HELP: &str = r###"Edit the description exactly: every edit applies, or nothing is written
 
@@ -704,18 +703,19 @@ pub struct IssueDetail {
     pub creator: Option<CreatorRef>,
     #[graphql(nested)]
     pub bot_actor: Option<BotRef>,
+    /// Where Linear keeps linked PRs.
     #[graphql(nested)]
-    pub attachments: Option<AttachmentList>,
+    pub attachments: Option<Nodes<AttachmentRef>>,
     #[graphql(nested)]
     pub labels: Option<LabelConnection>,
     #[graphql(nested)]
-    pub relations: Option<RelationConnection>,
+    pub relations: Option<Nodes<RelationNode>>,
     #[graphql(nested)]
-    pub inverse_relations: Option<RelationConnection>,
+    pub inverse_relations: Option<Nodes<RelationNode>>,
     #[graphql(nested)]
-    pub children: Option<ChildrenConnection>,
+    pub children: Option<Nodes<ChildIssueRef>>,
     #[graphql(nested)]
-    pub comments: Option<CommentsConnection>,
+    pub comments: Option<Nodes<CommentSummary>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
@@ -763,14 +763,6 @@ pub struct LabelNameRef {
     pub name: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = IssueRelationConnection)]
-#[serde(rename_all = "camelCase", default)]
-pub struct RelationConnection {
-    #[graphql(nested)]
-    pub nodes: Vec<RelationNode>,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = IssueRelation)]
 #[serde(rename_all = "camelCase", default)]
@@ -810,18 +802,6 @@ pub struct BotRef {
     pub r#type: Option<String>,
 }
 
-/// An issue's attachments (where Linear keeps linked PRs), serialized as a flat
-/// list: `[{title, url, sourceType}]`.
-#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::AttachmentConnection)]
-#[serde(rename_all = "camelCase", default)]
-pub struct AttachmentList {
-    #[graphql(nested)]
-    pub nodes: Vec<AttachmentRef>,
-}
-
-crate::output::serialize_as_nodes!(AttachmentList);
-
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = lineark_sdk::generated::types::Attachment)]
 #[serde(rename_all = "camelCase", default)]
@@ -842,15 +822,7 @@ const HISTORY_PAGE: usize = 50;
 struct IssueHistoryView {
     identifier: Option<String>,
     #[graphql(nested)]
-    history: Option<HistoryConnection>,
-}
-
-#[derive(Debug, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::IssueHistoryConnection)]
-#[serde(rename_all = "camelCase", default)]
-struct HistoryConnection {
-    #[graphql(nested)]
-    nodes: Vec<HistoryEntry>,
+    history: Option<Connection<HistoryEntry>>,
 }
 
 #[derive(Debug, Default, Deserialize, GraphQLFields)]
@@ -1107,14 +1079,6 @@ impl From<&HistoryRow> for HistoryTableRow {
 
 // ── Sub-issues (children) and comments for `issues read` ─────────────────
 
-#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = IssueConnection)]
-#[serde(rename_all = "camelCase", default)]
-pub struct ChildrenConnection {
-    #[graphql(nested)]
-    pub nodes: Vec<ChildIssueRef>,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
 #[graphql(full_type = Issue)]
 #[serde(rename_all = "camelCase", default)]
@@ -1126,14 +1090,6 @@ pub struct ChildIssueRef {
     pub sub_issue_sort_order: Option<f64>,
     #[graphql(nested)]
     pub state: Option<StateRef>,
-}
-
-#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
-#[graphql(full_type = CommentConnection)]
-#[serde(rename_all = "camelCase", default)]
-pub struct CommentsConnection {
-    #[graphql(nested)]
-    pub nodes: Vec<CommentSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
@@ -2165,24 +2121,7 @@ struct ParentWithChildren {
     id: Option<String>,
     identifier: Option<String>,
     #[graphql(nested)]
-    children: Option<ChildOrderConnection>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = IssueConnection)]
-#[serde(rename_all = "camelCase", default)]
-struct ChildOrderConnection {
-    #[graphql(nested)]
-    nodes: Vec<IssueOrder>,
-    #[graphql(nested)]
-    page_info: Option<ChildPageInfo>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = PageInfo)]
-#[serde(rename_all = "camelCase", default)]
-struct ChildPageInfo {
-    has_next_page: Option<bool>,
+    children: Option<Connection<IssueOrder>>,
 }
 
 impl IssueOrder {
@@ -2861,11 +2800,7 @@ async fn fetch_children(
     parent: ParentWithChildren,
 ) -> anyhow::Result<Vec<IssueOrder>> {
     let connection = parent.children.unwrap_or_default();
-    let more = connection
-        .page_info
-        .and_then(|p| p.has_next_page)
-        .unwrap_or(false);
-    if !more {
+    if !connection.page_info.has_next_page {
         return Ok(connection.nodes);
     }
     let filter = serde_json::json!({ "parent": { "id": { "eq": parent_id } } });
@@ -4016,5 +3951,3 @@ mod tests {
         assert!(plan.values[1].is_empty() && plan.values[2].is_empty());
     }
 }
-
-crate::output::serialize_as_nodes!(RelationConnection, ChildrenConnection, CommentsConnection);

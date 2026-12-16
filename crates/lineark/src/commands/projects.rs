@@ -1,9 +1,7 @@
 use anyhow::Context;
 use clap::Args;
 use lineark_sdk::generated::inputs::{ProjectCreateInput, ProjectFilter, ProjectUpdateInput};
-use lineark_sdk::generated::types::{
-    Project, ProjectStatus, Team, TeamConnection, User, UserConnection,
-};
+use lineark_sdk::generated::types::{Project, ProjectStatus, Team, User};
 use lineark_sdk::{Client, GraphQLFields, MaybeUndefined};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
@@ -13,7 +11,7 @@ use super::helpers::{
     resolve_project_id, resolve_project_label_ids, resolve_project_status_id, resolve_team_ids,
     resolve_user_id_or_me, resolve_user_ids_or_me, viewer_id,
 };
-use crate::output::{self, Format};
+use crate::output::{self, Format, Nodes};
 
 /// Manage projects.
 #[derive(Debug, Args)]
@@ -226,9 +224,9 @@ struct ProjectDetail {
     #[graphql(nested)]
     lead: Option<LeadRef>,
     #[graphql(nested)]
-    members: Option<MembersConnection>,
+    members: Option<Nodes<MemberRef>>,
     #[graphql(nested)]
-    teams: Option<TeamsConnection>,
+    teams: Option<Nodes<TeamRef>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
@@ -247,14 +245,6 @@ struct LeadRef {
     display_name: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = UserConnection)]
-#[serde(rename_all = "camelCase", default)]
-struct MembersConnection {
-    #[graphql(nested)]
-    nodes: Vec<MemberRef>,
-}
-
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
 #[graphql(full_type = User)]
 #[serde(rename_all = "camelCase", default)]
@@ -262,14 +252,6 @@ struct MemberRef {
     id: Option<String>,
     name: Option<String>,
     display_name: Option<String>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = TeamConnection)]
-#[serde(rename_all = "camelCase", default)]
-struct TeamsConnection {
-    #[graphql(nested)]
-    nodes: Vec<TeamRef>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
@@ -592,5 +574,3 @@ fn print_lifecycle_result(project: Option<ProjectLifecycleRef>, id: String, form
         None => output::print_one(&serde_json::json!({ "id": id }), format),
     }
 }
-
-crate::output::serialize_as_nodes!(MembersConnection, TeamsConnection);

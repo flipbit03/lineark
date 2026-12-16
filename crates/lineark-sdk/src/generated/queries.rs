@@ -88,12 +88,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Comment>>
         let name = self.client.op_name::<T>("Comments");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: CommentFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "comments",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -240,12 +239,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project>>
         let name = self.client.op_name::<T>("Projects");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: ProjectFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [ProjectSortInput!]",
             "projects",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -334,12 +332,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Cycle>>
         let name = self.client.op_name::<T>("Cycles");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: CycleFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "cycles",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -436,12 +433,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document>>
         let name = self.client.op_name::<T>("Documents");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: DocumentFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [DocumentSortInput!]",
             "documents",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -530,12 +526,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel
         let name = self.client.op_name::<T>("IssueLabels");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: IssueLabelFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "issueLabels",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -616,12 +611,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueRelat
         let name = self.client.op_name::<T>("IssueRelations");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "issueRelations",
             "before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -718,12 +712,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
         let name = self.client.op_name::<T>("Issues");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: IssueFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [IssueSortInput!]",
             "issues",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -812,12 +805,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLab
         let name = self.client.op_name::<T>("ProjectLabels");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: ProjectLabelFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "projectLabels",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -906,12 +898,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
         let name = self.client.op_name::<T>("ProjectMilestones");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: ProjectMilestoneFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "projectMilestones",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -992,12 +983,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSta
         let name = self.client.op_name::<T>("ProjectStatuses");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "projectStatuses",
             "before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -1104,12 +1094,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueSearc
         let name = self.client.op_name::<T>("SearchIssues");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: IssueFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $term: String!, $includeComments: Boolean, $teamId: String",
             "searchIssues",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, term: $term, includeComments: $includeComments, teamId: $teamId",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -1198,12 +1187,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
         let name = self.client.op_name::<T>("Teams");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: TeamFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "teams",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -1308,12 +1296,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>
         let name = self.client.op_name::<T>("Users");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: UserFilter, $includeDisabled: Boolean, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [UserSortInput!]",
             "users",
             "filter: $filter, includeDisabled: $includeDisabled, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
@@ -1402,12 +1389,11 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
         let name = self.client.op_name::<T>("WorkflowStates");
         let selection = T::selection();
         let query = format!(
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            name,
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
             "$filter: WorkflowStateFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
             "workflowStates",
             "filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy",
-            selection
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
         );
         self.client
             .execute_at::<Connection<T>>(
