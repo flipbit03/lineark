@@ -198,14 +198,15 @@ fn resolve_list_element(ty: &GqlType, type_kind_map: &HashMap<String, TypeKind>)
 
 /// Generate `impl GraphQLFields for T` — returns all scalar/enum field names.
 /// Sets `type FullType = Self` so full types validate against themselves.
-fn emit_graphql_fields_impl(
-    obj: &ObjectDef,
+/// The fields of an object's default selection (its `GraphQLFields::selection()`):
+/// scalar and enum fields without required arguments, minus `EXCLUDED_FIELDS`.
+/// Empty for objects made only of nested objects, which can't be selected as a
+/// full type (`x { }` is invalid GraphQL).
+pub fn selection_fields<'a>(
+    obj: &'a ObjectDef,
     type_kind_map: &HashMap<String, TypeKind>,
-) -> TokenStream {
-    let name = quote::format_ident!("{}", obj.name);
-
-    let scalar_fields: Vec<&str> = obj
-        .fields
+) -> Vec<&'a str> {
+    obj.fields
         .iter()
         .filter(|f| {
             let base = f.ty.base_name();
@@ -217,9 +218,15 @@ fn emit_graphql_fields_impl(
                 )
         })
         .map(|f| f.name.as_str())
-        .collect();
+        .collect()
+}
 
-    let selection_str = scalar_fields.join(" ");
+fn emit_graphql_fields_impl(
+    obj: &ObjectDef,
+    type_kind_map: &HashMap<String, TypeKind>,
+) -> TokenStream {
+    let name = quote::format_ident!("{}", obj.name);
+    let selection_str = selection_fields(obj, type_kind_map).join(" ");
 
     quote! {
         impl GraphQLFields for #name {

@@ -731,7 +731,8 @@ impl Client {
     /// Many Linear mutations return a payload shaped like
     /// `{ success: Boolean, entityField: { ... } }`. This helper:
     /// 1. Executes the query and extracts the payload at `data_path`
-    /// 2. Checks the `success` field — returns an error if false
+    /// 2. When `check_success` (the payload has a `success` field), checks it —
+    ///    returns an error unless it is `true`
     /// 3. Extracts and deserializes `payload[entity_field]` as `T`
     pub(crate) async fn execute_mutation<T: DeserializeOwned>(
         &self,
@@ -740,6 +741,7 @@ impl Client {
         variables: serde_json::Value,
         data_path: &str,
         entity_field: &str,
+        check_success: bool,
     ) -> Result<T, LinearError> {
         let payload = self
             .execute_at::<serde_json::Value>(
@@ -763,8 +765,8 @@ impl Client {
                 err
             })?;
 
-        // Check success field.
-        if payload.get("success").and_then(|v| v.as_bool()) != Some(true) {
+        // Check the success field, when the payload has one.
+        if check_success && payload.get("success").and_then(|v| v.as_bool()) != Some(true) {
             return Err(LinearError::MutationFailed {
                 operation: data_path.to_string(),
                 payload,
@@ -1147,6 +1149,7 @@ mod tests {
                 serde_json::json!({}),
                 "issueCreate",
                 "issue",
+                true,
             )
             .await
             .unwrap_err();
@@ -1531,6 +1534,7 @@ mod tests {
                 serde_json::json!({}),
                 "issueCreate",
                 "issue",
+                true,
             )
             .await
             .unwrap_err();

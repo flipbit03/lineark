@@ -414,6 +414,26 @@ pub fn safe_ident(name: &str) -> String {
     }
 }
 
+/// Keywords that can't be raw identifiers (`r#self` is invalid); these get a
+/// trailing underscore instead.
+const NON_RAW_KEYWORDS: &[&str] = &["self", "Self", "super", "crate"];
+
+/// The Rust identifier for a GraphQL argument (or operation) name: snake case,
+/// as a raw identifier (`r#type`) when it is a Rust keyword. The GraphQL
+/// variable name is unaffected.
+pub fn param_ident(gql_name: &str) -> proc_macro2::Ident {
+    use heck::ToSnakeCase;
+    let snake = gql_name.to_snake_case();
+    let span = proc_macro2::Span::call_site();
+    if NON_RAW_KEYWORDS.contains(&snake.as_str()) {
+        proc_macro2::Ident::new(&format!("{snake}_"), span)
+    } else if RUST_KEYWORDS.contains(&snake.as_str()) {
+        proc_macro2::Ident::new_raw(&snake, span)
+    } else {
+        proc_macro2::Ident::new(&snake, span)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -592,6 +612,18 @@ mod tests {
         assert_eq!(safe_ident("match"), "r#match");
         assert_eq!(safe_ident("async"), "r#async");
         assert_eq!(safe_ident("self"), "r#self");
+    }
+
+    #[test]
+    fn param_ident_escapes_keywords() {
+        assert_eq!(param_ident("type").to_string(), "r#type");
+        assert_eq!(param_ident("match").to_string(), "r#match");
+        assert_eq!(param_ident("self").to_string(), "self_");
+        assert_eq!(param_ident("teamId").to_string(), "team_id");
+        assert_eq!(
+            param_ident("includeArchived").to_string(),
+            "include_archived"
+        );
     }
 
     #[test]

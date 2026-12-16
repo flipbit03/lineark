@@ -1,6 +1,7 @@
 use crate::emit_scalars::graphql_type_to_rust;
 use crate::parser::{self, ArgumentDef, FieldDef, GqlType, ObjectDef, TypeKind};
-use heck::{ToSnakeCase, ToUpperCamelCase};
+use crate::GeneratedMethod;
+use heck::ToUpperCamelCase;
 use proc_macro2::TokenStream;
 use quote::quote;
 use std::collections::{HashMap, HashSet};
@@ -11,6 +12,8 @@ pub struct QueryEmitResult {
     pub queries_tokens: TokenStream,
     /// `impl Client` block for `generated/client_impl.rs`.
     pub client_impl_tokens: TokenStream,
+    /// Every `Client` method emitted, for the name-collision check.
+    pub methods: Vec<GeneratedMethod>,
 }
 
 pub fn emit(
@@ -26,6 +29,7 @@ pub fn emit(
     let mut builder_items: Vec<TokenStream> = Vec::new();
     let mut standalone_fns: Vec<TokenStream> = Vec::new();
     let mut client_methods: Vec<TokenStream> = Vec::new();
+    let mut methods: Vec<GeneratedMethod> = Vec::new();
 
     for field in query_fields.iter().filter(|f| allowed.contains(&f.name)) {
         let rename = renames.get(&field.name).map(|s| s.as_str());
@@ -33,6 +37,11 @@ pub fn emit(
         builder_items.extend(result.builders);
         standalone_fns.extend(result.standalone_fns);
         client_methods.push(result.client_method);
+        methods.push(GeneratedMethod {
+            rust_name: parser::param_ident(rename.unwrap_or(&field.name)).to_string(),
+            kind: "query",
+            gql_name: field.name.clone(),
+        });
     }
 
     let queries_tokens = quote! {
@@ -64,6 +73,90 @@ pub fn emit(
     QueryEmitResult {
         queries_tokens,
         client_impl_tokens,
+        methods,
+    }
+}
+
+/// A return type is a connection when its object has both `nodes` and
+/// `pageInfo` (`IssueConnection`, but also `IssueSearchPayload`). Other
+/// `*Payload` objects are plain objects.
+pub fn is_connection_type(name: &str, object_map: &HashMap<&str, &ObjectDef>) -> bool {
+    object_map.get(name).is_some_and(|obj| {
+        obj.fields.iter().any(|f| f.name == "nodes")
+            && obj.fields.iter().any(|f| f.name == "pageInfo")
+    })
+}
+
+/// Why codegen can't emit this root query yet, if it can't: its result (or a
+/// connection's node type) is not an object type that codegen emits, or that
+/// object has nothing to select.
+pub fn unsupported_reason(
+    field: &FieldDef,
+    object_map: &HashMap<&str, &ObjectDef>,
+    type_kind_map: &HashMap<String, TypeKind>,
+) -> Option<String> {
+    let return_type = field.ty.base_name();
+    let checked = if is_connection_type(return_type, object_map) {
+        connection_node_type(return_type, object_map)
+    } else {
+        return_type
+    };
+    let kind = match type_kind_map.get(checked) {
+        Some(TypeKind::Object) => match object_map.get(checked) {
+            Some(obj) if crate::emit_types::selection_fields(obj, type_kind_map).is_empty() => {
+                return Some(no_selection_message(&field.name, checked));
+            }
+            Some(_) => return None,
+            None => "unknown type",
+        },
+        Some(TypeKind::Interface) => "interface",
+        Some(TypeKind::Union) => "union",
+        Some(TypeKind::Scalar) => "scalar",
+        Some(TypeKind::Enum) => "enum",
+        _ => "unknown type",
+    };
+    Some(format!(
+        "operation '{}' returns {} '{}', which codegen doesn't emit yet",
+        field.name, kind, checked
+    ))
+}
+
+/// The refusal for an operation whose full type has an empty selection.
+pub fn no_selection_message(operation: &str, type_name: &str) -> String {
+    format!(
+        "operation '{operation}' returns '{type_name}', which has no scalar fields to select; codegen can't express it yet"
+    )
+}
+
+/// The element type of a connection's `nodes` field.
+fn connection_node_type<'a>(
+    name: &'a str,
+    object_map: &HashMap<&'a str, &'a ObjectDef>,
+) -> &'a str {
+    object_map
+        .get(name)
+        .and_then(|obj| obj.fields.iter().find(|f| f.name == "nodes"))
+        .map(|f| f.ty.base_name())
+        .unwrap_or(name)
+}
+
+/// The shape of a root query's result.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReturnShape {
+    /// `nodes` + `pageInfo`: returns `Connection<T>`.
+    Connection,
+    /// A list of objects: returns `Vec<T>`.
+    List,
+    /// A single object: returns `T`.
+    Object,
+}
+
+/// Whether a type is a list (possibly wrapped in NonNull).
+pub fn is_list_type(ty: &GqlType) -> bool {
+    match ty {
+        GqlType::List(_) => true,
+        GqlType::NonNull(inner) => is_list_type(inner),
+        GqlType::Named(_) => false,
     }
 }
 
@@ -105,7 +198,7 @@ fn classify_args(
             };
 
             Some(ArgInfo {
-                param_name: quote::format_ident!("{}", arg.name.to_snake_case()),
+                param_name: parser::param_ident(&arg.name),
                 gql_name: arg.name.clone(),
                 rust_inner_type,
                 gql_type_str: gql_type_string(&arg.ty),
@@ -132,36 +225,55 @@ fn emit_query(
     object_map: &HashMap<&str, &ObjectDef>,
     type_kind_map: &HashMap<String, TypeKind>,
 ) -> QueryResult {
+    if let Some(reason) = unsupported_reason(field, object_map, type_kind_map) {
+        panic!("{reason}");
+    }
     let args = classify_args(&field.arguments, type_kind_map);
     let has_optional = args.iter().any(|a| !a.is_required);
     let return_type_name = field.ty.base_name();
-    let is_connection =
-        return_type_name.ends_with("Connection") || return_type_name.ends_with("Payload");
+    let shape = if is_list_type(&field.ty) {
+        ReturnShape::List
+    } else if is_connection_type(return_type_name, object_map) {
+        ReturnShape::Connection
+    } else {
+        ReturnShape::Object
+    };
+    let node_type_name = match shape {
+        ReturnShape::Connection => connection_node_type(return_type_name, object_map),
+        ReturnShape::List | ReturnShape::Object => return_type_name,
+    };
 
     // Nullable return type: schema has `Type` (nullable) vs `Type!` (non-null).
-    let is_nullable = !is_connection && !matches!(field.ty, GqlType::NonNull(_));
+    let is_nullable = shape != ReturnShape::Connection && !matches!(field.ty, GqlType::NonNull(_));
+    let return_type = match (shape, is_nullable) {
+        (ReturnShape::Connection, _) => quote! { Connection<T> },
+        (ReturnShape::List, false) => quote! { Vec<T> },
+        (ReturnShape::List, true) => quote! { Option<Vec<T>> },
+        (ReturnShape::Object, false) => quote! { T },
+        (ReturnShape::Object, true) => quote! { Option<T> },
+    };
+    let shape = QueryShape {
+        is_connection: shape == ReturnShape::Connection,
+        node_type_name,
+        return_type,
+    };
 
     if has_optional {
-        emit_builder_query(
-            field,
-            rename,
-            &args,
-            is_connection,
-            is_nullable,
-            object_map,
-            type_kind_map,
-        )
+        emit_builder_query(field, rename, &args, &shape)
     } else {
-        emit_direct_query(
-            field,
-            rename,
-            &args,
-            is_connection,
-            is_nullable,
-            object_map,
-            type_kind_map,
-        )
+        emit_direct_query(field, rename, &args, &shape)
     }
+}
+
+/// What the emitters need to know about a query's result.
+struct QueryShape<'a> {
+    /// Select `nodes { … } pageInfo { … }` instead of the selection directly.
+    is_connection: bool,
+    /// The `FullType` of `T`: the node type for connections, the element type
+    /// for lists, the object itself otherwise.
+    node_type_name: &'a str,
+    /// The Rust result type (`Connection<T>`, `Vec<T>`, `T`, `Option<T>`, …).
+    return_type: TokenStream,
 }
 
 // ── Direct queries (no optional args) ────────────────────────────────────────
@@ -170,13 +282,9 @@ fn emit_direct_query(
     field: &FieldDef,
     rename: Option<&str>,
     args: &[ArgInfo],
-    is_connection: bool,
-    is_nullable: bool,
-    object_map: &HashMap<&str, &ObjectDef>,
-    _type_kind_map: &HashMap<String, TypeKind>,
+    shape: &QueryShape,
 ) -> QueryResult {
-    let method_name =
-        quote::format_ident!("{}", rename.unwrap_or(field.name.as_str()).to_snake_case());
+    let method_name = parser::param_ident(rename.unwrap_or(field.name.as_str()));
 
     let params: Vec<TokenStream> = args
         .iter()
@@ -196,19 +304,9 @@ fn emit_direct_query(
         })
         .collect();
 
-    let (gql_args_str, gql_params_str) = build_gql_strings(args);
     let data_path = &field.name;
     let base_doc = parser::doc_comment_tokens(&field.description);
-    let return_type_name = field.ty.base_name();
-    let node_type_name = if is_connection {
-        object_map
-            .get(return_type_name)
-            .and_then(|obj| obj.fields.iter().find(|f| f.name == "nodes"))
-            .map(|f| f.ty.base_name())
-            .unwrap_or(return_type_name)
-    } else {
-        return_type_name
-    };
+    let node_type_name = shape.node_type_name;
     let node_type_ident = quote::format_ident!("{}", node_type_name);
     let type_hint = format!(" Full type: [`{node_type_name}`](super::types::{node_type_name})");
     let doc = quote! { #base_doc #[doc = ""] #[doc = #type_hint] };
@@ -221,106 +319,65 @@ fn emit_direct_query(
         })
         .collect();
 
-    if is_connection {
-        let query_name = field.name.to_upper_camel_case();
+    let query_build = query_build_tokens(field, args, shape, quote! { client });
+    let return_type = &shape.return_type;
 
-        let query_build = if gql_params_str.is_empty() {
-            quote! {
-                let name = client.op_name::<T>(#query_name);
-                let selection = T::selection();
-                let query = format!(
-                    "query {} {{ {} {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-                    name, #data_path, selection
-                );
-            }
-        } else {
-            quote! {
-                let name = client.op_name::<T>(#query_name);
-                let selection = T::selection();
-                let query = format!(
-                    "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-                    name, #gql_params_str, #data_path, #gql_args_str, selection
-                );
-            }
-        };
-
-        let standalone_fn = quote! {
-            #doc
-            pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(client: &Client, #(#params),*) -> Result<Connection<T>, LinearError> {
-                let variables = serde_json::json!({ #(#variables_json),* });
-                #query_build
-                client.execute_at::<Connection<T>>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
-            }
-        };
-
-        let client_method = quote! {
-            #doc
-            pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(&self, #(#params),*) -> Result<Connection<T>, LinearError> {
-                crate::generated::queries::#method_name::<T>(self, #(#call_args),*).await
-            }
-        };
-
-        QueryResult {
-            builders: vec![],
-            standalone_fns: vec![standalone_fn],
-            client_method,
+    let standalone_fn = quote! {
+        #doc
+        pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(client: &Client, #(#params),*) -> Result<#return_type, LinearError> {
+            let variables = serde_json::json!({ #(#variables_json),* });
+            #query_build
+            client.execute_at::<#return_type>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
         }
+    };
+
+    let client_method = quote! {
+        #doc
+        pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(&self, #(#params),*) -> Result<#return_type, LinearError> {
+            crate::generated::queries::#method_name::<T>(self, #(#call_args),*).await
+        }
+    };
+
+    QueryResult {
+        builders: vec![],
+        standalone_fns: vec![standalone_fn],
+        client_method,
+    }
+}
+
+/// `let name = …; let selection = …; let query = format!(…);` for a query.
+/// `client` is the expression holding the `&Client` (`client` or `self.client`).
+fn query_build_tokens(
+    field: &FieldDef,
+    args: &[ArgInfo],
+    shape: &QueryShape,
+    client: TokenStream,
+) -> TokenStream {
+    let query_name = field.name.to_upper_camel_case();
+    let data_path = &field.name;
+    let (gql_args_str, gql_params_str) = build_gql_strings(args);
+    let format_str = match (shape.is_connection, gql_params_str.is_empty()) {
+        (true, true) => {
+            "query {} {{ {} {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}"
+        }
+        (true, false) => {
+            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}"
+        }
+        (false, true) => "query {} {{ {} {{ {} }} }}",
+        (false, false) => "query {}({}) {{ {}({}) {{ {} }} }}",
+    };
+    let format_args = if gql_params_str.is_empty() {
+        quote! { name, #data_path, selection }
     } else {
-        let query_name = field.name.to_upper_camel_case();
-
-        let query_build = if gql_params_str.is_empty() {
-            quote! {
-                let name = client.op_name::<T>(#query_name);
-                let selection = T::selection();
-                let query = format!(
-                    "query {} {{ {} {{ {} }} }}",
-                    name, #data_path, selection
-                );
-            }
-        } else {
-            quote! {
-                let name = client.op_name::<T>(#query_name);
-                let selection = T::selection();
-                let query = format!(
-                    "query {}({}) {{ {}({}) {{ {} }} }}",
-                    name, #gql_params_str, #data_path, #gql_args_str, selection
-                );
-            }
-        };
-
-        let (return_type, execute_call) = if is_nullable {
-            (
-                quote! { Option<T> },
-                quote! { client.execute_at::<Option<T>>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await },
-            )
-        } else {
-            (
-                quote! { T },
-                quote! { client.execute_at::<T>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await },
-            )
-        };
-
-        let standalone_fn = quote! {
-            #doc
-            pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(client: &Client, #(#params),*) -> Result<#return_type, LinearError> {
-                let variables = serde_json::json!({ #(#variables_json),* });
-                #query_build
-                #execute_call
-            }
-        };
-
-        let client_method = quote! {
-            #doc
-            pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(&self, #(#params),*) -> Result<#return_type, LinearError> {
-                crate::generated::queries::#method_name::<T>(self, #(#call_args),*).await
-            }
-        };
-
-        QueryResult {
-            builders: vec![],
-            standalone_fns: vec![standalone_fn],
-            client_method,
-        }
+        quote! { name, #gql_params_str, #data_path, #gql_args_str, selection }
+    };
+    quote! {
+        let name = #client.op_name::<T>(#query_name);
+        let selection = T::selection();
+        let query = format!(
+            #format_str,
+            #format_args
+        );
     }
 }
 
@@ -330,25 +387,13 @@ fn emit_builder_query(
     field: &FieldDef,
     rename: Option<&str>,
     args: &[ArgInfo],
-    is_connection: bool,
-    is_nullable: bool,
-    object_map: &HashMap<&str, &ObjectDef>,
-    _type_kind_map: &HashMap<String, TypeKind>,
+    shape: &QueryShape,
 ) -> QueryResult {
     let rust_name = rename.unwrap_or(field.name.as_str());
-    let method_name = quote::format_ident!("{}", rust_name.to_snake_case());
+    let method_name = parser::param_ident(rust_name);
     let builder_name = quote::format_ident!("{}QueryBuilder", rust_name.to_upper_camel_case());
     let base_doc = parser::doc_comment_tokens(&field.description);
-    let return_type_name = field.ty.base_name();
-    let node_type_name = if is_connection {
-        object_map
-            .get(return_type_name)
-            .and_then(|obj| obj.fields.iter().find(|f| f.name == "nodes"))
-            .map(|f| f.ty.base_name())
-            .unwrap_or(return_type_name)
-    } else {
-        return_type_name
-    };
+    let node_type_name = shape.node_type_name;
     let node_type_ident = quote::format_ident!("{}", node_type_name);
     let type_hint = format!(" Full type: [`{node_type_name}`](super::types::{node_type_name})");
     let doc = quote! { #base_doc #[doc = ""] #[doc = #type_hint] };
@@ -425,84 +470,15 @@ fn emit_builder_query(
         let variables = serde_json::Value::Object(map);
     };
 
-    let (gql_args_str, gql_params_str) = build_gql_strings(args);
     let data_path = &field.name;
 
     // ── send() return type and body ──
-    let (send_return_type, send_body) = if is_connection {
-        let query_name = field.name.to_upper_camel_case();
-
-        let query_build = if gql_params_str.is_empty() {
-            quote! {
-                let name = self.client.op_name::<T>(#query_name);
-                let selection = T::selection();
-                let query = format!(
-                    "query {} {{ {} {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-                    name, #data_path, selection
-                );
-            }
-        } else {
-            quote! {
-                let name = self.client.op_name::<T>(#query_name);
-                let selection = T::selection();
-                let query = format!(
-                    "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-                    name, #gql_params_str, #data_path, #gql_args_str, selection
-                );
-            }
-        };
-
-        (
-            quote! { Connection<T> },
-            quote! {
-                #build_variables
-                #query_build
-                self.client.execute_at::<Connection<T>>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
-            },
-        )
-    } else {
-        let query_name = field.name.to_upper_camel_case();
-
-        let query_build = if gql_params_str.is_empty() {
-            quote! {
-                let name = self.client.op_name::<T>(#query_name);
-                let selection = T::selection();
-                let query = format!(
-                    "query {} {{ {} {{ {} }} }}",
-                    name, #data_path, selection
-                );
-            }
-        } else {
-            quote! {
-                let name = self.client.op_name::<T>(#query_name);
-                let selection = T::selection();
-                let query = format!(
-                    "query {}({}) {{ {}({}) {{ {} }} }}",
-                    name, #gql_params_str, #data_path, #gql_args_str, selection
-                );
-            }
-        };
-
-        let (return_type, execute_call) = if is_nullable {
-            (
-                quote! { Option<T> },
-                quote! { self.client.execute_at::<Option<T>>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await },
-            )
-        } else {
-            (
-                quote! { T },
-                quote! { self.client.execute_at::<T>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await },
-            )
-        };
-
-        (
-            return_type,
-            quote! {
-                #build_variables
-                #query_build
-                #execute_call
-            },
-        )
+    let query_build = query_build_tokens(field, args, shape, quote! { self.client });
+    let send_return_type = &shape.return_type;
+    let send_body = quote! {
+        #build_variables
+        #query_build
+        self.client.execute_at::<#send_return_type>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
     };
 
     // ── Builder struct + impl ──
@@ -647,5 +623,125 @@ fn resolve_arg_inner(ty: &GqlType) -> TokenStream {
             let elem = resolve_arg_inner(inner);
             quote! { Vec<#elem> }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SCHEMA: &str = r#"
+        interface Notification { id: ID! }
+        type PageInfo { hasNextPage: Boolean! endCursor: String }
+        type Issue { id: ID! title: String }
+        type IssueConnection { nodes: [Issue!]! pageInfo: PageInfo! }
+        type IssueSearchResult { id: ID! title: String }
+        type IssueSearchPayload { nodes: [IssueSearchResult!]! pageInfo: PageInfo! totalCount: Float! }
+        type RateLimitPayload { kind: String! remaining: Float! }
+        type Template { id: ID! name: String! }
+        type NotificationConnection { nodes: [Notification!]! pageInfo: PageInfo! }
+        type SuggestionsPayload { suggestions: [Issue!]! }
+        type Query {
+            issues(first: Int): IssueConnection!
+            searchIssues(term: String!): IssueSearchPayload!
+            rateLimitStatus: RateLimitPayload!
+            templates: [Template!]!
+            templateSearch(type: String): [Template!]!
+            notification(id: String!): Notification!
+            notifications(first: Int): NotificationConnection!
+            suggestions(id: String!): SuggestionsPayload!
+        }
+    "#;
+
+    fn emit_one(name: &str) -> String {
+        let schema = parser::parse(SCHEMA);
+        let allowed: HashSet<String> = [name.to_string()].into();
+        let result = emit(
+            &schema.query_fields,
+            &allowed,
+            &HashMap::new(),
+            &schema.objects,
+            &schema.type_kind_map,
+        );
+        let code = result.queries_tokens.to_string();
+        syn::parse_file(&code).expect("emitted queries parse");
+        code
+    }
+
+    #[test]
+    fn payload_without_nodes_is_not_a_connection() {
+        let schema = parser::parse(SCHEMA);
+        let map: HashMap<&str, &ObjectDef> = schema
+            .objects
+            .iter()
+            .map(|o| (o.name.as_str(), o))
+            .collect();
+        assert!(!is_connection_type("RateLimitPayload", &map));
+        let code = emit_one("rateLimitStatus");
+        assert!(!code.contains("nodes"), "{code}");
+        assert!(!code.contains("Connection < T >"), "{code}");
+        assert!(code.contains("Result < T , LinearError >"), "{code}");
+        assert!(code.contains("FullType = super :: types :: RateLimitPayload"));
+    }
+
+    #[test]
+    fn search_payload_with_nodes_is_a_connection() {
+        let schema = parser::parse(SCHEMA);
+        let map: HashMap<&str, &ObjectDef> = schema
+            .objects
+            .iter()
+            .map(|o| (o.name.as_str(), o))
+            .collect();
+        assert!(is_connection_type("IssueSearchPayload", &map));
+        assert!(is_connection_type("IssueConnection", &map));
+        let code = emit_one("searchIssues");
+        assert!(code.contains("nodes {{ {} }} pageInfo"), "{code}");
+        assert!(code.contains("Connection < T >"), "{code}");
+        assert!(code.contains("FullType = super :: types :: IssueSearchResult"));
+    }
+
+    #[test]
+    fn list_return_emits_vec() {
+        let code = emit_one("templates");
+        assert!(
+            code.contains("Result < Vec < T > , LinearError >"),
+            "{code}"
+        );
+        assert!(code.contains("execute_at :: < Vec < T > >"), "{code}");
+        assert!(code.contains("FullType = super :: types :: Template"));
+        assert!(!code.contains("nodes"), "{code}");
+
+        // With optional arguments (a builder), and a keyword argument.
+        let code = emit_one("templateSearch");
+        assert!(
+            code.contains("Result < Vec < T > , LinearError >"),
+            "{code}"
+        );
+        assert!(code.contains("r#type"), "{code}");
+        assert!(code.contains("$type: String"), "{code}");
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "operation 'notification' returns interface 'Notification', which codegen doesn't emit yet"
+    )]
+    fn interface_return_panics_with_operation_name() {
+        emit_one("notification");
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "operation 'notifications' returns interface 'Notification', which codegen doesn't emit yet"
+    )]
+    fn connection_of_interface_panics_with_operation_name() {
+        emit_one("notifications");
+    }
+
+    #[test]
+    #[should_panic(
+        expected = "operation 'suggestions' returns 'SuggestionsPayload', which has no scalar fields to select; codegen can't express it yet"
+    )]
+    fn empty_selection_panics_with_operation_name() {
+        emit_one("suggestions");
     }
 }
