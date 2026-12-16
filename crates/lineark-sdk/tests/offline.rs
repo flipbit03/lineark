@@ -3384,3 +3384,187 @@ async fn history_of_issue_all_follows_cursors() {
         ]
     );
 }
+
+// ── Every root operation is generated (#221) ────────────────────────────────────
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Reaction)]
+struct ReactionRow {
+    id: String,
+    emoji: String,
+}
+
+#[tokio::test]
+async fn reaction_create_sends_input() {
+    use lineark_sdk::generated::inputs::ReactionCreateInput;
+
+    let (server, client) = answering(serde_json::json!({ "data": { "reactionCreate": {
+        "success": true, "reaction": { "id": "r-1", "emoji": "eyes" }
+    } } }))
+    .await;
+    let input = ReactionCreateInput {
+        emoji: "eyes".to_string(),
+        comment_id: "c-1".to_string().into(),
+        ..Default::default()
+    };
+    let reaction = client.reaction_create::<ReactionRow>(input).await.unwrap();
+    assert_eq!(reaction.id, "r-1");
+    assert_eq!(reaction.emoji, "eyes");
+    let body = sent_body(&server).await;
+    assert_eq!(body["variables"]["input"]["emoji"], "eyes");
+    assert_eq!(body["variables"]["input"]["commentId"], "c-1");
+    assert!(
+        body["variables"]["input"].get("issueId").is_none(),
+        "{body}"
+    );
+    let query = body["query"].as_str().unwrap();
+    assert!(
+        query.starts_with("mutation ReactionCreate_ReactionRow($input: ReactionCreateInput!)"),
+        "{query}"
+    );
+    assert!(
+        query.contains("reactionCreate(input: $input) { success reaction { id emoji } }"),
+        "{query}"
+    );
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Attachment)]
+struct AttachmentRow {
+    id: String,
+    url: String,
+}
+
+#[tokio::test]
+async fn attachment_link_url_sends_url_and_issue_id() {
+    let (server, client) = answering(serde_json::json!({ "data": { "attachmentLinkURL": {
+        "success": true, "attachment": { "id": "a-1", "url": "https://example.com/pr/1" }
+    } } }))
+    .await;
+    let attachment = client
+        .attachment_link_url::<AttachmentRow>("https://example.com/pr/1", "ENG-1")
+        .title("PR #1")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(attachment.id, "a-1");
+    assert_eq!(attachment.url, "https://example.com/pr/1");
+    let body = sent_body(&server).await;
+    assert_eq!(
+        body["variables"],
+        serde_json::json!({ "url": "https://example.com/pr/1", "issueId": "ENG-1", "title": "PR #1" })
+    );
+    let query = body["query"].as_str().unwrap();
+    assert!(query.contains("$url: String!"), "{query}");
+    assert!(query.contains("$issueId: String!"), "{query}");
+    assert!(
+        query.contains("attachmentLinkURL(") && query.contains("url: $url"),
+        "{query}"
+    );
+    assert!(
+        query.contains("{ success attachment { id url } }"),
+        "{query}"
+    );
+    assert_eq!(body["operationName"], "AttachmentLinkURL_AttachmentRow");
+}
+
+#[tokio::test]
+async fn attachments_for_url_is_a_connection() {
+    let (server, client) = answering(serde_json::json!({ "data": { "attachmentsForURL": {
+        "nodes": [{ "id": "a-1", "url": "https://example.com/pr/1" }],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    } } }))
+    .await;
+    let page = client
+        .attachments_for_url::<AttachmentRow>("https://example.com/pr/1")
+        .first(5)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(page.nodes.len(), 1);
+    assert_eq!(page.nodes[0].id, "a-1");
+    assert!(!page.page_info.has_next_page);
+    let body = sent_body(&server).await;
+    assert_eq!(body["variables"]["url"], "https://example.com/pr/1");
+    assert_eq!(body["variables"]["first"], 5);
+    let query = body["query"].as_str().unwrap();
+    assert!(query.contains("{ nodes { id url } pageInfo {"), "{query}");
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = ProjectUpdate)]
+struct ProjectUpdateRow {
+    id: String,
+    body: String,
+}
+
+/// The `projectUpdate` query, renamed so it doesn't collide with the mutation.
+#[tokio::test]
+async fn project_update_by_id_sends_id() {
+    let (server, client) = answering(serde_json::json!({ "data": { "projectUpdate": {
+        "id": "pu-1", "body": "On track."
+    } } }))
+    .await;
+    let update = client
+        .project_update_by_id::<ProjectUpdateRow>("pu-1")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(update.id, "pu-1");
+    assert_eq!(update.body, "On track.");
+    let body = sent_body(&server).await;
+    assert_eq!(body["variables"], serde_json::json!({ "id": "pu-1" }));
+    let query = body["query"].as_str().unwrap();
+    assert!(
+        query.starts_with("query ProjectUpdate_ProjectUpdateRow("),
+        "{query}"
+    );
+    assert!(
+        query.contains("projectUpdate(projectId: $projectId, id: $id) { id body }"),
+        "{query}"
+    );
+    assert!(query.contains("{ id body }"), "{query}");
+}
+
+/// A mutation whose payload's entity is an interface (`notification: Notification!`).
+#[tokio::test]
+async fn notification_archive_selects_notification() {
+    let (server, client) = answering(serde_json::json!({ "data": { "notificationArchive": {
+        "success": true, "entity": { "id": "n-1", "kind": "issueMention" }
+    } } }))
+    .await;
+    let n = client
+        .notification_archive::<NotificationKind>("n-1".to_string())
+        .await
+        .unwrap();
+    assert_eq!(n.id, "n-1");
+    assert_eq!(n.kind.as_deref(), Some("issueMention"));
+    let body = sent_body(&server).await;
+    assert_eq!(body["variables"], serde_json::json!({ "id": "n-1" }));
+    let query = body["query"].as_str().unwrap();
+    assert!(
+        query.contains("notificationArchive(id: $id) { success entity { id kind: type } }"),
+        "{query}"
+    );
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = RateLimitPayload)]
+struct RateLimitRow {
+    kind: String,
+}
+
+/// A `*Payload` without `nodes` and `pageInfo` is a plain object, not a connection.
+#[tokio::test]
+async fn rate_limit_status_is_not_a_connection() {
+    let (server, client) = answering(serde_json::json!({ "data": { "rateLimitStatus": {
+        "kind": "api key"
+    } } }))
+    .await;
+    let status = client.rate_limit_status::<RateLimitRow>().await.unwrap();
+    assert_eq!(status.kind, "api key");
+    let query = sent_query(&server).await;
+    assert!(query.contains("rateLimitStatus { kind }"), "{query}");
+    assert!(!query.contains("nodes"), "{query}");
+    assert!(!query.contains("pageInfo"), "{query}");
+}

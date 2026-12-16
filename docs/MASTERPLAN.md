@@ -83,7 +83,7 @@ lineark/
 │
 ├── schema/
 │   ├── schema.graphql            # Checked-in copy of Linear's public schema
-│   └── operations.toml           # Allowlist of which queries/mutations to generate
+│   └── operations.toml           # Renames and the denylist of operations codegen can't express
 │
 └── .github/
     └── workflows/
@@ -279,56 +279,33 @@ The Linear GraphQL schema contains approximately:
 - ~292 root query fields -> generic query functions (`T: DeserializeOwned + GraphQLFields`)
 - ~285 root mutation fields -> generic mutation functions
 
-### Incremental operation support
+### Operation coverage
 
-**Not all operations are generated from day one.** The codegen emits all types/enums/inputs (they're needed for type completeness), but query and mutation functions are gated by an allowlist in the codegen config.
-
-```
-schema/operations.toml    # Controls which queries/mutations to generate
-```
+**Every root query and mutation is generated** (#221), along with every type, enum, input and scalar. `schema/operations.toml` holds only exceptions, each checked against the schema by codegen:
 
 ```toml
 [queries]
-# Phase 1 — Core reads
 viewer = "whoami"
-teams = true
-team = true
-users = true
-issues = true
-issue = true
-projects = true
-project = true
-cycles = true
-cycle = true
-issueLabels = true
-searchIssues = true
-workflowStates = true
-
-# Phase 3 — Rich features
-documents = true
-document = true
-issueRelations = true
-issueRelation = true
+# The mutations own `project_update` and `initiative_update`.
+projectUpdate = "project_update_by_id"
+initiativeUpdate = "initiative_update_by_id"
 
 [mutations]
-# Phase 2 — Core writes
-issueCreate = true
-issueUpdate = true
-issueArchive = true
-issueUnarchive = true
-issueDelete = true
-commentCreate = true
 
-# Phase 3 — Rich features
-documentCreate = true
-documentUpdate = true
-documentDelete = true
-fileUpload = true
-imageUploadFromUrl = true
-issueRelationCreate = true
+[exclude]
+# Operations codegen can't express, with the reason as the value.
+issueRepositorySuggestions = "its payload … has no scalar field to select; …"
+
+[nested]
+# Renames of nested connection builders.
 ```
 
-Types and enums are always fully generated (they're cheap and needed for completeness). Operations are added incrementally as the CLI needs them.
+- `[queries]` and `[mutations]` hold only renames; an operation without an entry is the snake_case of its field name.
+- `[exclude]` is for what codegen can't express, never for what seems unneeded. An operation codegen refuses that isn't listed fails codegen with the refusal's message; a key that names no root field, or one both renamed and excluded, is an error.
+- Operations Linear marks `@deprecated` get `#[deprecated(note = …)]` on the generated function, builder constructor and `Client` method.
+- When a schema update removes an operation, its method goes away in the release that brings the update, and the release notes list it.
+
+The CLI uses only the generated methods it needs; it never sends hand-written GraphQL (`cli_never_sends_raw_graphql`).
 
 ### Scalar mapping
 
@@ -634,7 +611,7 @@ and ensure all tests pass."
 
 2. **Codegen is king.** lineark-sdk is a thin hand-written layer (transport, auth, errors, pagination, the derive) glued to code generated directly from Linear's GraphQL schema. Anything that can be derived from the schema is generated, never hand-written. This makes schema updates a codegen run, not a rewrite.
 
-3. **Incremental by design.** Types are always complete. Operations are added via an allowlist. The CLI grows command by command, not all at once.
+3. **Incremental by design.** The SDK is complete: every type and every root operation is generated. The CLI grows command by command, not all at once.
 
 4. **LLM-maintainable.** The codegen tool, the SDK runtime, and the CLI are each simple enough for a single Claude session to fully understand and modify. No clever abstractions, no deep inheritance hierarchies. The only proc macro is `#[derive(GraphQLFields)]` in `lineark-derive` for type-driven field selection.
 

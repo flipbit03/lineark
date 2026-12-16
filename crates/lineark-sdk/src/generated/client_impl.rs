@@ -17,6 +17,193 @@ use crate::field_selection::GraphQLFields;
 use crate::pagination::Connection;
 use serde::de::DeserializeOwned;
 impl Client {
+    /// Returns the workspace associated with the credentials used for this request. Its ID and URL key identify the workspace, and its fields expose shared settings and resources.
+    ///
+    /// Full type: [`Organization`](super::types::Organization)
+    pub async fn organization<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Organization>,
+    >(
+        &self,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::organization::<T>(self).await
+    }
+    /// Checks whether a workspace with the given URL key exists.
+    ///
+    /// Full type: [`OrganizationExistsPayload`](super::types::OrganizationExistsPayload)
+    pub async fn organization_exists<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationExistsPayload>,
+    >(
+        &self,
+        url_key: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::organization_exists::<T>(self, url_key).await
+    }
+    /// Accessible agent activities, with filters and cursor-based pagination.
+    ///
+    /// Full type: [`AgentActivity`](super::types::AgentActivity)
+    pub fn agent_activities<T>(&self) -> AgentActivitiesQueryBuilder<'_, T> {
+        crate::generated::queries::agent_activities(self)
+    }
+    /// Retrieves an unarchived agent activity by UUID.
+    ///
+    /// Full type: [`AgentActivity`](super::types::AgentActivity)
+    pub async fn agent_activity<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActivity>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::agent_activity::<T>(self, id).await
+    }
+    /// Accessible agent sessions, with cursor-based pagination.
+    ///
+    /// Full type: [`AgentSession`](super::types::AgentSession)
+    pub fn agent_sessions<T>(&self) -> AgentSessionsQueryBuilder<'_, T> {
+        crate::generated::queries::agent_sessions(self)
+    }
+    /// Retrieves an unarchived agent session by UUID or URL slug.
+    ///
+    /// Full type: [`AgentSession`](super::types::AgentSession)
+    pub async fn agent_session<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSession>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::agent_session::<T>(self, id).await
+    }
+    /// Returns the skills the caller can access, including personal skills and shared team or workspace skills. Use filter to narrow the result and the connection arguments to paginate. Inherited team skills can appear as separate records; their inheritance fields identify the source.
+    ///
+    /// Full type: [`AgentSkill`](super::types::AgentSkill)
+    pub fn agent_skills<T>(&self) -> AgentSkillsQueryBuilder<'_, T> {
+        crate::generated::queries::agent_skills(self)
+    }
+    /// Retrieves an accessible, unarchived agent skill by UUID.
+    ///
+    /// Full type: [`AgentSkill`](super::types::AgentSkill)
+    pub async fn agent_skill<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSkill>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::agent_skill::<T>(self, id).await
+    }
+    /// Looks up an OAuth application's name, developer, and branding using its OAuth clientId. Use this to identify an application before authorization. Private applications can be read only from their owning workspace; this lookup does not grant or install the application.
+    ///
+    /// Full type: [`Application`](super::types::Application)
+    pub async fn application_info<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Application>,
+    >(
+        &self,
+        client_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::application_info::<T>(self, client_id).await
+    }
+    /// Returns the authenticated OAuth application's trusted-source status for Coding Sessions in the workspace. Requires an OAuth access token with the `read` scope.
+    ///
+    /// Full type: [`OAuthApplicationCodingSessionTrustedSource`](super::types::OAuthApplicationCodingSessionTrustedSource)
+    pub async fn oauth_application_coding_session_trusted_source<
+        T: DeserializeOwned
+            + GraphQLFields<FullType = super::types::OAuthApplicationCodingSessionTrustedSource>,
+    >(
+        &self,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::oauth_application_coding_session_trusted_source::<T>(self).await
+    }
+    /// Issue attachments the caller can access, with cursor pagination. Use attachmentsForURL to look up a resource URL.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachments<T>(&self) -> AttachmentsQueryBuilder<'_, T> {
+        crate::generated::queries::attachments(self)
+    }
+    /// An attachment by UUID or URL. A URL returns one matching attachment; use attachmentsForURL to retrieve all matches.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub async fn attachment<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::attachment::<T>(self, id).await
+    }
+    /// Finds the attachments for a resource URL across issues you can access. A URL can appear on several issues, so use this connection and select each attachment’s issue to find all linked issues.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachments_for_url<T>(
+        &self,
+        url: impl Into<String>,
+    ) -> AttachmentsForUrlQueryBuilder<'_, T> {
+        crate::generated::queries::attachments_for_url(self, url)
+    }
+    /// The issue linked to an attachment. Deprecated; use attachmentsForURL and select each attachment’s issue.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    #[deprecated(
+        note = "Will be removed in near future, please use `attachmentsForURL` to get attachments and their issues instead."
+    )]
+    pub async fn attachment_issue<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::queries::attachment_issue::<T>(self, id).await
+    }
+    /// Lists distinct sources on accessible, non-archived issue attachments. API and OAuth attachment sources are grouped by URL domain; other sources are grouped by type. Each group includes the oldest attachment's source metadata. Results may be cached for up to one hour.
+    ///
+    /// Full type: [`AttachmentSourcesPayload`](super::types::AttachmentSourcesPayload)
+    pub fn attachment_sources<T>(&self) -> AttachmentSourcesQueryBuilder<'_, T> {
+        crate::generated::queries::attachment_sources(self)
+    }
+    /// Lists supported audit action identifiers and a description of each action. Use the returned type values to interpret AuditEntry.type or filter auditEntries. Requires permission to view the workspace audit log.
+    ///
+    /// Full type: [`AuditEntryType`](super::types::AuditEntryType)
+    pub async fn audit_entry_types<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AuditEntryType>,
+    >(
+        &self,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::audit_entry_types::<T>(self).await
+    }
+    /// Lists recorded events from the workspace audit log, such as sign-ins, permission changes, and exports. Filter by action type, actor, request details, or time to find events of interest. Requires audit-log access; event metadata depends on the action and may outlive the user or resource it describes.
+    ///
+    /// Full type: [`AuditEntry`](super::types::AuditEntry)
+    pub fn audit_entries<T>(&self) -> AuditEntriesQueryBuilder<'_, T> {
+        crate::generated::queries::audit_entries(self)
+    }
+    /// Lists the signed-in account's workspace access. users contains memberships available with the current sign-in method; availableOrganizations contains workspaces the account may join. lockedUsers and lockedOrganizations identify workspaces that require another sign-in method, such as SAML. Each workspace membership has a different user ID even when it belongs to the same account.
+    ///
+    /// Full type: [`AuthResolverResponse`](super::types::AuthResolverResponse)
+    pub async fn available_users<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AuthResolverResponse>,
+    >(
+        &self,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::available_users::<T>(self).await
+    }
+    /// Lists active browser, desktop, and mobile sign-in sessions for the authenticated account. isCurrentSession identifies the session making this request. Use a returned session ID with logoutSession to revoke a specific session. Requires session JWT authentication; API keys and OAuth access tokens do not provide this session list.
+    ///
+    /// Full type: [`AuthenticationSessionResponse`](super::types::AuthenticationSessionResponse)
+    pub async fn authentication_sessions<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AuthenticationSessionResponse>,
+    >(
+        &self,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::authentication_sessions::<T>(self).await
+    }
+    /// Returns a SAML sign-in URL for an existing membership or a matching email domain. Errors if no SSO-enabled workspace is found.
+    ///
+    /// Full type: [`SsoUrlFromEmailResponse`](super::types::SsoUrlFromEmailResponse)
+    pub fn sso_url_from_email<T>(
+        &self,
+        r#type: IdentityProviderType,
+        email: impl Into<String>,
+    ) -> SsoUrlFromEmailQueryBuilder<'_, T> {
+        crate::generated::queries::sso_url_from_email(self, r#type, email)
+    }
     /// All comments the user has access to in the workspace.
     ///
     /// Full type: [`Comment`](super::types::Comment)
@@ -44,6 +231,119 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::queries::project::<T>(self, id).await
     }
+    /// Suggests filters for a project view based on a text prompt.
+    ///
+    /// Full type: [`ProjectFilterSuggestionPayload`](super::types::ProjectFilterSuggestionPayload)
+    pub fn project_filter_suggestion<T>(
+        &self,
+        prompt: impl Into<String>,
+    ) -> ProjectFilterSuggestionQueryBuilder<'_, T> {
+        crate::generated::queries::project_filter_suggestion(self, prompt)
+    }
+    /// All custom views accessible to the user, including personal views and shared workspace views. Excludes views scoped to a specific project or initiative.
+    ///
+    /// Full type: [`CustomView`](super::types::CustomView)
+    pub fn custom_views<T>(&self) -> CustomViewsQueryBuilder<'_, T> {
+        crate::generated::queries::custom_views(self)
+    }
+    /// One specific custom view, looked up by ID or slug.
+    ///
+    /// Full type: [`CustomView`](super::types::CustomView)
+    pub async fn custom_view<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomView>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::custom_view::<T>(self, id).await
+    }
+    /// Whether a custom view has active notification subscribers other than the current user. Useful for warning before deleting a shared view.
+    ///
+    /// Full type: [`CustomViewHasSubscribersPayload`](super::types::CustomViewHasSubscribersPayload)
+    pub async fn custom_view_has_subscribers<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomViewHasSubscribersPayload>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::custom_view_has_subscribers::<T>(self, id).await
+    }
+    /// All customer needs in the workspace, with optional filtering.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub fn customer_needs<T>(&self) -> CustomerNeedsQueryBuilder<'_, T> {
+        crate::generated::queries::customer_needs(self)
+    }
+    /// Retrieves a single customer need by ID or hash.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub fn customer_need<T>(&self) -> CustomerNeedQueryBuilder<'_, T> {
+        crate::generated::queries::customer_need(self)
+    }
+    /// Suggests an issue title based on a customer request message using AI summarization.
+    ///
+    /// Full type: [`IssueTitleSuggestionFromCustomerRequestPayload`](super::types::IssueTitleSuggestionFromCustomerRequestPayload)
+    pub async fn issue_title_suggestion_from_customer_request<
+        T: DeserializeOwned
+            + GraphQLFields<FullType = super::types::IssueTitleSuggestionFromCustomerRequestPayload>,
+    >(
+        &self,
+        request: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::issue_title_suggestion_from_customer_request::<T>(self, request)
+            .await
+    }
+    /// All customers in the workspace, with optional filtering and sorting.
+    ///
+    /// Full type: [`Customer`](super::types::Customer)
+    pub fn customers<T>(&self) -> CustomersQueryBuilder<'_, T> {
+        crate::generated::queries::customers(self)
+    }
+    /// Retrieves a single customer by ID or slug.
+    ///
+    /// Full type: [`Customer`](super::types::Customer)
+    pub async fn customer<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Customer>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::customer::<T>(self, id).await
+    }
+    /// All customer statuses defined in the workspace.
+    ///
+    /// Full type: [`CustomerStatus`](super::types::CustomerStatus)
+    pub fn customer_statuses<T>(&self) -> CustomerStatusesQueryBuilder<'_, T> {
+        crate::generated::queries::customer_statuses(self)
+    }
+    /// One specific customer status.
+    ///
+    /// Full type: [`CustomerStatus`](super::types::CustomerStatus)
+    pub async fn customer_status<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerStatus>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::customer_status::<T>(self, id).await
+    }
+    /// All customer tiers defined in the workspace.
+    ///
+    /// Full type: [`CustomerTier`](super::types::CustomerTier)
+    pub fn customer_tiers<T>(&self) -> CustomerTiersQueryBuilder<'_, T> {
+        crate::generated::queries::customer_tiers(self)
+    }
+    /// One specific customer tier.
+    ///
+    /// Full type: [`CustomerTier`](super::types::CustomerTier)
+    pub async fn customer_tier<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerTier>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::customer_tier::<T>(self, id).await
+    }
     /// All cycles accessible to the user.
     ///
     /// Full type: [`Cycle`](super::types::Cycle)
@@ -58,6 +358,28 @@ impl Client {
         id: String,
     ) -> Result<T, LinearError> {
         crate::generated::queries::cycle::<T>(self, id).await
+    }
+    /// Looks up license, publication time, and package-wide weekly downloads for up to 500 exact package versions. Currently supports the public npm registry. Results preserve request order, but missing versions, invalid package names, and failed registry lookups are omitted, so match by name and version rather than array index. Version facts and download counts are cached and may not reflect the latest registry changes.
+    ///
+    /// Full type: [`DependencyPackageMetadataResult`](super::types::DependencyPackageMetadataResult)
+    pub async fn dependency_package_metadata<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::DependencyPackageMetadataResult>,
+    >(
+        &self,
+        packages: DependencyPackageInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::dependency_package_metadata::<T>(self, packages).await
+    }
+    /// Lists saved-version metadata for a DocumentContent UUID, newest first. Use the content record’s ID, such as Document.documentContentId, rather than the enclosing document’s UUID. The public result includes capture times and contributors, not historical body content.
+    ///
+    /// Full type: [`DocumentContentHistoryPayload`](super::types::DocumentContentHistoryPayload)
+    pub async fn document_content_history<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::DocumentContentHistoryPayload>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::document_content_history::<T>(self, id).await
     }
     /// Lists documents you can access, with filters and cursor pagination. Archived documents are excluded unless includeArchived is true; access still follows each document’s location and sharing settings.
     ///
@@ -76,11 +398,322 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::queries::document::<T>(self, id).await
     }
+    /// An accessible intake address by ID, including archived addresses.
+    ///
+    /// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+    pub async fn email_intake_address<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::EmailIntakeAddress>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::email_intake_address::<T>(self, id).await
+    }
+    /// Email intake addresses accessible to the user in the workspace.
+    ///
+    /// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+    pub fn email_intake_addresses<T>(&self) -> EmailIntakeAddressesQueryBuilder<'_, T> {
+        crate::generated::queries::email_intake_addresses(self)
+    }
+    /// All custom emojis in the workspace.
+    ///
+    /// Full type: [`Emoji`](super::types::Emoji)
+    pub fn emojis<T>(&self) -> EmojisQueryBuilder<'_, T> {
+        crate::generated::queries::emojis(self)
+    }
+    /// Finds a custom emoji by UUID or exact name. UUID lookup can return archived records, while name lookup returns an active emoji. Use emojis to list the workspace’s custom emoji.
+    ///
+    /// Full type: [`Emoji`](super::types::Emoji)
+    pub async fn emoji<T: DeserializeOwned + GraphQLFields<FullType = super::types::Emoji>>(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::emoji::<T>(self, id).await
+    }
+    /// Retrieves a single entity external link by its identifier.
+    ///
+    /// Full type: [`EntityExternalLink`](super::types::EntityExternalLink)
+    pub async fn entity_external_link<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::EntityExternalLink>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::entity_external_link::<T>(self, id).await
+    }
+    /// External users and bots recorded by integrations in the workspace, with cursor-based pagination.
+    ///
+    /// Full type: [`ExternalUser`](super::types::ExternalUser)
+    pub fn external_users<T>(&self) -> ExternalUsersQueryBuilder<'_, T> {
+        crate::generated::queries::external_users(self)
+    }
+    /// Retrieves an external user by its Linear UUID, including archived records. Use the ExternalUser ID recorded on Linear content, not the person's ID in Slack, GitHub, or another external service.
+    ///
+    /// Full type: [`ExternalUser`](super::types::ExternalUser)
+    pub async fn external_user<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ExternalUser>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::external_user::<T>(self, id).await
+    }
+    /// The authenticated user's favorites. Returns all bookmarked items that appear in the user's sidebar.
+    ///
+    /// Full type: [`Favorite`](super::types::Favorite)
+    pub fn favorites<T>(&self) -> FavoritesQueryBuilder<'_, T> {
+        crate::generated::queries::favorites(self)
+    }
+    /// A specific favorite by ID.
+    ///
+    /// Full type: [`Favorite`](super::types::Favorite)
+    pub async fn favorite<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::favorite::<T>(self, id).await
+    }
+    /// Returns initiatives visible to you in the workspace, with optional filtering and sorting. Initiative access follows its lead team when one is assigned.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub fn initiatives<T>(&self) -> InitiativesQueryBuilder<'_, T> {
+        crate::generated::queries::initiatives(self)
+    }
+    /// Returns an initiative you can access by UUID, URL slug, or human-readable initiative identifier. Archived initiatives can also be retrieved.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub async fn initiative<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::initiative::<T>(self, id).await
+    }
+    /// Suggests filters for an initiative view based on a text prompt.
+    ///
+    /// Full type: [`InitiativeFilterSuggestionPayload`](super::types::InitiativeFilterSuggestionPayload)
+    pub fn initiative_filter_suggestion<T>(
+        &self,
+        prompt: impl Into<String>,
+    ) -> InitiativeFilterSuggestionQueryBuilder<'_, T> {
+        crate::generated::queries::initiative_filter_suggestion(self, prompt)
+    }
+    /// Returns all initiative labels in the workspace, with optional filtering.
+    ///
+    /// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+    pub fn initiative_labels<T>(&self) -> InitiativeLabelsQueryBuilder<'_, T> {
+        crate::generated::queries::initiative_labels(self)
+    }
+    /// Returns a single initiative label by its identifier.
+    ///
+    /// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+    pub async fn initiative_label<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeLabel>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::initiative_label::<T>(self, id).await
+    }
+    /// Returns all initiative parent-child relations in the workspace.
+    ///
+    /// Full type: [`InitiativeRelation`](super::types::InitiativeRelation)
+    pub fn initiative_relations<T>(&self) -> InitiativeRelationsQueryBuilder<'_, T> {
+        crate::generated::queries::initiative_relations(self)
+    }
+    /// Returns a single initiative relation by its identifier.
+    ///
+    /// Full type: [`InitiativeRelation`](super::types::InitiativeRelation)
+    pub async fn initiative_relation<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeRelation>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::initiative_relation::<T>(self, id).await
+    }
+    /// Returns all initiative-to-project associations in the workspace.
+    ///
+    /// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+    pub fn initiative_to_projects<T>(&self) -> InitiativeToProjectsQueryBuilder<'_, T> {
+        crate::generated::queries::initiative_to_projects(self)
+    }
+    /// Returns a single initiative-to-project association by its identifier.
+    ///
+    /// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+    pub async fn initiative_to_project<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeToProject>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::initiative_to_project::<T>(self, id).await
+    }
+    /// Returns all initiative status updates in the workspace, with optional filtering.
+    ///
+    /// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+    pub fn initiative_updates<T>(&self) -> InitiativeUpdatesQueryBuilder<'_, T> {
+        crate::generated::queries::initiative_updates(self)
+    }
+    /// Returns a single initiative update by its identifier.
+    ///
+    /// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+    pub async fn initiative_update_by_id<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeUpdate>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::initiative_update_by_id::<T>(self, id).await
+    }
+    /// Integrations accessible to the caller, with cursor-based pagination.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integrations<T>(&self) -> IntegrationsQueryBuilder<'_, T> {
+        crate::generated::queries::integrations(self)
+    }
+    /// Retrieves an integration by UUID, including archived integrations.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::integration::<T>(self, id).await
+    }
+    /// GitHub connections archived within the last 30 days, newest first. Connections dismissed from the reconnect list are omitted.
+    ///
+    /// Full type: [`ArchivedIntegrationPayload`](super::types::ArchivedIntegrationPayload)
+    pub async fn archived_integrations<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ArchivedIntegrationPayload>,
+    >(
+        &self,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::archived_integrations::<T>(self).await
+    }
+    /// Checks whether Linear has received the first connection from the GitHub Enterprise Server app during this setup attempt.
+    ///
+    /// Full type: [`GitHubEnterpriseServerInstallVerificationPayload`](super::types::GitHubEnterpriseServerInstallVerificationPayload)
+    pub async fn verify_git_hub_enterprise_server_installation<
+        T: DeserializeOwned
+            + GraphQLFields<FullType = super::types::GitHubEnterpriseServerInstallVerificationPayload>,
+    >(
+        &self,
+        integration_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::verify_git_hub_enterprise_server_installation::<T>(
+            self,
+            integration_id,
+        )
+        .await
+    }
+    /// Checks whether an active integration has every requested OAuth scope recorded on its connection. Use missingScopes to decide whether to request another authorization grant. This does not contact the provider or verify that the current token still works.
+    ///
+    /// Full type: [`IntegrationHasScopesPayload`](super::types::IntegrationHasScopesPayload)
+    pub async fn integration_has_scopes<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationHasScopesPayload>,
+    >(
+        &self,
+        scopes: Vec<String>,
+        integration_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::integration_has_scopes::<T>(self, scopes, integration_id).await
+    }
+    /// All integration template connections for the workspace, linking templates to integrations.
+    ///
+    /// Full type: [`IntegrationTemplate`](super::types::IntegrationTemplate)
+    pub fn integration_templates<T>(&self) -> IntegrationTemplatesQueryBuilder<'_, T> {
+        crate::generated::queries::integration_templates(self)
+    }
+    /// Retrieves a single integration template connection by its identifier.
+    ///
+    /// Full type: [`IntegrationTemplate`](super::types::IntegrationTemplate)
+    pub async fn integration_template<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationTemplate>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::integration_template::<T>(self, id).await
+    }
+    /// Retrieves a specific integration settings configuration by its identifier.
+    ///
+    /// Full type: [`IntegrationsSettings`](super::types::IntegrationsSettings)
+    pub async fn integrations_settings<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationsSettings>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::integrations_settings::<T>(self, id).await
+    }
+    /// Validate a Jira CSV uploaded to the workspace. Invalid files return an error.
+    ///
+    /// Full type: [`IssueImportCheckPayload`](super::types::IssueImportCheckPayload)
+    pub async fn issue_import_check_csv<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueImportCheckPayload>,
+    >(
+        &self,
+        csv_url: String,
+        service: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::issue_import_check_csv::<T>(self, csv_url, service).await
+    }
+    /// Checks whether a GitHub or Jira import can continue syncing with its source after import. A false result includes an explanation when available; other services return canSync: false. This check does not enable sync.
+    ///
+    /// Full type: [`IssueImportSyncCheckPayload`](super::types::IssueImportSyncCheckPayload)
+    pub async fn issue_import_check_sync<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueImportSyncCheckPayload>,
+    >(
+        &self,
+        issue_import_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::issue_import_check_sync::<T>(self, issue_import_id).await
+    }
+    /// Validate JQL within the specified Jira project and return an approximate match count.
+    ///
+    /// Full type: [`IssueImportJqlCheckPayload`](super::types::IssueImportJqlCheckPayload)
+    pub async fn issue_import_jql_check<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueImportJqlCheckPayload>,
+    >(
+        &self,
+        jira_hostname: String,
+        jira_token: String,
+        jira_email: String,
+        jira_project: String,
+        jql: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::issue_import_jql_check::<T>(
+            self,
+            jira_hostname,
+            jira_token,
+            jira_email,
+            jira_project,
+            jql,
+        )
+        .await
+    }
     /// Workspace and team labels the caller can access, with cursor pagination and optional filters.
     ///
     /// Full type: [`IssueLabel`](super::types::IssueLabel)
     pub fn issue_labels<T>(&self) -> IssueLabelsQueryBuilder<'_, T> {
         crate::generated::queries::issue_labels(self)
+    }
+    /// A label by UUID, including archived labels.
+    ///
+    /// Full type: [`IssueLabel`](super::types::IssueLabel)
+    pub async fn issue_label<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::issue_label::<T>(self, id).await
     }
     /// Issue relations the caller can access, with cursor pagination.
     ///
@@ -114,6 +747,12 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::queries::issue::<T>(self, id).await
     }
+    /// `DEPRECATED` Search issues. This endpoint is deprecated and will be removed in the future – use `searchIssues` instead.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issue_search<T>(&self) -> IssueSearchQueryBuilder<'_, T> {
+        crate::generated::queries::issue_search(self)
+    }
     /// Find an accessible issue referenced by a version-control branch name. Null if no issue matches.
     ///
     /// Full type: [`Issue`](super::types::Issue)
@@ -125,11 +764,79 @@ impl Client {
     ) -> Result<Option<T>, LinearError> {
         crate::generated::queries::issue_vcs_branch_search::<T>(self, branch_name).await
     }
+    /// Find issues that are related to a given Figma file key.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issue_figma_file_key_search<T>(
+        &self,
+        file_key: impl Into<String>,
+    ) -> IssueFigmaFileKeySearchQueryBuilder<'_, T> {
+        crate::generated::queries::issue_figma_file_key_search(self, file_key)
+    }
+    /// Issue priority values and corresponding labels.
+    ///
+    /// Full type: [`IssuePriorityValue`](super::types::IssuePriorityValue)
+    pub async fn issue_priority_values<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IssuePriorityValue>,
+    >(
+        &self,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::issue_priority_values::<T>(self).await
+    }
+    /// Suggests filters for an issue view based on a text prompt.
+    ///
+    /// Full type: [`IssueFilterSuggestionPayload`](super::types::IssueFilterSuggestionPayload)
+    pub fn issue_filter_suggestion<T>(
+        &self,
+        prompt: impl Into<String>,
+    ) -> IssueFilterSuggestionQueryBuilder<'_, T> {
+        crate::generated::queries::issue_filter_suggestion(self, prompt)
+    }
+    /// A paginated list of accessible issue-to-release links.
+    ///
+    /// Full type: [`IssueToRelease`](super::types::IssueToRelease)
+    pub fn issue_to_releases<T>(&self) -> IssueToReleasesQueryBuilder<'_, T> {
+        crate::generated::queries::issue_to_releases(self)
+    }
+    /// Get an active issue-to-release link by its UUID.
+    ///
+    /// Full type: [`IssueToRelease`](super::types::IssueToRelease)
+    pub async fn issue_to_release<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueToRelease>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::issue_to_release::<T>(self, id).await
+    }
+    /// Jira projects synced with teams the caller can administer, plus projects whose imports the caller can access. Supports filters and cursor-based pagination.
+    ///
+    /// Full type: [`JiraProject`](super::types::JiraProject)
+    pub fn jira_projects<T>(&self) -> JiraProjectsQueryBuilder<'_, T> {
+        crate::generated::queries::jira_projects(self)
+    }
+    /// Retrieves an accessible Jira project record by its Linear UUID, including an archived record. This ID is distinct from the project's Jira externalId or key. Read importStatus, syncStatus, and latestImport to track migration progress; a successful migration request can return before this work finishes.
+    ///
+    /// Full type: [`JiraProject`](super::types::JiraProject)
+    pub async fn jira_project<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::JiraProject>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::jira_project::<T>(self, id).await
+    }
     /// Returns individual notifications received by the authenticated user, with optional filters. Related activity can produce several notifications; use inboxNotifications for the grouped inbox view.
     ///
     /// Full type: [`Notification`](super::types::Notification)
     pub fn notifications<T>(&self) -> NotificationsQueryBuilder<'_, T> {
         crate::generated::queries::notifications(self)
+    }
+    /// The authenticated user’s visible inbox, excluding archived and snoozed notifications. Returns one notification per group of related activity.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub fn inbox_notifications<T>(&self) -> InboxNotificationsQueryBuilder<'_, T> {
+        crate::generated::queries::inbox_notifications(self)
     }
     /// Returns one of the authenticated user’s notifications by UUID, including an archived notification.
     ///
@@ -142,11 +849,94 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::queries::notification::<T>(self, id).await
     }
+    /// The authenticated user's subscriptions to entity notifications.
+    ///
+    /// Full type: [`NotificationSubscription`](super::types::NotificationSubscription)
+    pub fn notification_subscriptions<T>(&self) -> NotificationSubscriptionsQueryBuilder<'_, T> {
+        crate::generated::queries::notification_subscriptions(self)
+    }
+    /// A specific notification subscription by ID.
+    ///
+    /// Full type: [`NotificationSubscription`](super::types::NotificationSubscription)
+    pub async fn notification_subscription<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::NotificationSubscription>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::notification_subscription::<T>(self, id).await
+    }
+    /// `ALPHA` Lists unarchived applications created by the calling OAuth application in the current workspace. This is not a list of every application installed in the workspace. Requires OAuth authentication and workspace API management permission.
+    ///
+    /// Full type: [`OAuthApplication`](super::types::OAuthApplication)
+    pub async fn oauth_applications<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::OAuthApplication>,
+    >(
+        &self,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::oauth_applications::<T>(self).await
+    }
+    /// `ALPHA` A specific OAuth application created by the calling OAuth application through the public API.
+    ///
+    /// Full type: [`OAuthApplication`](super::types::OAuthApplication)
+    pub async fn oauth_application<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::OAuthApplication>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::oauth_application::<T>(self, id).await
+    }
+    /// All pending and accepted invites for the workspace.
+    ///
+    /// Full type: [`OrganizationInvite`](super::types::OrganizationInvite)
+    pub fn organization_invites<T>(&self) -> OrganizationInvitesQueryBuilder<'_, T> {
+        crate::generated::queries::organization_invites(self)
+    }
+    /// Fetches a specific workspace invite by its ID.
+    ///
+    /// Full type: [`OrganizationInvite`](super::types::OrganizationInvite)
+    pub async fn organization_invite<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationInvite>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::organization_invite::<T>(self, id).await
+    }
+    /// Fetches public details of a specific workspace invite by its ID. This query does not require authentication and is used for invite acceptance flows.
+    ///
+    /// Full type: [`OrganizationInviteDetailsPayload`](super::types::OrganizationInviteDetailsPayload)
+    pub async fn organization_invite_details<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationInviteDetailsPayload>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::organization_invite_details::<T>(self, id).await
+    }
+    /// Public resource quotas for the authenticated workspace. These are not subscription limits.
+    ///
+    /// Full type: [`OrganizationQuota`](super::types::OrganizationQuota)
+    pub fn quotas<T>(&self) -> QuotasQueryBuilder<'_, T> {
+        crate::generated::queries::quotas(self)
+    }
     /// All project labels. Returns a paginated list of labels visible to the authenticated user, including both workspace-level and team-scoped labels, with optional filtering.
     ///
     /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
     pub fn project_labels<T>(&self) -> ProjectLabelsQueryBuilder<'_, T> {
         crate::generated::queries::project_labels(self)
+    }
+    /// Returns a single project label by its identifier.
+    ///
+    /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+    pub async fn project_label<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLabel>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::project_label::<T>(self, id).await
     }
     /// Returns all project milestones in the workspace, with optional filtering.
     ///
@@ -165,11 +955,223 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::queries::project_milestone::<T>(self, id).await
     }
+    /// Returns all project dependency relations in the workspace.
+    ///
+    /// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+    pub fn project_relations<T>(&self) -> ProjectRelationsQueryBuilder<'_, T> {
+        crate::generated::queries::project_relations(self)
+    }
+    /// Returns a single project relation by its identifier.
+    ///
+    /// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+    pub async fn project_relation<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRelation>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::project_relation::<T>(self, id).await
+    }
     /// Returns all project statuses in the workspace.
     ///
     /// Full type: [`ProjectStatus`](super::types::ProjectStatus)
     pub fn project_statuses<T>(&self) -> ProjectStatusesQueryBuilder<'_, T> {
         crate::generated::queries::project_statuses(self)
+    }
+    /// Returns a single project status by its identifier.
+    ///
+    /// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+    pub async fn project_status<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectStatus>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::project_status::<T>(self, id).await
+    }
+    /// Returns all project status updates in the workspace, with optional filtering.
+    ///
+    /// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+    pub fn project_updates<T>(&self) -> ProjectUpdatesQueryBuilder<'_, T> {
+        crate::generated::queries::project_updates(self)
+    }
+    /// Returns a single project update by its identifier.
+    ///
+    /// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+    pub fn project_update_by_id<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> ProjectUpdateByIdQueryBuilder<'_, T> {
+        crate::generated::queries::project_update_by_id(self, id)
+    }
+    /// Queues a test notification for the authenticated user. Limited to three requests per minute; success confirms scheduling, not delivery.
+    ///
+    /// Full type: [`PushSubscriptionTestPayload`](super::types::PushSubscriptionTestPayload)
+    pub fn push_subscription_test<T>(&self) -> PushSubscriptionTestQueryBuilder<'_, T> {
+        crate::generated::queries::push_subscription_test(self)
+    }
+    /// Returns the quota state recorded for this GraphQL request, including both request count and query complexity. This query also consumes quota. Use remainingAmount with period and allowedAmount to pace requests: quota refills gradually, and reset is not a single instant when an exhausted fixed window is cleared. Other requests made with the same limited identity can consume the remaining quota.
+    ///
+    /// Full type: [`RateLimitPayload`](super::types::RateLimitPayload)
+    pub async fn rate_limit_status<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::RateLimitPayload>,
+    >(
+        &self,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::rate_limit_status::<T>(self).await
+    }
+    /// Release notes in the workspace.
+    ///
+    /// Full type: [`ReleaseNote`](super::types::ReleaseNote)
+    pub fn release_notes<T>(&self) -> ReleaseNotesQueryBuilder<'_, T> {
+        crate::generated::queries::release_notes(self)
+    }
+    /// Fetch a release note by its UUID or slug identifier.
+    ///
+    /// Full type: [`ReleaseNote`](super::types::ReleaseNote)
+    pub async fn release_note<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseNote>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::release_note::<T>(self, id).await
+    }
+    /// All release pipelines in the workspace, with optional filtering and sorting.
+    ///
+    /// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+    pub fn release_pipelines<T>(&self) -> ReleasePipelinesQueryBuilder<'_, T> {
+        crate::generated::queries::release_pipelines(self)
+    }
+    /// Fetch a single release pipeline by its UUID or slug identifier.
+    ///
+    /// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+    pub async fn release_pipeline<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePipeline>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::release_pipeline::<T>(self, id).await
+    }
+    /// Returns the release pipeline associated with the access key.
+    ///
+    /// Full type: [`AccessKeyReleasePipeline`](super::types::AccessKeyReleasePipeline)
+    pub async fn release_pipeline_by_access_key<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AccessKeyReleasePipeline>,
+    >(
+        &self,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::release_pipeline_by_access_key::<T>(self).await
+    }
+    /// Returns the most recently completed or updated release for the pipeline associated with the access key.
+    ///
+    /// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+    pub async fn latest_release_by_access_key<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AccessKeyRelease>,
+    >(
+        &self,
+    ) -> Result<Option<T>, LinearError> {
+        crate::generated::queries::latest_release_by_access_key::<T>(self).await
+    }
+    /// Returns releases for the pipeline associated with the access key, ordered with the most recently completed or updated first.
+    ///
+    /// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+    pub fn recent_releases_by_access_key<T>(&self) -> RecentReleasesByAccessKeyQueryBuilder<'_, T> {
+        crate::generated::queries::recent_releases_by_access_key(self)
+    }
+    /// All releases in the workspace, with optional filtering and sorting.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub fn releases<T>(&self) -> ReleasesQueryBuilder<'_, T> {
+        crate::generated::queries::releases(self)
+    }
+    /// Fetch a single release by its UUID or slug identifier.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub async fn release<T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::release::<T>(self, id).await
+    }
+    /// Search releases with optional text matching against name, version, and pipeline name. When no search term is provided, returns releases ordered by stage priority (started > planned > completed > canceled).
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub fn release_search<T>(&self) -> ReleaseSearchQueryBuilder<'_, T> {
+        crate::generated::queries::release_search(self)
+    }
+    /// All release stages in the workspace, with optional filtering.
+    ///
+    /// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+    pub fn release_stages<T>(&self) -> ReleaseStagesQueryBuilder<'_, T> {
+        crate::generated::queries::release_stages(self)
+    }
+    /// Fetch a single release stage by its UUID.
+    ///
+    /// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+    pub async fn release_stage<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseStage>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::release_stage::<T>(self, id).await
+    }
+    /// Deprecated. Always returns an empty connection. Use initiatives.
+    ///
+    /// Full type: [`Roadmap`](super::types::Roadmap)
+    #[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+    pub fn roadmaps<T>(&self) -> RoadmapsQueryBuilder<'_, T> {
+        #[allow(deprecated)]
+        crate::generated::queries::roadmaps(self)
+    }
+    /// `Deprecated` Returns a single roadmap by its identifier. Use initiatives instead.
+    ///
+    /// Full type: [`Roadmap`](super::types::Roadmap)
+    #[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+    pub async fn roadmap<T: DeserializeOwned + GraphQLFields<FullType = super::types::Roadmap>>(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::queries::roadmap::<T>(self, id).await
+    }
+    /// Deprecated. Always returns an empty connection. Use initiativeToProjects.
+    ///
+    /// Full type: [`RoadmapToProject`](super::types::RoadmapToProject)
+    #[deprecated(note = "RoadmapToProject is deprecated, use InitiativeToProject instead.")]
+    pub fn roadmap_to_projects<T>(&self) -> RoadmapToProjectsQueryBuilder<'_, T> {
+        #[allow(deprecated)]
+        crate::generated::queries::roadmap_to_projects(self)
+    }
+    /// No longer supported and returns an error. Use initiativeToProject.
+    ///
+    /// Full type: [`RoadmapToProject`](super::types::RoadmapToProject)
+    #[deprecated(note = "RoadmapToProject is deprecated, use InitiativeToProject instead.")]
+    pub async fn roadmap_to_project<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::RoadmapToProject>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::queries::roadmap_to_project::<T>(self, id).await
+    }
+    /// Searches accessible documents using text matching and meaning. Use teamId to narrow the search, and includeArchived to include archived documents. Results are ordered by relevance unless orderBy is supplied and use cursor pagination. Limited to 30 requests per minute.
+    ///
+    /// Full type: [`DocumentSearchResult`](super::types::DocumentSearchResult)
+    pub fn search_documents<T>(
+        &self,
+        term: impl Into<String>,
+    ) -> SearchDocumentsQueryBuilder<'_, T> {
+        crate::generated::queries::search_documents(self, term)
+    }
+    /// Searches accessible projects using text matching and meaning. Use teamId to narrow the search, and includeArchived to include archived projects. Results are ordered by relevance unless orderBy is supplied and use cursor pagination. Limited to 30 requests per minute.
+    ///
+    /// Full type: [`ProjectSearchResult`](super::types::ProjectSearchResult)
+    pub fn search_projects<T>(&self, term: impl Into<String>) -> SearchProjectsQueryBuilder<'_, T> {
+        crate::generated::queries::search_projects(self, term)
     }
     /// Searches accessible issues using text matching and meaning. Results are ordered by relevance unless orderBy is supplied; use includeComments to search discussion text too. The issue filter narrows the retrieved candidates, so totalCount is not the final filtered count. Limited to 30 requests per minute.
     ///
@@ -177,11 +1179,54 @@ impl Client {
     pub fn search_issues<T>(&self, term: impl Into<String>) -> SearchIssuesQueryBuilder<'_, T> {
         crate::generated::queries::search_issues(self, term)
     }
+    /// Searches accessible issues, projects, initiatives, and documents together using a natural-language query. Use types to choose resource types and filters to narrow each type separately. Returns ranked results without cursor pagination; maxResults controls the requested count, with extra exact matches or original issues possible. Limited to 30 requests per minute.
+    ///
+    /// Full type: [`SemanticSearchPayload`](super::types::SemanticSearchPayload)
+    pub fn semantic_search<T>(
+        &self,
+        query: impl Into<String>,
+    ) -> SemanticSearchQueryBuilder<'_, T> {
+        crate::generated::queries::semantic_search(self, query)
+    }
+    /// Lists enabled SLA rules from the workspace, the requested team, and its ancestor teams, in rule order. Only rules whose team and status filters could match the team are returned. Other issue conditions still need to be evaluated, so this list does not determine the SLA for a particular issue. Requires access to the requested team's settings.
+    ///
+    /// Full type: [`SlaConfiguration`](super::types::SlaConfiguration)
+    pub async fn sla_configurations<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::SlaConfiguration>,
+    >(
+        &self,
+        team_id: String,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::sla_configurations::<T>(self, team_id).await
+    }
+    /// All team memberships in the workspace.
+    ///
+    /// Full type: [`TeamMembership`](super::types::TeamMembership)
+    pub fn team_memberships<T>(&self) -> TeamMembershipsQueryBuilder<'_, T> {
+        crate::generated::queries::team_memberships(self)
+    }
+    /// Fetches a specific team membership by its ID.
+    ///
+    /// Full type: [`TeamMembership`](super::types::TeamMembership)
+    pub async fn team_membership<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMembership>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::team_membership::<T>(self, id).await
+    }
     /// All teams whose issues the user can access. This includes public teams and private teams the user is a member of. This may differ from `administrableTeams`, which returns teams whose settings the user can change but whose issues they don't necessarily have access to.
     ///
     /// Full type: [`Team`](super::types::Team)
     pub fn teams<T>(&self) -> TeamsQueryBuilder<'_, T> {
         crate::generated::queries::teams(self)
+    }
+    /// All teams whose settings the user can administer. This includes teams the user can change settings for, but whose issues they may not have direct access to. This differs from the `teams` query which returns teams based on issue access.
+    ///
+    /// Full type: [`Team`](super::types::Team)
+    pub fn administrable_teams<T>(&self) -> AdministrableTeamsQueryBuilder<'_, T> {
+        crate::generated::queries::administrable_teams(self)
     }
     /// Fetches a specific team by its ID.
     ///
@@ -192,11 +1237,109 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::queries::team::<T>(self, id).await
     }
+    /// All accessible workspace and team templates, including archived templates. Use templateSearch for filters and a result limit.
+    ///
+    /// Full type: [`Template`](super::types::Template)
+    pub async fn templates<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>,
+    >(
+        &self,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::templates::<T>(self).await
+    }
+    /// Finds templates matching a filter, ordered as they appear in Linear. Unlike templates, this excludes archived templates by default and supports a result limit. A null-team filter selects templates without a team, including pipeline-scoped release-note templates.
+    ///
+    /// Full type: [`Template`](super::types::Template)
+    pub fn template_search<T>(&self) -> TemplateSearchQueryBuilder<'_, T> {
+        crate::generated::queries::template_search(self)
+    }
+    /// A template by UUID, including archived templates.
+    ///
+    /// Full type: [`Template`](super::types::Template)
+    pub async fn template<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::template::<T>(self, id).await
+    }
+    /// Lists templates enabled for the specified integration service. The returned templateData also includes the body as Markdown for integrations that cannot read Linear’s rich-text format. Unsupported service types return an empty list.
+    ///
+    /// Full type: [`Template`](super::types::Template)
+    pub async fn templates_for_integration<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>,
+    >(
+        &self,
+        integration_type: String,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::templates_for_integration::<T>(self, integration_type).await
+    }
+    /// Returns the on-call schedules the caller can access, including API-managed and integration-managed schedules. Use the connection arguments to paginate. The integration and externalId fields identify where a schedule comes from.
+    ///
+    /// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+    pub fn time_schedules<T>(&self) -> TimeSchedulesQueryBuilder<'_, T> {
+        crate::generated::queries::time_schedules(self)
+    }
+    /// Retrieves an accessible time schedule by UUID, including archived schedules.
+    ///
+    /// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+    pub async fn time_schedule<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::TimeSchedule>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::time_schedule::<T>(self, id).await
+    }
+    /// All triage responsibilities.
+    ///
+    /// Full type: [`TriageResponsibility`](super::types::TriageResponsibility)
+    pub fn triage_responsibilities<T>(&self) -> TriageResponsibilitiesQueryBuilder<'_, T> {
+        crate::generated::queries::triage_responsibilities(self)
+    }
+    /// A specific triage responsibility.
+    ///
+    /// Full type: [`TriageResponsibility`](super::types::TriageResponsibility)
+    pub async fn triage_responsibility<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::TriageResponsibility>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::triage_responsibility::<T>(self, id).await
+    }
+    /// The workspace's usage-based billing alerts, such as a low or exhausted usage credit balance. Alerts for expired promotional credits are archived and excluded unless archived resources are requested. Use resolvedAt to tell an open alert from one whose condition has since cleared. Requires workspace billing permission.
+    ///
+    /// Full type: [`UsageAlert`](super::types::UsageAlert)
+    pub fn usage_alerts<T>(&self) -> UsageAlertsQueryBuilder<'_, T> {
+        crate::generated::queries::usage_alerts(self)
+    }
+    /// Retrieves a usage-based billing alert by UUID, including archived alerts. Requires workspace billing permission.
+    ///
+    /// Full type: [`UsageAlert`](super::types::UsageAlert)
+    pub async fn usage_alert<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::UsageAlert>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::usage_alert::<T>(self, id).await
+    }
     /// Users in the workspace, with filtering and pagination. Disabled accounts are excluded unless includeDisabled is true.
     ///
     /// Full type: [`User`](super::types::User)
     pub fn users<T>(&self) -> UsersQueryBuilder<'_, T> {
         crate::generated::queries::users(self)
+    }
+    /// Fetches a specific user by their ID.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub async fn user<T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::user::<T>(self, id).await
     }
     /// The account making this request. For OAuth applications using actor=app, this is the application account.
     ///
@@ -206,11 +1349,465 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::queries::whoami::<T>(self).await
     }
+    /// Lists all active authentication sessions for a user. Can only be called by a workspace admin or owner.
+    ///
+    /// Full type: [`AuthenticationSessionResponse`](super::types::AuthenticationSessionResponse)
+    pub async fn user_sessions<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AuthenticationSessionResponse>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::queries::user_sessions::<T>(self, id).await
+    }
+    /// The authenticated user's notification and UI settings.
+    ///
+    /// Full type: [`UserSettings`](super::types::UserSettings)
+    pub async fn user_settings<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::UserSettings>,
+    >(
+        &self,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::user_settings::<T>(self).await
+    }
+    /// The authenticated user's workspace-level view display preferences for a view type. Returns the user-type preferences that are not scoped to a team, project, or other entity. Null if the user has not customized the view.
+    ///
+    /// Full type: [`ViewPreferences`](super::types::ViewPreferences)
+    pub async fn user_view_preferences<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ViewPreferences>,
+    >(
+        &self,
+        view_type: ViewType,
+    ) -> Result<Option<T>, LinearError> {
+        crate::generated::queries::user_view_preferences::<T>(self, view_type).await
+    }
+    /// Webhook subscriptions in the workspace, with cursor-based pagination. Requires permission to manage the workspace API.
+    ///
+    /// Full type: [`Webhook`](super::types::Webhook)
+    pub fn webhooks<T>(&self) -> WebhooksQueryBuilder<'_, T> {
+        crate::generated::queries::webhooks(self)
+    }
+    /// Retrieves a single webhook by its identifier.
+    ///
+    /// Full type: [`Webhook`](super::types::Webhook)
+    pub async fn webhook<T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook>>(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::webhook::<T>(self, id).await
+    }
     /// Issue statuses from teams the caller can access, with cursor pagination and optional filters.
     ///
     /// Full type: [`WorkflowState`](super::types::WorkflowState)
     pub fn workflow_states<T>(&self) -> WorkflowStatesQueryBuilder<'_, T> {
         crate::generated::queries::workflow_states(self)
+    }
+    /// An issue status by UUID, including archived statuses.
+    ///
+    /// Full type: [`WorkflowState`](super::types::WorkflowState)
+    pub async fn workflow_state<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowState>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::workflow_state::<T>(self, id).await
+    }
+    /// Updates the workspace associated with your credentials. Omitted fields keep their current values. Most changes require workspace-settings permission; project and initiative reminder schedules require schedule-management permission. Some settings also depend on the workspace’s plan.
+    ///
+    /// Full type: [`Organization`](super::types::Organization)
+    pub async fn organization_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Organization>,
+    >(
+        &self,
+        input: OrganizationUpdateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::organization_update::<T>(self, input).await
+    }
+    /// Requests a deletion confirmation code for the workspace. The code is sent to the requesting user's email and must be used with the organizationDelete mutation to confirm deletion.
+    ///
+    /// Returns [`OrganizationDeletePayload`](super::types::OrganizationDeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn organization_delete_challenge(
+        &self,
+    ) -> Result<super::types::OrganizationDeletePayload, LinearError> {
+        crate::generated::mutations::organization_delete_challenge(self).await
+    }
+    /// Schedules deletion of the workspace and its data after validating the code from organizationDeleteChallenge. This does not finish the deletion during the request. Use organizationCancelDelete while cancellation is still available.
+    ///
+    /// Returns [`OrganizationDeletePayload`](super::types::OrganizationDeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn organization_delete(
+        &self,
+        input: DeleteOrganizationInput,
+    ) -> Result<super::types::OrganizationDeletePayload, LinearError> {
+        crate::generated::mutations::organization_delete(self, input).await
+    }
+    /// Cancels a scheduled workspace deletion while the deletion process still permits cancellation. Requires workspace-settings permission.
+    ///
+    /// Returns [`OrganizationCancelDeletePayload`](super::types::OrganizationCancelDeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn organization_cancel_delete(
+        &self,
+    ) -> Result<super::types::OrganizationCancelDeletePayload, LinearError> {
+        crate::generated::mutations::organization_cancel_delete(self).await
+    }
+    /// Starts a trial for the workspace on the specified plan type. The workspace must not already be on a paid plan or in an active trial.
+    ///
+    /// Returns [`OrganizationStartTrialPayload`](super::types::OrganizationStartTrialPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn organization_start_trial_for_plan(
+        &self,
+        input: OrganizationStartTrialInput,
+    ) -> Result<super::types::OrganizationStartTrialPayload, LinearError> {
+        crate::generated::mutations::organization_start_trial_for_plan(self, input).await
+    }
+    /// `DEPRECATED` Starts a trial for the workspace.
+    ///
+    /// Returns [`OrganizationStartTrialPayload`](super::types::OrganizationStartTrialPayload); `success: false` is [`LinearError::MutationFailed`].
+    #[deprecated(note = "Use organizationStartTrialForPlan")]
+    pub async fn organization_start_trial(
+        &self,
+    ) -> Result<super::types::OrganizationStartTrialPayload, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::organization_start_trial(self).await
+    }
+    /// Publishes an activity to your agent’s session and updates its lifecycle. Thoughts and actions report ongoing work; a response completes the turn unless it has the continue signal, an elicitation waits for user input, and an error records a failed turn. The session must be unarchived and owned by the authenticated app user. Use the agent app’s OAuth or workload identity token; personal API keys cannot publish agent activities.
+    ///
+    /// Full type: [`AgentActivity`](super::types::AgentActivity)
+    pub async fn agent_activity_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AgentActivity>,
+    >(
+        &self,
+        input: AgentActivityCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::agent_activity_create::<T>(self, input).await
+    }
+    /// Starts an active session for your authenticated agent app on an existing issue comment thread. Supply the UUID of an unarchived root comment; replies and threads that already have a session are rejected. The caller must have access to the issue. Use the returned session ID when publishing activities.
+    ///
+    /// Full type: [`AgentSession`](super::types::AgentSession)
+    pub async fn agent_session_create_on_comment<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AgentSession>,
+    >(
+        &self,
+        input: AgentSessionCreateOnComment,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::agent_session_create_on_comment::<T>(self, input).await
+    }
+    /// Starts an active session for your authenticated agent app and creates its comment thread on the issue. The issue must be accessible and writable. Supply its UUID or identifier, then use the returned session ID to publish progress and results with agentActivityCreate.
+    ///
+    /// Full type: [`AgentSession`](super::types::AgentSession)
+    pub async fn agent_session_create_on_issue<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AgentSession>,
+    >(
+        &self,
+        input: AgentSessionCreateOnIssue,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::agent_session_create_on_issue::<T>(self, input).await
+    }
+    /// Updates external links on a session owned by the authenticated agent app. A pending or stale session becomes active.
+    ///
+    /// Full type: [`AgentSession`](super::types::AgentSession)
+    pub async fn agent_session_update_external_url<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AgentSession>,
+    >(
+        &self,
+        input: AgentSessionUpdateExternalUrlInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::agent_session_update_external_url::<T>(self, input, id).await
+    }
+    /// Updates your agent’s session title, external links, or plan. Only the app user that owns the session can change these fields. Omitted fields remain unchanged, while each supplied plan or externalUrls list replaces that value. Updates other than a title-only change acknowledge a pending or stale session by making it active; publishing an activity still determines the next turn status.
+    ///
+    /// Full type: [`AgentSession`](super::types::AgentSession)
+    pub async fn agent_session_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AgentSession>,
+    >(
+        &self,
+        input: AgentSessionUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::agent_session_update::<T>(self, input, id).await
+    }
+    /// Creates reusable Markdown instructions for the Linear Agent, owned by the authenticated user. Omit teamId for a personal skill, or provide a team UUID to share it with that team. Creating a team skill requires permission to manage the team’s agent skills. The returned skill contains the saved instructions and display details.
+    ///
+    /// Full type: [`AgentSkill`](super::types::AgentSkill)
+    pub async fn agent_skill_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AgentSkill>,
+    >(
+        &self,
+        input: AgentSkillCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::agent_skill_create::<T>(self, input).await
+    }
+    /// Updates a skill the caller can manage. Omitted fields remain unchanged, and a supplied body replaces the full instruction text. For a team skill, the caller needs agent skill management permission; moving it also requires that permission in the destination team. Inherited copies cannot be edited directly—update their source skill instead.
+    ///
+    /// Full type: [`AgentSkill`](super::types::AgentSkill)
+    pub async fn agent_skill_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AgentSkill>,
+    >(
+        &self,
+        input: AgentSkillUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::agent_skill_update::<T>(self, input, id).await
+    }
+    /// Deletes an agent skill and its inherited copies. Inherited skills must be deleted from the team that owns the source skill.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn agent_skill_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::agent_skill_delete(self, id).await
+    }
+    /// Creates an attachment, or updates the existing attachment with the same URL on the same issue. This is useful for links and metadata managed by your integration. Use attachmentLinkURL or a service-specific link mutation when you want Linear to fetch integration metadata and apply its supported link behavior.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub async fn attachment_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    >(
+        &self,
+        input: AttachmentCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::attachment_create::<T>(self, input).await
+    }
+    /// Updates an existing attachment’s title, subtitle, metadata, or icon. title is required even when changing another field, and metadata replaces the full stored object. This mutation does not move the attachment or change its URL.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub async fn attachment_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    >(
+        &self,
+        input: AttachmentUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::attachment_update::<T>(self, input, id).await
+    }
+    /// Links a URL to an issue and, when recognized, uses the workspace’s matching integration to fetch richer details. Supported integrations can add behaviors such as status updates. If no matching integration can enrich the link, Linear creates a basic URL attachment.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_url<T>(
+        &self,
+        url: impl Into<String>,
+        issue_id: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkUrlMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_url(self, url, issue_id)
+    }
+    /// Links a GitLab merge request to an issue. Supply the merge-request URL, number, and full project path including any groups. Linear uses a matching integration when available and otherwise creates a basic URL attachment.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_git_lab_mr<T>(
+        &self,
+        issue_id: impl Into<String>,
+        url: impl Into<String>,
+        project_path_with_namespace: impl Into<String>,
+        number: f64,
+    ) -> crate::generated::mutations::AttachmentLinkGitLabMrMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_git_lab_mr(
+            self,
+            issue_id,
+            url,
+            project_path_with_namespace,
+            number,
+        )
+    }
+    /// Link a GitHub issue to a Linear issue. Uses the matching GitHub integration and sync mapping when available; may fall back to a URL attachment.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_git_hub_issue<T>(
+        &self,
+        issue_id: impl Into<String>,
+        url: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkGitHubIssueMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_git_hub_issue(self, issue_id, url)
+    }
+    /// Link a GitHub pull request to an issue. Uses the matching GitHub integration when available; may fall back to a URL attachment.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_git_hub_pr<T>(
+        &self,
+        issue_id: impl Into<String>,
+        url: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkGitHubPrMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_git_hub_pr(self, issue_id, url)
+    }
+    /// Link a Zendesk ticket to an issue. Requires a connected Zendesk integration.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_zendesk<T>(
+        &self,
+        ticket_id: impl Into<String>,
+        issue_id: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkZendeskMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_zendesk(self, ticket_id, issue_id)
+    }
+    /// Link a Discord message to an issue. Requires a connected Discord integration.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_discord<T>(
+        &self,
+        issue_id: impl Into<String>,
+        channel_id: impl Into<String>,
+        message_id: impl Into<String>,
+        url: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkDiscordMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_discord(
+            self, issue_id, channel_id, message_id, url,
+        )
+    }
+    /// Sync an existing Slack attachment with an issue comment thread and import existing replies. Requires a connected Slack integration whose bot can post in the channel; the Slack thread cannot already be synced elsewhere.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub async fn attachment_sync_to_slack<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::attachment_sync_to_slack::<T>(self, id).await
+    }
+    /// Link an existing Slack message to an issue. This creates a rich attachment using the workspace's Slack integration.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_slack<T>(
+        &self,
+        issue_id: impl Into<String>,
+        url: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkSlackMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_slack(self, issue_id, url)
+    }
+    /// Link a Front conversation to an issue. Requires a connected Front integration.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_front<T>(
+        &self,
+        conversation_id: impl Into<String>,
+        issue_id: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkFrontMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_front(self, conversation_id, issue_id)
+    }
+    /// Link an Intercom conversation to an issue. Requires a connected Intercom integration.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_intercom<T>(
+        &self,
+        conversation_id: impl Into<String>,
+        issue_id: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkIntercomMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_intercom(self, conversation_id, issue_id)
+    }
+    /// Links a Jira issue to a Linear issue. The URL selects a connected Jira site; if it identifies no connected site, Linear uses the workspace’s sole Jira integration. With multiple Jira integrations, provide a URL for the intended site.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_jira_issue<T>(
+        &self,
+        issue_id: impl Into<String>,
+        jira_issue_id: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkJiraIssueMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_jira_issue(self, issue_id, jira_issue_id)
+    }
+    /// Link a Salesforce case to an issue. Requires a connected Salesforce integration and a valid case URL.
+    ///
+    /// Full type: [`Attachment`](super::types::Attachment)
+    pub fn attachment_link_salesforce<T>(
+        &self,
+        issue_id: impl Into<String>,
+        url: impl Into<String>,
+    ) -> crate::generated::mutations::AttachmentLinkSalesforceMutationBuilder<'_, T> {
+        crate::generated::mutations::attachment_link_salesforce(self, issue_id, url)
+    }
+    /// Deletes the attachment record from its issue. This removes the link in Linear; it does not delete the external resource.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn attachment_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::attachment_delete(self, id).await
+    }
+    /// Starts email sign-in and sends a one-time token to the supplied address. Generate and retain a clientAuthCode UUID, then pass it with the emailed token to emailTokenUserAccountAuth within ten minutes. Requesting another challenge replaces the stored client binding for that email. When login challenge verification is enabled, challengeResponse is also required. Success confirms the challenge was accepted; email delivery may finish in the background.
+    ///
+    /// Returns [`EmailUserAccountAuthChallengeResponse`](super::types::EmailUserAccountAuthChallengeResponse); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn email_user_account_auth_challenge(
+        &self,
+        input: EmailUserAccountAuthChallengeInput,
+    ) -> Result<super::types::EmailUserAccountAuthChallengeResponse, LinearError> {
+        crate::generated::mutations::email_user_account_auth_challenge(self, input).await
+    }
+    /// Completes email sign-in using the emailed token and the same clientAuthCode sent with emailUserAccountAuthChallenge. Successful authentication consumes the client binding and sets a session cookie. Use the returned memberships and available or locked workspaces to continue into a workspace; the deprecated token field is not populated. An expired token or a code from a different client cannot complete this flow.
+    ///
+    /// Full type: [`AuthUser`](super::types::AuthUser)
+    pub async fn email_token_user_account_auth<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AuthUser>,
+    >(
+        &self,
+        input: TokenUserAccountAuthInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::email_token_user_account_auth::<T>(self, input).await
+    }
+    /// Completes SAML sign-in with the email and token issued by the SAML flow, then sets the authentication cookie. The response identifies workspace memberships and any workspaces that require a different sign-in method. Unlike email token sign-in, this operation does not require clientAuthCode.
+    ///
+    /// Full type: [`AuthUser`](super::types::AuthUser)
+    pub async fn saml_token_user_account_auth<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AuthUser>,
+    >(
+        &self,
+        input: TokenUserAccountAuthInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::saml_token_user_account_auth::<T>(self, input).await
+    }
+    /// Exchanges a Google OAuth code, sets the authentication cookie, and returns workspace access details. May create an account unless disallowSignup is true.
+    ///
+    /// Full type: [`AuthUser`](super::types::AuthUser)
+    pub async fn google_user_account_auth<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AuthUser>,
+    >(
+        &self,
+        input: GoogleUserAccountAuthInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::google_user_account_auth::<T>(self, input).await
+    }
+    /// Signs out the current session and clears authentication cookies. If the token has no session ID, signs out all sessions for the account.
+    ///
+    /// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+    pub fn logout(&self) -> crate::generated::mutations::LogoutMutationBuilder<'_> {
+        crate::generated::mutations::logout(self)
+    }
+    /// Revokes one sign-in session belonging to the authenticated account. Use an ID returned by authenticationSessions; it may be the current session or another device's session. Requires session JWT authentication.
+    ///
+    /// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn logout_session(
+        &self,
+        session_id: String,
+    ) -> Result<super::types::LogoutResponse, LinearError> {
+        crate::generated::mutations::logout_session(self, session_id).await
+    }
+    /// Signs out all sessions for the account, including the current session, and clears authentication cookies.
+    ///
+    /// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+    pub fn logout_all_sessions(
+        &self,
+    ) -> crate::generated::mutations::LogoutAllSessionsMutationBuilder<'_> {
+        crate::generated::mutations::logout_all_sessions(self)
+    }
+    /// Signs out every other session for the authenticated account while keeping the current session active.
+    ///
+    /// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+    pub fn logout_other_sessions(
+        &self,
+    ) -> crate::generated::mutations::LogoutOtherSessionsMutationBuilder<'_> {
+        crate::generated::mutations::logout_other_sessions(self)
     }
     /// Creates a comment on one resource, or a reply when parentId is supplied. You must be allowed to comment on that resource. For issue comments, the author is subscribed to the issue unless doNotSubscribeToIssue is true.
     ///
@@ -264,6 +1861,15 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::mutations::comment_unresolve::<T>(self, id).await
     }
+    /// Submits a message to Linear support on behalf of the authenticated user. Delivery happens after the request succeeds.
+    ///
+    /// Returns [`ContactPayload`](super::types::ContactPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn contact_create(
+        &self,
+        input: ContactCreateInput,
+    ) -> Result<super::types::ContactPayload, LinearError> {
+        crate::generated::mutations::contact_create(self, input).await
+    }
     /// Creates a project in the supplied teams. You can apply a project template to fill in defaults and create its milestones, initial issues, and initiative associations. The new project must have at least one accessible team.
     ///
     /// Full type: [`Project`](super::types::Project)
@@ -298,6 +1904,17 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::mutations::project_delete::<T>(self, id).await
     }
+    /// Archives a project.
+    ///
+    /// Full type: [`Project`](super::types::Project)
+    #[deprecated(note = "Deprecated in favor of projectDelete.")]
+    pub fn project_archive<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::ProjectArchiveMutationBuilder<'_, T> {
+        #[allow(deprecated)]
+        crate::generated::mutations::project_archive(self, id)
+    }
     /// Restores an archived or trashed project. The operation checks the project quota of each associated team before restoring it.
     ///
     /// Full type: [`Project`](super::types::Project)
@@ -309,6 +1926,358 @@ impl Client {
         id: String,
     ) -> Result<T, LinearError> {
         crate::generated::mutations::project_unarchive::<T>(self, id).await
+    }
+    /// Adds a project label while keeping the project’s other labels. The label must be available to the project; label-group and team-scoping rules still apply.
+    ///
+    /// Full type: [`Project`](super::types::Project)
+    pub async fn project_add_label<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
+    >(
+        &self,
+        label_id: String,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_add_label::<T>(self, label_id, id).await
+    }
+    /// Removes a project label while keeping the project’s other labels. The label itself is not deleted.
+    ///
+    /// Full type: [`Project`](super::types::Project)
+    pub async fn project_remove_label<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
+    >(
+        &self,
+        label_id: String,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_remove_label::<T>(self, label_id, id).await
+    }
+    /// Disables external sync on a project.
+    ///
+    /// Full type: [`Project`](super::types::Project)
+    pub async fn project_external_sync_disable<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
+    >(
+        &self,
+        sync_source: ExternalSyncService,
+        project_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_external_sync_disable::<T>(
+            self,
+            sync_source,
+            project_id,
+        )
+        .await
+    }
+    /// Creates a saved view owned by you. Choose an issue, project, initiative, or update filter and set shared if others in its scope should use it. Display settings can be saved separately with viewPreferencesCreate.
+    ///
+    /// Full type: [`CustomView`](super::types::CustomView)
+    pub async fn custom_view_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomView>,
+    >(
+        &self,
+        input: CustomViewCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::custom_view_create::<T>(self, input).await
+    }
+    /// Updates a saved view’s metadata, scope, or filter configuration. Omitted fields are unchanged. Only workspace members can change views shared with the whole workspace; editing a view used in a pinned tab also requires permission to edit that tab.
+    ///
+    /// Full type: [`CustomView`](super::types::CustomView)
+    pub async fn custom_view_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomView>,
+    >(
+        &self,
+        input: CustomViewUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::custom_view_update::<T>(self, input, id).await
+    }
+    /// Deletes a saved view without deleting the items it displayed. Only workspace members can delete views shared with the whole workspace; deleting a view used in a pinned tab also requires permission to edit that tab. Use customViewHasSubscribers to check whether other people receive notifications from the view.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn custom_view_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::custom_view_delete(self, id).await
+    }
+    /// Records customer feedback, optionally linked to an issue. Unlinked requests require Customer Signals to be enabled. You can identify the customer, add Markdown feedback, or link a source attachment. Multiple requests can be recorded for the same customer and issue.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub async fn customer_need_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomerNeed>,
+    >(
+        &self,
+        input: CustomerNeedCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_need_create::<T>(self, input).await
+    }
+    /// Creates a customer need from an existing issue attachment. If that attachment already has an archived need, the need is restored and follows the attachment’s current issue. An existing active need is not duplicated.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub async fn customer_need_create_from_attachment<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomerNeed>,
+    >(
+        &self,
+        input: CustomerNeedCreateFromAttachmentInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_need_create_from_attachment::<T>(self, input).await
+    }
+    /// Updates a customer request, including its feedback, customer, priority, or issue association. Only manually added source attachments can be replaced or removed. Use clearAttachment to remove such a source; moving the request to another issue also moves its source attachment.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub fn customer_need_update<T>(
+        &self,
+        input: CustomerNeedUpdateInput,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::CustomerNeedUpdateMutationBuilder<'_, T> {
+        crate::generated::mutations::customer_need_update(self, input, id)
+    }
+    /// Permanently deletes a customer need. By default, its associated issue or project attachment is also deleted. Set keepAttachment to true to retain that source attachment; the linked issue or project is kept.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub fn customer_need_delete(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::CustomerNeedDeleteMutationBuilder<'_> {
+        crate::generated::mutations::customer_need_delete(self, id)
+    }
+    /// Archives a customer need so it can be removed from active request lists without permanently deleting it. Use customerNeedUnarchive to restore the saved need.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub async fn customer_need_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomerNeed>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_need_archive::<T>(self, id).await
+    }
+    /// Restores an archived customer need. The need must currently be archived; its saved feedback and associations are kept.
+    ///
+    /// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+    pub async fn customer_need_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomerNeed>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_need_unarchive::<T>(self, id).await
+    }
+    /// Creates a customer when the Customers feature is available and enabled in the workspace. Business domains and external IDs must not belong to another customer, including archived customers. If no status is supplied, the first customer status by position is used.
+    ///
+    /// Full type: [`Customer`](super::types::Customer)
+    pub async fn customer_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+    >(
+        &self,
+        input: CustomerCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_create::<T>(self, input).await
+    }
+    /// Updates the supplied customer fields, leaving omitted fields unchanged. For a customer managed by an integration, only fields that are editable in Linear are applied; managed fields are ignored. The request fails if none of the supplied fields are editable.
+    ///
+    /// Full type: [`Customer`](super::types::Customer)
+    pub async fn customer_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+    >(
+        &self,
+        input: CustomerUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_update::<T>(self, input, id).await
+    }
+    /// Permanently deletes a customer, including an archived customer. Use customerMerge when you want to preserve its requests by transferring them to another customer.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn customer_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::customer_delete(self, id).await
+    }
+    /// Merges two customers by transferring all needs from the source customer to the target customer. The source customer is archived after the merge. Domains, external IDs, and metadata are combined on the target customer.
+    ///
+    /// Full type: [`Customer`](super::types::Customer)
+    pub async fn customer_merge<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+    >(
+        &self,
+        source_customer_id: String,
+        target_customer_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_merge::<T>(
+            self,
+            source_customer_id,
+            target_customer_id,
+        )
+        .await
+    }
+    /// Finds a customer using the supplied UUID, external ID, Slack channel, or domains, and updates it; otherwise creates one. A name is required when no customer matches. Unlike customerUpdate, this operation can override integration-managed fields, and a tierName can create a new customer tier.
+    ///
+    /// Full type: [`Customer`](super::types::Customer)
+    pub async fn customer_upsert<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+    >(
+        &self,
+        input: CustomerUpsertInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_upsert::<T>(self, input).await
+    }
+    /// Disconnects a customer from its configured data source integration so the integration no longer updates it. External IDs belonging to that source are cleared. Requires permission to manage workspace customer settings.
+    ///
+    /// Full type: [`Customer`](super::types::Customer)
+    pub async fn customer_unsync<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_unsync::<T>(self, id).await
+    }
+    /// Creates a workspace customer status. Requires permission to manage customer settings and rejects a name or display name already used by another active status.
+    ///
+    /// Full type: [`CustomerStatus`](super::types::CustomerStatus)
+    pub async fn customer_status_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomerStatus>,
+    >(
+        &self,
+        input: CustomerStatusCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_status_create::<T>(self, input).await
+    }
+    /// Updates a workspace customer status. Requires permission to manage customer settings. Customers using the status retain their association with it.
+    ///
+    /// Full type: [`CustomerStatus`](super::types::CustomerStatus)
+    pub async fn customer_status_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomerStatus>,
+    >(
+        &self,
+        input: CustomerStatusUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_status_update::<T>(self, input, id).await
+    }
+    /// Deletes a customer status. Cannot delete the last remaining status in a workspace, and the status must not be in use by any customers.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn customer_status_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::customer_status_delete(self, id).await
+    }
+    /// Creates a workspace customer tier. Requires permission to manage customer settings and rejects a name or display name already used by another active tier.
+    ///
+    /// Full type: [`CustomerTier`](super::types::CustomerTier)
+    pub async fn customer_tier_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomerTier>,
+    >(
+        &self,
+        input: CustomerTierCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_tier_create::<T>(self, input).await
+    }
+    /// Updates a workspace customer tier. Requires permission to manage customer settings. Customers using the tier retain their association with it.
+    ///
+    /// Full type: [`CustomerTier`](super::types::CustomerTier)
+    pub async fn customer_tier_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomerTier>,
+    >(
+        &self,
+        input: CustomerTierUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::customer_tier_update::<T>(self, input, id).await
+    }
+    /// Deletes a customer tier. The tier must not be in use by any customers.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn customer_tier_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::customer_tier_delete(self, id).await
+    }
+    /// Unsupported. This mutation always returns an error; cycles are generated from the team’s cycle settings.
+    ///
+    /// Full type: [`Cycle`](super::types::Cycle)
+    #[deprecated(note = "Cycle creation is not supported.")]
+    pub async fn cycle_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+    >(
+        &self,
+        input: CycleCreateInput,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::cycle_create::<T>(self, input).await
+    }
+    /// Updates a cycle’s name, description, or schedule and returns the resulting cycle. Date changes can shorten adjacent cycles to prevent overlap. You cannot change an active cycle’s start or a completed cycle’s dates, or edit inherited cycles directly. Requires permission to manage the team.
+    ///
+    /// Full type: [`Cycle`](super::types::Cycle)
+    pub async fn cycle_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+    >(
+        &self,
+        input: CycleUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::cycle_update::<T>(self, input, id).await
+    }
+    /// Archives a cycle and removes its current issues from it. The issues themselves are not archived. An inherited cycle must be managed through its parent team. Requires permission to manage the team.
+    ///
+    /// Full type: [`Cycle`](super::types::Cycle)
+    pub async fn cycle_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::cycle_archive::<T>(self, id).await
+    }
+    /// Shifts an upcoming cycle and every later cycle in the team by the same number of days. Local times are preserved in the team’s time zone, and the team’s cycle start day is updated. Use this when moving the schedule as a whole; it requires permission to manage the team.
+    ///
+    /// Full type: [`Cycle`](super::types::Cycle)
+    pub async fn cycle_shift_all<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+    >(
+        &self,
+        input: CycleShiftAllInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::cycle_shift_all::<T>(self, input).await
+    }
+    /// Starts the upcoming cycle as of midnight today. Completes the previous cycle if it has not yet ended. Only the next upcoming (not yet started) cycle for the team can be started. Requires permission to manage the team.
+    ///
+    /// Full type: [`Cycle`](super::types::Cycle)
+    pub async fn cycle_start_upcoming_cycle_today<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::cycle_start_upcoming_cycle_today::<T>(self, id).await
     }
     /// Creates a document in a project, issue, or release, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
     ///
@@ -335,6 +2304,16 @@ impl Client {
     ) -> Result<T, LinearError> {
         crate::generated::mutations::document_update::<T>(self, input, id).await
     }
+    /// `Internal` Changes what people outside a document's teams can do with a document in a public team or in a project with a public team: edit, comment, or view. It can't be above the document's general access. Only the owner of the document, an owner of one of its teams, or a workspace admin can change it. Comment and view need an owner who can access the document.
+    ///
+    /// Full type: [`Document`](super::types::Document)
+    pub fn document_update_workspace_access<T>(
+        &self,
+        workspace_access: impl Into<String>,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::DocumentUpdateWorkspaceAccessMutationBuilder<'_, T> {
+        crate::generated::mutations::document_update_workspace_access(self, workspace_access, id)
+    }
     /// Moves a document to the trash and archives it, including the sub-documents covered by its archive cascade. It is not permanently removed by this mutation. You must be allowed to manage the document; use documentUnarchive to restore it.
     ///
     /// Full type: [`Document`](super::types::Document)
@@ -343,6 +2322,180 @@ impl Client {
         id: impl Into<String>,
     ) -> crate::generated::mutations::DocumentDeleteMutationBuilder<'_, T> {
         crate::generated::mutations::document_delete(self, id)
+    }
+    /// Restores a trashed document and its eligible sub-documents. You must be allowed to manage the restored documents. If the containing resource is archived, restore that resource first.
+    ///
+    /// Full type: [`Document`](super::types::Document)
+    pub async fn document_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Document>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::document_unarchive::<T>(self, id).await
+    }
+    /// Creates an address that accepts email for one team or issue template. For team and template types, an existing active address for that destination is returned instead of creating another. Use the returned emailAddress as the forwarding destination in your mail provider. Asks creation requires the appropriate plan and integration management permission; team and template addresses require permission to manage their destination. Form templates cannot be used for template intake.
+    ///
+    /// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+    pub async fn email_intake_address_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::EmailIntakeAddress>,
+    >(
+        &self,
+        input: EmailIntakeAddressCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::email_intake_address_create::<T>(self, input).await
+    }
+    /// Generates a new email address for an existing team or template intake configuration. The old address no longer routes incoming mail, so update any forwarding rules or places where you published it. The intake record and its settings are retained. Asks and Asks web addresses do not support rotation through this mutation.
+    ///
+    /// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+    pub async fn email_intake_address_rotate<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::EmailIntakeAddress>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::email_intake_address_rotate::<T>(self, id).await
+    }
+    /// Updates an existing email intake address.
+    ///
+    /// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+    pub async fn email_intake_address_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::EmailIntakeAddress>,
+    >(
+        &self,
+        input: EmailIntakeAddressUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::email_intake_address_update::<T>(self, input, id).await
+    }
+    /// Requests a check of the intake address’s custom sending domain after you update its DNS records. The check runs asynchronously: success means a check was requested, not that the domain passed verification. Query sesDomainIdentity.canSendFromCustomDomain and dnsRecords for the result. Returns success=false when no custom domain is configured or the domain is already fully verified.
+    ///
+    /// Returns [`EmailIntakeAddressRefreshSesDomainStatusPayload`](super::types::EmailIntakeAddressRefreshSesDomainStatusPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn email_intake_address_refresh_ses_domain_status(
+        &self,
+        id: String,
+    ) -> Result<super::types::EmailIntakeAddressRefreshSesDomainStatusPayload, LinearError> {
+        crate::generated::mutations::email_intake_address_refresh_ses_domain_status(self, id).await
+    }
+    /// Deletes an email intake address object.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn email_intake_address_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::email_intake_address_delete(self, id).await
+    }
+    /// Unsubscribes a user from the selected email category using the user ID and token from a Linear email. No sign-in is required because the token authorizes the change. An invalid token returns success=false; other email categories and notification channels are unchanged.
+    ///
+    /// Returns [`EmailUnsubscribePayload`](super::types::EmailUnsubscribePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn email_unsubscribe(
+        &self,
+        input: EmailUnsubscribeInput,
+    ) -> Result<super::types::EmailUnsubscribePayload, LinearError> {
+        crate::generated::mutations::email_unsubscribe(self, input).await
+    }
+    /// Creates a custom emoji from an image already uploaded to Linear. Its name must be unique in the workspace. The current user is recorded as the creator, and the source is user.
+    ///
+    /// Full type: [`Emoji`](super::types::Emoji)
+    pub async fn emoji_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Emoji>,
+    >(
+        &self,
+        input: EmojiCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::emoji_create::<T>(self, input).await
+    }
+    /// Deletes an emoji.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn emoji_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::emoji_delete(self, id).await
+    }
+    /// Adds an external resource to an initiative, project, or release the caller can access and write to. Provide exactly one parent, a destination URL, and the label to show in Linear. Omit sortOrder to place the link last among the parent’s resources. This stores a reference to the URL; it does not upload or copy the destination content.
+    ///
+    /// Full type: [`EntityExternalLink`](super::types::EntityExternalLink)
+    pub async fn entity_external_link_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::EntityExternalLink>,
+    >(
+        &self,
+        input: EntityExternalLinkCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::entity_external_link_create::<T>(self, input).await
+    }
+    /// Changes an unarchived resource link’s URL, display label, or position within its parent’s resources. Omitted fields remain unchanged, and the parent cannot be changed. The link must be writable and within the caller’s permitted scope.
+    ///
+    /// Full type: [`EntityExternalLink`](super::types::EntityExternalLink)
+    pub async fn entity_external_link_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::EntityExternalLink>,
+    >(
+        &self,
+        input: EntityExternalLinkUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::entity_external_link_update::<T>(self, input, id).await
+    }
+    /// Removes a resource link from Linear and clears any team pins that refer to it. The external URL’s content is unchanged. The caller must have access to the link’s parent scope; archived links can also be deleted.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn entity_external_link_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::entity_external_link_delete(self, id).await
+    }
+    /// Submits an anonymous $pageview or $pageleave analytics event, with optional properties and session correlation. Unsupported event names return success=false. A successful response means tracking accepted the event, not that analytics delivery has completed. Limited to 30 requests per hour.
+    ///
+    /// Returns [`EventTrackingPayload`](super::types::EventTrackingPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn track_anonymous_event(
+        &self,
+        input: EventTrackingInput,
+    ) -> Result<super::types::EventTrackingPayload, LinearError> {
+        crate::generated::mutations::track_anonymous_event(self, input).await
+    }
+    /// Creates a sidebar favorite for the authenticated user. If it already exists, updates its position and supplied folder instead.
+    ///
+    /// Full type: [`Favorite`](super::types::Favorite)
+    pub async fn favorite_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Favorite>,
+    >(
+        &self,
+        input: FavoriteCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::favorite_create::<T>(self, input).await
+    }
+    /// Changes the position, parent folder, or name of one of your favorites. Omitted fields stay unchanged. The target entity cannot be changed, and predefined live folders cannot be renamed.
+    ///
+    /// Full type: [`Favorite`](super::types::Favorite)
+    pub async fn favorite_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Favorite>,
+    >(
+        &self,
+        input: FavoriteUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::favorite_update::<T>(self, input, id).await
+    }
+    /// Removes a favorite from your sidebar. Deleting a custom folder also removes the favorites inside it; the bookmarked entities are unaffected. The mutation succeeds if the favorite no longer exists.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn favorite_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::favorite_delete(self, id).await
     }
     /// Prepares a file upload and returns a signed destination. Upload the raw bytes with HTTP PUT to uploadFile.uploadUrl, using its headers and the supplied Content-Type; start the request within one minute and send exactly size bytes. Once the PUT succeeds, reference uploadFile.assetUrl in an issue description, comment, or attachment. This mutation does not create that reference for you. Workspace file-type restrictions and plan upload limits apply.
     ///
@@ -355,6 +2508,17 @@ impl Client {
     ) -> crate::generated::mutations::FileUploadMutationBuilder<'_, T> {
         crate::generated::mutations::file_upload(self, size, content_type, filename)
     }
+    /// Prepares a file in Linear’s import storage. Upload the raw bytes with HTTP PUT to the returned uploadUrl, using all returned headers and the matching Content-Type. The upload must start within one minute and contain exactly the declared number of bytes. Success prepares the destination; it does not upload the bytes or start an import.
+    ///
+    /// Full type: [`UploadFile`](super::types::UploadFile)
+    pub fn import_file_upload<T>(
+        &self,
+        size: i64,
+        content_type: impl Into<String>,
+        filename: impl Into<String>,
+    ) -> crate::generated::mutations::ImportFileUploadMutationBuilder<'_, T> {
+        crate::generated::mutations::import_file_upload(self, size, content_type, filename)
+    }
     /// Copies an image from an external URL into Linear’s private upload storage. The URL must let Linear download the image directly; an HTML page containing the image is not accepted. On success, the returned URL refers to the copied image and can be used in Linear content. Unlike fileUpload, this mutation performs the download and upload for you.
     ///
     /// Returns [`ImageUploadFromUrlPayload`](super::types::ImageUploadFromUrlPayload); `success: false` is [`LinearError::MutationFailed`].
@@ -363,6 +2527,1060 @@ impl Client {
         url: String,
     ) -> Result<super::types::ImageUploadFromUrlPayload, LinearError> {
         crate::generated::mutations::image_upload_from_url(self, url).await
+    }
+    /// Permanently delete an uploaded file by asset URL. This should be used as a last resort and will break comments and documents that reference the asset.
+    ///
+    /// Returns [`FileUploadDeletePayload`](super::types::FileUploadDeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn file_upload_dangerously_delete(
+        &self,
+        asset_url: String,
+    ) -> Result<super::types::FileUploadDeletePayload, LinearError> {
+        crate::generated::mutations::file_upload_dangerously_delete(self, asset_url).await
+    }
+    /// Creates a rule that maps a Git event to an issue status for a team. Requires permission to manage that team. Rules cannot be created for retired teams.
+    ///
+    /// Full type: [`GitAutomationState`](super::types::GitAutomationState)
+    pub async fn git_automation_state_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::GitAutomationState>,
+    >(
+        &self,
+        input: GitAutomationStateCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::git_automation_state_create::<T>(self, input).await
+    }
+    /// Updates the status, branch scope, or event of an existing rule. Requires permission to manage its team, and the team must not be retired. Omitted fields keep their values.
+    ///
+    /// Full type: [`GitAutomationState`](super::types::GitAutomationState)
+    pub async fn git_automation_state_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::GitAutomationState>,
+    >(
+        &self,
+        input: GitAutomationStateUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::git_automation_state_update::<T>(self, input, id).await
+    }
+    /// Permanently deletes a Git automation rule. Requires permission to manage its team. Removing a branch-specific rule allows the team’s default for that event to apply again.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn git_automation_state_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::git_automation_state_delete(self, id).await
+    }
+    /// Creates a team’s target-branch pattern for Git automation. Add automation rules that reference the returned definition to choose the status changes. Requires team-management permission and an active, non-retired team.
+    ///
+    /// Full type: [`GitAutomationTargetBranch`](super::types::GitAutomationTargetBranch)
+    pub async fn git_automation_target_branch_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<
+                FullType = super::types::GitAutomationTargetBranch,
+            >,
+    >(
+        &self,
+        input: GitAutomationTargetBranchCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::git_automation_target_branch_create::<T>(self, input).await
+    }
+    /// Changes the pattern or matching mode used by every automation rule linked to this definition. Omitted fields stay unchanged. Requires team-management permission; definitions in retired teams cannot be updated.
+    ///
+    /// Full type: [`GitAutomationTargetBranch`](super::types::GitAutomationTargetBranch)
+    pub async fn git_automation_target_branch_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<
+                FullType = super::types::GitAutomationTargetBranch,
+            >,
+    >(
+        &self,
+        input: GitAutomationTargetBranchUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::git_automation_target_branch_update::<T>(self, input, id).await
+    }
+    /// Deletes a target-branch definition and its associated automation rules. Future matching events use any remaining applicable rules, including team defaults. Requires team-management permission.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn git_automation_target_branch_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::git_automation_target_branch_delete(self, id).await
+    }
+    /// Creates an initiative in a workspace where initiatives are enabled. You can assign an owner and lead team at creation. Add projects separately with initiativeToProjectCreate, and build a hierarchy with initiativeRelationCreate.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub async fn initiative_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+    >(
+        &self,
+        input: InitiativeCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_create::<T>(self, input).await
+    }
+    /// Updates the supplied fields of an initiative you can access. Omitted fields keep their current values. Changing the lead team can change who can see the initiative, and the owner must be able to access the new team.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub async fn initiative_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+    >(
+        &self,
+        input: InitiativeUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_update::<T>(self, input, id).await
+    }
+    /// Archives an initiative.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub async fn initiative_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_archive::<T>(self, id).await
+    }
+    /// Restores an archived or trashed initiative. This makes the existing initiative available again with its saved properties and associations.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub async fn initiative_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_unarchive::<T>(self, id).await
+    }
+    /// Moves an initiative to the trash instead of immediately deleting it permanently. You can restore it with initiativeUnarchive while it remains available.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn initiative_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::initiative_delete(self, id).await
+    }
+    /// Adds an initiative label while keeping the other labels. Label groups themselves cannot be applied, and the group’s selection rules still apply.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub async fn initiative_add_label<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+    >(
+        &self,
+        label_id: String,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_add_label::<T>(self, label_id, id).await
+    }
+    /// Removes a label from the initiative while keeping its other labels. The label itself is not deleted.
+    ///
+    /// Full type: [`Initiative`](super::types::Initiative)
+    pub async fn initiative_remove_label<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+    >(
+        &self,
+        label_id: String,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_remove_label::<T>(self, label_id, id).await
+    }
+    /// Creates a workspace label or label group for initiatives. Requires workspace label-management permission. Use parentId to place a label in a group.
+    ///
+    /// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+    pub async fn initiative_label_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeLabel>,
+    >(
+        &self,
+        input: InitiativeLabelCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_label_create::<T>(self, input).await
+    }
+    /// Changes the supplied label fields. Omitted fields stay unchanged. Requires workspace label-management permission.
+    ///
+    /// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+    pub async fn initiative_label_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeLabel>,
+    >(
+        &self,
+        input: InitiativeLabelUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_label_update::<T>(self, input, id).await
+    }
+    /// Deletes an initiative label and its children, removing their assignments from initiatives.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn initiative_label_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::initiative_label_delete(self, id).await
+    }
+    /// Retires an initiative label. Retired labels remain on existing initiatives but cannot be applied to new ones.
+    ///
+    /// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+    pub async fn initiative_label_retire<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeLabel>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_label_retire::<T>(self, id).await
+    }
+    /// Restores a previously retired initiative label, making it available for use on new initiatives.
+    ///
+    /// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+    pub async fn initiative_label_restore<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeLabel>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_label_restore::<T>(self, id).await
+    }
+    /// Adds a child initiative to a parent. Both must be accessible and unarchived, and the workspace must support sub-initiatives. When the new parent overlaps the child’s existing hierarchy, the overlapping parent links are removed as part of the move. Cycles and excessive nesting are rejected.
+    ///
+    /// Full type: [`InitiativeRelation`](super::types::InitiativeRelation)
+    pub async fn initiative_relation_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeRelation>,
+    >(
+        &self,
+        input: InitiativeRelationCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_relation_create::<T>(self, input).await
+    }
+    /// Changes a child initiative’s ordering within its parent. The relation’s endpoints remain unchanged. Both initiatives must be visible to you.
+    ///
+    /// Full type: [`InitiativeRelation`](super::types::InitiativeRelation)
+    pub async fn initiative_relation_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeRelation>,
+    >(
+        &self,
+        input: InitiativeRelationUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_relation_update::<T>(self, input, id).await
+    }
+    /// Removes a parent-child link without deleting either initiative. Deleting a link that no longer exists succeeds without making changes; an existing link still requires access to both initiatives.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn initiative_relation_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::initiative_relation_delete(self, id).await
+    }
+    /// Links an accessible, active project to an accessible, active initiative. Neither may be read-only. The link is rejected if the project is already in that initiative or one of its ancestors or descendants. App users need initiative:write scope.
+    ///
+    /// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+    pub async fn initiative_to_project_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeToProject>,
+    >(
+        &self,
+        input: InitiativeToProjectCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_to_project_create::<T>(self, input).await
+    }
+    /// Changes the project’s sort order within the initiative. The initiative and project endpoints cannot be changed through this mutation.
+    ///
+    /// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+    pub async fn initiative_to_project_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeToProject>,
+    >(
+        &self,
+        input: InitiativeToProjectUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_to_project_update::<T>(self, input, id).await
+    }
+    /// Removes an active project-to-initiative link without deleting either entity. Requires access to the association; app users need initiative:write scope.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn initiative_to_project_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::initiative_to_project_delete(self, id).await
+    }
+    /// Publishes an update, records the current user as author, captures the initiative’s projects, and refreshes its health. Provide the written message in input.body.
+    ///
+    /// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+    pub async fn initiative_update_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeUpdate>,
+    >(
+        &self,
+        input: InitiativeUpdateCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_update_create::<T>(self, input).await
+    }
+    /// Edits an update’s message or health. You must be the author or have permission to manage workspace entities. Editing the latest update while it is less than one hour old also refreshes its project snapshots.
+    ///
+    /// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+    pub async fn initiative_update_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeUpdate>,
+    >(
+        &self,
+        input: InitiativeUpdateUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_update_update::<T>(self, input, id).await
+    }
+    /// Archives an update and recalculates the initiative’s health from the remaining updates. You must be the author or have permission to manage workspace entities. Use initiativeUpdateUnarchive to restore it.
+    ///
+    /// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+    pub async fn initiative_update_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeUpdate>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_update_archive::<T>(self, id).await
+    }
+    /// Create a notification to remind a user about an initiative update.
+    ///
+    /// Returns [`InitiativeUpdateReminderPayload`](super::types::InitiativeUpdateReminderPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub fn create_initiative_update_reminder(
+        &self,
+        initiative_id: impl Into<String>,
+    ) -> crate::generated::mutations::CreateInitiativeUpdateReminderMutationBuilder<'_> {
+        crate::generated::mutations::create_initiative_update_reminder(self, initiative_id)
+    }
+    /// Restores an archived update and recalculates the initiative’s health. You must be the author or have permission to manage workspace entities.
+    ///
+    /// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+    pub async fn initiative_update_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeUpdate>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::initiative_update_unarchive::<T>(self, id).await
+    }
+    /// Records interest in an integration that is not currently available. No authentication is required, and this does not create an integration or start an installation. Success means the request was accepted for analytics; it does not promise that the integration will be built.
+    ///
+    /// Returns [`IntegrationRequestPayload`](super::types::IntegrationRequestPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn integration_request(
+        &self,
+        input: IntegrationRequestInput,
+    ) -> Result<super::types::IntegrationRequestPayload, LinearError> {
+        crate::generated::mutations::integration_request(self, input).await
+    }
+    /// Creates the workspace's GitHub commit integration and returns its webhook secret. Use the secret when configuring the webhook in GitHub; creating this record alone does not configure GitHub to send events.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_github_commit_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_github_commit_create::<T>(self).await
+    }
+    /// Connects a GitHub App installation to the workspace using its installation ID and OAuth grant. If replacing a connection would make repositories used by GitHub Issues sync inaccessible, the call stops and returns gitHub.lostRepositoryNames. Review that list, then repeat with confirmReplace set to true to accept the change. GitHub Enterprise Cloud connections require the corresponding workspace plan feature.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_github_connect<T>(
+        &self,
+        code: impl Into<String>,
+        installation_id: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationGithubConnectMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_github_connect(self, code, installation_id)
+    }
+    /// Removes repository code access from a GitHub connection. Check action in the response: Done means the change is complete, while InstallBasicApp means you need to finish installing the basic GitHub App before setup is complete.
+    ///
+    /// Returns [`IntegrationGithubRemoveCodeAccessPayload`](super::types::IntegrationGithubRemoveCodeAccessPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn integration_github_remove_code_access(
+        &self,
+        integration_id: String,
+    ) -> Result<super::types::IntegrationGithubRemoveCodeAccessPayload, LinearError> {
+        crate::generated::mutations::integration_github_remove_code_access(self, integration_id)
+            .await
+    }
+    /// Connects the GitHub Import App installation authorized by the supplied OAuth code. This creates the connection used to discover repositories for import; it does not import issues by itself.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_github_import_connect<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        code: String,
+        installation_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_github_import_connect::<T>(
+            self,
+            code,
+            installation_id,
+        )
+        .await
+    }
+    /// Queues a refresh of repositories and labels available to a GitHub import integration. Success confirms scheduling.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_github_import_refresh<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_github_import_refresh::<T>(self, id).await
+    }
+    /// Starts a GitHub Enterprise Server connection for a GitHub organization or personal account. Open setupUrl to register the app, configure it with webhookSecret, then use installUrl to install it. Call verifyGitHubEnterpriseServerInstallation to check that the app has connected. Success here means the setup record was saved, not that installation is complete. An archived connection for the same organization is reused.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_git_hub_enterprise_server_connect<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        organization_name: String,
+        github_url: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_git_hub_enterprise_server_connect::<T>(
+            self,
+            organization_name,
+            github_url,
+        )
+        .await
+    }
+    /// Connects a GitLab instance after checking its access token. Configure the GitLab webhook with the returned webhookSecret after a successful response. Only one GitLab connection is allowed per workspace. Token or connectivity failures return success=false and diagnostic error fields instead of creating a connection.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_gitlab_connect<T>(
+        &self,
+        access_token: impl Into<String>,
+        gitlab_url: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationGitlabConnectMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_gitlab_connect(self, access_token, gitlab_url)
+    }
+    /// Replaces a GitLab integration's access token after validating the replacement against its existing host and validation project. The connection and webhook stay in place. Supply readonly and expiresAt when the instance cannot report that token information.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_gitlab_update_token<T>(
+        &self,
+        access_token: impl Into<String>,
+        integration_id: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationGitlabUpdateTokenMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_gitlab_update_token(
+            self,
+            access_token,
+            integration_id,
+        )
+    }
+    /// Enables or disables automatic self-rotation of the GitLab token.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_gitlab_update_rotation_settings<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        enabled: bool,
+        integration_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_gitlab_update_rotation_settings::<T>(
+            self,
+            enabled,
+            integration_id,
+        )
+        .await
+    }
+    /// Rotates the GitLab token, revoking the previous token and saving its replacement.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_gitlab_rotate<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        integration_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_gitlab_rotate::<T>(self, integration_id).await
+    }
+    /// Tests the stored access token against a self-hosted GitLab instance, using the validation project when one is configured. A successful check clears the connection's authentication and transient failure state. On failure, inspect success and the error fields for provider or proxy diagnostics. This mutation does not support the GitLab.com OAuth connection.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_gitlab_test_connection<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        integration_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_gitlab_test_connection::<T>(self, integration_id)
+            .await
+    }
+    /// Registers an export key for Airbyte. Requires integration-creation and export permissions and a plan with data export. The key can read private-team data.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn airbyte_integration_connect<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        input: AirbyteConfigurationInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::airbyte_integration_connect::<T>(self, input).await
+    }
+    /// Links your Jira account to an existing workspace Jira integration. Supply either the OAuth authorization code for Jira Cloud or a personal access token for Jira Server. When the workspace has more than one possible Jira connection, supply workspaceIntegrationId to choose which one to link.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_jira_personal<T>(
+        &self,
+    ) -> crate::generated::mutations::IntegrationJiraPersonalMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_jira_personal(self)
+    }
+    /// Links your GitHub account using an OAuth code from Linear's GitHub App authorization flow. codeAccess selects the app with repository code access and defaults to false. This is a personal account connection; connecting a workspace's GitHub App installation uses integrationGithubConnect.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_git_hub_personal<T>(
+        &self,
+        code: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationGitHubPersonalMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_git_hub_personal(self, code)
+    }
+    /// Connects an Intercom workspace using an OAuth code and the redirect URI used during authorization. The workspace needs access to the support integration plan feature. Reconnecting the same Intercom workspace refreshes credentials and keeps its settings; disconnect first to switch to a different Intercom workspace. An Intercom workspace cannot be connected to another Linear workspace at the same time.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_intercom<T>(
+        &self,
+        redirect_uri: impl Into<String>,
+        code: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationIntercomMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_intercom(self, redirect_uri, code)
+    }
+    /// Uninstalls the Intercom connection and removes its Linear record. It also completes local cleanup when access was already revoked in Intercom. Calling this after the Linear connection has been removed returns an error.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_intercom_delete<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_intercom_delete::<T>(self).await
+    }
+    /// `DEPRECATED` Updates settings on the Intercom integration.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    #[deprecated(note = "Manage Intercom integration settings in Linear workspace settings.")]
+    pub async fn integration_intercom_settings_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        input: IntercomSettingsInput,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::integration_intercom_settings_update::<T>(self, input).await
+    }
+    /// Connects a Discord server using the OAuth code and redirect URI from its authorization flow, and links the authorizing Discord user to your Linear account. A Linear workspace can have one Discord connection, and the Discord server cannot already belong to another Linear workspace's connection.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_discord<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_discord::<T>(self, redirect_uri, code).await
+    }
+    /// Connects a Slack workspace to the main Linear Slack app using an OAuth grant. Reconnecting an archived connection restores it with fresh credentials. Connecting multiple Slack workspaces requires the corresponding plan feature; the same Slack workspace cannot have two active connections or belong to another Linear workspace's connection.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_slack<T>(
+        &self,
+        redirect_uri: impl Into<String>,
+        code: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationSlackMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_slack(self, redirect_uri, code)
+    }
+    /// Connects a Slack workspace to the Linear Asks app for issue intake. Requires a workspace plan with Asks access. An archived connection to the same Slack workspace is restored with fresh credentials. Multiple Slack workspaces require the corresponding plan feature, and each Slack workspace can be connected to Asks in only one Linear workspace.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_slack_asks<T>(
+        &self,
+        redirect_uri: impl Into<String>,
+        code: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationSlackAsksMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_slack_asks(self, redirect_uri, code)
+    }
+    /// Fetches the current Slack workspace name and updates the name stored on an active Slack or Asks integration. This refreshes Linear's display name; it does not rename the workspace in Slack. A valid integration token is required.
+    ///
+    /// Returns [`IntegrationSlackWorkspaceNamePayload`](super::types::IntegrationSlackWorkspaceNamePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn integration_slack_or_asks_update_slack_team_name(
+        &self,
+        integration_id: String,
+    ) -> Result<super::types::IntegrationSlackWorkspaceNamePayload, LinearError> {
+        crate::generated::mutations::integration_slack_or_asks_update_slack_team_name(
+            self,
+            integration_id,
+        )
+        .await
+    }
+    /// Links your Slack account for personal notifications and opens a direct message with the Linear app. The Slack workspace must already have a Slack or Asks connection. You can have one active personal Slack connection, and the same Slack account cannot be linked to another user in this Linear workspace. An archived connection owned by you can be restored.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_slack_personal<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_slack_personal::<T>(self, redirect_uri, code).await
+    }
+    /// Connects the public or private Slack channel selected during OAuth to an existing Asks integration. The channel must be in that integration's Slack workspace and must not already be connected. Individual channel connections require full Asks access and permission to manage Asks settings. Check addBot after success and invite the bot manually when true. Direct messages work with Asks without this setup.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_asks_connect_channel<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_asks_connect_channel::<T>(self, redirect_uri, code)
+            .await
+    }
+    /// Connects the Slack channel selected during OAuth to a Linear team and creates its default notification settings if needed. Requires permission to manage the team, and each team can have one such connection. Direct messages are not supported. Check addBot and the nudge fields in the response for any remaining Slack setup.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_slack_post<T>(
+        &self,
+        redirect_uri: impl Into<String>,
+        team_id: impl Into<String>,
+        code: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationSlackPostMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_slack_post(self, redirect_uri, team_id, code)
+    }
+    /// Connects the Slack channel selected during OAuth to a project you can access. Choose notifications for project notifications or updates for project updates; each service can have one connection per project. The call also links the channel to the project and creates default notification settings if needed. Check the response for remaining bot or workspace setup.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_slack_project_post<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        service: String,
+        redirect_uri: String,
+        project_id: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_slack_project_post::<T>(
+            self,
+            service,
+            redirect_uri,
+            project_id,
+            code,
+        )
+        .await
+    }
+    /// Connects the Slack channel selected during OAuth to a custom view and creates default notification settings if needed. You must be able to edit the view, and the view cannot already have this type of Slack connection. Check the response for remaining bot or workspace setup.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_slack_custom_view_notifications<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        custom_view_id: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_slack_custom_view_notifications::<T>(
+            self,
+            redirect_uri,
+            custom_view_id,
+            code,
+        )
+        .await
+    }
+    /// Links a customer to a public or private Slack channel in a connected Asks workspace. Both the customer and channel must be unlinked.
+    ///
+    /// Returns [`SuccessPayload`](super::types::SuccessPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn integration_slack_customer_channel_link(
+        &self,
+        redirect_uri: String,
+        customer_id: String,
+        code: String,
+    ) -> Result<super::types::SuccessPayload, LinearError> {
+        crate::generated::mutations::integration_slack_customer_channel_link(
+            self,
+            redirect_uri,
+            customer_id,
+            code,
+        )
+        .await
+    }
+    /// Connects the Slack channel selected during OAuth to receive project updates from across the workspace. Requires integration-management permission. Check addBot and the nudge fields in the response for any remaining Slack setup.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_slack_org_project_updates_post<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_slack_org_project_updates_post::<T>(
+            self,
+            redirect_uri,
+            code,
+        )
+        .await
+    }
+    /// Queues an import of custom emoji from Slack using the OAuth grant. Success confirms scheduling.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_slack_import_emojis<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_slack_import_emojis::<T>(self, redirect_uri, code)
+            .await
+    }
+    /// Connects Figma using an OAuth authorization code and its redirect URI, storing the credentials needed for the workspace integration. The workspace cannot already have an active Figma connection.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_figma<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_figma::<T>(self, redirect_uri, code).await
+    }
+    /// Connects Gong using an OAuth authorization code and its redirect URI. Requires the workspace's Gong integration plan feature and integration-creation permission. The workspace cannot already have an active Gong connection.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_gong<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_gong::<T>(self, redirect_uri, code).await
+    }
+    /// Connects the Microsoft tenant identified by the OAuth grant to this Linear workspace. An archived connection to the same tenant is restored. Multiple tenants require the corresponding plan feature, and a tenant cannot be actively connected to another Linear workspace. Personal Microsoft accounts are linked separately with integrationMicrosoftPersonalConnect.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_microsoft_teams<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_microsoft_teams::<T>(self, redirect_uri, code)
+            .await
+    }
+    /// Links your Microsoft account to Linear. Its tenant must already be connected through a workspace Microsoft Teams integration. Reconnecting the same account refreshes credentials when the existing personal connection has an authentication error; otherwise, disconnect the existing personal connection before linking another account.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_microsoft_personal_connect<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_microsoft_personal_connect::<T>(
+            self,
+            redirect_uri,
+            code,
+        )
+        .await
+    }
+    /// Connects Google Sheets using an OAuth grant that includes both access and refresh tokens. The workspace can have one active Google Sheets connection. This call saves the connection; use refreshGoogleSheetsData to request an export refresh.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_google_sheets<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_google_sheets::<T>(self, code).await
+    }
+    /// Queues a Google Sheets export refresh. Success confirms scheduling; the returned integration may still contain the previous export state.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn refresh_google_sheets_data<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::RefreshGoogleSheetsDataMutationBuilder<'_, T> {
+        crate::generated::mutations::refresh_google_sheets_data(self, id)
+    }
+    /// Connects a Sentry installation by exchanging its grant code and confirming installation with Sentry. The workspace can have one active Sentry connection. The new connection initially enables completing linked Linear issues when Sentry issues are resolved and reopening them when Sentry issues are unresolved.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_sentry_connect<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        code: String,
+        installation_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_sentry_connect::<T>(self, code, installation_id)
+            .await
+    }
+    /// Connects Front using an OAuth grant. Requires the workspace's support integration plan feature and no existing Front connection. New connections initially reopen linked Front conversations when a Linear issue is completed or canceled; comments do not trigger reopening by default.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_front<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_front::<T>(self, redirect_uri, code).await
+    }
+    /// Connects Zendesk using an OAuth grant and creates or selects the user that authors internal notes. Requires the workspace's support integration plan feature. Reconnecting the same subdomain refreshes credentials and keeps existing settings; an archived connection is restored. Disconnect the current integration before switching to a different Zendesk subdomain.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub fn integration_zendesk<T>(
+        &self,
+        subdomain: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationZendeskMutationBuilder<'_, T> {
+        crate::generated::mutations::integration_zendesk(self, subdomain)
+    }
+    /// Enables Loom integration for the workspace.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    #[deprecated(note = "Not available.")]
+    pub async fn integration_loom<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::integration_loom::<T>(self).await
+    }
+    /// Connects Salesforce using an OAuth grant and verifies that the authorizing user can access the Linear managed package, including its required license. Requires the workspace's enterprise integration plan feature. Reconnecting an active connection to the same subdomain refreshes credentials while keeping settings and templates; restoring an archived connection runs setup again. Disconnect first to switch to a different Salesforce subdomain.
+    ///
+    /// Full type: [`Integration`](super::types::Integration)
+    pub async fn integration_salesforce<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    >(
+        &self,
+        code: String,
+        subdomain: String,
+        redirect_uri: String,
+        code_verifier: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_salesforce::<T>(
+            self,
+            code,
+            subdomain,
+            redirect_uri,
+            code_verifier,
+        )
+        .await
+    }
+    /// Disconnects an integration that supports deletion and removes its connection record. You can remove your own personal connection; workspace connections require integration-creation permission, and team, project, or view connections follow the permissions for that resource. Some services finish external cleanup in the background, so success does not guarantee that cleanup has finished. Services that retain a record for reconnecting must use integrationArchive instead.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub fn integration_delete(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::IntegrationDeleteMutationBuilder<'_> {
+        crate::generated::mutations::integration_delete(self, id)
+    }
+    /// Disconnects an integration that supports archiving while retaining its record for a later reconnect. You can archive your own personal connection; workspace connections generally require integration-creation permission. GitHub installation removal and Jira webhook cleanup run in the background, so a successful response can precede the completed disconnection. Services that do not support archiving must use integrationDelete instead.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn integration_archive(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::integration_archive(self, id).await
+    }
+    /// Makes an issue template available through Slack Asks, Slack, Intercom, Zendesk, or Salesforce. Slack Asks requires permission to manage Asks, a connected intake destination, and a team template; linking the template enables triage for that team. Other supported integrations require integration-management permission and accept up to ten templates. Private-team templates are supported only by Slack Asks.
+    ///
+    /// Full type: [`IntegrationTemplate`](super::types::IntegrationTemplate)
+    pub async fn integration_template_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IntegrationTemplate>,
+    >(
+        &self,
+        input: IntegrationTemplateCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integration_template_create::<T>(self, input).await
+    }
+    /// Removes a template's link to an integration or intake destination. The template itself and the integration remain available. Requires permission to manage the Asks integration for Slack Asks, or integration-management permission for other services.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn integration_template_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::integration_template_delete(self, id).await
+    }
+    /// Creates notification preferences for a destination you can access, with edit permission required for custom views. Supply exactly one team, project, initiative, or view. Settings must not already exist for that destination and, for team settings, context view; use integrationsSettingsUpdate when they do. An app writing initiative preferences also needs initiative:write scope.
+    ///
+    /// Full type: [`IntegrationsSettings`](super::types::IntegrationsSettings)
+    pub async fn integrations_settings_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IntegrationsSettings>,
+    >(
+        &self,
+        input: IntegrationsSettingsCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integrations_settings_create::<T>(self, input).await
+    }
+    /// Updates the event preferences on an existing integration settings record. Only supplied booleans change, and the destination stays the same. Custom-view settings require permission to edit the view; apps changing initiative settings need initiative:write scope. For older settings that combined update and comment notifications, the first edit preserves the previous comment preference independently.
+    ///
+    /// Full type: [`IntegrationsSettings`](super::types::IntegrationsSettings)
+    pub async fn integrations_settings_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IntegrationsSettings>,
+    >(
+        &self,
+        input: IntegrationsSettingsUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::integrations_settings_update::<T>(self, input, id).await
+    }
+    /// Starts fetching GitHub issues into an asynchronous import job. Choose an existing destination team or provide a name for a new one, and repositories the workspace can import from. After fetching and configuration, use issueImportProcess to create the Linear records. Requires workspace import permission.
+    ///
+    /// Full type: [`IssueImport`](super::types::IssueImport)
+    pub fn issue_import_create_github<T>(
+        &self,
+    ) -> crate::generated::mutations::IssueImportCreateGithubMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_import_create_github(self)
+    }
+    /// Starts fetching Jira issues into an asynchronous import job. Choose an existing destination team or a new team name and the source Jira project. After fetching and configuration, use issueImportProcess to create the Linear records. Requires workspace import permission.
+    ///
+    /// Full type: [`IssueImport`](super::types::IssueImport)
+    pub fn issue_import_create_jira<T>(
+        &self,
+        jira_token: impl Into<String>,
+        jira_project: impl Into<String>,
+        jira_email: impl Into<String>,
+        jira_hostname: impl Into<String>,
+    ) -> crate::generated::mutations::IssueImportCreateJiraMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_import_create_jira(
+            self,
+            jira_token,
+            jira_project,
+            jira_email,
+            jira_hostname,
+        )
+    }
+    /// Creates an asynchronous import from a Jira CSV already uploaded to the workspace’s import storage. Choose an existing destination team or a new team name. The response accepts the job; it does not mean the imported records are ready.
+    ///
+    /// Full type: [`IssueImport`](super::types::IssueImport)
+    pub fn issue_import_create_csv_jira<T>(
+        &self,
+        csv_url: impl Into<String>,
+    ) -> crate::generated::mutations::IssueImportCreateCsvJiraMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_import_create_csv_jira(self, csv_url)
+    }
+    /// Starts fetching stories from Shortcut, whose legacy API name is clubhouse, into an asynchronous import job. Choose an existing destination team or a new team name. Configure the fetched data and call issueImportProcess to create Linear records.
+    ///
+    /// Full type: [`IssueImport`](super::types::IssueImport)
+    pub fn issue_import_create_clubhouse<T>(
+        &self,
+        clubhouse_token: impl Into<String>,
+        clubhouse_group_name: impl Into<String>,
+    ) -> crate::generated::mutations::IssueImportCreateClubhouseMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_import_create_clubhouse(
+            self,
+            clubhouse_token,
+            clubhouse_group_name,
+        )
+    }
+    /// Starts fetching Asana tasks into an asynchronous import job. Choose an existing destination team or a new team name. Configure the fetched data and call issueImportProcess to create Linear records.
+    ///
+    /// Full type: [`IssueImport`](super::types::IssueImport)
+    pub fn issue_import_create_asana<T>(
+        &self,
+        asana_token: impl Into<String>,
+        asana_team_name: impl Into<String>,
+    ) -> crate::generated::mutations::IssueImportCreateAsanaMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_import_create_asana(self, asana_token, asana_team_name)
+    }
+    /// Schedules deletion of an import and the data it created, then returns the job with status deleting. This is available within 14 days for eligible imports awaiting configuration, completed imports, or failed imports. You must be the creator or an admin with the destination team’s deletion permission, and another import from the same service must not be processing.
+    ///
+    /// Full type: [`IssueImport`](super::types::IssueImport)
+    pub async fn issue_import_delete<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+    >(
+        &self,
+        issue_import_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_import_delete::<T>(self, issue_import_id).await
+    }
+    /// Saves the supplied mappings and schedules creation of Linear records from the fetched source data. The import must be inProgress; otherwise the mappings are saved but success is false. A successful response means processing was accepted, not that it has finished. Linear-to-Linear migrations can only be managed from the Linear app.
+    ///
+    /// Full type: [`IssueImport`](super::types::IssueImport)
+    pub async fn issue_import_process<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+    >(
+        &self,
+        mapping: serde_json::Value,
+        issue_import_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_import_process::<T>(self, mapping, issue_import_id).await
+    }
+    /// Saves mapping choices without starting the import. For external-service imports, supply the full replacement mapping. Requires workspace import permission; Linear-to-Linear migrations can only be managed from the Linear app.
+    ///
+    /// Full type: [`IssueImport`](super::types::IssueImport)
+    pub async fn issue_import_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+    >(
+        &self,
+        input: IssueImportUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_import_update::<T>(self, input, id).await
     }
     /// Create a workspace or team label. Requires permission to manage labels in its scope.
     ///
@@ -392,6 +3610,30 @@ impl Client {
     ) -> Result<super::types::DeletePayload, LinearError> {
         crate::generated::mutations::issue_label_delete(self, id).await
     }
+    /// Retires a label so it cannot be newly assigned, while keeping it on issues that already use it. Retiring a group also retires its children. Use issueLabelRestore to make the label available again.
+    ///
+    /// Full type: [`IssueLabel`](super::types::IssueLabel)
+    pub async fn issue_label_retire<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueLabel>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_label_retire::<T>(self, id).await
+    }
+    /// Makes a retired label available for new assignments again. Existing issue assignments are preserved. Restoring a group also restores its child labels.
+    ///
+    /// Full type: [`IssueLabel`](super::types::IssueLabel)
+    pub async fn issue_label_restore<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueLabel>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_label_restore::<T>(self, id).await
+    }
     /// Creates a relationship between two issues, replacing any conflicting relation between the pair and reusing an identical one. A duplicate relation closes the source as a duplicate of the target and can move linked customer requests to the target. You must have access to both issues and any permissions required for the merge.
     ///
     /// Full type: [`IssueRelation`](super::types::IssueRelation)
@@ -400,6 +3642,19 @@ impl Client {
         input: IssueRelationCreateInput,
     ) -> crate::generated::mutations::IssueRelationCreateMutationBuilder<'_, T> {
         crate::generated::mutations::issue_relation_create(self, input)
+    }
+    /// Changes a relation’s type or the issues it connects. Omitted fields are unchanged, and an issue cannot relate to itself. Changing to or from duplicate also applies the corresponding merge or unmerge behavior.
+    ///
+    /// Full type: [`IssueRelation`](super::types::IssueRelation)
+    pub async fn issue_relation_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueRelation>,
+    >(
+        &self,
+        input: IssueRelationUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_relation_update::<T>(self, input, id).await
     }
     /// Removes a relation by its UUID. Removing a duplicate relation also runs the unmerge behavior, including moving customer requests back to the original issue when applicable.
     ///
@@ -421,6 +3676,18 @@ impl Client {
         input: IssueCreateInput,
     ) -> Result<T, LinearError> {
         crate::generated::mutations::issue_create::<T>(self, input).await
+    }
+    /// Creates one to 50 issues in a single batch. If any creation fails, none of the issues in the batch are saved. Put parent inputs before their sub-issues and supply parent UUIDs to connect issues created in the same batch.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub async fn issue_batch_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+    >(
+        &self,
+        input: IssueBatchCreateInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::issue_batch_create::<T>(self, input).await
     }
     /// Updates an issue by UUID or human-readable identifier and returns its resulting values. Omitted fields keep their values; list inputs replace their existing lists unless an add/remove field is used. Changes can also trigger team workflow behavior, such as automatic cycle assignment.
     ///
@@ -478,6 +3745,464 @@ impl Client {
     ) -> crate::generated::mutations::IssueDeleteMutationBuilder<'_, T> {
         crate::generated::mutations::issue_delete(self, id)
     }
+    /// Add a label without replacing the issue’s existing labels. The label must be available to the issue’s team.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub async fn issue_add_label<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+    >(
+        &self,
+        label_id: String,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_add_label::<T>(self, label_id, id).await
+    }
+    /// Remove one label while keeping the issue’s other labels.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub async fn issue_remove_label<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+    >(
+        &self,
+        label_id: String,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_remove_label::<T>(self, label_id, id).await
+    }
+    /// Shares an issue with a user who would not otherwise be able to access it. The viewer must have native access to the issue's full sub-issue tree and permission to share issues in the issue's team. Issues that inherit sharing from a parent issue cannot be shared directly.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub async fn issue_share<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+    >(
+        &self,
+        user_id: String,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_share::<T>(self, user_id, id).await
+    }
+    /// Stops sharing an issue with a user. The viewer must have native access to the issue's full sub-issue tree and permission to share issues in the issue's team. Issues that inherit sharing from a parent issue cannot be unshared directly.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub async fn issue_unshare<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+    >(
+        &self,
+        user_id: String,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_unshare::<T>(self, user_id, id).await
+    }
+    /// Creates a reminder notification for you at reminderAt. The time must be in the future, and existing reminders for this issue are replaced. The payload returns success without an issue object.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub async fn issue_reminder<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+    >(
+        &self,
+        reminder_at: chrono::DateTime<chrono::Utc>,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_reminder::<T>(self, reminder_at, id).await
+    }
+    /// Subscribes a user to issue updates. Omit both userId and userEmail to subscribe yourself, or provide one of them to choose another workspace user. Subscribing an existing subscriber leaves the subscription in place.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issue_subscribe<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::IssueSubscribeMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_subscribe(self, id)
+    }
+    /// Removes a user’s subscription to issue updates. Omit both userId and userEmail to unsubscribe yourself, or provide one of them to choose another workspace user.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub fn issue_unsubscribe<T>(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::IssueUnsubscribeMutationBuilder<'_, T> {
+        crate::generated::mutations::issue_unsubscribe(self, id)
+    }
+    /// Stop syncing an issue with the Jira or GitHub integration identified by its sync attachment.
+    ///
+    /// Full type: [`Issue`](super::types::Issue)
+    pub async fn issue_external_sync_disable<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+    >(
+        &self,
+        attachment_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_external_sync_disable::<T>(self, attachment_id).await
+    }
+    /// Associates an issue with a release and returns the link. The issue must be editable and both resources accessible; release management must be available in the workspace. If the association already exists, the mutation returns an error rather than reusing it.
+    ///
+    /// Full type: [`IssueToRelease`](super::types::IssueToRelease)
+    pub async fn issue_to_release_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueToRelease>,
+    >(
+        &self,
+        input: IssueToReleaseCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::issue_to_release_create::<T>(self, input).await
+    }
+    /// Removes the association between the specified issue and release, keeping both resources. The issue must be editable and the release accessible. Returns an error when the association does not exist.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn issue_to_release_delete_by_issue_and_release(
+        &self,
+        release_id: String,
+        issue_id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::issue_to_release_delete_by_issue_and_release(
+            self, release_id, issue_id,
+        )
+        .await
+    }
+    /// Removes an issue-to-release association by the link’s UUID, keeping the issue and release. The issue must be editable and the release accessible. Returns an error when the link does not exist.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn issue_to_release_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::issue_to_release_delete(self, id).await
+    }
+    /// Imports or syncs up to 50 projects from one connected Jira site. When both are requested, sync starts after import. Projects are checked independently; retry failed projects only. Repeating an unchanged, running migration returns its existing records. Imports into one team run sequentially. Requires the `admin` scope, access to destination teams, and import permission when importing.
+    ///
+    /// Full type: [`JiraProjectMigrationResult`](super::types::JiraProjectMigrationResult)
+    pub async fn jira_project_batch_migrate<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<
+                FullType = super::types::JiraProjectMigrationResult,
+            >,
+    >(
+        &self,
+        input: JiraProjectBatchMigrateInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::jira_project_batch_migrate::<T>(self, input).await
+    }
+    /// Updates one of the authenticated user’s notifications. Related notifications are unchanged.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn notification_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        input: NotificationUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::notification_update::<T>(self, input, id).await
+    }
+    /// Changes read or snooze state for the authenticated user’s group of related inbox notifications. Supply a notification UUID from the group and at least one state change. The response includes the requested notification and all notifications changed.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn inbox_notification_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        input: InboxNotificationUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::inbox_notification_update::<T>(self, input, id).await
+    }
+    /// Marks the authenticated user’s active notifications for the selected entity or notification group as read.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn notification_mark_read_all<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        read_at: chrono::DateTime<chrono::Utc>,
+        input: NotificationEntityInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::notification_mark_read_all::<T>(self, read_at, input).await
+    }
+    /// Marks the authenticated user’s active notifications for the selected entity or notification group as unread.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn notification_mark_unread_all<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        input: NotificationEntityInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::notification_mark_unread_all::<T>(self, input).await
+    }
+    /// Snoozes the authenticated user’s active notifications for the selected entity or notification group.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn notification_snooze_all<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        snoozed_until_at: chrono::DateTime<chrono::Utc>,
+        input: NotificationEntityInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::notification_snooze_all::<T>(self, snoozed_until_at, input)
+            .await
+    }
+    /// Unsnoozes the authenticated user’s active notifications for the selected entity or notification group.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn notification_unsnooze_all<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        unsnoozed_at: chrono::DateTime<chrono::Utc>,
+        input: NotificationEntityInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::notification_unsnooze_all::<T>(self, unsnoozed_at, input).await
+    }
+    /// Archives one of your notifications, removing it from the active inbox. Other notifications in the same group remain unchanged. Use notificationArchiveAll to archive the group.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn notification_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::notification_archive::<T>(self, id).await
+    }
+    /// Archives the authenticated user’s active notifications for the selected entity or notification group.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn notification_archive_all<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        input: NotificationEntityInput,
+    ) -> Result<Vec<T>, LinearError> {
+        crate::generated::mutations::notification_archive_all::<T>(self, input).await
+    }
+    /// Restores one of your archived notifications. Its read and snooze states are preserved, so a snoozed notification may still be absent from the visible inbox.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn notification_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::notification_unarchive::<T>(self, id).await
+    }
+    /// Subscribes the authenticated user to one target and its requested notification types. Rejects an existing subscription to the same target and view.
+    ///
+    /// Full type: [`NotificationSubscription`](super::types::NotificationSubscription)
+    pub async fn notification_subscription_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::NotificationSubscription>,
+    >(
+        &self,
+        input: NotificationSubscriptionCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::notification_subscription_create::<T>(self, input).await
+    }
+    /// Updates a subscription owned by the authenticated user. Use active: false to pause it without deleting its configuration, or replace notificationSubscriptionTypes to change the events you follow. Subscriptions to read-only projects cannot be changed.
+    ///
+    /// Full type: [`NotificationSubscription`](super::types::NotificationSubscription)
+    pub async fn notification_subscription_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::NotificationSubscription>,
+    >(
+        &self,
+        input: NotificationSubscriptionUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::notification_subscription_update::<T>(self, input, id).await
+    }
+    /// Deletes a notification subscription reference.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    #[deprecated(note = "Update `notificationSubscription.active` to `false` instead.")]
+    pub async fn notification_subscription_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::notification_subscription_delete(self, id).await
+    }
+    /// `ALPHA` Creates an OAuth application private to the current workspace and managed by the calling OAuth application. The caller needs workspace API management permission. Save clientSecret and any webhookSecret from the first successful response. Retrying with the same idempotency key returns the existing unarchived application without updating it and with secrets omitted. Use the application’s id for later management operations and clientId for OAuth flows.
+    ///
+    /// Full type: [`OAuthApplication`](super::types::OAuthApplication)
+    pub async fn oauth_application_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::OAuthApplication>,
+    >(
+        &self,
+        input: OAuthApplicationCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::oauth_application_create::<T>(self, input).await
+    }
+    /// `ALPHA` Updates an unarchived application created by the calling OAuth application in this workspace. Omitted fields keep their current values. Enabling client_credentials or changing the webhook destination requires access to every private team available to the app, or workspace owner permission; an app with access to all private teams requires an owner. Workspace API management permission is required for every update.
+    ///
+    /// Full type: [`OAuthApplication`](super::types::OAuthApplication)
+    pub async fn oauth_application_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::OAuthApplication>,
+    >(
+        &self,
+        input: OAuthApplicationUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::oauth_application_update::<T>(self, input, id).await
+    }
+    /// `ALPHA` Archives an OAuth application created by the calling OAuth application.
+    ///
+    /// Returns [`OAuthApplicationArchivePayload`](super::types::OAuthApplicationArchivePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn oauth_application_archive(
+        &self,
+        id: String,
+    ) -> Result<super::types::OAuthApplicationArchivePayload, LinearError> {
+        crate::generated::mutations::oauth_application_archive(self, id).await
+    }
+    /// `ALPHA` Replaces the client secret for an application created by the caller and returns the new secret. Store it before discarding the response; it cannot be retrieved later. Tokens issued through client_credentials are revoked, while tokens from the authorization-code flow remain valid. The caller must be able to manage the application’s credentials, including its private-team access, as well as have workspace API management permission.
+    ///
+    /// Returns [`OAuthApplicationRotateSecretPayload`](super::types::OAuthApplicationRotateSecretPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn oauth_application_rotate_secret(
+        &self,
+        id: String,
+    ) -> Result<super::types::OAuthApplicationRotateSecretPayload, LinearError> {
+        crate::generated::mutations::oauth_application_rotate_secret(self, id).await
+    }
+    /// `ALPHA` Rotates the webhook signing secret for an OAuth application created by the calling OAuth application.
+    ///
+    /// Returns [`OAuthApplicationRotateWebhookSecretPayload`](super::types::OAuthApplicationRotateWebhookSecretPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn oauth_application_rotate_webhook_secret(
+        &self,
+        id: String,
+    ) -> Result<super::types::OAuthApplicationRotateWebhookSecretPayload, LinearError> {
+        crate::generated::mutations::oauth_application_rotate_webhook_secret(self, id).await
+    }
+    /// Removes a domain configuration from the workspace and its authentication settings. Requires workspace-settings permission. Other domain configurations for the workspace are unchanged.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn organization_domain_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::organization_domain_delete(self, id).await
+    }
+    /// Invites an email address to the workspace and sends an invitation email. Your role and workspace invitation settings must allow the requested role and teams. Guest invitations require teams; an existing user or unexpired invitation for the address causes an error.
+    ///
+    /// Full type: [`OrganizationInvite`](super::types::OrganizationInvite)
+    pub async fn organization_invite_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::OrganizationInvite>,
+    >(
+        &self,
+        input: OrganizationInviteCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::organization_invite_create::<T>(self, input).await
+    }
+    /// Replaces the teams an invitee will join on acceptance. Requires permission to manage invitations, and the selected teams must be valid for the invite’s role. This does not change the invitee’s email or role.
+    ///
+    /// Full type: [`OrganizationInvite`](super::types::OrganizationInvite)
+    pub async fn organization_invite_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::OrganizationInvite>,
+    >(
+        &self,
+        input: OrganizationInviteUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::organization_invite_update::<T>(self, input, id).await
+    }
+    /// Re-sends a workspace invitation email for the specified invite ID.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn resend_organization_invite(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::resend_organization_invite(self, id).await
+    }
+    /// Re-sends a workspace invitation email to the specified email address, if an outstanding invite exists for that address.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn resend_organization_invite_by_email(
+        &self,
+        email: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::resend_organization_invite_by_email(self, email).await
+    }
+    /// Deletes (archives) a workspace invite, preventing it from being accepted.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn organization_invite_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::organization_invite_delete(self, id).await
+    }
+    /// Creates a label or label group for projects. Workspace labels require workspace label-management permission; team labels require label-management permission in that team and a plan that supports team project labels. replaceTeamLabels can migrate matching labels into the new scope.
+    ///
+    /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+    pub fn project_label_create<T>(
+        &self,
+        input: ProjectLabelCreateInput,
+    ) -> crate::generated::mutations::ProjectLabelCreateMutationBuilder<'_, T> {
+        crate::generated::mutations::project_label_create(self, input)
+    }
+    /// Updates the supplied project-label fields and propagates changes to inherited copies. Requires label-management permission for the label’s workspace or team. Update the source label rather than an inherited copy.
+    ///
+    /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+    pub fn project_label_update<T>(
+        &self,
+        input: ProjectLabelUpdateInput,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::ProjectLabelUpdateMutationBuilder<'_, T> {
+        crate::generated::mutations::project_label_update(self, input, id)
+    }
+    /// Deletes a project label, its children, and inherited copies, removing their assignments from projects.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn project_label_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::project_label_delete(self, id).await
+    }
+    /// Retires a project label. Retired labels remain on existing projects but cannot be applied to new ones.
+    ///
+    /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+    pub async fn project_label_retire<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectLabel>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_label_retire::<T>(self, id).await
+    }
+    /// Restores a previously retired project label, making it available for use on new projects.
+    ///
+    /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+    pub async fn project_label_restore<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectLabel>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_label_restore::<T>(self, id).await
+    }
     /// Creates a milestone in a project you can edit. Its name must be unique among the project’s active milestones. A milestone starts without issues; assign issues to it separately.
     ///
     /// Full type: [`ProjectMilestone`](super::types::ProjectMilestone)
@@ -512,6 +4237,613 @@ impl Client {
     ) -> Result<super::types::DeletePayload, LinearError> {
         crate::generated::mutations::project_milestone_delete(self, id).await
     }
+    /// Moves a milestone and its issues to another project, including archived issues. The caller must have access to every issue in the milestone, and the milestone and destination project must be writable. If an issue's team is not part of the destination project, provide newIssueTeamId or addIssueTeamToProject. The returned team snapshots can be passed to the undo inputs when moving the milestone back to its original project.
+    ///
+    /// Full type: [`ProjectMilestone`](super::types::ProjectMilestone)
+    pub async fn project_milestone_move<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectMilestone>,
+    >(
+        &self,
+        input: ProjectMilestoneMoveInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_milestone_move::<T>(self, input, id).await
+    }
+    /// Creates a dependency between two different projects using date or milestone anchors.
+    ///
+    /// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+    pub async fn project_relation_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectRelation>,
+    >(
+        &self,
+        input: ProjectRelationCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_relation_create::<T>(self, input).await
+    }
+    /// Updates the supplied dependency fields and validates both project endpoints.
+    ///
+    /// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+    pub async fn project_relation_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectRelation>,
+    >(
+        &self,
+        input: ProjectRelationUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_relation_update::<T>(self, input, id).await
+    }
+    /// Deletes the dependency without deleting either project or milestone.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn project_relation_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::project_relation_delete(self, id).await
+    }
+    /// Creates a new project status.
+    ///
+    /// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+    pub async fn project_status_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectStatus>,
+    >(
+        &self,
+        input: ProjectStatusCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_status_create::<T>(self, input).await
+    }
+    /// Updates a project status.
+    ///
+    /// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+    pub async fn project_status_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectStatus>,
+    >(
+        &self,
+        input: ProjectStatusUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_status_update::<T>(self, input, id).await
+    }
+    /// Archives a project status. The status must not have any active projects assigned to it and must not be the last status of its type.
+    ///
+    /// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+    pub async fn project_status_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectStatus>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_status_archive::<T>(self, id).await
+    }
+    /// Unarchives a project status.
+    ///
+    /// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+    pub async fn project_status_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectStatus>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_status_unarchive::<T>(self, id).await
+    }
+    /// Publishes a status update for a project you can edit. The update records the current user as author, captures project progress, and refreshes the project’s health. Provide the message in input.body.
+    ///
+    /// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+    pub async fn project_update_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectUpdate>,
+    >(
+        &self,
+        input: ProjectUpdateCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_update_create::<T>(self, input).await
+    }
+    /// Edits an update’s message or health. You must be its author or have permission to manage workspace entities. Editing the latest update while it is less than one hour old also refreshes its progress snapshot.
+    ///
+    /// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+    pub async fn project_update_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectUpdate>,
+    >(
+        &self,
+        input: ProjectUpdateUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_update_update::<T>(self, input, id).await
+    }
+    /// Archives an update and recalculates the project’s health from the remaining updates. You must be the author or have permission to manage workspace entities. Use projectUpdateUnarchive to restore it.
+    ///
+    /// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+    pub async fn project_update_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectUpdate>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_update_archive::<T>(self, id).await
+    }
+    /// Restores an archived update and recalculates the project’s health. The update must currently be archived, and you must be its author or have permission to manage workspace entities.
+    ///
+    /// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+    pub async fn project_update_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectUpdate>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::project_update_unarchive::<T>(self, id).await
+    }
+    /// Archives a project update and recalculates project health. Use projectUpdateUnarchive to restore it.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    #[deprecated(note = "Use `projectUpdateArchive` instead.")]
+    pub async fn project_update_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::project_update_delete(self, id).await
+    }
+    /// Create a notification to remind a user about a project update.
+    ///
+    /// Returns [`ProjectUpdateReminderPayload`](super::types::ProjectUpdateReminderPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub fn create_project_update_reminder(
+        &self,
+        project_id: impl Into<String>,
+    ) -> crate::generated::mutations::CreateProjectUpdateReminderMutationBuilder<'_> {
+        crate::generated::mutations::create_project_update_reminder(self, project_id)
+    }
+    /// Registers a browser or device to receive push notifications for the authenticated user. If the same subscription data is already registered, returns that record; otherwise replaces the subscription associated with the current sign-in session. userId in the input is ignored. Successful registration does not guarantee notification delivery; use pushSubscriptionTest to request a test notification.
+    ///
+    /// Full type: [`PushSubscription`](super::types::PushSubscription)
+    pub async fn push_subscription_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::PushSubscription>,
+    >(
+        &self,
+        input: PushSubscriptionCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::push_subscription_create::<T>(self, input).await
+    }
+    /// Deletes a push subscription to stop sending notifications through it. Select success to confirm deletion. This operation does not populate entity, so selecting that field produces a GraphQL error.
+    ///
+    /// Full type: [`PushSubscription`](super::types::PushSubscription)
+    pub async fn push_subscription_delete<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::PushSubscription>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::push_subscription_delete::<T>(self, id).await
+    }
+    /// Adds an emoji reaction as you to one issue, comment, or update. If you already used that emoji on the same resource, the existing reaction is returned. You must be allowed to comment on the target.
+    ///
+    /// Full type: [`Reaction`](super::types::Reaction)
+    pub async fn reaction_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Reaction>,
+    >(
+        &self,
+        input: ReactionCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::reaction_create::<T>(self, input).await
+    }
+    /// Removes a reaction by its UUID and updates the target’s reaction summary. You must be its creator or have workspace permission to manage entities, and you must be allowed to comment on the target.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn reaction_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::reaction_delete(self, id).await
+    }
+    /// Creates a note covering releases from one pipeline. Supply explicit release IDs or an inclusive range, plus an optional title and Markdown body. A scheduled pipeline’s note must cover exactly one release.
+    ///
+    /// Full type: [`ReleaseNote`](super::types::ReleaseNote)
+    pub async fn release_note_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseNote>,
+    >(
+        &self,
+        input: ReleaseNoteCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_note_create::<T>(self, input).await
+    }
+    /// Updates a release note’s title, body, or covered releases. Omitted fields remain unchanged, and a new release selection replaces the old one. The note stays in its original pipeline.
+    ///
+    /// Full type: [`ReleaseNote`](super::types::ReleaseNote)
+    pub async fn release_note_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseNote>,
+    >(
+        &self,
+        input: ReleaseNoteUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_note_update::<T>(self, input, id).await
+    }
+    /// Permanently deletes a release note and its body. The covered releases remain.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn release_note_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::release_note_delete(self, id).await
+    }
+    /// Creates a release pipeline with default stages, subject to your workspace’s plan and quota. Requires workspace team-management permission or ownership of every team associated with the pipeline.
+    ///
+    /// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+    pub async fn release_pipeline_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+    >(
+        &self,
+        input: ReleasePipelineCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_pipeline_create::<T>(self, input).await
+    }
+    /// Updates an existing release pipeline. Supports updating name, slug, type, production flag, path patterns, and team associations. Private teams that the current user cannot access are preserved in the team list.
+    ///
+    /// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+    pub async fn release_pipeline_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+    >(
+        &self,
+        input: ReleasePipelineUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_pipeline_update::<T>(self, input, id).await
+    }
+    /// Archives a pipeline and schedules archival of its releases. The release changes run in the background, so they may not be complete when this mutation returns. Requires workspace team-management permission or ownership of every associated team.
+    ///
+    /// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+    pub async fn release_pipeline_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_pipeline_archive::<T>(self, id).await
+    }
+    /// Restores a pipeline and schedules restoration of its archived releases. Individually trashed releases are left in the trash. The release changes run in the background, and the same pipeline administration permissions apply.
+    ///
+    /// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+    pub async fn release_pipeline_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_pipeline_unarchive::<T>(self, id).await
+    }
+    /// Moves a pipeline and its releases to the trash for permanent deletion after the retention period. Repeating the operation does not extend that period. Requires workspace team-management permission or ownership of every associated team.
+    ///
+    /// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+    pub async fn release_pipeline_delete<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_pipeline_delete::<T>(self, id).await
+    }
+    /// Associates issues found in issue or pull request references with a release. Continuous pipelines create completed releases and reuse an existing version only when its commit SHA matches. Scheduled pipelines accumulate issues in an open release or use the supplied version. Existing issue associations are kept unless explicitly reverted in a scheduled pipeline.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub async fn release_sync<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+    >(
+        &self,
+        input: ReleaseSyncInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_sync::<T>(self, input).await
+    }
+    /// Creates a new release in a pipeline. If no stage is specified, defaults to the first completed stage for continuous pipelines or the first started stage for scheduled pipelines.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub async fn release_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+    >(
+        &self,
+        input: ReleaseCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_create::<T>(self, input).await
+    }
+    /// Updates a release by ID. Omitted fields remain unchanged. A release cannot move to another pipeline.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub async fn release_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+    >(
+        &self,
+        input: ReleaseUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_update::<T>(self, input, id).await
+    }
+    /// Completes the release identified by pipeline and version, or the latest started release when version is omitted. Completing a scheduled release may move its open issues to the next release, according to the pipeline’s rollover setting.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub async fn release_complete<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+    >(
+        &self,
+        input: ReleaseCompleteInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_complete::<T>(self, input).await
+    }
+    /// Updates a release by pipeline identifier. Finds the release by version, otherwise the latest started release or else the planned release with the earliest target date, and optionally transitions it to a new stage by name.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub async fn release_update_by_pipeline<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+    >(
+        &self,
+        input: ReleaseUpdateByPipelineInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_update_by_pipeline::<T>(self, input).await
+    }
+    /// Moves a release to trash for permanent deletion after the retention period. Use releaseUnarchive to restore it before deletion.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub async fn release_delete<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_delete::<T>(self, id).await
+    }
+    /// Archives a release.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub async fn release_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_archive::<T>(self, id).await
+    }
+    /// Restores an archived or trashed release before it is permanently deleted. The release keeps its pipeline and saved issue associations.
+    ///
+    /// Full type: [`Release`](super::types::Release)
+    pub async fn release_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_unarchive::<T>(self, id).await
+    }
+    /// Syncs release data using an access key for CI/CD integration. The pipeline is automatically inferred from the access key's configured resources, so no pipeline ID is needed in the input.
+    ///
+    /// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+    pub async fn release_sync_by_access_key<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AccessKeyRelease>,
+    >(
+        &self,
+        input: ReleaseSyncInputBase,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_sync_by_access_key::<T>(self, input).await
+    }
+    /// Marks a release as completed using an access key. If version is provided, completes that specific release; otherwise completes the most recent started release. The pipeline is inferred from the access key.
+    ///
+    /// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+    pub async fn release_complete_by_access_key<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AccessKeyRelease>,
+    >(
+        &self,
+        input: ReleaseCompleteInputBase,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_complete_by_access_key::<T>(self, input).await
+    }
+    /// Updates a release by pipeline using an access key.
+    ///
+    /// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+    pub async fn release_update_by_pipeline_by_access_key<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::AccessKeyRelease>,
+    >(
+        &self,
+        input: ReleaseUpdateByPipelineInputBase,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_update_by_pipeline_by_access_key::<T>(self, input)
+            .await
+    }
+    /// Creates a new release stage in a pipeline. Non-started stages must use default names and colors and are unique by type; creating a canonical duplicate returns the existing stage. Started stages can optionally be frozen, but at least one non-frozen started stage must remain.
+    ///
+    /// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+    pub async fn release_stage_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseStage>,
+    >(
+        &self,
+        input: ReleaseStageCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_stage_create::<T>(self, input).await
+    }
+    /// Updates an existing release stage. Only started-type stages can be edited. Supports updating name, color, position, and frozen status.
+    ///
+    /// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+    pub async fn release_stage_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseStage>,
+    >(
+        &self,
+        input: ReleaseStageUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_stage_update::<T>(self, input, id).await
+    }
+    /// Archives a release stage. Only started-type stages can be archived, and only if they have no active releases and at least one other stage of the same type remains. Cannot archive the last non-frozen started stage.
+    ///
+    /// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+    pub async fn release_stage_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseStage>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_stage_archive::<T>(self, id).await
+    }
+    /// Unarchives a release stage.
+    ///
+    /// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+    pub async fn release_stage_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseStage>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::release_stage_unarchive::<T>(self, id).await
+    }
+    /// Queues a workspace CSV export and emails the requesting user a download link when it is ready. Success confirms scheduling, not completion. Private and restricted teams are excluded unless explicitly selected by their UUIDs. Requires workspace export permission, which permits selecting eligible teams even when the requester is not a member.
+    ///
+    /// Returns [`CreateCsvExportReportPayload`](super::types::CreateCsvExportReportPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub fn create_csv_export_report(
+        &self,
+    ) -> crate::generated::mutations::CreateCsvExportReportMutationBuilder<'_> {
+        crate::generated::mutations::create_csv_export_report(self)
+    }
+    /// No longer supported and returns an error. Use initiativeCreate.
+    ///
+    /// Full type: [`Roadmap`](super::types::Roadmap)
+    #[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+    pub async fn roadmap_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Roadmap>,
+    >(
+        &self,
+        input: RoadmapCreateInput,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::roadmap_create::<T>(self, input).await
+    }
+    /// No longer supported and returns an error. Use initiativeUpdate.
+    ///
+    /// Full type: [`Roadmap`](super::types::Roadmap)
+    #[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+    pub async fn roadmap_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Roadmap>,
+    >(
+        &self,
+        input: RoadmapUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::roadmap_update::<T>(self, input, id).await
+    }
+    /// No longer supported and returns an error. Use initiativeArchive.
+    ///
+    /// Full type: [`Roadmap`](super::types::Roadmap)
+    #[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+    pub async fn roadmap_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Roadmap>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::roadmap_archive::<T>(self, id).await
+    }
+    /// No longer supported and returns an error. Use initiativeUnarchive.
+    ///
+    /// Full type: [`Roadmap`](super::types::Roadmap)
+    #[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+    pub async fn roadmap_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Roadmap>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::roadmap_unarchive::<T>(self, id).await
+    }
+    /// No longer supported and returns an error. Use initiativeDelete.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    #[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+    pub async fn roadmap_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        #[allow(deprecated)]
+        crate::generated::mutations::roadmap_delete(self, id).await
+    }
+    /// No longer supported and returns an error. Use initiativeToProjectCreate.
+    ///
+    /// Full type: [`RoadmapToProject`](super::types::RoadmapToProject)
+    pub async fn roadmap_to_project_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::RoadmapToProject>,
+    >(
+        &self,
+        input: RoadmapToProjectCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::roadmap_to_project_create::<T>(self, input).await
+    }
+    /// No longer supported and returns an error. Use initiativeToProjectUpdate.
+    ///
+    /// Full type: [`RoadmapToProject`](super::types::RoadmapToProject)
+    pub async fn roadmap_to_project_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::RoadmapToProject>,
+    >(
+        &self,
+        input: RoadmapToProjectUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::roadmap_to_project_update::<T>(self, input, id).await
+    }
+    /// No longer supported and returns an error. Use initiativeToProjectDelete.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn roadmap_to_project_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::roadmap_to_project_delete(self, id).await
+    }
+    /// Deletes a previously used team key. The active team key (the team's current key) cannot be deleted.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn team_key_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::team_key_delete(self, id).await
+    }
     /// Adds a user to an active team after checking permission and membership limits. Regular workspace members also join ancestor teams. The operation fails if the user is already a member or if the team is archived, retired, or managed through SCIM.
     ///
     /// Full type: [`TeamMembership`](super::types::TeamMembership)
@@ -523,6 +4855,19 @@ impl Client {
         input: TeamMembershipCreateInput,
     ) -> Result<T, LinearError> {
         crate::generated::mutations::team_membership_create::<T>(self, input).await
+    }
+    /// Updates the team’s position in the member’s team list.
+    ///
+    /// Full type: [`TeamMembership`](super::types::TeamMembership)
+    pub async fn team_membership_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::TeamMembership>,
+    >(
+        &self,
+        input: TeamMembershipUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::team_membership_update::<T>(self, input, id).await
     }
     /// Removes a user from a team after checking removal permissions and membership restrictions. Leaving cannot remove the user’s last active team, and SCIM-managed memberships must be managed through the identity provider. alsoLeaveParentTeams can extend the removal to parent teams.
     ///
@@ -560,6 +4905,411 @@ impl Client {
         id: String,
     ) -> Result<super::types::DeletePayload, LinearError> {
         crate::generated::mutations::team_delete(self, id).await
+    }
+    /// Restores an archived team and cancels its scheduled deletion while the grace period still permits cancellation. Requires workspace team-management permission, access to the team, and capacity for another active team on the workspace’s plan.
+    ///
+    /// Full type: [`Team`](super::types::Team)
+    pub async fn team_unarchive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Team>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::team_unarchive::<T>(self, id).await
+    }
+    /// Permanently deletes all cycles for a team and disables cycles. Issues are kept, but their cycle associations are removed. Requires permission to manage the team.
+    ///
+    /// Full type: [`Team`](super::types::Team)
+    pub async fn team_cycles_delete<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Team>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::team_cycles_delete::<T>(self, id).await
+    }
+    /// Create a template. Requires permission to manage templates in the workspace, team, or release pipeline that owns it.
+    ///
+    /// Full type: [`Template`](super::types::Template)
+    pub async fn template_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Template>,
+    >(
+        &self,
+        input: TemplateCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::template_create::<T>(self, input).await
+    }
+    /// Changes a template’s metadata, saved defaults, or team scope. Update an inherited template at its source, and supply the full templateData when replacing its configuration. Changing a template does not rewrite resources already created from it.
+    ///
+    /// Full type: [`Template`](super::types::Template)
+    pub async fn template_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Template>,
+    >(
+        &self,
+        input: TemplateUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::template_update::<T>(self, input, id).await
+    }
+    /// Deletes a template and its inherited copies. Requires permission to manage templates in its scope; inherited copies must be deleted at their source. Resources already created from the template remain.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn template_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::template_delete(self, id).await
+    }
+    /// Creates an API-managed on-call schedule in the workspace. Provide a name and the complete list of shifts, then reference the returned schedule ID from a triage responsibility to use it for a team. An OAuth-created schedule is owned by that application for later updates and deletion. Duplicate IDs or external IDs are rejected.
+    ///
+    /// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+    pub async fn time_schedule_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::TimeSchedule>,
+    >(
+        &self,
+        input: TimeScheduleCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::time_schedule_create::<T>(self, input).await
+    }
+    /// Updates an unarchived, API-managed schedule. Omitted fields remain unchanged; entries replaces every existing shift. OAuth callers can update only schedules created by the same application. Other callers need management permission for every team using the schedule, or workspace team management permission if no team uses it. Integration-synced schedules cannot be edited here.
+    ///
+    /// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+    pub async fn time_schedule_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::TimeSchedule>,
+    >(
+        &self,
+        input: TimeScheduleUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::time_schedule_update::<T>(self, input, id).await
+    }
+    /// Finds an unarchived schedule by its workspace-unique externalId and updates it, or creates one if none exists. For a new schedule, include name and the same externalId inside input; the lookup argument is not copied into input automatically. A supplied entries list replaces the old shifts. Email references without userId are matched to workspace users when possible; unmatched references remain external. The same ownership rules as timeScheduleUpdate apply to an existing schedule.
+    ///
+    /// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+    pub async fn time_schedule_upsert_external<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::TimeSchedule>,
+    >(
+        &self,
+        input: TimeScheduleUpdateInput,
+        external_id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::time_schedule_upsert_external::<T>(self, input, external_id)
+            .await
+    }
+    /// Deletes an API-managed schedule and replaces linked triage responsibilities with available fallback users. The same ownership and team-management requirements as timeScheduleUpdate apply. Integration-synced schedules cannot be deleted here.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn time_schedule_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::time_schedule_delete(self, id).await
+    }
+    /// Requests a refresh of a schedule managed by an integration. The schedule must have an associated integration. Success means the refresh was queued; the returned timeSchedule may still contain its previous shifts. Query the schedule again to read the refreshed entries.
+    ///
+    /// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+    pub async fn time_schedule_refresh_integration_schedule<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::TimeSchedule>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::time_schedule_refresh_integration_schedule::<T>(self, id).await
+    }
+    /// Creates the team’s triage responsibility using a manual user selection or an on-call schedule. The team must be writable, the workspace plan must support triage responsibility, and the caller needs team management permission. A team can have only one rule. Selecting an integration-managed schedule also queues a refresh of its shifts.
+    ///
+    /// Full type: [`TriageResponsibility`](super::types::TriageResponsibility)
+    pub async fn triage_responsibility_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::TriageResponsibility>,
+    >(
+        &self,
+        input: TriageResponsibilityCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::triage_responsibility_create::<T>(self, input).await
+    }
+    /// Updates the action or responsible users for a writable team’s existing rule. Changing to a manual selection clears its schedule, and changing to a schedule clears its manual selection. Omitted fields remain unchanged. Requires team management permission; selecting a different integration-managed schedule queues a refresh.
+    ///
+    /// Full type: [`TriageResponsibility`](super::types::TriageResponsibility)
+    pub async fn triage_responsibility_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::TriageResponsibility>,
+    >(
+        &self,
+        input: TriageResponsibilityUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::triage_responsibility_update::<T>(self, input, id).await
+    }
+    /// Deletes a triage responsibility.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn triage_responsibility_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::triage_responsibility_delete(self, id).await
+    }
+    /// Updates a user’s profile. Use the user UUID or me for your own account. Updating another user requires member-management permission; identity-provider rules may block name changes, and application accounts only accept name and displayName.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub async fn user_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::User>,
+    >(
+        &self,
+        input: UserUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::user_update::<T>(self, input, id).await
+    }
+    /// Connects the Discord user to this Linear account via OAuth2.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub async fn user_discord_connect<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::User>,
+    >(
+        &self,
+        redirect_uri: String,
+        code: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::user_discord_connect::<T>(self, redirect_uri, code).await
+    }
+    /// Disconnects the external user from this Linear account.
+    ///
+    /// Full type: [`User`](super::types::User)
+    pub fn user_external_user_disconnect<T>(
+        &self,
+        service: impl Into<String>,
+    ) -> crate::generated::mutations::UserExternalUserDisconnectMutationBuilder<'_, T> {
+        crate::generated::mutations::user_external_user_disconnect(self, service)
+    }
+    /// Changes the workspace role of a user. The requesting user must have a role equal to or higher than the target role. Requires workspace admin permissions.
+    ///
+    /// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn user_change_role(
+        &self,
+        role: UserRoleType,
+        id: String,
+    ) -> Result<super::types::UserAdminPayload, LinearError> {
+        crate::generated::mutations::user_change_role(self, role, id).await
+    }
+    /// Suspends a user, deactivating their account and revoking access to the workspace. The suspended user's sessions are invalidated. Can only be called by a workspace admin or owner.
+    ///
+    /// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub fn user_suspend(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::UserSuspendMutationBuilder<'_> {
+        crate::generated::mutations::user_suspend(self, id)
+    }
+    /// Revokes all active sessions for a user, forcing them to re-authenticate. Can only be called by a workspace admin or owner.
+    ///
+    /// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn user_revoke_all_sessions(
+        &self,
+        id: String,
+    ) -> Result<super::types::UserAdminPayload, LinearError> {
+        crate::generated::mutations::user_revoke_all_sessions(self, id).await
+    }
+    /// Revokes a specific authentication session for a user. The admin cannot revoke their own sessions with this mutation. Can only be called by a workspace admin or owner.
+    ///
+    /// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn user_revoke_session(
+        &self,
+        session_id: String,
+        id: String,
+    ) -> Result<super::types::UserAdminPayload, LinearError> {
+        crate::generated::mutations::user_revoke_session(self, session_id, id).await
+    }
+    /// Re-activates a suspended user, restoring their access to the workspace. Can only be called by a workspace admin or owner.
+    ///
+    /// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub fn user_unsuspend(
+        &self,
+        id: impl Into<String>,
+    ) -> crate::generated::mutations::UserUnsuspendMutationBuilder<'_> {
+        crate::generated::mutations::user_unsuspend(self, id)
+    }
+    /// Unlinks a guest user from their identity provider. Can only be called by an admin when SCIM is enabled.
+    ///
+    /// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn user_unlink_from_identity_provider(
+        &self,
+        id: String,
+    ) -> Result<super::types::UserAdminPayload, LinearError> {
+        crate::generated::mutations::user_unlink_from_identity_provider(self, id).await
+    }
+    /// Updates the settings record identified by id. You must own that record or have permission to manage workspace entities. General settings and notification category or channel preferences merge with existing values. See notificationDeliveryPreferences for its schedule replacement and mobile-channel effects.
+    ///
+    /// Full type: [`UserSettings`](super::types::UserSettings)
+    pub async fn user_settings_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::UserSettings>,
+    >(
+        &self,
+        input: UserSettingsUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::user_settings_update::<T>(self, input, id).await
+    }
+    /// Resets one or more of the user's setting flags. If no specific flags are provided, all flags are reset.
+    ///
+    /// Returns [`UserSettingsFlagsResetPayload`](super::types::UserSettingsFlagsResetPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub fn user_settings_flags_reset(
+        &self,
+    ) -> crate::generated::mutations::UserSettingsFlagsResetMutationBuilder<'_> {
+        crate::generated::mutations::user_settings_flags_reset(self)
+    }
+    /// Updates a specific user settings flag by performing an operation (e.g., increment or clear) on it.
+    ///
+    /// Returns [`UserSettingsFlagPayload`](super::types::UserSettingsFlagPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn user_flag_update(
+        &self,
+        operation: UserFlagUpdateOperation,
+        flag: UserFlagType,
+    ) -> Result<super::types::UserSettingsFlagPayload, LinearError> {
+        crate::generated::mutations::user_flag_update(self, operation, flag).await
+    }
+    /// Subscribes to or unsubscribes from a specific notification category for a given notification channel. For example, subscribe to 'issueAssignment' notifications via the 'email' channel.
+    ///
+    /// Full type: [`UserSettings`](super::types::UserSettings)
+    pub async fn notification_category_channel_subscription_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::UserSettings>,
+    >(
+        &self,
+        channel: NotificationChannel,
+        category: NotificationCategory,
+        subscribe: bool,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::notification_category_channel_subscription_update::<T>(
+            self, channel, category, subscribe,
+        )
+        .await
+    }
+    /// Saves display settings for a view and scope. Existing records that conflict with the supplied type, view type, and scope are deleted and replaced, so supply the settings you want to retain. Personal preferences are owned by the current user.
+    ///
+    /// Full type: [`ViewPreferences`](super::types::ViewPreferences)
+    pub async fn view_preferences_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ViewPreferences>,
+    >(
+        &self,
+        input: ViewPreferencesCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::view_preferences_create::<T>(self, input).await
+    }
+    /// Replaces the supplied settings objects on a saved preferences record. You can update only your own user-type preferences; changing workspace defaults for a custom view also requires permission to edit that view.
+    ///
+    /// Full type: [`ViewPreferences`](super::types::ViewPreferences)
+    pub async fn view_preferences_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ViewPreferences>,
+    >(
+        &self,
+        input: ViewPreferencesUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::view_preferences_update::<T>(self, input, id).await
+    }
+    /// Deletes a saved preferences record, allowing the view to use its fallback defaults. You can delete only your own user-type preferences. If the record is already absent, the mutation still succeeds.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn view_preferences_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::view_preferences_delete(self, id).await
+    }
+    /// Creates a webhook subscription and returns its configuration, including the signing secret. Choose one team or all public teams, and provide a public HTTPS destination with the resource types you want to receive. The destination must not already be registered for the same team scope. Requires workspace API management permission; a team-specific webhook also requires that team’s management permission. AuditEntry subscriptions have separate audit log access requirements.
+    ///
+    /// Full type: [`Webhook`](super::types::Webhook)
+    pub async fn webhook_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Webhook>,
+    >(
+        &self,
+        input: WebhookCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::webhook_create::<T>(self, input).await
+    }
+    /// Updates an existing webhook without changing its team scope. Omitted properties remain unchanged, and resourceTypes replaces the complete list of event streams. Setting enabled to false pauses delivery while retaining the subscription. Changing secret changes the key your receiver must use for later deliveries. Requires workspace API management permission and access to the subscribed resource types.
+    ///
+    /// Full type: [`Webhook`](super::types::Webhook)
+    pub async fn webhook_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Webhook>,
+    >(
+        &self,
+        input: WebhookUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::webhook_update::<T>(self, input, id).await
+    }
+    /// Deletes a webhook subscription and stops future deliveries.
+    ///
+    /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn webhook_delete(
+        &self,
+        id: String,
+    ) -> Result<super::types::DeletePayload, LinearError> {
+        crate::generated::mutations::webhook_delete(self, id).await
+    }
+    /// Generates and returns a new HMAC-SHA256 signing secret for the webhook. Update your receiver to verify later deliveries with the returned key; the previous key is replaced rather than kept as a second active key. This changes webhook signatures, not the endpoint or subscribed event streams.
+    ///
+    /// Returns [`WebhookRotateSecretPayload`](super::types::WebhookRotateSecretPayload); `success: false` is [`LinearError::MutationFailed`].
+    pub async fn webhook_rotate_secret(
+        &self,
+        id: String,
+    ) -> Result<super::types::WebhookRotateSecretPayload, LinearError> {
+        crate::generated::mutations::webhook_rotate_secret(self, id).await
+    }
+    /// Add an issue status to a team. Requires permission to manage the team; inherited workflows cannot be edited directly.
+    ///
+    /// Full type: [`WorkflowState`](super::types::WorkflowState)
+    pub async fn workflow_state_create<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::WorkflowState>,
+    >(
+        &self,
+        input: WorkflowStateCreateInput,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::workflow_state_create::<T>(self, input).await
+    }
+    /// Update a status’s name, color, description, or position. Requires permission to manage the team. Reserved and inherited statuses cannot be changed.
+    ///
+    /// Full type: [`WorkflowState`](super::types::WorkflowState)
+    pub async fn workflow_state_update<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::WorkflowState>,
+    >(
+        &self,
+        input: WorkflowStateUpdateInput,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::workflow_state_update::<T>(self, input, id).await
+    }
+    /// Archives an unused status so it is no longer available for new issues. First move or archive every active issue in that status. You must be able to manage the team, and cannot archive reserved or inherited statuses or the last active status of a type.
+    ///
+    /// Full type: [`WorkflowState`](super::types::WorkflowState)
+    pub async fn workflow_state_archive<
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::WorkflowState>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::mutations::workflow_state_archive::<T>(self, id).await
     }
     /// Users belonging to the workspace. By default only returns active users; use the includeDisabled argument to include deactivated users.
     ///

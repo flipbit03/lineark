@@ -128,33 +128,11 @@ let results = client.search_issues::<IssueSearchResult>("bug")
     .await?;
 ```
 
-| Method | Returns | Description |
-|--------|---------|-------------|
-| `whoami()` | `User` | Authenticated user |
-| `teams()` | `Connection<Team>` | List teams |
-| `team(id)` | `Team` | Get team by ID |
-| `users()` | `Connection<User>` | List users |
-| `projects()` | `Connection<Project>` | List projects |
-| `project(id)` | `Project` | Get project by ID |
-| `issues()` | `Connection<Issue>` | List issues |
-| `issue(id)` | `Issue` | Get issue by ID |
-| `search_issues(term)` | `Connection<IssueSearchResult>` | Full-text issue search |
-| `issue_labels()` | `Connection<IssueLabel>` | List labels |
-| `cycles()` | `Connection<Cycle>` | List cycles |
-| `cycle(id)` | `Cycle` | Get cycle by ID |
-| `documents()` | `Connection<Document>` | List documents |
-| `document(id)` | `Document` | Get document by ID |
-| `issue_relations()` | `Connection<IssueRelation>` | List issue relations |
-| `issue_relation(id)` | `IssueRelation` | Get issue relation by ID |
-| `project_milestones()` | `Connection<ProjectMilestone>` | List project milestones |
-| `project_milestone(id)` | `ProjectMilestone` | Get project milestone by ID |
-| `workflow_states()` | `Connection<WorkflowState>` | List workflow states |
-| `project_statuses()` | `Connection<ProjectStatus>` | List project statuses |
-| `project_labels()` | `Connection<ProjectLabel>` | List project labels |
-| `comments()` | `Connection<Comment>` | List comments (filter by issue, etc.) |
-| `comment()` | `Comment` | Get a comment (`.id(..)` or `.hash(..)`) |
+Every root query and mutation of Linear's schema has a generated method, named after the snake_case of its GraphQL field (`issueVcsBranchSearch` → `issue_vcs_branch_search`, `attachmentsForURL` → `attachments_for_url`). Three are renamed: `viewer` is `whoami()`, and the `projectUpdate` and `initiativeUpdate` queries are `project_update_by_id(id)` and `initiative_update_by_id(id)`, since the mutations of the same name own `project_update` and `initiative_update`. The full list, with each operation's arguments and full type, is in the [`Client` docs on docs.rs](https://docs.rs/lineark-sdk/latest/lineark_sdk/struct.Client.html). Operations Linear marks `@deprecated` carry `#[deprecated]` with Linear's reason, so the compiler warns before Linear removes one. When a schema update removes an operation, its method goes away in that release.
 
-All collection queries support `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)`, and `.include_archived(bool)`.
+A query that returns a connection (`nodes` + `pageInfo`) returns `Connection<T>`; one that returns a list returns `Vec<T>`; any other returns `T` (`Option<T>` when nullable).
+
+Collection queries take `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)` and, on most, `.include_archived(bool)`.
 
 ### Reading every page
 
@@ -696,44 +674,89 @@ client.project_update::<Project>(input, project_id).await?;
 
 Required fields (schema type ends with `!`) stay as plain `T` — no wrapper.
 
-Builders are written `method(required).setter(..)`; `→` gives the payload type of mutations without an entity.
+## For apps
 
-| Method | Description |
-|--------|-------------|
-| `issue_create(input)` | Create an issue |
-| `issue_update(input, id)` | Update an issue |
-| `issue_batch_update(input, ids)` | Batch update multiple issues |
-| `issue_archive(id).trash(..)` | Archive an issue |
-| `issue_unarchive(id)` | Unarchive a previously archived issue |
-| `issue_delete(id).permanently_delete(..)` | Delete an issue |
-| `issue_vcs_branch_search(branch)` | Find issue by Git branch name |
-| `comment_create(input)` | Create a comment |
-| `comment_update(input, id).skip_edited_at(..)` | Update a comment |
-| `comment_resolve(id).resolving_comment_id(..)` | Resolve a comment thread |
-| `comment_unresolve(id)` | Unresolve a comment thread |
-| `comment_delete(id)` → `DeletePayload` | Delete a comment |
-| `issue_label_create(input).replace_team_labels(..)` | Create an issue label |
-| `issue_label_update(input, id).replace_team_labels(..)` | Update an issue label |
-| `issue_label_delete(id)` → `DeletePayload` | Delete an issue label |
-| `issue_relation_create(input).override_created_at(..)` | Create an issue relation |
-| `issue_relation_delete(id)` → `DeletePayload` | Delete an issue relation |
-| `document_create(input)` | Create a document |
-| `document_update(input, id)` | Update a document |
-| `document_delete(id).if_parent_document_id(..)` | Delete a document |
-| `project_create(input).ai_conversation_id(..).project_draft_id(..).slack_channel_name(..)` | Create a project |
-| `project_update(input, id)` | Update a project |
-| `project_delete(id)` | Delete a project (moves it to the trash; `project_unarchive` brings it back while it's there) |
-| `project_unarchive(id)` | Unarchive a deleted (trashed) or archived project |
-| `project_milestone_create(input)` | Create a project milestone |
-| `project_milestone_update(input, id)` | Update a project milestone |
-| `project_milestone_delete(id)` → `DeletePayload` | Delete a project milestone |
-| `team_create(input).copy_settings_from_team_id(..)` | Create a team |
-| `team_update(input, id).mapping(..)` | Update a team |
-| `team_delete(id)` → `DeletePayload` | Delete a team |
-| `team_membership_create(input)` | Create a team membership |
-| `team_membership_delete(id).also_leave_parent_teams(..)` → `DeletePayload` | Delete a team membership |
-| `file_upload(size, content_type, filename).make_public(..).meta_data(..)` | Request a signed upload URL (generic over `UploadFile`) |
-| `image_upload_from_url(url)` → `ImageUploadFromUrlPayload` | Upload image from URL |
+A service that acts as a Linear app (it polls, reacts to mentions, links its work to issues, posts status) uses the same generated methods as everything else. Lean types keep each request small:
+
+```rust
+use lineark_sdk::generated::enums::ProjectUpdateHealthType;
+use lineark_sdk::generated::inputs::*;
+use lineark_sdk::generated::types::*;
+use lineark_sdk::GraphQLFields;
+use serde::Deserialize;
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+struct InboxItem {
+    id: String,
+    #[graphql(field = "type")]
+    kind: String,
+}
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Reaction)]
+struct ReactionRef { id: String }
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Attachment)]
+struct AttachmentRef { id: String, url: String }
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = ProjectUpdate)]
+struct UpdateRef { id: String, url: String }
+
+// Inbox: read it, mark an item read, archive it.
+let inbox = client.notifications::<InboxItem>().first(50).send().await?;
+for item in &inbox.nodes {
+    let read = NotificationUpdateInput { read_at: chrono::Utc::now().into(), ..Default::default() };
+    client.notification_update::<InboxItem>(read, item.id.clone()).await?;
+    client.notification_archive::<InboxItem>(item.id.clone()).await?;
+}
+
+// Acknowledge a mention with a reaction (`reaction_delete(id)` takes it back).
+let reaction = client
+    .reaction_create::<ReactionRef>(ReactionCreateInput {
+        emoji: "eyes".to_string(),
+        comment_id: comment_id.clone().into(),
+        ..Default::default()
+    })
+    .await?;
+
+// Link a PR to an issue; `attachments_for_url(url)` finds what's already linked.
+// (`attachment_create(input)` creates or updates the attachment with the same
+// URL on the same issue, for links your app manages itself.)
+let link = client
+    .attachment_link_url::<AttachmentRef>("https://github.com/acme/app/pull/42", "ENG-123")
+    .title("PR #42")
+    .send()
+    .await?;
+let linked = client.attachments_for_url::<AttachmentRef>(link.url.clone()).send().await?;
+
+// Post a project status update.
+let update = client
+    .project_update_create::<UpdateRef>(ProjectUpdateCreateInput {
+        project_id: project_id.clone(),
+        body: "Shipped the importer.".to_string().into(),
+        health: ProjectUpdateHealthType::OnTrack.into(),
+        ..Default::default()
+    })
+    .await?;
+
+// Agent sessions: report progress in a session Linear started for the app.
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = AgentActivity)]
+struct ActivityRef { id: String }
+
+client
+    .agent_activity_create::<ActivityRef>(AgentActivityCreateInput {
+        agent_session_id: session_id.clone(),
+        content: serde_json::json!({ "type": "thought", "body": "Reading the issue…" }),
+        ..Default::default()
+    })
+    .await?;
+```
+
+`agent_sessions()`, `agent_session(id)`, `agent_activities()`, `agent_session_update(input, id)`, `agent_session_create_on_issue(input)` and `agent_session_create_on_comment(input)` cover the rest of the agent API; `user(id)` and `organization()` resolve a user or the workspace.
 
 ## File upload and download
 
@@ -908,9 +931,13 @@ let client = Client::from_env()?.with_endpoints(endpoints);
 
 URLs must be `https`; plain `http` is accepted only for loopback hosts (`localhost`, `127.0.0.0/8`, `::1`), so a typo can't send the token in clear text. Credentials, queries and fragments in the URL are refused, and so is a base that ends in `/graphql` (pass the base, not the GraphQL URL). `with_api_base` replaces all the endpoints, including a custom uploads origin. An invalid URL is `LinearError::Config`.
 
+## Low-level: `execute`
+
+`Client::execute` and `Client::execute_connection` send a GraphQL document you write, with the same transport, retries, rate-limit handling and errors as the generated methods. Prefer the generated method: every root operation has one. Use `execute` only for a document codegen doesn't build, such as several root fields or aliases in one request. You own the query text: nothing checks it against the schema, and it isn't part of lineark's stable API, so a schema change can break it without a compile error.
+
 ## Codegen
 
-All types, enums, inputs, and query functions are generated from Linear's official GraphQL schema. The generated code lives in `src/generated/` and is checked in for reproducible builds.
+All types, enums, inputs, and every root query and mutation are generated from Linear's official GraphQL schema. The generated code lives in `src/generated/` and is checked in for reproducible builds.
 
 ## License
 

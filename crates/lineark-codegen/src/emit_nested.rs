@@ -306,14 +306,7 @@ fn emit_pair(
         .as_ref()
         .map(|_| quote! { #[doc = ""] });
     let doc = quote! { #base_doc #separator #[doc = #place] #[doc = ""] #[doc = #type_hint] };
-    let deprecated = pair.field.deprecated.as_ref().map(|reason| {
-        if reason.is_empty() {
-            quote! { #[deprecated] }
-        } else {
-            quote! { #[deprecated(note = #reason)] }
-        }
-    });
-    let allow_deprecated = deprecated.as_ref().map(|_| quote! { #[allow(deprecated)] });
+    let (deprecated, allow_deprecated) = parser::deprecation_tokens(&pair.field.deprecated);
 
     // The root's arguments: constructor parameters and struct fields.
     let emit_args::BuilderParts {

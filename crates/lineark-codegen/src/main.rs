@@ -1,7 +1,7 @@
 use lineark_codegen::{
-    emit_enums, emit_field_args, emit_inputs, emit_scalars, emit_types, fetch_schema, parser,
+    emit_enums, emit_field_args, emit_inputs, emit_scalars, emit_types, fetch_schema, operations,
+    parser,
 };
-use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 fn main() {
@@ -41,22 +41,25 @@ fn main() {
         schema.mutation_fields.len(),
     );
 
-    // Read operations allowlist.
+    // Read operations.toml: renames and the operations codegen can't express.
     println!("Reading operations from {}", operations_path.display());
     let operations_text =
         std::fs::read_to_string(&operations_path).expect("Failed to read operations.toml");
-    let operations: toml::Value = operations_text
-        .parse()
-        .expect("Failed to parse operations.toml");
-
-    let (allowed_queries, query_configs) = parse_operations_section(&operations, "queries");
-    let (allowed_mutations, mutation_configs) = parse_operations_section(&operations, "mutations");
+    let operations =
+        operations::resolve(&operations_text, &schema).unwrap_or_else(|e| panic!("{e}"));
 
     println!(
-        "  {} allowed queries, {} allowed mutations",
-        allowed_queries.len(),
-        allowed_mutations.len()
+        "  {} queries, {} mutations ({} excluded)",
+        operations.queries.len(),
+        operations.mutations.len(),
+        operations.excluded.len()
     );
+    for (key, reason) in &operations.excluded {
+        println!("    excluded {key}: {reason}");
+    }
+    for key in &operations.expressible_excluded {
+        println!("    note: excluded {key} is expressible now; remove its [exclude] entry if it compiles");
+    }
 
     // Generate code.
     std::fs::create_dir_all(&generated_dir).expect("Failed to create generated dir");
@@ -84,22 +87,13 @@ fn main() {
     // Queries, mutations and the `impl Client` that delegates to them. This
     // panics, before writing any of the three, on an operation codegen can't
     // express or on two operations generating the same method name.
-    let query_renames: HashMap<String, String> = query_configs
-        .iter()
-        .filter_map(|(k, c)| c.rename.as_ref().map(|r| (k.clone(), r.clone())))
-        .collect();
-    let mutation_renames: HashMap<String, String> = mutation_configs
-        .iter()
-        .filter_map(|(k, c)| c.rename.as_ref().map(|r| (k.clone(), r.clone())))
-        .collect();
-    let nested_renames = parse_nested_section(&operations);
     let ops = lineark_codegen::emit_operations(
         &schema,
-        &allowed_queries,
-        &query_renames,
-        &allowed_mutations,
-        &mutation_renames,
-        &nested_renames,
+        &operations.queries,
+        &operations.query_renames,
+        &operations.mutations,
+        &operations.mutation_renames,
+        &operations.nested_renames,
     );
     let nested_count = ops
         .methods
@@ -149,83 +143,6 @@ fn main() {
     }
 
     println!("Code generation complete.");
-}
-
-/// Per-operation configuration parsed from operations.toml.
-#[derive(Debug, Clone)]
-struct OperationConfig {
-    rename: Option<String>,
-}
-
-/// Parse an operations section from operations.toml.
-///
-/// Each entry can be:
-/// - `name = true` — use default method name
-/// - `name = "rename"` — use a custom Rust method name
-/// - `name = { rename = "..." }` — table config with rename
-fn parse_operations_section(
-    operations: &toml::Value,
-    section: &str,
-) -> (HashSet<String>, HashMap<String, OperationConfig>) {
-    let mut allowed = HashSet::new();
-    let mut configs = HashMap::new();
-
-    if let Some(table) = operations.get(section).and_then(|s| s.as_table()) {
-        for (key, value) in table {
-            match value {
-                toml::Value::Boolean(true) => {
-                    allowed.insert(key.clone());
-                }
-                toml::Value::String(rename) => {
-                    allowed.insert(key.clone());
-                    configs.insert(
-                        key.clone(),
-                        OperationConfig {
-                            rename: Some(rename.clone()),
-                        },
-                    );
-                }
-                toml::Value::Table(t) => {
-                    allowed.insert(key.clone());
-                    let rename = t.get("rename").and_then(|v| v.as_str()).map(String::from);
-                    configs.insert(key.clone(), OperationConfig { rename });
-                }
-                _ => {}
-            }
-        }
-    }
-
-    (allowed, configs)
-}
-
-/// Parse the `[nested]` rename table of operations.toml: `"root.field" = "name"`
-/// or `"root.field" = { rename = "name" }`. Every eligible pair is generated
-/// without an entry; codegen panics on a key that names no generated pair.
-fn parse_nested_section(operations: &toml::Value) -> HashMap<String, String> {
-    let mut renames = HashMap::new();
-    let Some(table) = operations.get("nested") else {
-        return renames;
-    };
-    let table = table
-        .as_table()
-        .unwrap_or_else(|| panic!("operations.toml: [nested] must be a table"));
-    for (key, value) in table {
-        let rename = match value {
-            toml::Value::String(s) => s.clone(),
-            toml::Value::Table(t) => t
-                .get("rename")
-                .and_then(|v| v.as_str())
-                .map(String::from)
-                .unwrap_or_else(|| {
-                    panic!("operations.toml [nested] '{key}': expected {{ rename = \"…\" }}")
-                }),
-            _ => panic!(
-                "operations.toml [nested] '{key}': expected a rename string or {{ rename = \"…\" }}"
-            ),
-        };
-        renames.insert(key.clone(), rename);
-    }
-    renames
 }
 
 fn write_formatted(path: &Path, tokens: proc_macro2::TokenStream) {

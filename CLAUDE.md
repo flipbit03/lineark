@@ -21,7 +21,7 @@ crates/
   lineark-codegen/      # codegen tool (not published)
 schema/
   schema.graphql        # Linear's GraphQL schema (checked in, fetched from API)
-  operations.toml       # allowlist of which queries/mutations to generate
+  operations.toml       # renames and the denylist of operations codegen can't express
 docs/
   MASTERPLAN.md         # full project plan and roadmap
 ```
@@ -96,7 +96,7 @@ cargo run -p lineark-codegen -- --fetch
 
 This fetches the schema via introspection (no API key needed — Linear's endpoint is public), writes `schema/schema.graphql`, then runs codegen to regenerate `crates/lineark-sdk/src/generated/`. Pure Rust, no external tools.
 
-To regenerate without fetching (e.g. after editing `operations.toml`):
+To regenerate without fetching (e.g. after editing `operations.toml` or codegen):
 
 ```bash
 make codegen
@@ -104,8 +104,7 @@ make codegen
 
 After updating, fix any compilation errors caused by schema changes, then `make check`.
 
-Codegen refuses an operation it can't express yet with a panic naming the operation and what to do: a non-object mutation result, a result with nothing to select (no scalar fields), or a method name that collides with another operation's or a hand-written `Client` method (add a rename in `operations.toml`).
-`scripts/check-all-operations.sh` checks that codegen can generate every root operation in the schema (enables them all, runs codegen, clippy and rustdoc, then restores the tree; needs a clean tree).
+Codegen refuses an operation it can't express yet with a panic naming the operation and what to do: a non-object mutation result, or a result with nothing to select (no scalar fields), fails codegen unless the operation is in `operations.toml`'s `[exclude]` (with the reason as its value); a method name that collides with another operation's or a hand-written `Client` method needs a rename in `operations.toml`. A schema update that removes an operation removes its method: list it in the release notes.
 
 There's a Claude Code command for the full workflow (fetch + codegen + fix breakage + lint):
 
@@ -118,7 +117,7 @@ There's a Claude Code command for the full workflow (fetch + codegen + fix break
 - **All generated code** lives in `crates/lineark-sdk/src/generated/`. Never hand-edit these files — they are overwritten by codegen.
 - **Schema-first SDK.** lineark-sdk is a thin hand-written layer (transport, auth, errors, pagination, the derive) glued to code generated directly from Linear's GraphQL schema. Anything that can be derived from the schema is generated, never hand-written. Keep the hand-written layer simple and LLM-readable.
 - **Codegen uses `apollo-parser`** crate to parse the schema SDL into a CST, then emits `.rs` files formatted with `prettyplease`.
-- **Operations are incremental.** Types/enums/inputs are always fully generated. Query and mutation functions are gated by `schema/operations.toml`. Nested connection builders (`history_of_issue(id)`, `<field>_of_<root>`) are generated for every eligible (root lookup, connection field) pair; `operations.toml`'s `[nested]` table only renames them.
+- **Every root query and mutation is generated;** `operations.toml` holds only renames and `[exclude]` entries, each with a reason. Operations Linear marks `@deprecated` get `#[deprecated]`. Nested connection builders (`history_of_issue(id)`, `<field>_of_<root>`) are generated for every eligible (root lookup, connection field) pair; `operations.toml`'s `[nested]` table only renames them.
 - **Auth precedence:** `--api-token` flag > `$LINEAR_API_TOKEN` env var > `~/.linear_api_token` file.
 - **Output format:** auto-detect with `std::io::IsTerminal` — human tables when interactive, JSON when piped. Override with `--format human|json`.
 - **Async only.** The SDK uses tokio + reqwest async. Consumers who need sync access can wrap calls with `tokio::runtime::Runtime::block_on()`.
@@ -176,8 +175,8 @@ Issue tracking for lineark development happens in GitHub Issues, not in Linear. 
 
 - Don't hand-edit files in `crates/lineark-sdk/src/generated/` — run codegen instead
 - Don't add proc macro dependencies beyond `lineark-derive`
-- Don't add webhook support, MCP server, or raw GraphQL escape hatches — these are out of scope
-- Don't generate root operations not listed in `schema/operations.toml` — operations are added incrementally (nested connection builders are the exception: every eligible pair is generated)
+- Don't add webhook support or an MCP server — these are out of scope
+- Don't add a CLI command or flag that takes GraphQL text; the CLI never calls `Client::execute*` (guard test `cli_never_sends_raw_graphql`)
 - Don't remove `~/.linear_api_token` auth support
 - Don't enable the `test-hooks` feature for anything but `--test mock`: never in a release build, `binary-release` or `cargo install`. Under `--all-features` (or `--features test-hooks` without `--test mock`), `release_build_has_no_test_hooks` fails by design; use `make test`. `release.yml` refuses a binary that contains the hook
 

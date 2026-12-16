@@ -436,8 +436,16 @@ impl Client {
 
     /// Execute a GraphQL document and extract the value at `data_path` from `data`.
     ///
-    /// The low-level layer, for documents the generated methods don't cover (aliased or
-    /// multi-root ones). Transient failures are retried as configured by
+    /// The public low-level layer. **Prefer the generated method**: every root query
+    /// and mutation of Linear's schema has one, typed, with its document built and
+    /// its variables declared for you. Use this only for a document codegen doesn't
+    /// build, such as an aliased one or several root fields in one request.
+    ///
+    /// The caller owns the query text: nothing checks it against the schema, and
+    /// lineark doesn't keep it working when Linear changes its API. This method is
+    /// a stable way to send a document, not a stable API for the text you send.
+    ///
+    /// Transient failures are retried as configured by
     /// [`with_max_retries`](Self::with_max_retries). The document is read with the
     /// GraphQL grammar to decide whether it's a mutation (never resent after a timeout
     /// or 5xx): it counts as one if it contains any mutation, or if its head can't be
@@ -672,7 +680,12 @@ impl Client {
         })
     }
 
-    /// Execute a GraphQL query and extract a Connection from the response.
+    /// Execute a GraphQL query and extract a [`Connection`] at `data_path`.
+    ///
+    /// The low-level layer, like [`execute`](Self::execute): prefer the generated
+    /// method (a connection query's builder also pages with `.all(cap)` and
+    /// `.pages()`). The caller owns the query text, which must select
+    /// `nodes { … } pageInfo { … }`; it is not a stable API for query text.
     pub async fn execute_connection<T: DeserializeOwned>(
         &self,
         query: &str,

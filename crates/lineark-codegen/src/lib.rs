@@ -13,6 +13,7 @@ pub mod emit_queries;
 pub mod emit_scalars;
 pub mod emit_types;
 pub mod fetch_schema;
+pub mod operations;
 pub mod parser;
 
 use proc_macro2::TokenStream;
@@ -390,6 +391,14 @@ mod tests {
 
     // ── Full schema ──────────────────────────────────────────────────────────
 
+    /// The real `schema/operations.toml`, resolved against `schema`.
+    fn real_operations(schema: &parser::ParsedSchema) -> operations::Operations {
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schema/operations.toml");
+        operations::resolve(&std::fs::read_to_string(path).unwrap(), schema)
+            .unwrap_or_else(|e| panic!("{e}"))
+    }
+
     /// Every `super::types::X` named in `code` (paths and doc links).
     fn referenced_types(code: &str) -> HashSet<String> {
         let mut out = HashSet::new();
@@ -418,43 +427,33 @@ mod tests {
             .map(|o| (o.name.as_str(), o))
             .collect();
 
-        // Every root operation except those codegen refuses (nothing to
-        // select), with the renames the colliding queries need. Interface and
-        // union results are included.
-        let refused: Vec<&str> = schema
-            .query_fields
-            .iter()
-            .filter(|f| {
-                emit_queries::unsupported_reason(f, &object_map, &schema.type_kind_map).is_some()
-            })
-            .map(|f| f.name.as_str())
-            .collect();
-        let mut refused_sorted = refused.clone();
-        refused_sorted.sort_unstable();
+        // Every root operation, with the renames and exclusions of the real
+        // operations.toml. Interface and union results are included.
+        let ops = real_operations(&schema);
+        let mut excluded: Vec<&str> = ops.excluded.iter().map(|(k, _)| k.as_str()).collect();
+        excluded.sort_unstable();
         assert_eq!(
-            refused_sorted,
-            ["issueRepositorySuggestions"],
-            "the set of refused operations changed; update scripts/check-all-operations.sh"
+            excluded,
+            ["Query.issueRepositorySuggestions"],
+            "the set of excluded operations changed; update this test"
         );
-        let allowed_queries: HashSet<String> = schema
+        assert_eq!(
+            ops.queries.len() + ops.mutations.len() + excluded.len(),
+            schema.query_fields.len() + schema.mutation_fields.len(),
+            "every root operation is generated or excluded"
+        );
+        // The refused query is the excluded one.
+        assert!(schema
             .query_fields
             .iter()
-            .map(|f| f.name.clone())
-            .filter(|n| !refused.contains(&n.as_str()))
-            .collect();
-        let allowed_mutations: HashSet<String> = schema
-            .mutation_fields
-            .iter()
-            .map(|f| f.name.clone())
-            .collect();
-        let query_renames: HashMap<String, String> = [
-            ("viewer", "whoami"),
-            ("projectUpdate", "project_update_by_id"),
-            ("initiativeUpdate", "initiative_update_by_id"),
-        ]
-        .into_iter()
-        .map(|(k, v)| (k.to_string(), v.to_string()))
-        .collect();
+            .filter(
+                |f| emit_queries::unsupported_reason(f, &object_map, &schema.type_kind_map)
+                    .is_some()
+            )
+            .all(|f| f.name == "issueRepositorySuggestions"));
+        let allowed_queries = ops.queries;
+        let allowed_mutations = ops.mutations;
+        let query_renames = ops.query_renames;
 
         // (b) is checked inside: duplicate method names panic.
         let out = emit_operations(
@@ -462,8 +461,8 @@ mod tests {
             &allowed_queries,
             &query_renames,
             &allowed_mutations,
-            &HashMap::new(),
-            &HashMap::new(),
+            &ops.mutation_renames,
+            &ops.nested_renames,
         );
         let nested = out
             .methods
@@ -566,7 +565,7 @@ mod tests {
 
     #[test]
     fn every_operation_declares_nested_arguments() {
-        // The generated files on disk (the operations in operations.toml).
+        // The generated files on disk.
         let dir =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../lineark-sdk/src/generated");
         let mut checked = 0;
@@ -589,39 +588,14 @@ mod tests {
         let schema_path =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schema/schema.graphql");
         let schema = parser::parse(&std::fs::read_to_string(&schema_path).unwrap());
-        let object_map: HashMap<&str, &parser::ObjectDef> = schema
-            .objects
-            .iter()
-            .map(|o| (o.name.as_str(), o))
-            .collect();
-        let queries: HashSet<String> = schema
-            .query_fields
-            .iter()
-            .filter(|f| {
-                emit_queries::unsupported_reason(f, &object_map, &schema.type_kind_map).is_none()
-            })
-            .map(|f| f.name.clone())
-            .collect();
-        let mutations: HashSet<String> = schema
-            .mutation_fields
-            .iter()
-            .map(|f| f.name.clone())
-            .collect();
-        let renames: HashMap<String, String> = [
-            ("viewer", "whoami"),
-            ("projectUpdate", "project_update_by_id"),
-            ("initiativeUpdate", "initiative_update_by_id"),
-        ]
-        .into_iter()
-        .map(|(k, v)| (k.to_string(), v.to_string()))
-        .collect();
+        let ops = real_operations(&schema);
         let out = emit_operations(
             &schema,
-            &queries,
-            &renames,
-            &mutations,
-            &HashMap::new(),
-            &HashMap::new(),
+            &ops.queries,
+            &ops.query_renames,
+            &ops.mutations,
+            &ops.mutation_renames,
+            &ops.nested_renames,
         );
         let nested = out
             .methods
@@ -638,7 +612,7 @@ mod tests {
         }
         assert_eq!(
             checked,
-            queries.len() + mutations.len() + nested,
+            ops.queries.len() + ops.mutations.len() + nested,
             "every operation (and nested connection builder) sends a selection from exactly one body"
         );
     }
