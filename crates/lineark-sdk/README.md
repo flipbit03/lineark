@@ -44,6 +44,33 @@ Create a [Linear API token](https://linear.app/settings/account/security) and pr
 | Direct | `Client::from_token("lin_api_...")` |
 | Env var | `export LINEAR_API_TOKEN="lin_api_..."` then `Client::from_env()` |
 | File | `Client::from_token_file(Path::new("/path/to/token"))` |
+| OAuth token | `Client::from_oauth_token("lin_oauth_...")` (sent as `Authorization: Bearer …`) |
+
+API keys are sent as is (`Authorization: lin_api_…`); OAuth access tokens as `Bearer`.
+
+### Custom token providers
+
+A client asks a `TokenProvider` for its credential before every request; `from_token` and `from_oauth_token` use a fixed one (`StaticToken`). To renew tokens (an OAuth app's token expires, or Linear revokes it early), implement the trait and pass it with `Client::from_token_provider(Arc::new(provider))`:
+
+```rust
+use lineark_sdk::{auth::BoxFuture, Credential, LinearError, TokenProvider};
+
+// Keep the token in a `Credential`: its `Debug` hides the secret, and `{client:?}`
+// prints the provider.
+#[derive(Debug)]
+struct MyProvider { current: std::sync::Mutex<Credential> /* + refresh logic */ }
+
+impl TokenProvider for MyProvider {
+    fn credential(&self) -> BoxFuture<'_, Result<Credential, LinearError>> {
+        let current = self.current.lock().unwrap().clone();
+        Box::pin(async move { Ok(current) /* or fetch a new one first */ })
+    }
+    // Linear refused `_rejected`: mark it so the next `credential()` fetches a new one.
+    fn refused(&self, _rejected: &Credential) -> bool { true }
+}
+```
+
+Clones of the client share the provider, so a renewal is seen by every task. When Linear refuses a credential (`Authentication`) and `refused` returns `true`, the request is sent once more with a fresh `credential()`: mutations too (a refused request wasn't run), outside `with_max_retries`. `refused` gets the rejected credential, so a provider can ignore stale reports after it already renewed. `Forbidden` is never retried this way. File downloads from Linear's file host use the same credential and the same one retry.
 
 ## Queries
 
@@ -269,7 +296,7 @@ std::fs::write("output.png", &result.bytes)?;
 
 All methods return `Result<T, LinearError>`. `LinearError` and its struct variants are `#[non_exhaustive]`: match with a wildcard arm and `..`. Error variants:
 
-- `Authentication { message, errors, .. }` — invalid, expired or revoked token
+- `Authentication { message, errors, .. }` — invalid, expired or revoked token (with a renewing token provider: after one renewal attempt)
 - `Forbidden { message, errors, .. }` — insufficient permissions
 - `RateLimited { retry_after, message, errors, status, info, .. }` — API rate limit hit; `info` is Linear's rate-limit state, and `retry_at()` says when to try again
 - `GraphQL { errors, query_name, status, .. }` — other errors in the GraphQL response
