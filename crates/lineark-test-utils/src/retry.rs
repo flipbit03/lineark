@@ -1,4 +1,4 @@
-use std::future::Future;
+use std::future::IntoFuture;
 
 /// Wait for the Linear API to propagate recently created resources.
 /// Linear is eventually consistent — created resources may not be queryable immediately.
@@ -26,7 +26,7 @@ pub async fn settle() {
 pub async fn retry_create<T, F, Fut>(mut f: F) -> T
 where
     F: FnMut() -> Fut,
-    Fut: Future<Output = Result<T, lineark_sdk::LinearError>>,
+    Fut: IntoFuture<Output = Result<T, lineark_sdk::LinearError>>,
 {
     const BACKOFFS: &[u64] = &[0, 2, 5, 10, 20, 30, 60, 60, 60, 60, 60, 60, 60, 60, 60];
     let mut last_msg = String::new();
@@ -54,7 +54,7 @@ where
 pub async fn retry_search<T, F, Fut, P>(mut f: F, mut predicate: P) -> Option<T>
 where
     F: FnMut() -> Fut,
-    Fut: Future<Output = Result<T, lineark_sdk::LinearError>>,
+    Fut: IntoFuture<Output = Result<T, lineark_sdk::LinearError>>,
     P: FnMut(&T) -> bool,
 {
     for i in 0..12 {

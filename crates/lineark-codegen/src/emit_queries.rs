@@ -1,4 +1,5 @@
 use crate::emit_args::{self, ArgInfo};
+use crate::emit_request;
 use crate::parser::{self, FieldDef, GqlType, ObjectDef, TypeKind};
 use crate::GeneratedMethod;
 use heck::ToUpperCamelCase;
@@ -41,7 +42,7 @@ pub fn emit(
             rust_name: parser::param_ident(rename.unwrap_or(&field.name)).to_string(),
             kind: "query",
             gql_name: field.name.clone(),
-            builder: result.builder_name,
+            builder: Some(result.builder_name),
         });
     }
 
@@ -164,8 +165,8 @@ pub fn is_list_type(ty: &GqlType) -> bool {
 // ── Per-query emit result ────────────────────────────────────────────────────
 
 struct QueryResult {
-    /// The builder type's name, for a query with optional arguments.
-    builder_name: Option<String>,
+    /// The request type's name (a builder for a query with optional arguments).
+    builder_name: String,
     builders: Vec<TokenStream>,
     standalone_fns: Vec<TokenStream>,
     client_method: TokenStream,
@@ -216,11 +217,7 @@ fn emit_query(
         return_type,
     };
 
-    if has_optional {
-        emit_builder_query(field, rename, &args, &shape)
-    } else {
-        emit_direct_query(field, rename, &args, &shape)
-    }
+    emit_request_query(field, rename, &args, &shape, has_optional)
 }
 
 /// What the emitters need to know about a query's result.
@@ -234,159 +231,103 @@ struct QueryShape<'a> {
     return_type: TokenStream,
 }
 
-// ── Direct queries (no optional args) ────────────────────────────────────────
-
-fn emit_direct_query(
+/// The request type of a root query: a builder (`IssuesQueryBuilder`, required
+/// arguments in the call, optional ones as setters) when it has an optional
+/// argument, else a request struct (`IssueQuery`) taking every argument.
+fn emit_request_query(
     field: &FieldDef,
     rename: Option<&str>,
     args: &[ArgInfo],
     shape: &QueryShape,
-) -> QueryResult {
-    let method_name = parser::param_ident(rename.unwrap_or(field.name.as_str()));
-
-    let emit_args::DirectParts {
-        params,
-        build_variables,
-        call_args,
-    } = emit_args::direct_parts(args);
-
-    let data_path = &field.name;
-    let base_doc = parser::doc_comment_tokens(&field.description);
-    let node_type_name = shape.node_type_name;
-    let node_type_ident = quote::format_ident!("{}", node_type_name);
-    let type_hint = format!(" Full type: [`{node_type_name}`](super::types::{node_type_name})");
-    let doc = quote! { #base_doc #[doc = ""] #[doc = #type_hint] };
-
-    let query_build = query_build_tokens(field, args, shape, quote! { client });
-    let return_type = &shape.return_type;
-
-    let (deprecated, allow_deprecated) = parser::deprecation_tokens(&field.deprecated);
-    let standalone_fn = quote! {
-        #doc
-        #deprecated
-        pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(client: &Client, #(#params),*) -> Result<#return_type, LinearError> {
-            #build_variables
-            #query_build
-            client.execute_at::<#return_type>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
-        }
-    };
-
-    let client_method = quote! {
-        #doc
-        #deprecated
-        pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(&self, #(#params),*) -> Result<#return_type, LinearError> {
-            #allow_deprecated
-            crate::generated::queries::#method_name::<T>(self, #(#call_args),*).await
-        }
-    };
-
-    QueryResult {
-        builder_name: None,
-        builders: vec![],
-        standalone_fns: vec![standalone_fn],
-        client_method,
-    }
-}
-
-/// `let nested = …; let variables = …; let name = …; let selection = …; let query
-/// = format!(…);` for a query, after its root arguments are in `map`. The header
-/// declares the root arguments and the nested-field arguments of `T`'s selection.
-/// `client` is the expression holding the `&Client` (`client` or `self.client`).
-fn query_build_tokens(
-    field: &FieldDef,
-    args: &[ArgInfo],
-    shape: &QueryShape,
-    client: TokenStream,
-) -> TokenStream {
-    let query_name = field.name.to_upper_camel_case();
-    let (gql_args_str, gql_params_str) = emit_args::build_gql_strings(args);
-    let field_call = if gql_args_str.is_empty() {
-        field.name.clone()
-    } else {
-        format!("{}({})", field.name, gql_args_str)
-    };
-    // A connection selects `pageInfo { <PageInfo::selection()> }`: all four fields,
-    // the same selection as a nested `Connection<T>`.
-    let (format_str, page_info_arg) = if shape.is_connection {
-        (
-            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}",
-            quote! { , <crate::pagination::PageInfo as GraphQLFields>::selection() },
-        )
-    } else {
-        ("query {}{} {{ {} {{ {} }} }}", quote! {})
-    };
-    let declare = emit_args::declare_nested(quote! { T });
-    let definitions = emit_args::variable_definitions(&gql_params_str);
-    quote! {
-        #declare
-        #definitions
-        let name = #client.op_name::<T>(#query_name);
-        let selection = T::selection();
-        let query = format!(
-            #format_str,
-            name, definitions, #field_call, selection #page_info_arg
-        );
-    }
-}
-
-// ── Builder queries (has optional args) ──────────────────────────────────────
-
-fn emit_builder_query(
-    field: &FieldDef,
-    rename: Option<&str>,
-    args: &[ArgInfo],
-    shape: &QueryShape,
+    is_builder: bool,
 ) -> QueryResult {
     let rust_name = rename.unwrap_or(field.name.as_str());
     let method_name = parser::param_ident(rust_name);
-    let builder_name = quote::format_ident!("{}", query_builder_name(rust_name));
+    let struct_name_str = if is_builder {
+        query_builder_name(rust_name)
+    } else {
+        query_request_name(rust_name)
+    };
+    let struct_name = quote::format_ident!("{}", struct_name_str);
     let base_doc = parser::doc_comment_tokens(&field.description);
     let node_type_name = shape.node_type_name;
     let node_type_ident = quote::format_ident!("{}", node_type_name);
     let type_hint = format!(" Full type: [`{node_type_name}`](super::types::{node_type_name})");
     let doc = quote! { #base_doc #[doc = ""] #[doc = #type_hint] };
+    let bound =
+        quote! { DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident> };
 
     let emit_args::BuilderParts {
         struct_fields,
         setters,
-        build_variables,
         constructor_params,
         field_inits,
         call_args,
     } = emit_args::builder_parts(args);
-
-    let data_path = &field.name;
-
-    // ── send() return type and body ──
-    let query_build = query_build_tokens(field, args, shape, quote! { self.client });
-    let send_return_type = &shape.return_type;
-    let execute = quote! {
-        self.client.execute_at::<#send_return_type>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#data_path]).await
+    // A request struct takes its arguments as they are (`id: String`).
+    let (constructor_params, field_inits) = if is_builder {
+        (constructor_params, field_inits)
+    } else {
+        let direct = emit_args::direct_parts(args);
+        (direct.params, direct.call_args)
     };
+
     let paging = connection_paging(field, args, shape);
-    let send_body = if paging.is_some() {
-        quote! { self.fetch(self.after.clone()).await }
+    let (format, page_info) = if shape.is_connection {
+        (
+            [&field.name, "{} {{ nodes {{ {} }} pageInfo {{ {} }} }}"].concat(),
+            quote! { , <crate::pagination::PageInfo as GraphQLFields>::selection() },
+        )
+    } else {
+        ([&field.name, "{} {{ {} }}"].concat(), quote! {})
+    };
+    let local_after = paging.as_ref().map(|_| "after");
+    let render = emit_request::render_body(
+        emit_args::builder_variables(args, local_after),
+        args,
+        &quote! { T },
+        &format,
+        quote! { T::selection() #page_info },
+    );
+    let data_path = &field.name;
+    let return_type = &shape.return_type;
+    let query_name = field.name.to_upper_camel_case();
+    let request = emit_request::Request {
+        name: struct_name.clone(),
+        bound: Some(bound.clone()),
+        kind: emit_request::Kind::Query,
+        output: return_type.clone(),
+        root: field.name.clone(),
+        op_name: quote! { self.client.op_name::<T>(#query_name) },
+        render,
+        paged_after: paging.as_ref().map(|_| quote! { self.after.clone() }),
+        decode: quote! { crate::batch::decode::<#return_type>(value, #data_path) },
+        partial: None,
+    };
+    let methods = request.methods();
+    let trait_impls = request.trait_impls();
+
+    let struct_doc = match (&field.description, is_builder) {
+        (Some(desc), true) => format!(" Query builder: {}", parser::sanitize_doc(desc)),
+        (None, true) => format!(" Query builder for `{}`.", method_name),
+        (_, false) => {
+            format!(" The request of [`Client::{method_name}`](crate::Client::{method_name}).")
+        }
+    };
+    let usage_doc = if is_builder {
+        quote! {
+            ///
+            /// Use setter methods to configure optional parameters, then call
+            /// [`.send()`](Self::send) (or `.await` it) to execute the query, or
+            /// add it to a [`Batch`](crate::Batch).
+        }
     } else {
         quote! {
-            #build_variables
-            #query_build
-            #execute
+            ///
+            /// `.await` it (or call [`.send()`](Self::send)) to execute the query,
+            /// or add it to a [`Batch`](crate::Batch).
         }
     };
-
-    // ── Builder struct + impl ──
-    let builder_doc = match &field.description {
-        Some(desc) => {
-            let sanitized = crate::parser::sanitize_doc(desc);
-            let text = format!(" Query builder: {}", sanitized);
-            quote::quote! { #[doc = #text] #[doc = ""] #[doc = #type_hint] }
-        }
-        None => {
-            let text = format!(" Query builder for `{}`.", method_name);
-            quote::quote! { #[doc = #text] #[doc = ""] #[doc = #type_hint] }
-        }
-    };
-
     let paging_doc = if paging.is_some() {
         quote! {
             ///
@@ -398,48 +339,38 @@ fn emit_builder_query(
         quote! {}
     };
     let builder_tokens = quote! {
-        #builder_doc
-        ///
-        /// Use setter methods to configure optional parameters, then call
-        /// [`.send()`](Self::send) to execute the query.
+        #[doc = #struct_doc]
+        #[doc = ""]
+        #[doc = #type_hint]
+        #usage_doc
         #paging_doc
         #[must_use]
-        pub struct #builder_name<'a, T> {
+        pub struct #struct_name<'a, T> {
             client: &'a Client,
             #(#struct_fields,)*
-            // `fn() -> T`: the builder holds no `T`, so it is `Send` and `Sync`
+            // `fn() -> T`: the request holds no `T`, so it is `Send` and `Sync`
             // whatever `T` is (the futures of `all()` and `pages()` borrow it).
             _marker: std::marker::PhantomData<fn() -> T>,
         }
 
-        impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>> #builder_name<'a, T> {
+        impl<'a, T: #bound> #struct_name<'a, T> {
             #(#setters)*
 
-            pub async fn send(self) -> Result<#send_return_type, LinearError> {
-                #send_body
-            }
+            #methods
         }
+
+        #trait_impls
     };
     let paging_tokens = match &paging {
         None => quote! {},
         Some(ConnectionPaging { backward }) => {
-            let fetch_variables = emit_args::builder_variables(args, Some("after"));
             let backward = if backward.is_empty() {
                 quote! { false }
             } else {
                 quote! { #(self.#backward.is_some())||* }
             };
             quote! {
-                impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>> #builder_name<'a, T> {
-                    /// One page: the builder's arguments, with `after` in place of its own.
-                    async fn fetch(&self, after: Option<String>) -> Result<#send_return_type, LinearError> {
-                        #fetch_variables
-                        #query_build
-                        #execute
-                    }
-                }
-
-                impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident> + Send> #builder_name<'a, T> {
+                impl<'a, T: #bound + Send> #struct_name<'a, T> {
                     /// Every node, following cursors from the builder's `after`, up to
                     /// `cap` nodes. Each request asks for the builder's `first` (else
                     /// Linear's default, 50); `truncated` is true when it stopped at `cap`
@@ -455,7 +386,7 @@ fn emit_builder_query(
                     }
                 }
 
-                impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident> + Send> crate::pagination::PageSource for #builder_name<'a, T> {
+                impl<'a, T: #bound + Send> crate::pagination::PageSource for #struct_name<'a, T> {
                     type Node = T;
 
                     fn backward(&self) -> bool {
@@ -466,7 +397,7 @@ fn emit_builder_query(
                         self.after.clone()
                     }
 
-                    fn fetch_page(&self, after: Option<String>) -> impl std::future::Future<Output = Result<#send_return_type, LinearError>> + Send + '_ {
+                    fn fetch_page(&self, after: Option<String>) -> impl std::future::Future<Output = Result<#return_type, LinearError>> + Send + '_ {
                         self.fetch(after)
                     }
                 }
@@ -475,32 +406,40 @@ fn emit_builder_query(
     };
     let builder_tokens = quote! { #builder_tokens #paging_tokens };
 
-    // ── Standalone factory function ──
+    // ── Standalone factory function and Client method ──
+    // A request struct keeps the bound on its constructor, as its `async fn` had.
     let (deprecated, allow_deprecated) = parser::deprecation_tokens(&field.deprecated);
+    let (fn_generics, client_generics, turbofish) = if is_builder {
+        (quote! { <'a, T> }, quote! { <T> }, quote! {})
+    } else {
+        (
+            quote! { <'a, T: #bound> },
+            quote! { <T: #bound> },
+            quote! { ::<T> },
+        )
+    };
     let standalone_fn = quote! {
         #doc
         #deprecated
-        pub fn #method_name<'a, T>(client: &'a Client, #(#constructor_params),*) -> #builder_name<'a, T> {
-            #builder_name {
+        pub fn #method_name #fn_generics (client: &'a Client, #(#constructor_params),*) -> #struct_name<'a, T> {
+            #struct_name {
                 client,
                 #(#field_inits,)*
                 _marker: std::marker::PhantomData,
             }
         }
     };
-
-    // ── Client delegation method ──
     let client_method = quote! {
         #doc
         #deprecated
-        pub fn #method_name<T>(&self, #(#constructor_params),*) -> #builder_name<'_, T> {
+        pub fn #method_name #client_generics (&self, #(#constructor_params),*) -> #struct_name<'_, T> {
             #allow_deprecated
-            crate::generated::queries::#method_name(self, #(#call_args),*)
+            crate::generated::queries::#method_name #turbofish (self, #(#call_args),*)
         }
     };
 
     QueryResult {
-        builder_name: Some(builder_name.to_string()),
+        builder_name: struct_name_str,
         builders: vec![builder_tokens],
         standalone_fns: vec![standalone_fn],
         client_method,
@@ -548,11 +487,16 @@ fn connection_paging(
 }
 
 /// The methods a connection builder gets besides its setters and `send`.
-const PAGING_METHODS: &[&str] = &["all", "pages", "fetch"];
+const PAGING_METHODS: &[&str] = &["all", "pages", "fetch", "render_page"];
 
 /// The builder type of a root query with optional arguments: `IssuesQueryBuilder`.
 pub fn query_builder_name(rust_name: &str) -> String {
     format!("{}QueryBuilder", rust_name.to_upper_camel_case())
+}
+
+/// The request struct of a root query whose arguments are all required: `IssueQuery`.
+pub fn query_request_name(rust_name: &str) -> String {
+    format!("{}Query", rust_name.to_upper_camel_case())
 }
 
 // ── Shared helpers ───────────────────────────────────────────────────────────
@@ -657,7 +601,20 @@ mod tests {
             code.contains("Result < Vec < T > , LinearError >"),
             "{code}"
         );
-        assert!(code.contains("execute_at :: < Vec < T > >"), "{code}");
+        assert!(
+            code.contains("crate :: batch :: decode :: < Vec < T > > (value , \"templates\")"),
+            "{code}"
+        );
+        // No optional argument: a request struct, awaited through IntoFuture.
+        assert!(
+            code.contains("pub struct TemplatesQuery < 'a , T >"),
+            "{code}"
+        );
+        assert!(
+            code.contains("type IntoFuture = crate :: batch :: RequestFuture < 'a , Vec < T > >"),
+            "{code}"
+        );
+        assert!(!code.contains("async fn templates"), "{code}");
         assert!(code.contains("FullType = super :: types :: Template"));
         assert!(!code.contains("nodes"), "{code}");
 
@@ -668,7 +625,7 @@ mod tests {
             "{code}"
         );
         assert!(code.contains("r#type"), "{code}");
-        assert!(code.contains("$type: String"), "{code}");
+        assert!(code.contains("(\"type\" , \"String\")"), "{code}");
     }
 
     #[test]
@@ -744,7 +701,7 @@ mod tests {
         );
         // `send` is the first page of `fetch`, which reads `after` from its parameter.
         assert!(
-            code.contains("self . fetch (self . after . clone ()) . await"),
+            code.contains("{ self . fetch (self . after . clone ()) }"),
             "{code}"
         );
         assert!(code.contains("if let Some (ref v) = after {"), "{code}");

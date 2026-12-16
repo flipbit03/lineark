@@ -1,0 +1,15 @@
+error[E0271]: type mismatch resolving `<CommentDeleteMutation<'_> as Operation>::Kind == QueryKind`
+ --> tests/compile_fail/mutation_in_query_batch.rs:8:23
+  |
+8 |     let _ = batch.add(client.comment_delete("c-1".to_string()));
+  |                   --- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `QueryKind`, found `MutationKind`
+  |                   |
+  |                   required by a bound introduced by this call
+  |
+note: required by a bound in `Batch::<K>::add`
+ --> src/batch.rs
+  |
+  | impl<K: Kind> Batch<K> {
+...
+  |     pub fn add<O: Operation<Kind = K>>(&mut self, operation: O) -> Handle<O::Output> {
+  |                             ^^^^^^^^ required by this bound in `Batch::<K>::add`

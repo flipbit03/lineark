@@ -2,8 +2,9 @@
 //! operation's arguments become Rust parameters, builder setters and GraphQL
 //! variables. Queries and mutations follow the same rule: an operation with a
 //! nullable argument gets a builder (required arguments in the call, optional
-//! ones as setters, then `.send()`); one whose arguments are all required is a
-//! direct `async fn`.
+//! ones as setters, then `.send()`); one whose arguments are all required gets a
+//! request struct whose constructor takes them all. Both are request values (see
+//! [`crate::emit_request`]).
 
 use crate::emit_scalars::graphql_type_to_rust;
 use crate::parser::{self, ArgumentDef, GqlType, TypeKind};
@@ -86,42 +87,20 @@ pub fn gql_type_string(ty: &GqlType) -> String {
     }
 }
 
-/// `(a: $a, b: $b)` arguments and `($a: T, $b: U)` variable definitions, without
-/// the parentheses; both empty for an operation without arguments.
-pub fn build_gql_strings(args: &[ArgInfo]) -> (String, String) {
-    let gql_args: Vec<String> = args
-        .iter()
-        .map(|a| format!("{}: ${}", a.gql_name, a.gql_name))
-        .collect();
-    let gql_params: Vec<String> = args
-        .iter()
-        .map(|a| format!("${}: {}", a.gql_name, a.gql_type_str))
-        .collect();
-    (gql_args.join(", "), gql_params.join(", "))
-}
-
 /// Whether the operation gets a builder: it has a nullable argument.
 pub fn needs_builder(args: &[ArgInfo]) -> bool {
     args.iter().any(|a| !a.is_required)
 }
 
-/// The pieces of a direct (all arguments required) operation function.
+/// The pieces of a direct (all arguments required) operation's request struct.
 pub struct DirectParts {
     /// `name: Type` parameters, in schema order.
     pub params: Vec<TokenStream>,
-    /// `let mut map = serde_json::Map::new();` and one insert per argument; finish
-    /// with [`declare_nested`].
-    pub build_variables: TokenStream,
-    /// The parameter names, to forward the call.
+    /// The parameter names, to forward the call (and initialize the struct).
     pub call_args: Vec<TokenStream>,
 }
 
 pub fn direct_parts(args: &[ArgInfo]) -> DirectParts {
-    let inserts = args.iter().map(|a| {
-        let gql_name = &a.gql_name;
-        let name = &a.param_name;
-        quote! { map.insert(#gql_name.to_string(), serde_json::json!(#name)); }
-    });
     DirectParts {
         params: args
             .iter()
@@ -131,10 +110,6 @@ pub fn direct_parts(args: &[ArgInfo]) -> DirectParts {
                 quote! { #name: #ty }
             })
             .collect(),
-        build_variables: quote! {
-            let mut map = serde_json::Map::new();
-            #(#inserts)*
-        },
         call_args: args
             .iter()
             .map(|a| {
@@ -145,25 +120,10 @@ pub fn direct_parts(args: &[ArgInfo]) -> DirectParts {
     }
 }
 
-/// After the root arguments are in `map`: add the variables of nested-field
-/// arguments in `selection_type`'s selection (`T::arguments()`), keep their
-/// declarations as `nested`, and bind `variables`. Every operation that sends a
-/// selection does this, so its header declares every variable the selection uses.
-pub fn declare_nested(selection_type: TokenStream) -> TokenStream {
-    quote! {
-        let nested = crate::field_selection::declare(
-            <#selection_type as crate::field_selection::GraphQLFields>::arguments(),
-            &mut map,
-        );
-        let variables = serde_json::Value::Object(map);
-    }
-}
-
-/// `let definitions = …;`: the operation's variable definitions at runtime, from
-/// the root ones (`root`, a static `$a: T, …`) and the `nested` ones from
-/// [`declare_nested`]; `""` when there are none.
-pub fn variable_definitions(root: &str) -> TokenStream {
-    quote! { let definitions = crate::field_selection::variable_definitions(#root, &nested); }
+/// The key of a root argument's variable: `format!("{prefix}id")`.
+fn prefixed(gql_name: &str) -> TokenStream {
+    let format = format!("{{prefix}}{gql_name}");
+    quote! { format!(#format) }
 }
 
 /// The pieces of a builder: struct fields, setters, the variables map, and the
@@ -174,10 +134,6 @@ pub struct BuilderParts {
     pub struct_fields: Vec<TokenStream>,
     /// One setter per optional argument (`impl Into<String>` for strings).
     pub setters: Vec<TokenStream>,
-    /// `let mut map = …;` from `self`: required arguments always, optional ones
-    /// only when set (an unset optional argument is absent, not `null`). Finish
-    /// with [`declare_nested`].
-    pub build_variables: TokenStream,
     /// The factory's parameters: the required arguments.
     pub constructor_params: Vec<TokenStream>,
     /// Field initializers for the required and optional fields.
@@ -186,18 +142,19 @@ pub struct BuilderParts {
     pub call_args: Vec<TokenStream>,
 }
 
-/// `let mut map = …;` from a builder's `self`: required arguments always, optional
-/// ones when set. `local` names an optional argument read from a local
-/// `Option<…>` of the same name instead of `self` (a connection's `after`, which
-/// `fetch` takes as a parameter).
+/// `let mut map = …;` from the request's `self`: required arguments always,
+/// optional ones when set, each under `<prefix><name>` (`prefix` is a `&str` in
+/// scope). `local` names an optional argument read from a local `Option<…>` of
+/// the same name instead of `self` (a connection's `after`, which `fetch` takes as
+/// a parameter).
 pub fn builder_variables(args: &[ArgInfo], local: Option<&str>) -> TokenStream {
     let required_inserts = args.iter().filter(|a| a.is_required).map(|a| {
-        let gql_name = &a.gql_name;
+        let key = prefixed(&a.gql_name);
         let name = &a.param_name;
-        quote! { map.insert(#gql_name.to_string(), serde_json::json!(self.#name)); }
+        quote! { map.insert(#key, serde_json::json!(self.#name)); }
     });
     let optional_inserts = args.iter().filter(|a| !a.is_required).map(|a| {
-        let gql_name = &a.gql_name;
+        let key = prefixed(&a.gql_name);
         let name = &a.param_name;
         let source = if local == Some(a.gql_name.as_str()) {
             quote! { #name }
@@ -206,7 +163,7 @@ pub fn builder_variables(args: &[ArgInfo], local: Option<&str>) -> TokenStream {
         };
         quote! {
             if let Some(ref v) = #source {
-                map.insert(#gql_name.to_string(), serde_json::json!(v));
+                map.insert(#key, serde_json::json!(v));
             }
         }
     });
@@ -256,8 +213,6 @@ pub fn builder_parts(args: &[ArgInfo]) -> BuilderParts {
         })
         .collect();
 
-    let build_variables = builder_variables(args, None);
-
     let constructor_params = required
         .iter()
         .map(|a| {
@@ -296,7 +251,6 @@ pub fn builder_parts(args: &[ArgInfo]) -> BuilderParts {
     BuilderParts {
         struct_fields,
         setters,
-        build_variables,
         constructor_params,
         field_inits,
         call_args,

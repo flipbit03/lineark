@@ -52,6 +52,13 @@ impl GraphQLError {
             .unwrap_or(false)
     }
 
+    /// Whether this error is about the whole request, not one field: a rate limit
+    /// or a refused credential. A batch never gives such an error to one part.
+    pub(crate) fn is_request_level(&self) -> bool {
+        self.is_class("RATELIMITED", "ratelimited")
+            || self.is_class("AUTHENTICATION_ERROR", "authentication error")
+    }
+
     /// Whether this error has `code` or, failing that, `error_type` (both compared
     /// case-insensitively).
     fn is_class(&self, code: &str, error_type: &str) -> bool {
@@ -369,6 +376,16 @@ pub(crate) fn classify(status: u16, body: &[u8], query_name: Option<String>) -> 
             },
         };
     };
+    classify_errors(status, errors, query_name)
+}
+
+/// [`classify`] for a body that holds `errors` (not empty): by their code or type,
+/// then by the status. Also gives a batch part its errors' class.
+pub(crate) fn classify_errors(
+    status: u16,
+    errors: Vec<GraphQLError>,
+    query_name: Option<String>,
+) -> LinearError {
     let message_of = |code: &str, error_type: &str| -> Option<String> {
         let e = errors.iter().find(|e| e.is_class(code, error_type))?;
         Some(e.user_message().unwrap_or(&e.message).to_string())

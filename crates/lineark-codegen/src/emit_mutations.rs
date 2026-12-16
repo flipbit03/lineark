@@ -1,5 +1,6 @@
 use crate::emit_args;
 use crate::emit_queries::is_list_type;
+use crate::emit_request;
 use crate::parser::{self, FieldDef, ObjectDef, TypeKind};
 use crate::GeneratedMethod;
 use heck::ToUpperCamelCase;
@@ -35,14 +36,14 @@ pub fn emit(
     for field in mutation_fields.iter().filter(|f| allowed.contains(&f.name)) {
         let rename = renames.get(&field.name).map(|s| s.as_str());
         let result = emit_mutation(field, rename, &object_map, type_kind_map);
-        builder_items.extend(result.builder);
+        builder_items.push(result.builder);
         standalone_fns.push(result.standalone_fn);
         client_methods.push(result.client_method);
         methods.push(GeneratedMethod {
             rust_name: parser::param_ident(rename.unwrap_or(&field.name)).to_string(),
             kind: "mutation",
             gql_name: field.name.clone(),
-            builder: result.builder_name,
+            builder: Some(result.builder_name),
         });
     }
 
@@ -55,11 +56,13 @@ pub fn emit(
         }
     } else {
         quote! {
-            //! Generated mutation functions and builder types.
+            //! Generated mutation functions and their request types.
             //!
-            //! A mutation whose arguments are all required is an async function. One
-            //! with optional arguments returns a builder: required arguments in the
-            //! call, optional ones as setters, then `.send()`. A mutation whose payload
+            //! A mutation whose arguments are all required returns a request struct
+            //! taking them all. One with optional arguments returns a builder:
+            //! required arguments in the call, optional ones as setters. Either one is
+            //! sent with `.await` (or `.send()`), or added to a
+            //! [`Batch`](crate::Batch). A mutation whose payload
             //! has an object or interface field is generic over that type's selection;
             //! one without returns its generated payload type. The [`Client`] re-exports
             //! these as methods.
@@ -94,11 +97,11 @@ pub fn emit(
 
 /// What one mutation emits.
 struct MutationResult {
-    /// The builder type's name, for a mutation with optional arguments.
-    builder_name: Option<String>,
-    /// The builder struct and its impl.
-    builder: Option<TokenStream>,
-    /// The function in `generated::mutations` (async fn or builder factory).
+    /// The request type's name (a builder for a mutation with optional arguments).
+    builder_name: String,
+    /// The request struct and its impls.
+    builder: TokenStream,
+    /// The function in `generated::mutations` (the request's factory).
     standalone_fn: TokenStream,
     /// The `Client` method delegating to it.
     client_method: TokenStream,
@@ -121,28 +124,32 @@ enum Returned {
 
 /// The parts of a mutation that depend on what it returns.
 struct Shape {
-    /// `T: DeserializeOwned + GraphQLFields<FullType = …>`, or nothing.
-    bound: TokenStream,
-    /// `<#bound>` on functions, or nothing.
-    generics: TokenStream,
-    /// `::<T>` to forward the type parameter, or nothing.
-    turbofish: TokenStream,
+    /// The bound of `T` (`DeserializeOwned + GraphQLFields<FullType = …>`), or
+    /// `None` for a payload result (no `T`).
+    bound: Option<TokenStream>,
     return_type: TokenStream,
     type_hint: String,
-    query_prefix: String,
-    query_suffix: &'static str,
-    selection: TokenStream,
+    /// `format!` text of the root field, from its call and the selection.
+    format: String,
     /// The type whose selection is sent, for its nested arguments.
     selection_type: TokenStream,
-    /// The operation name, from `client`.
-    name: TokenStream,
-    /// The request, sent with `client`.
-    execute: TokenStream,
+    /// The operation name, from `self.client`.
+    op_name: TokenStream,
+    /// The result from the payload `value`.
+    decode: TokenStream,
+    /// What a partial result keeps, when not the payload.
+    partial: Option<TokenStream>,
 }
 
 /// The builder type of a mutation with optional arguments: `IssueDeleteMutationBuilder`.
 pub fn mutation_builder_name(rust_name: &str) -> String {
     format!("{}MutationBuilder", rust_name.to_upper_camel_case())
+}
+
+/// The request struct of a mutation whose arguments are all required:
+/// `CommentDeleteMutation`.
+pub fn mutation_request_name(rust_name: &str) -> String {
+    format!("{}Mutation", rust_name.to_upper_camel_case())
 }
 
 /// Why codegen can't emit this mutation, if it can't: its result is not an
@@ -208,7 +215,7 @@ fn entity_field<'a>(
     })
 }
 
-/// Generate a mutation: an async fn (all arguments required) or a builder, and
+/// Generate a mutation: a request struct (all arguments required) or a builder, and
 /// its `Client` method.
 fn emit_mutation(
     field: &FieldDef,
@@ -235,28 +242,21 @@ fn emit_mutation(
 
     let args =
         emit_args::classify_args(&field.arguments, type_kind_map, emit_args::NamedLists::Vec);
-    let (graphql_args, graphql_params) = emit_args::build_gql_strings(&args);
-    let head = mutation_head(&field.name, &graphql_args);
-    let definitions = emit_args::variable_definitions(&graphql_params);
     let operation_name = capitalize_first(&field.name);
     let data_path = field.name.as_str();
     let base_doc = parser::doc_comment_tokens(&field.description);
     let payload_ident = quote::format_ident!("{}", payload_type_name);
 
-    // Everything that differs between an entity and a payload result. The
-    // generated bodies name the `&Client` `client` (`send()` binds it first).
+    // Everything that differs between an entity and a payload result.
     let Shape {
         bound,
-        generics,
-        turbofish,
         return_type,
         type_hint,
-        query_prefix,
-        query_suffix,
-        selection,
+        format,
         selection_type,
-        name,
-        execute,
+        op_name,
+        decode,
+        partial,
     } = match &returned {
         Returned::Entity {
             field_name,
@@ -264,9 +264,6 @@ fn emit_mutation(
             is_list,
         } => {
             let entity_ident = quote::format_ident!("{}", type_name);
-            let bound = quote! {
-                T: serde::de::DeserializeOwned + crate::field_selection::GraphQLFields<FullType = super::types::#entity_ident>
-            };
             // List entity fields (e.g. `issues: [Issue!]!`) use Vec<T>; `Vec<T>`
             // implements GraphQLFields via a blanket impl.
             let return_type = if *is_list {
@@ -276,142 +273,143 @@ fn emit_mutation(
             };
             let success = if has_success { "success " } else { "" };
             Shape {
-                generics: quote! { <#bound> },
-                bound,
-                turbofish: quote! { ::<T> },
+                bound: Some(quote! {
+                    serde::de::DeserializeOwned + crate::field_selection::GraphQLFields<FullType = super::types::#entity_ident>
+                }),
                 type_hint: format!(" Full type: [`{type_name}`](super::types::{type_name})"),
-                query_prefix: format!("{head} {{ {success}{field_name} {{ "),
-                query_suffix: " } } }",
-                selection: quote! { T::selection() },
+                format: [&field.name, "{} {{ ", success, field_name, " {{ {} }} }}"].concat(),
                 selection_type: quote! { T },
-                name: quote! { client.op_name::<T>(#operation_name) },
-                execute: quote! {
-                    client.execute_mutation::<#return_type>(&name, &query, variables, #data_path, #field_name, #has_success).await
+                op_name: quote! { self.client.op_name::<T>(#operation_name) },
+                decode: quote! {
+                    crate::batch::decode_entity::<#return_type>(value, #data_path, #field_name, #has_success)
                 },
+                partial: Some(quote! { crate::batch::partial_field(value, #field_name) }),
                 return_type,
             }
         }
         Returned::Payload => {
             let return_type = quote! { super::types::#payload_ident };
             Shape {
-                bound: quote! {},
-                generics: quote! {},
-                turbofish: quote! {},
+                bound: None,
                 type_hint: format!(
                     " Returns [`{payload_type_name}`](super::types::{payload_type_name}); `success: false` is [`LinearError::MutationFailed`]."
                 ),
-                query_prefix: format!("{head} {{ "),
-                query_suffix: " } }",
-                selection: quote! {
-                    <super::types::#payload_ident as crate::field_selection::GraphQLFields>::selection()
-                },
+                format: [&field.name, "{} {{ {} }}"].concat(),
                 selection_type: quote! { super::types::#payload_ident },
                 // No caller-chosen type: the operation is named after the root field.
-                name: quote! { client.op_name_plain(#operation_name) },
-                execute: quote! {
-                    client.execute_payload::<#return_type>(&name, &query, variables, #data_path).await
-                },
+                op_name: quote! { self.client.op_name_plain(#operation_name) },
+                decode: quote! { crate::batch::decode_payload::<#return_type>(value, #data_path) },
+                partial: None,
                 return_type,
             }
         }
     };
     let doc = quote! { #base_doc #[doc = ""] #[doc = #type_hint] };
-    let declare = emit_args::declare_nested(selection_type);
     let (deprecated, allow_deprecated) = parser::deprecation_tokens(&field.deprecated);
+    let is_builder = emit_args::needs_builder(&args);
 
-    if !emit_args::needs_builder(&args) {
-        // ── Direct mutation: every argument is required ──
-        let emit_args::DirectParts {
-            params,
-            build_variables,
-            call_args,
-        } = emit_args::direct_parts(&args);
-        let standalone_fn = quote! {
-            #doc
-            #deprecated
-            pub async fn #method_name #generics (client: &Client, #(#params),*) -> Result<#return_type, LinearError> {
-                #build_variables
-                #declare
-                #definitions
-                let name = #name;
-                let query = format!("mutation {}{}", name, definitions) + #query_prefix + &#selection + #query_suffix;
-                #execute
-            }
-        };
-        let client_method = quote! {
-            #doc
-            #deprecated
-            pub async fn #method_name #generics (&self, #(#params),*) -> Result<#return_type, LinearError> {
-                #allow_deprecated
-                crate::generated::mutations::#method_name #turbofish (self, #(#call_args),*).await
-            }
-        };
-        return MutationResult {
-            builder_name: None,
-            builder: None,
-            standalone_fn,
-            client_method,
-        };
-    }
+    let struct_name_str = if is_builder {
+        mutation_builder_name(rust_name)
+    } else {
+        mutation_request_name(rust_name)
+    };
+    let struct_name = quote::format_ident!("{}", struct_name_str);
+    let render = emit_request::render_body(
+        emit_args::builder_variables(&args, None),
+        &args,
+        &selection_type,
+        &format,
+        quote! { <#selection_type as crate::field_selection::GraphQLFields>::selection() },
+    );
+    let request = emit_request::Request {
+        name: struct_name.clone(),
+        bound: bound.clone(),
+        kind: emit_request::Kind::Mutation,
+        output: return_type.clone(),
+        root: field.name.clone(),
+        op_name,
+        render,
+        paged_after: None,
+        decode,
+        partial,
+    };
+    let methods = request.methods();
+    let trait_impls = request.trait_impls();
 
-    // ── Builder mutation: has optional arguments ──
-    let builder_name_str = mutation_builder_name(rust_name);
-    let builder_name = quote::format_ident!("{}", builder_name_str);
     let emit_args::BuilderParts {
         struct_fields,
         setters,
-        build_variables,
         constructor_params,
         field_inits,
         call_args,
     } = emit_args::builder_parts(&args);
-
-    let builder_doc = {
-        let text = match &field.description {
-            Some(desc) => format!(" Mutation builder: {}", parser::sanitize_doc(desc)),
-            None => format!(" Mutation builder for `{}`.", method_name),
-        };
-        quote! { #[doc = #text] #[doc = ""] #[doc = #type_hint] }
+    // A request struct takes its arguments as they are (`id: String`).
+    let (constructor_params, field_inits) = if is_builder {
+        (constructor_params, field_inits)
+    } else {
+        let direct = emit_args::direct_parts(&args);
+        (direct.params, direct.call_args)
     };
-    let generic = matches!(returned, Returned::Entity { .. });
+
+    let struct_doc = match (&field.description, is_builder) {
+        (Some(desc), true) => format!(" Mutation builder: {}", parser::sanitize_doc(desc)),
+        (None, true) => format!(" Mutation builder for `{}`.", method_name),
+        (_, false) => {
+            format!(" The request of [`Client::{method_name}`](crate::Client::{method_name}).")
+        }
+    };
+    let usage_doc = if is_builder {
+        quote! {
+            ///
+            /// Use setter methods to set optional arguments, then call
+            /// [`.send()`](Self::send) (or `.await` it) to run the mutation, or add
+            /// it to a [`Batch`](crate::Batch).
+        }
+    } else {
+        quote! {
+            ///
+            /// `.await` it (or call [`.send()`](Self::send)) to run the mutation, or
+            /// add it to a [`Batch`](crate::Batch).
+        }
+    };
     let (struct_generics, marker_field, marker_init, impl_head, ty_args, ty_args_elided) =
-        if generic {
-            (
+        match &bound {
+            Some(bound) => (
                 quote! { <'a, T> },
-                quote! { _marker: std::marker::PhantomData<T>, },
+                quote! { _marker: std::marker::PhantomData<fn() -> T>, },
                 quote! { _marker: std::marker::PhantomData, },
-                quote! { impl<'a, #bound> #builder_name<'a, T> },
+                quote! { impl<'a, T: #bound> #struct_name<'a, T> },
                 quote! { <'a, T> },
                 quote! { <'_, T> },
-            )
-        } else {
-            (
+            ),
+            None => (
                 quote! { <'a> },
                 quote! {},
                 quote! {},
-                quote! { impl<'a> #builder_name<'a> },
+                quote! { impl<'a> #struct_name<'a> },
                 quote! { <'a> },
                 quote! { <'_> },
-            )
+            ),
         };
-    let factory_generics = if generic {
-        quote! { <'a, T> }
-    } else {
-        quote! { <'a> }
-    };
-    let client_generics = if generic {
-        quote! { <T> }
-    } else {
-        quote! {}
+    // A builder's factory leaves `T` unbounded (its impl has the bound); a request
+    // struct keeps the bound on its constructor, as its `async fn` had.
+    let (factory_generics, client_generics, turbofish) = match (&bound, is_builder) {
+        (Some(_), true) => (quote! { <'a, T> }, quote! { <T> }, quote! {}),
+        (Some(bound), false) => (
+            quote! { <'a, T: #bound> },
+            quote! { <T: #bound> },
+            quote! { ::<T> },
+        ),
+        (None, _) => (quote! { <'a> }, quote! {}, quote! {}),
     };
 
     let builder = quote! {
-        #builder_doc
-        ///
-        /// Use setter methods to set optional arguments, then call
-        /// [`.send()`](Self::send) to run the mutation.
+        #[doc = #struct_doc]
+        #[doc = ""]
+        #[doc = #type_hint]
+        #usage_doc
         #[must_use]
-        pub struct #builder_name #struct_generics {
+        pub struct #struct_name #struct_generics {
             client: &'a Client,
             #(#struct_fields,)*
             #marker_field
@@ -420,23 +418,17 @@ fn emit_mutation(
         #impl_head {
             #(#setters)*
 
-            pub async fn send(self) -> Result<#return_type, LinearError> {
-                #build_variables
-                #declare
-                #definitions
-                let client = self.client;
-                let name = #name;
-                let query = format!("mutation {}{}", name, definitions) + #query_prefix + &#selection + #query_suffix;
-                #execute
-            }
+            #methods
         }
+
+        #trait_impls
     };
 
     let standalone_fn = quote! {
         #doc
         #deprecated
-        pub fn #method_name #factory_generics (client: &'a Client, #(#constructor_params),*) -> #builder_name #ty_args {
-            #builder_name {
+        pub fn #method_name #factory_generics (client: &'a Client, #(#constructor_params),*) -> #struct_name #ty_args {
+            #struct_name {
                 client,
                 #(#field_inits,)*
                 #marker_init
@@ -447,27 +439,17 @@ fn emit_mutation(
     let client_method = quote! {
         #doc
         #deprecated
-        pub fn #method_name #client_generics (&self, #(#constructor_params),*) -> crate::generated::mutations::#builder_name #ty_args_elided {
+        pub fn #method_name #client_generics (&self, #(#constructor_params),*) -> crate::generated::mutations::#struct_name #ty_args_elided {
             #allow_deprecated
-            crate::generated::mutations::#method_name(self, #(#call_args),*)
+            crate::generated::mutations::#method_name #turbofish (self, #(#call_args),*)
         }
     };
 
     MutationResult {
-        builder_name: Some(builder_name_str),
-        builder: Some(builder),
+        builder_name: struct_name_str,
+        builder,
         standalone_fn,
         client_method,
-    }
-}
-
-/// ` { field(a: $a)`, or ` { field` for a mutation without arguments (GraphQL
-/// has no empty `()`). The variable definitions go before it, built at runtime.
-fn mutation_head(mutation_name: &str, graphql_args: &str) -> String {
-    if graphql_args.is_empty() {
-        format!(" {{ {}", mutation_name)
-    } else {
-        format!(" {{ {}({})", mutation_name, graphql_args)
     }
 }
 
@@ -539,7 +521,11 @@ mod tests {
         let code = emit_one("googleUserAccountAuth");
         assert!(!code.contains("success"), "{code}");
         assert!(
-            code.contains("{ googleUserAccountAuth(code: $code) { users { "),
+            code.contains("\"googleUserAccountAuth{} {{ users {{ {} }} }}\""),
+            "{code}"
+        );
+        assert!(
+            code.contains("crate :: batch :: root_args (prefix , & [(\"code\" , \"String!\")])"),
             "{code}"
         );
         assert!(code.contains("\"users\" , false)"), "{code}");
@@ -548,8 +534,20 @@ mod tests {
     #[test]
     fn mutation_with_success_selects_and_checks_it() {
         let code = emit_one("issueCreate");
-        assert!(code.contains("{ success issue { "), "{code}");
-        assert!(code.contains("\"issue\" , true)"), "{code}");
+        assert!(code.contains("{} {{ success issue {{ {} }} }}"), "{code}");
+        assert!(
+            code.contains("crate :: batch :: decode_entity :: < T > (value , \"issueCreate\" , \"issue\" , true)"),
+            "{code}"
+        );
+        // A partial result keeps the entity.
+        assert!(
+            code.contains("crate :: batch :: partial_field (value , \"issue\")"),
+            "{code}"
+        );
+        assert!(
+            code.contains("type Kind = crate :: batch :: MutationKind"),
+            "{code}"
+        );
     }
 
     #[test]
@@ -558,7 +556,7 @@ mod tests {
         assert!(code.contains("r#type : Option < String >"), "{code}");
         assert!(code.contains("pub fn r#type (mut self"), "{code}");
         assert!(code.contains("self . r#type"), "{code}");
-        assert!(code.contains("$type: String"), "{code}");
+        assert!(code.contains("(\"type\" , \"String\")"), "{code}");
     }
 
     #[test]
@@ -579,17 +577,16 @@ mod tests {
             "{code}"
         );
         assert!(
-            code.contains("pub async fn send (self) -> Result < T , LinearError >"),
+            code.contains("pub fn send (self) -> crate :: batch :: RequestFuture < 'a , T >"),
             "{code}"
         );
         // An unset optional argument is left out of the variables.
         assert!(
-            code.contains("if let Some (ref v) = self . permanently_delete { map . insert (\"permanentlyDelete\" . to_string ()"),
+            code.contains("if let Some (ref v) = self . permanently_delete { map . insert (format ! (\"{prefix}permanentlyDelete\")"),
             "{code}"
         );
-        assert!(code.contains("let client = self . client ;"), "{code}");
         assert!(
-            code.contains("client . op_name :: < T > (\"IssueDelete\")"),
+            code.contains("self . client . op_name :: < T > (\"IssueDelete\")"),
             "{code}"
         );
         assert!(code.contains("\"entity\" , true)"), "{code}");
@@ -630,14 +627,33 @@ mod tests {
     fn mutation_with_only_required_args_stays_direct() {
         let code = emit_one("issueUnarchive");
         assert!(!code.contains("MutationBuilder"), "{code}");
-        assert!(!code.contains("fn send"), "{code}");
+        // A request struct, taking its arguments as they are.
         assert!(
-            code.contains("pub async fn issue_unarchive < T : serde :: de :: DeserializeOwned"),
+            code.contains("pub struct IssueUnarchiveMutation < 'a , T > { client : & 'a Client , id : String ,"),
             "{code}"
         );
-        assert!(code.contains("(client : & Client , id : String)"), "{code}");
         assert!(
-            code.contains("map . insert (\"id\" . to_string () , serde_json :: json ! (id))"),
+            code.contains("pub fn issue_unarchive < 'a , T : serde :: de :: DeserializeOwned"),
+            "{code}"
+        );
+        assert!(
+            code.contains(
+                "(client : & 'a Client , id : String) -> IssueUnarchiveMutation < 'a , T >"
+            ),
+            "{code}"
+        );
+        assert!(
+            code.contains(
+                "map . insert (format ! (\"{prefix}id\") , serde_json :: json ! (self . id))"
+            ),
+            "{code}"
+        );
+        assert!(
+            code.contains("pub fn send (self) -> crate :: batch :: RequestFuture < 'a , T >"),
+            "{code}"
+        );
+        assert!(
+            code.contains("std :: future :: IntoFuture for IssueUnarchiveMutation < 'a , T >"),
             "{code}"
         );
     }
@@ -645,23 +661,22 @@ mod tests {
     #[test]
     fn payload_without_object_returns_payload_type() {
         let code = emit_one("commentDelete");
+        assert!(!code.contains("Output = serde_json :: Value"), "{code}");
         assert!(
-            !code
-                .replace("serde_json :: Value :: Object", "")
-                .contains("serde_json :: Value"),
+            code.contains("pub fn comment_delete < 'a > (client : & 'a Client , id : String) -> CommentDeleteMutation < 'a >"),
             "{code}"
         );
         assert!(
-            code.contains("pub async fn comment_delete (client : & Client , id : String) -> Result < super :: types :: DeletePayload , LinearError >"),
+            code.contains("type Output = super :: types :: DeletePayload ;"),
             "{code}"
         );
         assert!(
             code.contains("< super :: types :: DeletePayload as crate :: field_selection :: GraphQLFields > :: selection ()"),
             "{code}"
         );
-        // Through execute_payload: `success: false` is MutationFailed.
+        // Through decode_payload: `success: false` is MutationFailed.
         assert!(
-            code.contains("client . execute_payload :: < super :: types :: DeletePayload > (& name , & query , variables , \"commentDelete\")"),
+            code.contains("crate :: batch :: decode_payload :: < super :: types :: DeletePayload > (value , \"commentDelete\")"),
             "{code}"
         );
         // No selection type chosen by the caller: the plain root name.
@@ -678,7 +693,10 @@ mod tests {
             code.contains("FullType = super :: types :: UploadFile"),
             "{code}"
         );
-        assert!(code.contains("{ success uploadFile { "), "{code}");
+        assert!(
+            code.contains("{} {{ success uploadFile {{ {} }} }}"),
+            "{code}"
+        );
         assert!(code.contains("\"uploadFile\" , true)"), "{code}");
         assert!(
             code.contains("pub struct FileUploadMutationBuilder < 'a , T >"),
@@ -709,7 +727,10 @@ mod tests {
             code.contains("pub fn override_created_at (mut self , value : chrono :: DateTime < chrono :: Utc >)"),
             "{code}"
         );
-        assert!(code.contains("$overrideCreatedAt: DateTime"), "{code}");
+        assert!(
+            code.contains("(\"overrideCreatedAt\" , \"DateTime\")"),
+            "{code}"
+        );
 
         // Required: a direct parameter.
         let code = emit_one("notificationMarkReadAll");
@@ -717,18 +738,14 @@ mod tests {
             code.contains("read_at : chrono :: DateTime < chrono :: Utc >"),
             "{code}"
         );
-        assert!(
-            !code
-                .replace("serde_json :: Value :: Object", "")
-                .contains("serde_json :: Value"),
-            "{code}"
-        );
+        assert!(!code.contains("Output = serde_json :: Value"), "{code}");
     }
 
     #[test]
     fn mutation_without_arguments_has_no_empty_parens() {
         let code = emit_one("challenge");
-        assert!(code.contains("\" { challenge { \""), "{code}");
+        assert!(code.contains("\"challenge{} {{ {} }}\""), "{code}");
+        assert!(code.contains("root_args (prefix , & [])"), "{code}");
         assert!(!code.contains("\"() {"), "{code}");
         assert!(!code.contains("challenge()"), "{code}");
     }
@@ -737,7 +754,10 @@ mod tests {
     fn mutation_with_interface_entity_is_generic() {
         let code = emit_one("notificationUpdate");
         assert!(code.contains("FullType = super :: types :: Node"), "{code}");
-        assert!(code.contains("{ success notification { "), "{code}");
+        assert!(
+            code.contains("{} {{ success notification {{ {} }} }}"),
+            "{code}"
+        );
         assert!(code.contains("\"notification\" , true)"), "{code}");
         assert!(code.contains("Result < T , LinearError >"), "{code}");
     }
