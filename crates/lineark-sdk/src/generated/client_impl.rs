@@ -125,6 +125,23 @@ impl Client {
     ) -> Result<Option<T>, LinearError> {
         crate::generated::queries::issue_vcs_branch_search::<T>(self, branch_name).await
     }
+    /// Returns individual notifications received by the authenticated user, with optional filters. Related activity can produce several notifications; use inboxNotifications for the grouped inbox view.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub fn notifications<T>(&self) -> NotificationsQueryBuilder<'_, T> {
+        crate::generated::queries::notifications(self)
+    }
+    /// Returns one of the authenticated user’s notifications by UUID, including an archived notification.
+    ///
+    /// Full type: [`Notification`](super::types::Notification)
+    pub async fn notification<
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification>,
+    >(
+        &self,
+        id: String,
+    ) -> Result<T, LinearError> {
+        crate::generated::queries::notification::<T>(self, id).await
+    }
     /// All project labels. Returns a paginated list of labels visible to the authenticated user, including both workspace-level and team-scoped labels, with optional filtering.
     ///
     /// Full type: [`ProjectLabel`](super::types::ProjectLabel)

@@ -26,11 +26,27 @@ pub fn constructor_name(field_name: &str) -> String {
     format!("__args_{}", field_name.to_snake_case())
 }
 
-/// The fields of `obj` that take arguments.
-fn argued_fields(obj: &ObjectDef) -> impl Iterator<Item = &FieldDef> {
-    obj.fields
+/// The fields that take arguments.
+fn argued_fields(fields: &[FieldDef]) -> impl Iterator<Item = &FieldDef> {
+    fields
         .iter()
         .filter(|f| !f.name.is_empty() && !f.arguments.is_empty())
+}
+
+/// Every object and interface type, as (name, fields): the types that get a
+/// struct in `generated::types`, and so the possible owners of args structs.
+fn owners(schema: &ParsedSchema) -> impl Iterator<Item = (&str, &[FieldDef])> {
+    let objects = schema
+        .objects
+        .iter()
+        .map(|o| (o.name.as_str(), o.fields.as_slice()));
+    let interfaces = schema
+        .interfaces
+        .iter()
+        .map(|i| (i.name.as_str(), i.fields.as_slice()));
+    objects
+        .chain(interfaces)
+        .filter(|(name, _)| !name.is_empty())
 }
 
 /// `generated/args.rs`: the args structs and their `FieldArguments` impls.
@@ -40,21 +56,21 @@ pub fn emit(schema: &ParsedSchema) -> TokenStream {
     check_no_underscores(schema);
     let mut seen: HashMap<String, String> = HashMap::new();
     let mut items = Vec::new();
-    for obj in schema.objects.iter().filter(|o| !o.name.is_empty()) {
-        for field in argued_fields(obj) {
-            let name = args_struct_name(&obj.name, &field.name);
-            let owner = format!("{}.{}", obj.name, field.name);
+    for (type_name, fields) in owners(schema) {
+        for field in argued_fields(fields) {
+            let name = args_struct_name(type_name, &field.name);
+            let owner = format!("{}.{}", type_name, field.name);
             if let Some(other) = seen.insert(name.clone(), owner.clone()) {
                 panic!("args struct '{name}' is generated for both '{other}' and '{owner}'");
             }
-            items.push(emit_struct(&obj.name, field, &name, &schema.type_kind_map));
+            items.push(emit_struct(type_name, field, &name, &schema.type_kind_map));
         }
     }
 
     quote! {
         //! Arguments of nested fields, for `#[graphql(nested, args(first = 250))]`.
         //!
-        //! One struct per object field that takes arguments (`Issue.labels` →
+        //! One struct per object or interface field that takes arguments (`Issue.labels` →
         //! [`IssueLabelsArgs`]). `#[derive(GraphQLFields)]` fills them and sends the
         //! set arguments as variables.
         //!
@@ -124,10 +140,15 @@ fn emit_struct(
 /// `impl Issue { pub fn __args_labels() -> super::args::IssueLabelsArgs { … } … }`
 /// for an object with argued fields; nothing otherwise.
 pub fn constructors(obj: &ObjectDef) -> TokenStream {
-    let fns: Vec<TokenStream> = argued_fields(obj)
+    constructors_for(&obj.name, &obj.fields)
+}
+
+/// [`constructors`] for any type with fields (an object or an interface).
+pub fn constructors_for(type_name: &str, fields: &[FieldDef]) -> TokenStream {
+    let fns: Vec<TokenStream> = argued_fields(fields)
         .map(|field| {
             let fn_ident = quote::format_ident!("{}", constructor_name(&field.name));
-            let struct_ident = quote::format_ident!("{}", args_struct_name(&obj.name, &field.name));
+            let struct_ident = quote::format_ident!("{}", args_struct_name(type_name, &field.name));
             quote! {
                 #[doc(hidden)]
                 pub fn #fn_ident() -> super::args::#struct_ident {
@@ -139,7 +160,7 @@ pub fn constructors(obj: &ObjectDef) -> TokenStream {
     if fns.is_empty() {
         return quote! {};
     }
-    let ident = quote::format_ident!("{}", obj.name);
+    let ident = quote::format_ident!("{}", type_name);
     quote! {
         impl #ident {
             #(#fns)*
@@ -180,6 +201,9 @@ pub fn check_no_underscores(schema: &ParsedSchema) {
     };
     for obj in &schema.objects {
         check_fields(&obj.name, &obj.fields);
+    }
+    for iface in &schema.interfaces {
+        check_fields(&iface.name, &iface.fields);
     }
     for input in &schema.inputs {
         check_fields(&input.name, &input.fields);

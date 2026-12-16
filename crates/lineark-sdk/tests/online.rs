@@ -1417,6 +1417,60 @@ mod online {
         })
     }
 
+    // ── Interfaces and unions (#214) ──────────────────────────────────────
+
+    /// Linear accepts `__typename` and an inline fragment on the `Notification`
+    /// interface. Needs no setup: an empty inbox passes too.
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn notifications_with_inline_fragments() {
+        block_on(async {
+            use lineark_sdk::GraphQLFields;
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Comment)]
+            #[allow(dead_code)]
+            struct CommentRow {
+                body: Option<String>,
+            }
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Issue)]
+            #[allow(dead_code)]
+            struct IssueRow {
+                identifier: Option<String>,
+            }
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Notification)]
+            #[allow(dead_code)]
+            struct MentionRow {
+                #[graphql(typename)]
+                #[serde(rename = "__typename")]
+                kind: String,
+                id: String,
+                #[graphql(on = IssueNotification, nested)]
+                comment: Option<CommentRow>,
+                #[graphql(on = IssueNotification, nested)]
+                issue: Option<IssueRow>,
+            }
+
+            let client = test_client();
+            let page = client
+                .notifications::<MentionRow>()
+                .first(10)
+                .send()
+                .await
+                .unwrap();
+            for n in &page.nodes {
+                assert!(!n.kind.is_empty(), "{n:?}");
+                assert!(!n.id.is_empty(), "{n:?}");
+                if n.kind != "IssueNotification" {
+                    assert!(n.comment.is_none() && n.issue.is_none(), "{n:?}");
+                }
+            }
+        })
+    }
+
     // ── Comment Update ────────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]

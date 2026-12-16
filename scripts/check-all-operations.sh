@@ -4,9 +4,9 @@
 # restored afterwards, pass or fail. A manual check (about a minute), not part
 # of `make check`.
 #
-# Left out: the operations codegen refuses: results that are an interface or a
-# union, until it emits those types (#214), and `issueRepositorySuggestions`,
-# whose payload has no scalar fields to select. Renamed: the two queries whose
+# Left out: the one operation codegen refuses, `issueRepositorySuggestions`,
+# whose payload has no scalar fields to select. Interface and union results
+# (notifications, organizationInviteDetails, …) are included. Renamed: the two queries whose
 # default method names collide with mutations.
 set -euo pipefail
 
@@ -36,7 +36,7 @@ restore() {
 }
 trap restore EXIT
 
-REFUSED=" notification notifications inboxNotifications notificationSubscription notificationSubscriptions organizationInviteDetails issueRepositorySuggestions "
+REFUSED=" issueRepositorySuggestions "
 REFUSED_COUNT=$(echo $REFUSED | wc -w)
 
 # Field names of `type <root> { … }` in the SDL (one field per line, with an

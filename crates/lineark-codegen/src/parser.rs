@@ -52,6 +52,28 @@ pub struct ObjectDef {
     pub name: String,
     pub description: Option<String>,
     pub fields: Vec<FieldDef>,
+    /// The interfaces it implements (`implements Notification & Entity & Node`).
+    /// The SDL lists inherited interfaces too.
+    pub interfaces: Vec<String>,
+}
+
+/// A simplified interface type.
+#[derive(Debug, Clone)]
+pub struct InterfaceDef {
+    pub name: String,
+    pub description: Option<String>,
+    pub fields: Vec<FieldDef>,
+    /// The interfaces it implements (`interface Notification implements Entity & Node`).
+    pub interfaces: Vec<String>,
+}
+
+/// A simplified union type.
+#[derive(Debug, Clone)]
+pub struct UnionDef {
+    pub name: String,
+    pub description: Option<String>,
+    /// Its member object types, in schema order.
+    pub members: Vec<String>,
 }
 
 /// A simplified input type.
@@ -93,6 +115,8 @@ pub struct ParsedSchema {
     pub scalars: Vec<ScalarDef>,
     pub enums: Vec<EnumDef>,
     pub objects: Vec<ObjectDef>,
+    pub interfaces: Vec<InterfaceDef>,
+    pub unions: Vec<UnionDef>,
     pub inputs: Vec<InputDef>,
     pub query_fields: Vec<FieldDef>,
     pub mutation_fields: Vec<FieldDef>,
@@ -116,6 +140,8 @@ pub fn parse(schema_text: &str) -> ParsedSchema {
     let mut scalars = Vec::new();
     let mut enums = Vec::new();
     let mut objects = Vec::new();
+    let mut interfaces = Vec::new();
+    let mut unions = Vec::new();
     let mut inputs = Vec::new();
     let mut query_fields = Vec::new();
     let mut mutation_fields = Vec::new();
@@ -153,6 +179,7 @@ pub fn parse(schema_text: &str) -> ParsedSchema {
                         name,
                         description,
                         fields,
+                        interfaces: extract_implements(&o.implements_interfaces()),
                     });
                 }
             }
@@ -164,10 +191,30 @@ pub fn parse(schema_text: &str) -> ParsedSchema {
             cst::Definition::InterfaceTypeDefinition(i) => {
                 let name = extract_name(&i.name());
                 type_kind_map.insert(name.clone(), TypeKind::Interface);
+                interfaces.push(InterfaceDef {
+                    name,
+                    description: extract_description(&i.description()),
+                    fields: extract_fields(&i.fields_definition()),
+                    interfaces: extract_implements(&i.implements_interfaces()),
+                });
             }
             cst::Definition::UnionTypeDefinition(u) => {
                 let name = extract_name(&u.name());
                 type_kind_map.insert(name.clone(), TypeKind::Union);
+                let members = u
+                    .union_member_types()
+                    .map(|m| {
+                        m.named_types()
+                            .map(|t| extract_name(&t.name()))
+                            .filter(|n| !n.is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                unions.push(UnionDef {
+                    name,
+                    description: extract_description(&u.description()),
+                    members,
+                });
             }
             _ => {}
         }
@@ -177,11 +224,26 @@ pub fn parse(schema_text: &str) -> ParsedSchema {
         scalars,
         enums,
         objects,
+        interfaces,
+        unions,
         inputs,
         query_fields,
         mutation_fields,
         type_kind_map,
     }
+}
+
+/// The names in an `implements A & B` clause, in order.
+fn extract_implements(implements: &Option<cst::ImplementsInterfaces>) -> Vec<String> {
+    implements
+        .as_ref()
+        .map(|i| {
+            i.named_types()
+                .map(|t| extract_name(&t.name()))
+                .filter(|n| !n.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn extract_name(name: &Option<cst::Name>) -> String {
@@ -732,6 +794,74 @@ mod tests {
         assert_eq!(
             schema.type_kind_map.get("SearchResult"),
             Some(&TypeKind::Union)
+        );
+    }
+
+    #[test]
+    fn parser_records_implements_and_union_members() {
+        let schema = parse(
+            r#"
+            interface Node { id: ID! }
+            interface Entity implements Node { id: ID! createdAt: String! }
+            "A notification." interface Notification implements Entity & Node {
+                id: ID!
+                type: String!
+                actor: User
+            }
+            type User { id: ID! }
+            type IssueNotification implements Notification & Entity & Node {
+                id: ID!
+                type: String!
+                commentId: String
+            }
+            "Content." union AgentActivityContent = AgentActivityThoughtContent | AgentActivityResponseContent
+            type AgentActivityThoughtContent { body: String! }
+            type AgentActivityResponseContent { body: String! }
+            "#,
+        );
+        let notification = schema
+            .interfaces
+            .iter()
+            .find(|i| i.name == "Notification")
+            .unwrap();
+        assert_eq!(notification.interfaces, ["Entity", "Node"]);
+        assert_eq!(notification.description.as_deref(), Some("A notification."));
+        let fields: Vec<&str> = notification
+            .fields
+            .iter()
+            .map(|f| f.name.as_str())
+            .collect();
+        assert_eq!(fields, ["id", "type", "actor"]);
+        let entity = schema
+            .interfaces
+            .iter()
+            .find(|i| i.name == "Entity")
+            .unwrap();
+        assert_eq!(entity.interfaces, ["Node"]);
+        assert_eq!(schema.interfaces.len(), 3);
+
+        let issue_notification = schema
+            .objects
+            .iter()
+            .find(|o| o.name == "IssueNotification")
+            .unwrap();
+        assert_eq!(
+            issue_notification.interfaces,
+            ["Notification", "Entity", "Node"]
+        );
+        let user = schema.objects.iter().find(|o| o.name == "User").unwrap();
+        assert!(user.interfaces.is_empty());
+
+        assert_eq!(schema.unions.len(), 1);
+        let content = &schema.unions[0];
+        assert_eq!(content.name, "AgentActivityContent");
+        assert_eq!(content.description.as_deref(), Some("Content."));
+        assert_eq!(
+            content.members,
+            [
+                "AgentActivityThoughtContent",
+                "AgentActivityResponseContent"
+            ]
         );
     }
 

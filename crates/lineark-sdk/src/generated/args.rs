@@ -1,6 +1,6 @@
 //! Arguments of nested fields, for `#[graphql(nested, args(first = 250))]`.
 //!
-//! One struct per object field that takes arguments (`Issue.labels` →
+//! One struct per object or interface field that takes arguments (`Issue.labels` →
 //! [`IssueLabelsArgs`]). `#[derive(GraphQLFields)]` fills them and sends the
 //! set arguments as variables.
 //!

@@ -29,6 +29,7 @@ pub use field_selection::Argument;
 pub use field_selection::ConnectionOf;
 pub use field_selection::FieldCompatible;
 pub use field_selection::GraphQLFields;
+pub use field_selection::PossibleType;
 pub use field_update::MaybeUndefined;
 pub use lineark_derive::GraphQLFields;
 pub use oauth::{ClientCredentials, FileTokenStore, StoredToken, TokenStore};

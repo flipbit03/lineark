@@ -104,7 +104,7 @@ make codegen
 
 After updating, fix any compilation errors caused by schema changes, then `make check`.
 
-Codegen refuses an operation it can't express yet with a panic naming the operation and what to do: an interface or union result, a non-object mutation result, a result with nothing to select (no scalar fields), or a method name that collides with another operation's or a hand-written `Client` method (add a rename in `operations.toml`).
+Codegen refuses an operation it can't express yet with a panic naming the operation and what to do: a non-object mutation result, a result with nothing to select (no scalar fields), or a method name that collides with another operation's or a hand-written `Client` method (add a rename in `operations.toml`).
 `scripts/check-all-operations.sh` checks that codegen can generate every root operation in the schema (enables them all, runs codegen, clippy and rustdoc, then restores the tree; needs a clean tree).
 
 There's a Claude Code command for the full workflow (fetch + codegen + fix breakage + lint):

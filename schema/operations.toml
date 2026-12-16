@@ -26,6 +26,8 @@ projectStatuses = true
 projectLabels = true
 comments = true
 comment = true
+notifications = true
+notification = true
 
 [mutations]
 # Phase 2 — Core writes

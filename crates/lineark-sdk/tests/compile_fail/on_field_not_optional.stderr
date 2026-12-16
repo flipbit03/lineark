@@ -1,0 +1,5 @@
+error: field `comment_id` is selected `on = IssueNotification`, so it is absent from the JSON of every other type: make it `Option<_>`, or add `#[serde(default)]` to the field or the struct
+  --> tests/compile_fail/on_field_not_optional.rs:13:17
+   |
+13 |     comment_id: String,
+   |                 ^^^^^^

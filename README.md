@@ -110,7 +110,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-All query methods are generic over `T: DeserializeOwned + GraphQLFields` — define custom lean structs with `#[derive(GraphQLFields)]` to fetch only the fields you need.
+All query methods are generic over `T: DeserializeOwned + GraphQLFields` — define custom lean structs with `#[derive(GraphQLFields)]` to fetch only the fields you need. Interfaces and unions are supported too: notifications (`client.notifications::<T>()`), with `#[graphql(on = IssueNotification)]` inline fragments and `#[graphql(typename)]`; see the [SDK README](crates/lineark-sdk/README.md#interfaces-and-unions).
 
 ## Architecture
 
