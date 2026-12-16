@@ -21,6 +21,10 @@
 //! # }
 //! ```
 
+pub mod store;
+
+pub use store::{FileTokenStore, StoredToken, TokenStore};
+
 use crate::auth::{BoxFuture, Credential, TokenProvider};
 use crate::endpoints::Endpoints;
 use crate::error::LinearError;
@@ -45,6 +49,8 @@ pub struct ClientCredentials {
     scope_sets: Vec<Vec<String>>,
     endpoints: Endpoints,
     http: Option<reqwest::Client>,
+    /// Where the token is kept across restarts ([`ClientCredentials::with_store`]).
+    store: Option<std::sync::Arc<dyn TokenStore>>,
     /// The default HTTP client, built once.
     default_http: std::sync::OnceLock<reqwest::Client>,
     state: std::sync::Mutex<State>,
@@ -63,6 +69,8 @@ struct State {
     /// Counts finished fetches; with `last_failure`, callers that waited for a fetch
     /// that failed get its error instead of fetching again one after another.
     fetches: u64,
+    /// The store was read (successfully) once.
+    loaded: bool,
     last_failure: Option<(u64, Failure)>,
 }
 
@@ -132,6 +140,7 @@ struct Cached {
     renew_at: Instant,
     expires_at: Instant,
     expires_at_wall: SystemTime,
+    issued_at_wall: SystemTime,
     scopes: Vec<String>,
     /// Linear refused it: fetch a new one on the next call.
     stale: bool,
@@ -165,6 +174,7 @@ impl ClientCredentials {
             scope_sets: vec![scopes.into_iter().map(Into::into).collect()],
             endpoints: Endpoints::linear(),
             http: None,
+            store: None,
             default_http: Default::default(),
             state: Default::default(),
             fetch_lock: tokio::sync::Mutex::new(()),
@@ -188,6 +198,18 @@ impl ClientCredentials {
     /// URLs come from [`Endpoints::oauth_token`] and [`Endpoints::oauth_revoke`].
     pub fn with_endpoints(mut self, endpoints: Endpoints) -> Self {
         self.endpoints = endpoints;
+        self
+    }
+
+    /// Keep the token in `store` across restarts: it's loaded at the first
+    /// [`credential`](TokenProvider::credential) call (and used when it belongs to this
+    /// client id, hasn't expired, and covers one of the configured scope sets), and
+    /// every new token is saved, before the one it replaces is revoked. [`revoke`]
+    /// clears it. A failing store never fails a request; see [`store`].
+    ///
+    /// [`revoke`]: Self::revoke
+    pub fn with_store(mut self, store: std::sync::Arc<dyn TokenStore>) -> Self {
+        self.store = Some(store);
         self
     }
 
@@ -216,9 +238,16 @@ impl ClientCredentials {
         let Some(c) = cached else { return Ok(()) };
         // Forget it only once Linear confirms: on an error the caller can try again.
         self.revoke_token(&c.credential).await?;
-        let mut st = self.lock();
-        if st.cached.as_ref().map(|x| &x.credential) == Some(&c.credential) {
-            st.cached = None;
+        {
+            let mut st = self.lock();
+            if st.cached.as_ref().map(|x| &x.credential) == Some(&c.credential) {
+                st.cached = None;
+            }
+        }
+        if let Some(store) = &self.store {
+            if let Err(e) = store.clear().await {
+                crate::telemetry::warn("could not clear the stored OAuth token", &e);
+            }
         }
         Ok(())
     }
@@ -275,11 +304,18 @@ impl ClientCredentials {
         if let Some(err) = shared {
             return Err(err);
         }
+        // First call with a store: try the token a previous run left there.
+        if self.load_stored().await {
+            if let Some(c) = self.usable(self.now()) {
+                return Ok(c);
+            }
+        }
         let sent_at = self.now();
         let fetched = self.fetch(sent_at).await;
         match fetched {
             Ok(new) => {
                 let credential = new.credential.clone();
+                let stored = new.to_stored(&self.client_id);
                 let old = {
                     let mut st = self.lock();
                     st.fetches += 1;
@@ -287,6 +323,13 @@ impl ClientCredentials {
                     st.last_failure = None;
                     st.cached.replace(new)
                 };
+                // Save before revoking the old one: a crash in between leaves the store
+                // with the new token (the old one just expires).
+                if let Some(store) = &self.store {
+                    if let Err(e) = store.save(&stored).await {
+                        crate::telemetry::warn("could not save the OAuth token", &e);
+                    }
+                }
                 drop(fetching);
                 // Renewed before expiry: revoke the replaced token, outside the fetch
                 // lock (best effort; a refused one is already dead).
@@ -318,6 +361,45 @@ impl ClientCredentials {
                     }
                 }
             }
+        }
+    }
+
+    /// Load the stored token once (under the fetch lock), installing it when it's this
+    /// client's, unexpired and covers a configured scope set. Returns whether a token
+    /// was installed. A load error counts as "no token" and is retried next time.
+    async fn load_stored(&self) -> bool {
+        let Some(store) = &self.store else {
+            return false;
+        };
+        if self.lock().loaded {
+            return false;
+        }
+        let stored = match store.load().await {
+            Ok(t) => t,
+            Err(e) => {
+                crate::telemetry::warn("could not load the stored OAuth token", &e);
+                return false;
+            }
+        };
+        let mut st = self.lock();
+        st.loaded = true;
+        let Some(t) = stored else { return false };
+        if t.client_id != self.client_id {
+            return false;
+        }
+        let covers = self
+            .scope_sets
+            .iter()
+            .any(|set| set.iter().all(|s| t.scopes.contains(s)));
+        if !covers {
+            return false;
+        }
+        match Cached::from_stored(&t, self.now()) {
+            Some(cached) => {
+                st.cached = Some(cached);
+                true
+            }
+            None => false,
         }
     }
 
@@ -360,13 +442,7 @@ impl ClientCredentials {
                         .map(Duration::from_secs)
                         .unwrap_or(DEFAULT_LIFETIME)
                         .min(Duration::from_secs(10 * 365 * 24 * 3600));
-                    // Renew at 90% of the lifetime, and at least 60 s before expiry; a
-                    // lifetime of 2 min or less renews at half (no token per request).
-                    let renew_after = if lifetime <= 2 * COOL_DOWN {
-                        lifetime / 2
-                    } else {
-                        lifetime.mul_f64(0.9).min(lifetime - COOL_DOWN)
-                    };
+                    let renew_after = renew_after(lifetime);
                     let scopes = token
                         .scope
                         .map(|s| {
@@ -382,6 +458,7 @@ impl ClientCredentials {
                         renew_at: sent_at + renew_after,
                         expires_at: sent_at + lifetime,
                         expires_at_wall: SystemTime::now() + lifetime,
+                        issued_at_wall: SystemTime::now(),
                         scopes,
                         stale: false,
                     });
@@ -439,6 +516,59 @@ impl ClientCredentials {
                 body: describe(&response.text().await.unwrap_or_default()),
             }),
         }
+    }
+}
+
+/// When to renew a token of `lifetime`: at 90% of it, and at least 60 s before
+/// expiry; a lifetime of 2 min or less renews at half (no token per request).
+fn renew_after(lifetime: Duration) -> Duration {
+    if lifetime <= 2 * COOL_DOWN {
+        lifetime / 2
+    } else {
+        lifetime.mul_f64(0.9).min(lifetime - COOL_DOWN)
+    }
+}
+
+fn unix_secs(t: SystemTime) -> u64 {
+    t.duration_since(SystemTime::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+impl Cached {
+    /// A stored token in this process's clock, or `None` when it has expired.
+    fn from_stored(t: &StoredToken, now: Instant) -> Option<Self> {
+        let wall_now = SystemTime::now();
+        let expires_at_wall = SystemTime::UNIX_EPOCH + Duration::from_secs(t.expires_at);
+        let remaining = expires_at_wall.duration_since(wall_now).ok()?;
+        let issued_at_wall = if t.issued_at > 0 {
+            SystemTime::UNIX_EPOCH + Duration::from_secs(t.issued_at)
+        } else {
+            wall_now
+        };
+        let age = wall_now.duration_since(issued_at_wall).unwrap_or_default();
+        let fetched_at = now.checked_sub(age).unwrap_or(now);
+        let lifetime = age + remaining;
+        Some(Self {
+            credential: Credential::bearer(t.access_token.clone()),
+            fetched_at,
+            renew_at: fetched_at + renew_after(lifetime),
+            expires_at: now + remaining,
+            expires_at_wall,
+            issued_at_wall,
+            scopes: t.scopes.clone(),
+            stale: false,
+        })
+    }
+
+    fn to_stored(&self, client_id: &str) -> StoredToken {
+        StoredToken::new(
+            client_id,
+            self.credential.secret(),
+            unix_secs(self.issued_at_wall),
+            unix_secs(self.expires_at_wall),
+            self.scopes.clone(),
+        )
     }
 }
 
@@ -922,6 +1052,228 @@ mod tests {
         p.advance(Duration::from_secs(16));
         p.credential().await.unwrap();
         assert_eq!(requests_to(&server, "/oauth/token").await.len(), 2);
+    }
+
+    // ── Token store (#206) ───────────────────────────────────────────────────
+
+    /// A store in memory that counts calls and records each operation in order
+    /// (shared with the revoke mock's order through `log`).
+    #[derive(Debug, Default)]
+    struct MemoryStore {
+        token: std::sync::Mutex<Option<StoredToken>>,
+        loads: std::sync::atomic::AtomicUsize,
+        saves: std::sync::atomic::AtomicUsize,
+        fail: bool,
+        log: Arc<std::sync::Mutex<Vec<String>>>,
+    }
+
+    impl TokenStore for MemoryStore {
+        fn load(&self) -> BoxFuture<'_, Result<Option<StoredToken>, LinearError>> {
+            self.loads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let t = self.token.lock().unwrap().clone();
+            let fail = self.fail;
+            Box::pin(async move {
+                if fail {
+                    Err(LinearError::Internal("store down".into()))
+                } else {
+                    Ok(t)
+                }
+            })
+        }
+        fn save(&self, token: &StoredToken) -> BoxFuture<'_, Result<(), LinearError>> {
+            self.saves.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            self.log
+                .lock()
+                .unwrap()
+                .push(format!("save {}", token.access_token));
+            if !self.fail {
+                *self.token.lock().unwrap() = Some(token.clone());
+            }
+            let fail = self.fail;
+            Box::pin(async move {
+                if fail {
+                    Err(LinearError::Internal("store down".into()))
+                } else {
+                    Ok(())
+                }
+            })
+        }
+        fn clear(&self) -> BoxFuture<'_, Result<(), LinearError>> {
+            *self.token.lock().unwrap() = None;
+            Box::pin(async { Ok(()) })
+        }
+    }
+
+    /// Logs each revoke into the store's log, to check save-before-revoke.
+    struct RevokeLog(Arc<std::sync::Mutex<Vec<String>>>);
+
+    impl Respond for RevokeLog {
+        fn respond(&self, r: &Request) -> ResponseTemplate {
+            let auth = r.headers.get("authorization").unwrap().to_str().unwrap();
+            self.0
+                .lock()
+                .unwrap()
+                .push(format!("revoke {}", auth.trim_start_matches("Bearer ")));
+            ResponseTemplate::new(200)
+        }
+    }
+
+    fn unix_now() -> u64 {
+        unix_secs(SystemTime::now())
+    }
+
+    fn stored(
+        client: &str,
+        token: &str,
+        issued_ago: u64,
+        expires_in: u64,
+        scopes: &[&str],
+    ) -> StoredToken {
+        let now = unix_now();
+        StoredToken::new(
+            client,
+            token,
+            now - issued_ago,
+            now + expires_in,
+            scopes.iter().map(|s| s.to_string()).collect(),
+        )
+    }
+
+    fn with_memory(server: &MockServer, store: Arc<MemoryStore>) -> ClientCredentials {
+        provider(server).with_store(store)
+    }
+
+    #[tokio::test]
+    async fn stored_token_is_reused() {
+        let server = server_with(tokens(Some(3600))).await;
+        let store = Arc::new(MemoryStore::default());
+        *store.token.lock().unwrap() =
+            Some(stored("my-client", "saved", 60, 3000, &["read", "write"]));
+        let p = with_memory(&server, store.clone());
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("saved"));
+        assert!(requests_to(&server, "/oauth/token").await.is_empty());
+        // Loaded once only.
+        p.credential().await.unwrap();
+        assert_eq!(store.loads.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn stored_token_for_other_client_is_ignored() {
+        let server = server_with(tokens(Some(3600))).await;
+        let store = Arc::new(MemoryStore::default());
+        *store.token.lock().unwrap() =
+            Some(stored("other-app", "saved", 60, 3000, &["read", "write"]));
+        let p = with_memory(&server, store.clone());
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-1"));
+        assert_eq!(requests_to(&server, "/oauth/token").await.len(), 1);
+        assert_eq!(
+            store.token.lock().unwrap().as_ref().unwrap().access_token,
+            "tok-1"
+        );
+    }
+
+    #[tokio::test]
+    async fn stored_token_with_fewer_scopes_is_ignored() {
+        let server = server_with(tokens(Some(3600))).await;
+        let store = Arc::new(MemoryStore::default());
+        *store.token.lock().unwrap() = Some(stored("my-client", "saved", 60, 3000, &["read"]));
+        let p = with_memory(&server, store);
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-1"));
+    }
+
+    #[tokio::test]
+    async fn expired_stored_token_is_ignored() {
+        let server = server_with(tokens(Some(3600))).await;
+        let store = Arc::new(MemoryStore::default());
+        let mut t = stored("my-client", "saved", 4000, 0, &["read", "write"]);
+        t.expires_at = unix_now() - 10;
+        *store.token.lock().unwrap() = Some(t);
+        let p = with_memory(&server, store);
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-1"));
+    }
+
+    #[tokio::test]
+    async fn stored_token_in_renewal_window_is_renewed_and_revoked() {
+        let log = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/token"))
+            .respond_with(tokens(Some(3600)))
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/revoke"))
+            .respond_with(RevokeLog(log.clone()))
+            .mount(&server)
+            .await;
+        let store = Arc::new(MemoryStore {
+            log: log.clone(),
+            ..Default::default()
+        });
+        // 95% of a 1000 s lifetime gone.
+        *store.token.lock().unwrap() =
+            Some(stored("my-client", "saved", 950, 50, &["read", "write"]));
+        let p = with_memory(&server, store);
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-1"));
+        assert_eq!(requests_to(&server, "/oauth/token").await.len(), 1);
+        assert_eq!(
+            *log.lock().unwrap(),
+            vec!["save tok-1".to_string(), "revoke saved".to_string()]
+        );
+    }
+
+    #[tokio::test]
+    async fn fetch_saves_token() {
+        let server = server_with(tokens(Some(3600))).await;
+        let store = Arc::new(MemoryStore::default());
+        let p = with_memory(&server, store.clone());
+        p.credential().await.unwrap();
+        assert_eq!(store.saves.load(std::sync::atomic::Ordering::SeqCst), 1);
+        let saved = store.token.lock().unwrap().clone().unwrap();
+        assert_eq!(saved.access_token, "tok-1");
+        assert_eq!(saved.client_id, "my-client");
+        assert!(saved.expires_at > unix_now() + 3500);
+    }
+
+    #[tokio::test]
+    async fn revoke_clears_store() {
+        let server = server_with(tokens(Some(3600))).await;
+        let store = Arc::new(MemoryStore::default());
+        let p = with_memory(&server, store.clone());
+        p.credential().await.unwrap();
+        p.revoke().await.unwrap();
+        assert!(store.token.lock().unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn store_errors_do_not_fail_requests() {
+        let server = server_with(tokens(Some(1000))).await;
+        let store = Arc::new(MemoryStore {
+            fail: true,
+            ..Default::default()
+        });
+        let p = with_memory(&server, store.clone());
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-1"));
+        p.advance(Duration::from_secs(901));
+        assert_eq!(p.credential().await.unwrap(), Credential::bearer("tok-2"));
+        assert_eq!(store.saves.load(std::sync::atomic::Ordering::SeqCst), 2);
+        // A failed load is retried at the next fetch.
+        assert_eq!(store.loads.load(std::sync::atomic::Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn two_providers_share_a_file() {
+        let server = server_with(tokens(Some(3600))).await;
+        let dir = tempfile::tempdir().unwrap();
+        let file = Arc::new(FileTokenStore::new(dir.path().join("token.json")));
+        let first = provider(&server).with_store(file.clone());
+        first.credential().await.unwrap();
+        let second = provider(&server).with_store(file);
+        assert_eq!(
+            second.credential().await.unwrap(),
+            Credential::bearer("tok-1")
+        );
+        assert_eq!(requests_to(&server, "/oauth/token").await.len(), 1);
     }
 
     #[tokio::test]
