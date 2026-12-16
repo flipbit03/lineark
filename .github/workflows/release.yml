@@ -30,11 +30,7 @@ jobs:
 
       - name: Patch version in Cargo.toml files
         run: |
-          VERSION="${{ steps.version.outputs.VERSION }}"
-          sed -i "s/^version = \"0.0.0\"/version = \"${VERSION}\"/" Cargo.toml
-          sed -i "s/lineark-derive = { path = \"..\/lineark-derive\", version = \"0.0.0\" }/lineark-derive = { path = \"..\/lineark-derive\", version = \"${VERSION}\" }/" crates/lineark-sdk/Cargo.toml
-          sed -i "s/lineark-sdk = { path = \"..\/lineark-sdk\", version = \"0.0.0\" }/lineark-sdk = { path = \"..\/lineark-sdk\", version = \"${VERSION}\" }/" crates/lineark/Cargo.toml
-          sed -i "s/lineark-sdk = { path = \"..\/lineark-sdk\", version = \"0.0.0\" }/lineark-sdk = { path = \"..\/lineark-sdk\", version = \"${VERSION}\" }/" crates/lineark-test-utils/Cargo.toml
+          scripts/patch-version.sh "${{ steps.version.outputs.VERSION }}"
           cargo update --workspace
 
       - name: Publish lineark-derive
@@ -129,11 +125,7 @@ jobs:
 
       - name: Patch version in Cargo.toml files
         run: |
-          VERSION="${{ steps.version.outputs.VERSION }}"
-          sed -i'' -e "s/^version = \"0.0.0\"/version = \"${VERSION}\"/" Cargo.toml
-          sed -i'' -e "s/lineark-derive = { path = \"..\/lineark-derive\", version = \"0.0.0\" }/lineark-derive = { path = \"..\/lineark-derive\", version = \"${VERSION}\" }/" crates/lineark-sdk/Cargo.toml
-          sed -i'' -e "s/lineark-sdk = { path = \"..\/lineark-sdk\", version = \"0.0.0\" }/lineark-sdk = { path = \"..\/lineark-sdk\", version = \"${VERSION}\" }/" crates/lineark/Cargo.toml
-          sed -i'' -e "s/lineark-sdk = { path = \"..\/lineark-sdk\", version = \"0.0.0\" }/lineark-sdk = { path = \"..\/lineark-sdk\", version = \"${VERSION}\" }/" crates/lineark-test-utils/Cargo.toml
+          scripts/patch-version.sh "${{ steps.version.outputs.VERSION }}"
 
       - name: Build binary
         run: cargo build --release --target ${{ matrix.target }} -p lineark --features binary-release

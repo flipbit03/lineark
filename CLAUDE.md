@@ -159,7 +159,7 @@ Before merging, run `/update-docs` to review and update all documentation (top-l
 All crates use `version = "0.0.0"` in their Cargo.toml — this is intentional. It means "current dev". Actual versions are set dynamically at release time by the GitHub Actions release workflow (`.github/workflows/release.yml`), which is triggered by publishing a GitHub Release. The workflow:
 
 1. Extracts the version from the release tag (`v1.2.3` → `1.2.3`)
-2. Patches all `0.0.0` placeholders via `sed` (workspace version + inter-crate dep versions)
+2. Patches all `0.0.0` placeholders with `scripts/patch-version.sh` (workspace version + every `lineark-*` dependency's version, whatever else its line holds; fails if a placeholder survives). CI dry-runs it on every PR (job "Release version patch")
 3. Publishes in dependency order: `lineark-derive` → `lineark-sdk` → `lineark`
 4. Builds platform binaries and uploads them to the release
 

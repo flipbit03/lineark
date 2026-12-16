@@ -64,6 +64,23 @@ jobs:
         env:
           RUSTDOCFLAGS: -Dwarnings
 
+  release-patch:
+    # Dry run of release.yml's version patch: a manifest edit that the patch can't
+    # handle fails here, not when a release is cut.
+    name: Release version patch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Patch to a release version and resolve the workspace
+        run: |
+          scripts/patch-version.sh 99.0.0
+          cargo update --workspace
+          cargo metadata --format-version 1 > /dev/null
+
   test-offline:
     name: Tests (Offline)
     runs-on: ubuntu-latest
