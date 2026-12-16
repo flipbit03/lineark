@@ -450,7 +450,10 @@ impl Client {
             // One more request after the provider renewed a refused credential.
             let mut auth_retried = false;
             loop {
+                // Requests made so far, the renewal included (for the span and the
+                // error's "after N attempts").
                 let sent = attempt + 1 + u32::from(auth_retried);
+                last = None;
                 let err = match self.auth.credential().await {
                     Ok(cred) => match self
                         .execute_once(&cred, &mut last, name, query, &variables, path)
@@ -461,6 +464,7 @@ impl Client {
                             if !auth_retried && self.auth.refused(&cred) =>
                         {
                             auth_retried = true;
+                            telemetry::renewing_credential();
                             continue;
                         }
                         Err(e) => e,
@@ -476,7 +480,7 @@ impl Client {
                         attempt += 1;
                     }
                     None if self.max_retries == 0 => return (sent, Err(err)),
-                    None => return (sent, Err(retry::annotate(err, attempt + 1, kind))),
+                    None => return (sent, Err(retry::annotate(err, sent, kind))),
                 }
             }
         };
@@ -1858,6 +1862,9 @@ mod auth_tests {
         let (a, b) = tokio::join!(query(&client), query(&other));
         a.unwrap();
         b.unwrap();
+        // Both went out with t1 (4 requests, 2 refusals), yet one renewal.
+        assert_eq!(requests(&server).await, 4);
+        assert_eq!(provider.refused_calls.load(Ordering::SeqCst), 2);
         assert_eq!(provider.renewals.load(Ordering::SeqCst), 1);
     }
 
@@ -1958,6 +1965,28 @@ mod auth_tests {
             .await
             .unwrap();
         assert_eq!(r.bytes, vec![9]);
+        assert_eq!(requests(&server).await, 2);
+        assert_eq!(provider.renewals.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn download_second_auth_error_is_returned() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(unauthorized())
+            .mount(&server)
+            .await;
+        let provider = Arc::new(RotatingProvider::default());
+        let client = uploads_client(&server, Client::from_token_provider(provider).unwrap());
+        let err = client
+            .download(&format!("{}/f", server.uri()))
+            .bytes()
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(err, LinearError::HttpError { status: 401, .. }),
+            "{err:?}"
+        );
         assert_eq!(requests(&server).await, 2);
     }
 }

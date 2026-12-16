@@ -23,6 +23,9 @@ pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 ///
 /// Called before every request, from every clone of the client (they share the
 /// provider): implementations cache and renew internally.
+///
+/// `Client`'s `Debug` output includes the provider's: keep tokens in [`Credential`]s
+/// (whose `Debug` hides the secret) or write `Debug` by hand.
 pub trait TokenProvider: Send + Sync + fmt::Debug + 'static {
     /// The credential for the next request.
     fn credential(&self) -> BoxFuture<'_, Result<Credential, LinearError>>;
@@ -64,7 +67,8 @@ impl Credential {
         }
     }
 
-    /// An OAuth access token: `Authorization: Bearer <secret>`.
+    /// An OAuth access token: `Authorization: Bearer <secret>` (pass the token alone,
+    /// without a `Bearer ` prefix).
     pub fn bearer(secret: impl Into<String>) -> Self {
         Self {
             secret: secret.into(),
@@ -105,6 +109,7 @@ impl fmt::Debug for Credential {
 pub struct StaticToken(Credential);
 
 impl StaticToken {
+    /// A provider that always returns `credential`.
     pub fn new(credential: Credential) -> Self {
         Self(credential)
     }

@@ -55,15 +55,18 @@ A client asks a `TokenProvider` for its credential before every request; `from_t
 ```rust
 use lineark_sdk::{auth::BoxFuture, Credential, LinearError, TokenProvider};
 
+// Keep the token in a `Credential`: its `Debug` hides the secret, and `{client:?}`
+// prints the provider.
 #[derive(Debug)]
-struct MyProvider { /* cached token, refresh logic */ }
+struct MyProvider { current: std::sync::Mutex<Credential> /* + refresh logic */ }
 
 impl TokenProvider for MyProvider {
     fn credential(&self) -> BoxFuture<'_, Result<Credential, LinearError>> {
-        Box::pin(async move { Ok(Credential::bearer(/* the current token */ "…")) })
+        let current = self.current.lock().unwrap().clone();
+        Box::pin(async move { Ok(current) /* or fetch a new one first */ })
     }
-    // Linear refused `rejected`: mark it so the next `credential()` fetches a new one.
-    fn refused(&self, rejected: &Credential) -> bool { true }
+    // Linear refused `_rejected`: mark it so the next `credential()` fetches a new one.
+    fn refused(&self, _rejected: &Credential) -> bool { true }
 }
 ```
 

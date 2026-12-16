@@ -114,6 +114,17 @@ pub(crate) fn record_outcome(span: &Span, attempts: u32, err: Option<&LinearErro
     let _ = (span, attempts, err);
 }
 
+/// Linear refused the credential and the provider renewed it: the request goes out
+/// once more (a `DEBUG` event).
+#[inline]
+pub(crate) fn renewing_credential() {
+    #[cfg(feature = "tracing")]
+    tracing::debug!(
+        target: "lineark_sdk",
+        "credential refused, retrying with a renewed one"
+    );
+}
+
 /// A retry is about to wait `wait` after `err` (`attempt` is the retry's number, from 1).
 #[inline]
 pub(crate) fn retrying(attempt: u32, wait: Duration, err: &LinearError) {
