@@ -1,5 +1,6 @@
 mod backup;
 mod commands;
+mod exit;
 mod output;
 pub mod profile;
 mod version_check;
@@ -10,7 +11,13 @@ use std::path::PathBuf;
 
 /// lineark — Linear CLI for humans and LLMs
 #[derive(Debug, Parser)]
-#[command(name = "lineark", version, about, after_help = update_hint_blocking())]
+#[command(
+    name = "lineark",
+    version,
+    about,
+    after_help = update_hint_blocking(),
+    after_long_help = long_help_footer(&update_hint_blocking())
+)]
 struct Cli {
     /// API token (overrides $LINEAR_API_TOKEN and ~/.linear_api_token).
     #[arg(long, global = true, conflicts_with = "profile")]
@@ -61,6 +68,18 @@ enum Command {
     SelfCmd(commands::self_cmd::SelfCmd),
 }
 
+/// The `--help` footer: the exit codes, then the update hint. clap shows
+/// `after_long_help` instead of `after_help` for `--help`, so every section of the
+/// long help's footer goes here, never in a second `after_*` attribute.
+fn long_help_footer(update_hint: &str) -> String {
+    let mut footer = exit::EXIT_CODES_HELP.to_string();
+    if !update_hint.is_empty() {
+        footer.push_str("\n\n");
+        footer.push_str(update_hint.trim_start_matches('\n'));
+    }
+    footer
+}
+
 /// Build an update hint for clap's `after_help` using only the local cache (no network, no async).
 /// If the cache is stale or missing, no hint is shown — the online check happens in `usage`
 /// and `self update` instead.
@@ -104,8 +123,7 @@ async fn main() {
         }
         Command::SelfCmd(cmd) => {
             if let Err(e) = commands::self_cmd::run(cmd).await {
-                eprintln!("Error: {}", e);
-                std::process::exit(1);
+                fail(e);
             }
             return;
         }
@@ -131,10 +149,7 @@ async fn main() {
     let client = client.and_then(apply_test_hooks);
     let client = match client.and_then(configure_client) {
         Ok(c) => c,
-        Err(e) => {
-            eprintln!("Error: {}", e);
-            std::process::exit(1);
-        }
+        Err(e) => fail(e),
     };
 
     let result = match cli.command {
@@ -154,8 +169,7 @@ async fn main() {
     };
 
     if let Err(e) = result {
-        eprintln!("Error: {}", e);
-        std::process::exit(1);
+        fail(e);
     }
 }
 
@@ -183,6 +197,12 @@ fn apply_test_hooks(client: Client) -> anyhow::Result<Client> {
     Ok(client)
 }
 
+/// Print `e` (with its causes) and exit with its class's code (see `exit.rs`).
+fn fail(e: anyhow::Error) -> ! {
+    eprintln!("Error: {}", exit::render(&e));
+    std::process::exit(exit::exit_code(&e));
+}
+
 /// Retries reads and connect failures (3 by default) and applies the request timeout.
 /// `LINEARK_MAX_RETRIES` (0 turns retries off) and `LINEARK_TIMEOUT_SECS` override.
 fn configure_client(client: Client) -> anyhow::Result<Client> {
@@ -207,5 +227,21 @@ fn env_number(name: &str) -> anyhow::Result<Option<u32>> {
             .map(Some)
             .map_err(|_| anyhow::anyhow!("{name} must be a whole number, got '{v}'")),
         _ => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_help_footer_keeps_update_hint() {
+        let footer = long_help_footer("\nUpdate available: 1.0 → 2.0\n");
+        assert!(footer.contains("Exit codes"), "{footer}");
+        assert!(
+            footer.contains("new numbers.\n\nUpdate available: 1.0 → 2.0"),
+            "{footer}"
+        );
+        assert!(!long_help_footer("").ends_with('\n'));
     }
 }

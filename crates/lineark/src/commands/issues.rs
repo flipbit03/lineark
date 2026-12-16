@@ -1,3 +1,4 @@
+use anyhow::Context;
 use clap::Args;
 use lineark_sdk::generated::inputs::{
     IssueCreateInput, IssueFilter, IssueUpdateInput, WorkflowStateFilter,
@@ -1262,9 +1263,11 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 let parent_id = client
                     .issue::<IssueIdRef>(parent_val.clone())
                     .await
-                    .map_err(|e| anyhow::anyhow!("Parent issue '{}': {}", parent_val, e))?
+                    .with_context(|| format!("Parent issue '{}'", parent_val))?
                     .id
-                    .ok_or_else(|| anyhow::anyhow!("Parent issue '{}' not found", parent_val))?;
+                    .ok_or_else(|| {
+                        crate::exit::not_found(format!("Parent issue '{}' not found", parent_val))
+                    })?;
                 filter_map.insert(
                     "parent".into(),
                     serde_json::json!({ "id": { "eq": parent_id } }),
@@ -1290,7 +1293,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                     .first(limit)
                     .send()
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?
+                    .map_err(anyhow::Error::from)?
                     .nodes
             };
 
@@ -1309,7 +1312,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let view = client
                 .issue::<IssueHistoryView>(identifier.clone())
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
             let entries = view.history.map(|h| h.nodes).unwrap_or_default();
             if entries.len() >= HISTORY_PAGE {
                 eprintln!(
@@ -1366,7 +1369,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
                 builder = builder.filter(filter);
             }
 
-            let conn = builder.send().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+            let conn = builder.send().await.map_err(anyhow::Error::from)?;
 
             let items = filter_done_search(&conn.nodes, show_done);
             print_search_list(&items, format);
@@ -1375,14 +1378,14 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let result: Option<IssueDetail> = client
                 .issue_vcs_branch_search(branch_name.clone())
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
             match result {
                 Some(issue) => output::print_one(&issue, format),
                 None => {
-                    return Err(anyhow::anyhow!(
+                    return Err(crate::exit::not_found(format!(
                         "No issue found for branch '{}'",
                         branch_name
-                    ))
+                    )))
                 }
             }
         }
@@ -1456,7 +1459,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue = client
                 .issue_create::<IssueWriteResult>(input)
                 .await
-                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
+                .map_err(|e| with_mention_hint(anyhow::Error::from(e)))?;
 
             output::print_one(&issue, format);
         }
@@ -1466,7 +1469,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue = client
                 .issue_archive::<IssueRef>(None, issue_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&issue, format);
         }
@@ -1476,7 +1479,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue = client
                 .issue_unarchive::<IssueRef>(issue_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&issue, format);
         }
@@ -1490,7 +1493,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue = client
                 .issue_delete::<IssueRef>(permanently_delete, issue_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&issue, format);
         }
@@ -1600,7 +1603,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issues = client
                 .issue_batch_update::<IssueSummary>(input, ids)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             let items: Vec<&IssueSummary> = issues.iter().collect();
             print_issue_list(&items, format);
@@ -1744,7 +1747,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue = client
                 .issue_update::<IssueWriteResult>(input, issue_id)
                 .await
-                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
+                .map_err(|e| with_mention_hint(anyhow::Error::from(e)))?;
 
             output::print_one_with_backups(&issue, &[("backup", backup)], format);
         }
@@ -1784,11 +1787,10 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let current = client
                 .issue::<IssueText>(identifier.clone())
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
-            let issue_id = current
-                .id
-                .clone()
-                .ok_or_else(|| anyhow::anyhow!("Issue '{}' not found", identifier))?;
+                .map_err(anyhow::Error::from)?;
+            let issue_id = current.id.clone().ok_or_else(|| {
+                crate::exit::not_found(format!("Issue '{}' not found", identifier))
+            })?;
             let old_text = current.description.clone().unwrap_or_default();
             let (new_text, changes) =
                 apply_edits(&old_text, &edits).map_err(|e| anyhow::anyhow!(e))?;
@@ -1819,7 +1821,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let latest = client
                 .issue::<IssueText>(issue_id.clone())
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
             if latest.updated_at != current.updated_at || latest.description != current.description
             {
                 anyhow::bail!("The issue changed while editing; run again. Nothing was written.");
@@ -1837,7 +1839,7 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
             let issue = client
                 .issue_update::<IssueWriteResult>(input, issue_id)
                 .await
-                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
+                .map_err(|e| with_mention_hint(anyhow::Error::from(e)))?;
             let mut value = serde_json::to_value(&issue)?;
             if let Some(obj) = value.as_object_mut() {
                 obj.insert("edits".into(), changes.len().into());
@@ -1929,7 +1931,7 @@ async fn read_issue(client: &Client, identifier: &str) -> anyhow::Result<IssueDe
         return client
             .issue::<IssueDetail>(identifier.to_string())
             .await
-            .map_err(|e| anyhow::anyhow!("{}", e));
+            .map_err(anyhow::Error::from);
     }
     if identifier.contains('-') {
         // searchIssues is fuzzy — search, find the exact UUID, then fetch details.
@@ -1938,7 +1940,7 @@ async fn read_issue(client: &Client, identifier: &str) -> anyhow::Result<IssueDe
             .first(5)
             .send()
             .await
-            .map_err(|e| anyhow::anyhow!("{}", e))?;
+            .map_err(anyhow::Error::from)?;
         let id = conn
             .nodes
             .iter()
@@ -1949,16 +1951,16 @@ async fn read_issue(client: &Client, identifier: &str) -> anyhow::Result<IssueDe
                     .is_some_and(|id| id.eq_ignore_ascii_case(identifier))
             })
             .and_then(|n| n.id.clone())
-            .ok_or_else(|| anyhow::anyhow!("Issue '{}' not found", identifier))?;
+            .ok_or_else(|| crate::exit::not_found(format!("Issue '{}' not found", identifier)))?;
         client
             .issue::<IssueDetail>(id)
             .await
-            .map_err(|e| anyhow::anyhow!("{}", e))
+            .map_err(anyhow::Error::from)
     } else {
         client
             .issue::<IssueDetail>(identifier.to_string())
             .await
-            .map_err(|e| anyhow::anyhow!("{}", e))
+            .map_err(anyhow::Error::from)
     }
 }
 
@@ -1985,9 +1987,7 @@ pub(crate) async fn backup_issue_description(
     let current = client
         .issue::<IssueText>(issue_id.to_string())
         .await
-        .map_err(|e| {
-            anyhow::anyhow!("Could not read the current description to back it up: {e}")
-        })?;
+        .context("Could not read the current description to back it up")?;
     let key = current
         .identifier
         .or(current.id)
@@ -2014,7 +2014,7 @@ async fn fetch_all_issues(
         if let Some(cursor) = after.take() {
             query = query.after(cursor);
         }
-        let conn = query.send().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+        let conn = query.send().await.map_err(anyhow::Error::from)?;
         issues.extend(conn.nodes);
         if issues.len() >= LIST_ALL_CAP {
             if conn.page_info.has_next_page || issues.len() > LIST_ALL_CAP {
@@ -2064,7 +2064,7 @@ async fn resolve_state_id(
         .first(50)
         .send()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     for node in &conn.nodes {
         let name = node.name.as_deref().unwrap_or("");
@@ -2073,11 +2073,11 @@ async fn resolve_state_id(
         }
     }
     let available: Vec<String> = conn.nodes.iter().filter_map(|n| n.name.clone()).collect();
-    Err(anyhow::anyhow!(
+    Err(crate::exit::not_found(format!(
         "Status '{}' not found for this team. Available: {}",
         state_name,
         available.join(", ")
-    ))
+    )))
 }
 
 // ── Reorder ─────────────────────────────────────────────────────────────────
@@ -2640,7 +2640,7 @@ async fn reorder_issues(
         let issue = client
             .issue::<IssueOrder>(ident.clone())
             .await
-            .map_err(|e| anyhow::anyhow!("Issue '{}': {}", ident, e))?;
+            .with_context(|| format!("Issue '{}'", ident))?;
         if issues.iter().any(|i| i.id == issue.id) {
             return Err(anyhow::anyhow!(
                 "Issue '{}' is listed more than once",
@@ -2697,7 +2697,7 @@ async fn order_issues(
                     let parent = client
                         .issue::<ParentWithChildren>(parent_id.clone())
                         .await
-                        .map_err(|e| anyhow::anyhow!("Parent issue '{}': {}", parent_id, e))?;
+                        .with_context(|| format!("Parent issue '{}'", parent_id))?;
                     fetch_children(client, &parent_id, parent).await?
                 } else {
                     Vec::new()
@@ -2780,20 +2780,18 @@ async fn set_priorities(
             .issue_update::<IssueRef>(input, id.clone())
             .await
             .map_err(|e| {
-                anyhow::anyhow!(
-                    "Failed to set the priority of {}: {}{}",
-                    issue.label(),
+                crate::exit::framed(
+                    format!("Failed to set the priority of {}: ", issue.label()),
                     e,
-                    priority_set_status(&updated)
+                    priority_set_status(&updated),
                 )
             })?;
         updated.push(issue.label());
         *issue = client.issue::<IssueOrder>(id).await.map_err(|e| {
-            anyhow::anyhow!(
-                "Reading back {}: {}{}",
-                issue.label(),
+            crate::exit::framed(
+                format!("Reading back {}: ", issue.label()),
                 e,
-                priority_set_status(&updated)
+                priority_set_status(&updated),
             )
         })?;
     }
@@ -2903,11 +2901,11 @@ async fn reorder_sub_issues(
     let parent_issue = client
         .issue::<ParentWithChildren>(parent.to_string())
         .await
-        .map_err(|e| anyhow::anyhow!("Parent issue '{}': {}", parent, e))?;
+        .with_context(|| format!("Parent issue '{}'", parent))?;
     let parent_id = parent_issue
         .id
         .clone()
-        .ok_or_else(|| anyhow::anyhow!("Parent issue '{}' not found", parent))?;
+        .ok_or_else(|| crate::exit::not_found(format!("Parent issue '{}' not found", parent)))?;
     let parent_label = parent_issue
         .identifier
         .clone()
@@ -2920,7 +2918,7 @@ async fn reorder_sub_issues(
         let issue = client
             .issue::<IssueOrder>(ident.clone())
             .await
-            .map_err(|e| anyhow::anyhow!("Issue '{}': {}", ident, e))?;
+            .with_context(|| format!("Issue '{}'", ident))?;
         if issue.parent_id() != Some(parent_id.as_str()) {
             return Err(anyhow::anyhow!(
                 "Issue '{}' is not a sub-issue of {}",
@@ -3159,7 +3157,7 @@ async fn fetch_issues(
         if let Some(cursor) = after.take() {
             builder = builder.after(cursor);
         }
-        let conn = builder.send().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+        let conn = builder.send().await.map_err(anyhow::Error::from)?;
         issues.extend(conn.nodes);
         match conn.page_info.end_cursor {
             Some(cursor) if conn.page_info.has_next_page => after = Some(cursor),
@@ -3192,12 +3190,14 @@ async fn apply_reorder(client: &Client, plan: ReorderPlan) -> anyhow::Result<Vec
                     .collect::<Vec<_>>()
                     .join(", ")
             };
-            return Err(anyhow::anyhow!(
-                "Failed to update {}: {}\nAlready updated: {}\nNot updated: {}\nRe-run the same command to finish.",
-                plan.issues[i].label(),
+            return Err(crate::exit::framed(
+                format!("Failed to update {}: ", plan.issues[i].label()),
                 e,
-                names(&pending[..n]),
-                names(&pending[n..])
+                format!(
+                    "\nAlready updated: {}\nNot updated: {}\nRe-run the same command to finish.",
+                    names(&pending[..n]),
+                    names(&pending[n..])
+                ),
             ));
         }
     }
@@ -3208,7 +3208,7 @@ async fn apply_reorder(client: &Client, plan: ReorderPlan) -> anyhow::Result<Vec
         let fresh = client
             .issue::<IssueOrder>(id)
             .await
-            .map_err(|e| anyhow::anyhow!("Reading back {}: {}", issue.label(), e))?;
+            .with_context(|| format!("Reading back {}", issue.label()))?;
         result.push(fresh);
     }
 

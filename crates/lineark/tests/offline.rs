@@ -2423,3 +2423,123 @@ fn release_build_has_no_test_hooks() {
         path.display()
     );
 }
+
+// ── Exit codes ───────────────────────────────────────────────────────────────
+
+#[test]
+fn help_lists_exit_codes() {
+    let output = lineark().arg("--help").output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Exit codes:"), "{stdout}");
+    assert!(stdout.contains("5  not found"), "{stdout}");
+}
+
+#[test]
+fn usage_lists_exit_codes() {
+    let (_home, mut cmd) = lineark_with_profiles(&[]);
+    let output = cmd.arg("usage").output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("EXIT CODES: 1 other, 2 usage, 3 auth, 4 forbidden, 5 not found"),
+        "{stdout}"
+    );
+}
+
+/// Line numbers (1-based) of `anyhow!(`/`bail!(` calls outside `#[cfg(test)] mod … { … }`
+/// bodies whose line or next 3 lines say "not found": such errors must be typed
+/// (`crate::exit::not_found`) so they exit 5.
+fn untyped_not_found(src: &str) -> Vec<usize> {
+    let lines: Vec<&str> = src.lines().collect();
+    let mut in_test = vec![false; lines.len()];
+    let mut i = 0;
+    while i < lines.len() {
+        if lines[i].trim_start().starts_with("#[cfg(test)]") {
+            // The module's opening brace is on this line or one of the next two.
+            let Some(open) = (i..lines.len().min(i + 3))
+                .find(|&j| lines[j].contains("mod ") && lines[j].contains('{'))
+            else {
+                i += 1;
+                continue;
+            };
+            let mut depth = 0i32;
+            let mut j = open;
+            loop {
+                for c in lines[j].chars() {
+                    match c {
+                        '{' => depth += 1,
+                        '}' => depth -= 1,
+                        _ => {}
+                    }
+                }
+                in_test[j] = true;
+                if depth <= 0 || j + 1 == lines.len() {
+                    break;
+                }
+                j += 1;
+            }
+            in_test[i..open].iter_mut().for_each(|t| *t = true);
+            i = j + 1;
+            continue;
+        }
+        i += 1;
+    }
+    (0..lines.len())
+        .filter(|&i| !in_test[i])
+        .filter(|&i| lines[i].contains("anyhow!(") || lines[i].contains("bail!("))
+        .filter(|&i| {
+            lines[i..lines.len().min(i + 4)]
+                .iter()
+                .any(|l| l.to_lowercase().contains("not found"))
+        })
+        .map(|i| i + 1)
+        .collect()
+}
+
+#[test]
+fn guard_sees_code_between_test_modules() {
+    let src = r#"
+fn real() {}
+
+#[cfg(test)]
+mod a {
+    fn t() { let _ = anyhow::anyhow!("X not found in a test"); }
+}
+
+fn between() -> anyhow::Error {
+    anyhow::anyhow!(
+        "Team '{}' not found",
+        "x"
+    )
+}
+
+#[cfg(test)]
+mod b {
+    #[test]
+    fn t() { anyhow::bail!("not found either"); }
+}
+"#;
+    assert_eq!(untyped_not_found(src), vec![10]);
+}
+
+#[test]
+fn not_found_errors_are_typed() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/commands");
+    let mut hits = Vec::new();
+    for entry in std::fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        // embeds.rs: a missing *local* file isn't a Linear lookup (exit 1).
+        if path.extension().is_none_or(|e| e != "rs")
+            || path.file_name().is_some_and(|n| n == "embeds.rs")
+        {
+            continue;
+        }
+        let src = std::fs::read_to_string(&path).unwrap();
+        for line in untyped_not_found(&src) {
+            hits.push(format!("{}:{line}", path.display()));
+        }
+    }
+    assert!(
+        hits.is_empty(),
+        "\"not found\" errors must use crate::exit::not_found (exit 5): {hits:?}"
+    );
+}

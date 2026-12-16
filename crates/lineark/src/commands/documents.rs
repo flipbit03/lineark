@@ -1,3 +1,4 @@
+use anyhow::Context;
 use clap::Args;
 use lineark_sdk::generated::inputs::{DocumentCreateInput, DocumentFilter, DocumentUpdateInput};
 use lineark_sdk::generated::types::Document;
@@ -181,7 +182,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
                 query = query.filter(filter);
             }
 
-            let conn = query.send().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+            let conn = query.send().await.map_err(anyhow::Error::from)?;
 
             match format {
                 Format::Json => {
@@ -198,7 +199,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
             let doc = client
                 .document::<Document>(id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
             output::print_one(&doc, format);
         }
         DocumentsAction::Create {
@@ -228,7 +229,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
             let doc = client
                 .document_create::<DocumentRef>(input)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&doc, format);
         }
@@ -244,9 +245,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
                 let current = client
                     .document::<DocumentText>(id.clone())
                     .await
-                    .map_err(|e| {
-                        anyhow::anyhow!("Could not read the current content to back it up: {e}")
-                    })?;
+                    .context("Could not read the current content to back it up")?;
                 // Key by the UUID Linear returns, whatever form of id was given.
                 let key = current.id.clone().unwrap_or_else(|| id.clone());
                 crate::backup::save("document", &key, current.content.as_deref().unwrap_or(""))?
@@ -263,7 +262,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
             let doc = client
                 .document_update::<DocumentRef>(input, id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one_with_backups(&doc, &[("backup", backup)], format);
         }
@@ -271,7 +270,7 @@ pub async fn run(cmd: DocumentsCmd, client: &Client, format: Format) -> anyhow::
             let doc = client
                 .document_delete::<DocumentRef>(None, id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&doc, format);
         }

@@ -39,7 +39,7 @@ pub async fn run(client: &Client, format: Format) -> anyhow::Result<()> {
     let viewer = client
         .whoami::<ViewerRow>()
         .await
-        .map_err(|e| anyhow::anyhow!("{}", e))?;
+        .map_err(anyhow::Error::from)?;
 
     output::print_one(&viewer, format);
     Ok(())

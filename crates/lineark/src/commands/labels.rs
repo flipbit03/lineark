@@ -183,7 +183,7 @@ pub async fn run(cmd: LabelsCmd, client: &Client, format: Format) -> anyhow::Res
                 query = query.filter(filter);
             }
 
-            let conn = query.send().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+            let conn = query.send().await.map_err(anyhow::Error::from)?;
 
             // Sort: groups first (with their children right after), then ungrouped labels.
             let labels = &conn.nodes;
@@ -266,7 +266,7 @@ pub async fn run(cmd: LabelsCmd, client: &Client, format: Format) -> anyhow::Res
             let label = client
                 .issue_label_create::<LabelRef>(None, input)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&label, format);
         }
@@ -320,7 +320,7 @@ pub async fn run(cmd: LabelsCmd, client: &Client, format: Format) -> anyhow::Res
             let label = client
                 .issue_label_update::<LabelRef>(None, input, id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&label, format);
         }
@@ -328,7 +328,7 @@ pub async fn run(cmd: LabelsCmd, client: &Client, format: Format) -> anyhow::Res
             let result = client
                 .issue_label_delete(id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&result, format);
         }

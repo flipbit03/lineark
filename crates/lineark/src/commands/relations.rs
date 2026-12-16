@@ -109,7 +109,7 @@ pub async fn run(cmd: RelationsCmd, client: &Client, format: Format) -> anyhow::
             let relation = client
                 .issue_relation_create::<RelationRef>(None, input)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&relation, format);
         }
@@ -117,7 +117,7 @@ pub async fn run(cmd: RelationsCmd, client: &Client, format: Format) -> anyhow::
             client
                 .issue_relation_delete(id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&serde_json::json!({ "success": true }), format);
         }

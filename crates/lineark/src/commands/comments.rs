@@ -1,3 +1,4 @@
+use anyhow::Context;
 use clap::Args;
 use lineark_sdk::generated::inputs::{CommentCreateInput, CommentFilter, CommentUpdateInput};
 use lineark_sdk::generated::types::{ActorBot, Comment, User};
@@ -251,7 +252,7 @@ async fn fetch_issue_comments(
         if let Some(cursor) = after.take() {
             query = query.after(cursor);
         }
-        let conn = query.send().await.map_err(|e| anyhow::anyhow!("{}", e))?;
+        let conn = query.send().await.map_err(anyhow::Error::from)?;
         comments.extend(conn.nodes);
         match conn.page_info.end_cursor {
             Some(cursor) if conn.page_info.has_next_page => after = Some(cursor),
@@ -314,7 +315,7 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             let comment = client
                 .comment_create::<CommentRef>(input)
                 .await
-                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
+                .map_err(|e| with_mention_hint(anyhow::Error::from(e)))?;
 
             output::print_one(&comment, format);
         }
@@ -337,9 +338,7 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
                     .id(id.clone())
                     .send()
                     .await
-                    .map_err(|e| {
-                        anyhow::anyhow!("Could not read the current body to back it up: {e}")
-                    })?;
+                    .context("Could not read the current body to back it up")?;
                 let key = current.id.clone().unwrap_or_else(|| id.clone());
                 crate::backup::save("comment", &key, current.body.as_deref().unwrap_or(""))?
             };
@@ -347,7 +346,7 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             let comment = client
                 .comment_update::<CommentRef>(None, input, id)
                 .await
-                .map_err(|e| with_mention_hint(anyhow::anyhow!("{}", e)))?;
+                .map_err(|e| with_mention_hint(anyhow::Error::from(e)))?;
 
             output::print_one_with_backups(&comment, &[("backup", backup)], format);
         }
@@ -355,7 +354,7 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             client
                 .comment_delete(id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&serde_json::json!({ "success": true }), format);
         }
@@ -366,7 +365,7 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             let comment = client
                 .comment_resolve::<CommentRef>(resolving_comment, id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&comment, format);
         }
@@ -374,7 +373,7 @@ pub async fn run(cmd: CommentsCmd, client: &Client, format: Format) -> anyhow::R
             let comment = client
                 .comment_unresolve::<CommentRef>(id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&comment, format);
         }

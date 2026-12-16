@@ -293,7 +293,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 .first(250)
                 .send()
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             let rows: Vec<TeamRow> = conn
                 .nodes
@@ -312,7 +312,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             let mut team = client
                 .team::<TeamDetail>(team_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
             if let Some(states) = team.states.as_mut() {
                 sort_states(&mut states.nodes);
             }
@@ -353,7 +353,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             let mut team = client
                 .team_create::<TeamRef>(None, input)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             // Linear no longer exposes `private` on TeamCreateInput in its public
             // schema (only on TeamUpdateInput), so privacy is applied right after
@@ -393,6 +393,9 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                             _ => false,
                         } =>
                     {
+                        // Deliberately a plain error (exit 1), not the cause's class: a
+                        // script that retries on 6 (rate limited) would create a second
+                        // team. The text says what to check.
                         return Err(anyhow::anyhow!(
                             "Team {} was created, but making it private may not have applied: {}. \
                              Check with `lineark teams read {}` and, if needed, run \
@@ -406,10 +409,13 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                     // Linear rejected the update (e.g. plan lacks private teams).
                     Err(update_err) => {
                         return Err(match client.team_delete(team_id.clone()).await {
-                            Ok(_) => anyhow::anyhow!(
-                                "Could not make the team private, so it was not kept: {}",
-                                update_err
+                            // Nothing was left behind: keep the refusal's class (4, 7, …).
+                            Ok(_) => crate::exit::framed(
+                                "Could not make the team private, so it was not kept: ",
+                                update_err,
+                                "",
                             ),
+                            // A public team was left behind: exit 1, like the ambiguous case.
                             Err(delete_err) => anyhow::anyhow!(
                                 "Team {} was created but could not be made private: {}. \
                                  Deleting it also failed ({}); it still exists as a public team.",
@@ -470,7 +476,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             let team = client
                 .team_update::<TeamRef>(None, input, team_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&team, format);
         }
@@ -481,7 +487,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             let result = client
                 .team_delete(team_id)
                 .await
-                .map_err(|e| anyhow::anyhow!("{}", e))?;
+                .map_err(anyhow::Error::from)?;
 
             output::print_one(&result, format);
         }
@@ -499,7 +505,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let membership = client
                     .team_membership_create::<TeamMembershipRef>(input)
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
+                    .map_err(anyhow::Error::from)?;
 
                 output::print_one(&membership, format);
             }
@@ -511,7 +517,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let team_detail = client
                     .team::<TeamDetail>(team_id)
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
+                    .map_err(anyhow::Error::from)?;
 
                 let empty = Vec::new();
                 let member_nodes = team_detail
@@ -533,7 +539,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let team_with_memberships = client
                     .team::<TeamMembershipLookup>(team_detail.id.clone().unwrap_or_default())
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
+                    .map_err(anyhow::Error::from)?;
 
                 let membership_id = team_with_memberships
                     .memberships
@@ -554,7 +560,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let result = client
                     .team_membership_delete(None, membership_id)
                     .await
-                    .map_err(|e| anyhow::anyhow!("{}", e))?;
+                    .map_err(anyhow::Error::from)?;
 
                 output::print_one(&result, format);
             }
