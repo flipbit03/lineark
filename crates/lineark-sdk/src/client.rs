@@ -2084,7 +2084,7 @@ mod user_agent_tests {
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     fn sdk() -> String {
-        format!("lineark-sdk/{}", env!("CARGO_PKG_VERSION"))
+        default_user_agent().to_str().unwrap().to_string()
     }
 
     async fn sent_user_agents(client: Client, server: &MockServer) -> Vec<String> {
