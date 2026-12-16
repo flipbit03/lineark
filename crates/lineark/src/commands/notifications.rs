@@ -1,14 +1,14 @@
 use clap::Args;
-use lineark_sdk::generated::inputs::NotificationUpdateInput;
+use lineark_sdk::generated::inputs::{InboxNotificationUpdateInput, NotificationEntityInput};
 use lineark_sdk::generated::types::{
-    Comment, ExternalUser, IssueNotification, Notification, ProjectNotification,
+    ActorBot, Comment, ExternalUser, IssueNotification, Notification, ProjectNotification, User,
 };
 use lineark_sdk::{Client, GraphQLFields, MaybeUndefined};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{split_ids, ProjectRef};
-use super::issues::{actor_name, BotRef, RelatedIssueRef, UserRef};
+use super::issues::{actor_name, RelatedIssueRef};
 use crate::exit;
 use crate::output::{self, Format};
 
@@ -52,14 +52,20 @@ pub enum NotificationsAction {
         #[arg(long)]
         all: bool,
     },
-    /// Mark notifications read (or unread, with --undo)
+    /// Mark inbox items read (or unread, with --undo), each with its whole group
+    ///
+    /// Acts on what `list` shows: Linear's inboxNotificationUpdate "changes read or
+    /// snooze state for the authenticated user's group of related inbox
+    /// notifications", given a notification UUID from the group. IDs are the `id` of
+    /// `notifications list`; one argument may hold several, separated by spaces or
+    /// commas.
     ///
     /// Sends one update per ID, in order. On the first failure it stops, says on
-    /// stderr which IDs were done, and exits with that error (5 when Linear doesn't
-    /// know the ID). IDs are the `id` of `notifications list`; one argument may hold
-    /// several, separated by spaces or commas.
+    /// stderr which IDs were done and which weren't sent, and exits with that error
+    /// (with the not-found code, 5, when Linear doesn't know the ID).
     ///
-    /// Output: the updated notifications, as `list` prints them.
+    /// Output: one row per ID, the requested notification after the update, as
+    /// `list` prints it.
     ///
     /// Examples:
     ///   lineark notifications read 3f2a… 9c1d…
@@ -69,18 +75,24 @@ pub enum NotificationsAction {
         /// Notification IDs.
         #[arg(required = true, value_name = "ID")]
         ids: Vec<String>,
-        /// Mark them unread instead.
+        /// Mark them (and their groups) unread instead.
         #[arg(long)]
         undo: bool,
     },
-    /// Archive notifications (removes them from the inbox)
+    /// Archive inbox items, each with its whole group (removes them from the inbox)
+    ///
+    /// Acts on what `list` shows: Linear's notificationArchiveAll "archives the
+    /// authenticated user's active notifications for the selected entity or
+    /// notification group", the group being named by one of its notification UUIDs.
+    /// IDs are the `id` of `notifications list`; one argument may hold several,
+    /// separated by spaces or commas.
     ///
     /// Sends one archive per ID, in order. On the first failure it stops, says on
-    /// stderr which IDs were done, and exits with that error (5 when Linear doesn't
-    /// know the ID). IDs are the `id` of `notifications list`; one argument may hold
-    /// several, separated by spaces or commas.
+    /// stderr which IDs were done and which weren't sent, and exits with that error
+    /// (with the not-found code, 5, when Linear doesn't know the ID).
     ///
-    /// Output: the archived notifications, as `list` prints them.
+    /// Output: one row per ID, the requested notification as archived (as `list`
+    /// prints it), or just {id} when Linear's answer doesn't include it.
     ///
     /// Example:
     ///   lineark notifications archive 3f2a… 9c1d…
@@ -102,6 +114,23 @@ const ALL_PAGE_SIZE: i64 = 250;
 #[graphql(full_type = ExternalUser)]
 #[serde(rename_all = "camelCase", default)]
 struct ExternalUserRef {
+    display_name: Option<String>,
+    name: Option<String>,
+}
+
+/// The name of a notification's user actor.
+#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = User)]
+#[serde(rename_all = "camelCase", default)]
+struct UserNameRef {
+    name: Option<String>,
+}
+
+/// The name of a notification's bot actor.
+#[derive(Debug, Clone, Deserialize, Default, GraphQLFields)]
+#[graphql(full_type = ActorBot)]
+#[serde(rename_all = "camelCase", default)]
+struct BotNameRef {
     name: Option<String>,
 }
 
@@ -127,9 +156,9 @@ struct InboxNode {
     created_at: Option<String>,
     read_at: Option<String>,
     #[graphql(nested)]
-    actor: Option<UserRef>,
+    actor: Option<UserNameRef>,
     #[graphql(nested)]
-    bot_actor: Option<BotRef>,
+    bot_actor: Option<BotNameRef>,
     #[graphql(nested)]
     external_user_actor: Option<ExternalUserRef>,
     #[graphql(on = IssueNotification, nested)]
@@ -138,6 +167,10 @@ struct InboxNode {
     comment: Option<CommentBodyRef>,
     #[graphql(on = ProjectNotification, nested)]
     project: Option<ProjectRef>,
+    /// A project notification's comment (e.g. on a project update), under its own
+    /// key: one struct field can't sit in two fragments.
+    #[graphql(on = ProjectNotification, nested, field = "comment")]
+    project_comment: Option<CommentBodyRef>,
 }
 
 /// One notification as the commands print it.
@@ -160,8 +193,14 @@ struct NotificationRow {
 
 impl From<InboxNode> for NotificationRow {
     fn from(n: InboxNode) -> Self {
-        let actor = actor_name(n.actor.as_ref(), n.bot_actor.as_ref())
-            .or_else(|| n.external_user_actor.and_then(|e| e.name));
+        let actor = actor_name(
+            n.actor.as_ref().and_then(|u| u.name.as_deref()),
+            n.bot_actor.as_ref().and_then(|b| b.name.as_deref()),
+        )
+        .or_else(|| {
+            n.external_user_actor
+                .and_then(|e| e.display_name.or(e.name))
+        });
         Self {
             id: n.id,
             kind: n.kind,
@@ -170,7 +209,7 @@ impl From<InboxNode> for NotificationRow {
             read_at: n.read_at,
             actor,
             issue: n.issue,
-            comment: n.comment,
+            comment: n.comment.or(n.project_comment),
             project: n.project,
         }
     }
@@ -250,28 +289,38 @@ impl Change {
     }
 }
 
+/// The requested notification after `change`, or just its id when Linear's answer
+/// doesn't include it (e.g. an archive that found the group already archived).
 async fn apply(client: &Client, change: Change, id: &str) -> anyhow::Result<InboxNode> {
-    let result = match change {
+    let frame = |e| exit::framed(format!("notification {id}: "), e, "");
+    let node = match change {
         Change::Read | Change::Unread => {
-            let read_at = match change {
-                Change::Read => MaybeUndefined::Value(chrono::Utc::now()),
-                _ => MaybeUndefined::Null,
-            };
-            let input = NotificationUpdateInput {
-                read_at,
+            let input = InboxNotificationUpdateInput {
+                read: MaybeUndefined::Value(matches!(change, Change::Read)),
                 ..Default::default()
             };
             client
-                .notification_update::<InboxNode>(input, id.to_string())
+                .inbox_notification_update::<Option<InboxNode>>(input, id.to_string())
                 .await
+                .map_err(frame)?
         }
         Change::Archive => {
+            let input = NotificationEntityInput {
+                id: MaybeUndefined::Value(id.to_string()),
+                ..Default::default()
+            };
             client
-                .notification_archive::<InboxNode>(id.to_string())
+                .notification_archive_all::<InboxNode>(input)
                 .await
+                .map_err(frame)?
+                .into_iter()
+                .find(|n| n.id.as_deref() == Some(id))
         }
     };
-    result.map_err(|e| exit::framed(format!("notification {id}: "), e, ""))
+    Ok(node.unwrap_or_else(|| InboxNode {
+        id: Some(id.to_string()),
+        ..Default::default()
+    }))
 }
 
 /// One mutation per id, in order, stopping at the first failure (after a note on
@@ -357,28 +406,58 @@ mod tests {
         assert!(sel.contains("... on ProjectNotification {"), "{sel}");
         assert!(sel.contains("botActor {"), "{sel}");
         assert!(sel.contains("externalUserActor {"), "{sel}");
+        assert!(sel.contains("projectComment: comment {"), "{sel}");
     }
 
     #[test]
     fn actor_falls_back_to_bot_then_external_user() {
+        let external = || ExternalUserRef {
+            display_name: Some("slack.person".into()),
+            name: Some("Slack Person".into()),
+        };
+        let row = NotificationRow::from(InboxNode {
+            external_user_actor: Some(external()),
+            ..Default::default()
+        });
+        assert_eq!(row.actor.as_deref(), Some("slack.person"));
         let row = NotificationRow::from(InboxNode {
             external_user_actor: Some(ExternalUserRef {
-                name: Some("Slack person".into()),
+                display_name: None,
+                ..external()
             }),
             ..Default::default()
         });
-        assert_eq!(row.actor.as_deref(), Some("Slack person"));
+        assert_eq!(row.actor.as_deref(), Some("Slack Person"));
         let row = NotificationRow::from(InboxNode {
-            bot_actor: Some(BotRef {
+            bot_actor: Some(BotNameRef {
                 name: Some("GitHub".into()),
-                r#type: None,
             }),
-            external_user_actor: Some(ExternalUserRef {
-                name: Some("Slack person".into()),
-            }),
+            external_user_actor: Some(external()),
             ..Default::default()
         });
         assert_eq!(row.actor.as_deref(), Some("GitHub"));
+        let row = NotificationRow::from(InboxNode {
+            actor: Some(UserNameRef {
+                name: Some("Grace".into()),
+            }),
+            bot_actor: Some(BotNameRef {
+                name: Some("GitHub".into()),
+            }),
+            ..Default::default()
+        });
+        assert_eq!(row.actor.as_deref(), Some("Grace"));
+    }
+
+    #[test]
+    fn project_comment_fills_comment() {
+        let row = NotificationRow::from(InboxNode {
+            project_comment: Some(CommentBodyRef {
+                id: Some("c".into()),
+                body: Some("on the update".into()),
+            }),
+            ..Default::default()
+        });
+        assert_eq!(row.comment.and_then(|c| c.id).as_deref(), Some("c"));
     }
 
     #[test]

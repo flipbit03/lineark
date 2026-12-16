@@ -885,10 +885,10 @@ pub struct BotRef {
 }
 
 /// Who did something, for output: the user's name, else the bot's (an app or
-/// integration acting without a user).
-pub fn actor_name(user: Option<&UserRef>, bot: Option<&BotRef>) -> Option<String> {
-    user.and_then(|u| u.name.clone())
-        .or_else(|| bot.and_then(|b| b.name.clone()))
+/// integration acting without a user). Takes the names of the record's `actor` and
+/// `botActor`.
+pub fn actor_name(user: Option<&str>, bot: Option<&str>) -> Option<String> {
+    user.or(bot).map(str::to_string)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, GraphQLFields)]
@@ -1048,7 +1048,10 @@ fn history_rows(entries: Vec<HistoryEntry>) -> Vec<HistoryRow> {
     }
     let mut rows = Vec::new();
     for e in entries {
-        let actor = actor_name(e.actor.as_ref(), e.bot_actor.as_ref());
+        let actor = actor_name(
+            e.actor.as_ref().and_then(|u| u.name.as_deref()),
+            e.bot_actor.as_ref().and_then(|b| b.name.as_deref()),
+        );
         let mut push = |change: &'static str, from: Value, to: Value| {
             rows.push(HistoryRow {
                 at: e.created_at.clone(),

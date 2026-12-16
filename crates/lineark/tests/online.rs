@@ -7508,7 +7508,8 @@ mod online {
         }
     }
 
-    /// An unknown id fails with Linear's error. Linear's class for it isn't pinned
+    /// An unknown id fails with Linear's error (`read` sends inboxNotificationUpdate,
+    /// the group's read state). Linear's class for it isn't pinned
     /// live (not found, 5, or invalid input, 7), so this asserts only a non-zero
     /// exit and prints the code; the mock test pins the mapping.
     #[test_with::runtime_ignore_if(no_online_test_token)]

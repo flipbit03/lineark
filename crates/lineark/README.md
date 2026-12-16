@@ -165,8 +165,8 @@ lineark relations create <ISSUE>                 Create an issue relation
 lineark relations delete <RELATION-UUID>         Delete an issue relation
 lineark notifications list [--unread]            Your inbox (grouped; no archived/snoozed)
   [-l N | --all]                                 Default 50; --all up to 1,000
-lineark notifications read <ID>... [--undo]      Mark read (--undo: unread), stops at first failure
-lineark notifications archive <ID>...            Archive inbox notifications
+lineark notifications read <ID>... [--undo]      Mark the item's group read (--undo: unread)
+lineark notifications archive <ID>...            Archive the item's group
 lineark documents list [--limit N]               List documents (lean output)
   [--project NAME-OR-ID] [--issue ID]            Filter by project or issue
 lineark documents read <ID>                      Read document (includes content)
