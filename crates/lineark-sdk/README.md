@@ -327,6 +327,26 @@ if let Some(info) = client.last_rate_limit() {
 
 `last_rate_limit()` is shared by a client's clones; with concurrent requests it's the last response received. A `LinearError::RateLimited` carries the same state in `info`, and `retry_at()` gives `retry-after` (if sent) or the reset of the used-up budget. The SDK doesn't throttle before a limit is hit: pacing is the caller's policy.
 
+## Tracing
+
+With the optional `tracing` feature (`lineark-sdk = { version = "…", features = ["tracing"] }`), the SDK emits [`tracing`](https://docs.rs/tracing) spans; without it, nothing is added.
+
+| Span / event | Level | Fields |
+|---|---|---|
+| `lineark.graphql` (one per operation, around all its attempts) | `DEBUG` | `graphql.operation.name`, `graphql.operation.type` (`query`/`mutation`), `http.response.status_code`, `lineark.attempts`, `lineark.complexity`, `lineark.rate_limit.requests_remaining`, `lineark.rate_limit.complexity_remaining`, `error.type`, `error.code` |
+| `retrying Linear request` (one per retry) | `WARN` | `attempt`, `wait_ms`, `error.type` |
+| `lineark.upload` / `lineark.download` | `DEBUG` | `http.response.status_code`, `lineark.bytes`, `url.host` (downloads) |
+
+Field names follow OpenTelemetry's semantic conventions, so `tracing-opentelemetry` exports them as is. **Never recorded:** the token, request variables, the document text, response bodies, URL paths or queries. The final error isn't logged (it's returned to you).
+
+```rust
+// tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing_subscriber::fmt()
+    .with_env_filter("lineark_sdk=debug")
+    .with_span_events(tracing_subscriber::fmt::format::FmtSpan::CLOSE)
+    .init();
+```
+
 ## HTTP client and endpoints
 
 By default the SDK builds its own HTTP client: 10 s connect timeout, a read timeout, TLS through the system certificate store plus Mozilla's bundled roots (so a static binary works in a container without a CA bundle). To route Linear calls through your own proxy, pool, root certificates or middleware, pass your client. `lineark_sdk::http_client_builder()` starts from lineark's defaults:

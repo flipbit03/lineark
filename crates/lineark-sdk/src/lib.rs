@@ -12,6 +12,7 @@ pub mod helpers;
 pub mod pagination;
 pub mod rate_limit;
 mod retry;
+mod telemetry;
 
 // Re-export key types at crate root for convenience.
 pub use client::{http_client_builder, Client};
