@@ -164,7 +164,7 @@ lineark usage                                    Compact command reference
 
 Every command supports `--help` for full details.
 
-`embeds download` sends your token only to `https://uploads.linear.app`, and refuses files over 100 MiB.
+`embeds download` sends your token only to `https://uploads.linear.app`, and streams to disk (any size, constant memory) through `<output>.part`, renamed when complete, so a failed download never leaves a partial file under the requested name.
 
 ## Output format
 

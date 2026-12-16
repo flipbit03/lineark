@@ -764,10 +764,21 @@ mod online {
                 id: issue_id.clone(),
             };
 
+            // A small file embedded in the comment, to read back as a signed URL.
+            let file_content = b"signed url test".to_vec();
+            let asset_url = client
+                .upload_file("signed.txt", "text/plain", file_content.clone(), false)
+                .await
+                .unwrap()
+                .asset_url;
+
             // Create a comment with a client-chosen id, fresh on every attempt
             // (pillar 2), and keep the id that succeeded.
             let comment_input = CommentCreateInput {
-                body: Some("Automated test comment from lineark SDK.".to_string()).into(),
+                body: Some(format!(
+                    "Automated test comment from lineark SDK. ![f]({asset_url})"
+                ))
+                .into(),
                 issue_id: Some(issue_id.clone()).into(),
                 ..Default::default()
             };
@@ -790,6 +801,43 @@ mod online {
                 .await
                 .expect_err("a second create with the same id must fail");
             assert!(err.is_conflict(), "expected a conflict, got: {err:?}");
+
+            // Read it back with signed file URLs: the URL in the body works with no
+            // token, while the unsigned one doesn't.
+            let signed = client
+                .clone()
+                .with_signed_file_urls(std::time::Duration::from_secs(120));
+            let read = signed
+                .comment::<Comment>()
+                .id(comment_id.clone())
+                .send()
+                .await
+                .unwrap();
+            let body = read.body.unwrap_or_default();
+            let start = body.find("](").expect("an embedded file link") + 2;
+            let end = start + body[start..].find(')').expect("link end");
+            let signed_url = &body[start..end];
+            assert_ne!(signed_url, asset_url, "the URL should come back signed");
+            let anonymous = lineark_sdk::http_client_builder()
+                .redirect(lineark_sdk::reqwest::redirect::Policy::none())
+                .build()
+                .unwrap();
+            let fetched = lineark_sdk::http_client_builder()
+                .build()
+                .unwrap()
+                .get(signed_url)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(fetched.status(), 200, "signed URL without a token");
+            assert_eq!(fetched.bytes().await.unwrap().to_vec(), file_content);
+            let unsigned = anonymous.get(&asset_url).send().await.unwrap();
+            let unsigned_ok = unsigned.status() == 200
+                && unsigned.bytes().await.unwrap().to_vec() == file_content;
+            assert!(
+                !unsigned_ok,
+                "the unsigned URL must not serve the file without a token"
+            );
 
             // Clean up: permanently delete the issue.
             client
@@ -1079,6 +1127,17 @@ mod online {
                 "content type should be text/plain, got: {:?}",
                 download_result.content_type
             );
+
+            // And through the builder: Linear-only, streamed into a writer.
+            let mut streamed = Vec::new();
+            let info = client
+                .download(&upload_result.asset_url)
+                .linear_only()
+                .to_writer(&mut streamed)
+                .await
+                .unwrap();
+            assert_eq!(streamed, content);
+            assert_eq!(info.bytes_written, content.len() as u64);
         })
     }
 

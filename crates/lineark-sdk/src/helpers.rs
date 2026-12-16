@@ -63,6 +63,157 @@ async fn error_body(mut response: reqwest::Response) -> String {
     text
 }
 
+/// A configured download; see [`Client::download`].
+#[must_use = "a download does nothing until `.bytes()` or `.to_writer()` is awaited"]
+pub struct Download<'a> {
+    client: &'a Client,
+    url: String,
+    linear_only: bool,
+    max_size: Option<u64>,
+}
+
+/// What [`Download::to_writer`] wrote.
+#[derive(Debug, Clone)]
+#[non_exhaustive]
+pub struct DownloadInfo {
+    /// Bytes written to the writer.
+    pub bytes_written: u64,
+    /// Content-Type header from the response, if present.
+    pub content_type: Option<String>,
+}
+
+impl Download<'_> {
+    /// Refuse any URL whose scheme, host and port aren't the uploads origin
+    /// ([`Endpoints::uploads_origin`](crate::Endpoints::uploads_origin), by default
+    /// `https://uploads.linear.app`) with [`LinearError::DownloadRefused`], before any
+    /// request. Use it for URLs taken from user content (server-side request forgery).
+    /// Redirects from the uploads origin are still followed: where Linear sends the
+    /// client is Linear's decision.
+    pub fn linear_only(mut self) -> Self {
+        self.linear_only = true;
+        self
+    }
+
+    /// The size limit for this download, overriding the client's
+    /// [`with_max_download_size`](Client::with_max_download_size).
+    pub fn max_size(mut self, bytes: u64) -> Self {
+        self.max_size = Some(bytes);
+        self
+    }
+
+    /// Read the whole file into memory (refused above the size limit).
+    pub async fn bytes(self) -> Result<DownloadResult, LinearError> {
+        let span = self.span();
+        telemetry::in_span(&span, async {
+            let (mut response, limit) = self.start(&span).await?;
+            let content_type = content_type(&response);
+            // Content-Length was checked against the limit in `start`.
+            let mut bytes = Vec::with_capacity(response.content_length().unwrap_or(0) as usize);
+            while let Some(chunk) = response.chunk().await? {
+                let received = (bytes.len() + chunk.len()) as u64;
+                if received > limit {
+                    return Err(LinearError::DownloadTooLarge { limit, received });
+                }
+                bytes.extend_from_slice(&chunk);
+            }
+            telemetry::record_transfer(&span, 200, Some(bytes.len() as u64));
+            Ok(DownloadResult {
+                bytes,
+                content_type,
+            })
+        })
+        .await
+    }
+
+    /// Stream the file into `writer`, chunk by chunk (refused above the size limit,
+    /// checked against `Content-Length` first, then as chunks arrive). On an error,
+    /// what was already written stays in `writer`: the caller owns it and its cleanup.
+    pub async fn to_writer<W: tokio::io::AsyncWrite + Unpin>(
+        self,
+        writer: &mut W,
+    ) -> Result<DownloadInfo, LinearError> {
+        use tokio::io::AsyncWriteExt;
+        let span = self.span();
+        telemetry::in_span(&span, async {
+            let (mut response, limit) = self.start(&span).await?;
+            let content_type = content_type(&response);
+            let mut written: u64 = 0;
+            while let Some(chunk) = response.chunk().await? {
+                let received = written + chunk.len() as u64;
+                if received > limit {
+                    return Err(LinearError::DownloadTooLarge { limit, received });
+                }
+                writer.write_all(&chunk).await.map_err(|e| {
+                    LinearError::Internal(format!("Failed to write the download: {e}"))
+                })?;
+                written = received;
+            }
+            writer
+                .flush()
+                .await
+                .map_err(|e| LinearError::Internal(format!("Failed to write the download: {e}")))?;
+            telemetry::record_transfer(&span, 200, Some(written));
+            Ok(DownloadInfo {
+                bytes_written: written,
+                content_type,
+            })
+        })
+        .await
+    }
+
+    fn span(&self) -> telemetry::Span {
+        let host = url::Url::parse(&self.url)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_string));
+        telemetry::transfer_span(Transfer::Download, host.as_deref())
+    }
+
+    /// Check the origin, send the request (with the token only to the uploads origin),
+    /// and check the status and `Content-Length`. Returns the response and the limit.
+    async fn start(&self, span: &telemetry::Span) -> Result<(reqwest::Response, u64), LinearError> {
+        let parsed = url::Url::parse(&self.url).ok();
+        let uploads = self.client.endpoints().uploads_origin();
+        let to_uploads = parsed.as_ref().is_some_and(|u| same_origin(u, uploads));
+        if self.linear_only && !to_uploads {
+            return Err(LinearError::DownloadRefused {
+                host: parsed
+                    .as_ref()
+                    .and_then(|u| u.host_str().map(str::to_string)),
+                allowed: uploads.origin().ascii_serialization(),
+            });
+        }
+        let mut request = self.client.http().get(&self.url);
+        if to_uploads {
+            request = request.header("Authorization", self.client.token());
+        }
+        let response = request.send().await?;
+        let status = response.status();
+        telemetry::record_transfer(span, status.as_u16(), None);
+        if !status.is_success() {
+            return Err(LinearError::HttpError {
+                status: status.as_u16(),
+                body: error_body(response).await,
+            });
+        }
+        let limit = self.max_size.unwrap_or(self.client.max_download_size());
+        if let Some(len) = response.content_length().filter(|len| *len > limit) {
+            return Err(LinearError::DownloadTooLarge {
+                limit,
+                received: len,
+            });
+        }
+        Ok((response, limit))
+    }
+}
+
+fn content_type(response: &reqwest::Response) -> Option<String> {
+    response
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.to_string())
+}
+
 /// Metadata returned after a successful two-step file upload.
 #[derive(Debug, Clone)]
 pub struct UploadResult {
@@ -105,67 +256,30 @@ impl Client {
     /// # }
     /// ```
     pub async fn download_url(&self, url: &str) -> Result<DownloadResult, LinearError> {
-        let parsed = url::Url::parse(url).ok();
-        let span = telemetry::transfer_span(
-            Transfer::Download,
-            parsed.as_ref().and_then(|u| u.host_str()),
-        );
-        let to_uploads = parsed
-            .as_ref()
-            .is_some_and(|u| same_origin(u, self.endpoints().uploads_origin()));
-        telemetry::in_span(&span, self.download(url, to_uploads, &span)).await
+        self.download(url).bytes().await
     }
 
-    async fn download(
-        &self,
-        url: &str,
-        to_uploads: bool,
-        span: &telemetry::Span,
-    ) -> Result<DownloadResult, LinearError> {
-        let mut request = self.http().get(url);
-        if to_uploads {
-            request = request.header("Authorization", self.token());
+    /// A download of `url`, to configure before running it: [`Download::linear_only`]
+    /// refuses anything but Linear's file host, [`Download::max_size`] overrides the
+    /// client's cap, then [`Download::bytes`] reads it into memory or
+    /// [`Download::to_writer`] streams it.
+    ///
+    /// ```no_run
+    /// # async fn example(client: lineark_sdk::Client, url: &str) -> Result<(), lineark_sdk::LinearError> {
+    /// // A file linked in issue text (anyone can write it): only from Linear, streamed.
+    /// let mut file = tokio::fs::File::create("attachment.bin").await.unwrap();
+    /// let info = client.download(url).linear_only().to_writer(&mut file).await?;
+    /// println!("{} bytes", info.bytes_written);
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn download(&self, url: &str) -> Download<'_> {
+        Download {
+            client: self,
+            url: url.to_string(),
+            linear_only: false,
+            max_size: None,
         }
-        let mut response = request.send().await?;
-
-        let status = response.status();
-        telemetry::record_transfer(span, status.as_u16(), None);
-        if !status.is_success() {
-            return Err(LinearError::HttpError {
-                status: status.as_u16(),
-                body: error_body(response).await,
-            });
-        }
-
-        let limit = self.max_download_size();
-        if let Some(len) = response.content_length().filter(|len| *len > limit) {
-            return Err(LinearError::DownloadTooLarge {
-                limit,
-                received: len,
-            });
-        }
-
-        let content_type = response
-            .headers()
-            .get("content-type")
-            .and_then(|v| v.to_str().ok())
-            .map(|s| s.to_string());
-
-        // Content-Length was checked against the limit above.
-        let mut bytes = Vec::with_capacity(response.content_length().unwrap_or(0) as usize);
-        while let Some(chunk) = response.chunk().await? {
-            let received = (bytes.len() + chunk.len()) as u64;
-            if received > limit {
-                return Err(LinearError::DownloadTooLarge { limit, received });
-            }
-            bytes.extend_from_slice(&chunk);
-        }
-
-        telemetry::record_transfer(span, status.as_u16(), Some(bytes.len() as u64));
-        Ok(DownloadResult {
-            bytes,
-            content_type,
-        })
     }
 
     /// Upload a file to Linear's cloud storage.
@@ -511,6 +625,178 @@ mod tests {
             .mount(&server)
             .await;
         server
+    }
+
+    // ── #202: signed URLs, linear_only, streaming ───────────────────────────
+
+    async fn graphql_server() -> MockServer {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({ "data": { "viewer": { "id": "u" } } })),
+            )
+            .mount(&server)
+            .await;
+        server
+    }
+
+    async fn viewer(client: &Client) {
+        client
+            .execute::<serde_json::Value>(
+                "query { viewer { id } }",
+                serde_json::json!({}),
+                "viewer",
+            )
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn signed_file_urls_header_sent() {
+        let server = graphql_server().await;
+        let plain = test_client_with_base(&server.uri());
+        let signed = plain
+            .clone()
+            .with_signed_file_urls(std::time::Duration::from_secs(90));
+        viewer(&signed).await;
+        viewer(&plain).await;
+        let r = server.received_requests().await.unwrap();
+        assert_eq!(
+            r[0].headers.get("public-file-urls-expire-in").unwrap(),
+            "90"
+        );
+        assert!(r[1].headers.get("public-file-urls-expire-in").is_none());
+    }
+
+    #[tokio::test]
+    async fn signed_file_urls_rounds_up_subsecond() {
+        let server = graphql_server().await;
+        let c = test_client_with_base(&server.uri())
+            .with_signed_file_urls(std::time::Duration::from_millis(300));
+        viewer(&c).await;
+        let r = server.received_requests().await.unwrap();
+        assert_eq!(r[0].headers.get("public-file-urls-expire-in").unwrap(), "1");
+    }
+
+    fn uploads_client(uploads: &MockServer) -> Client {
+        let endpoints = crate::Endpoints::linear()
+            .with_uploads_origin(&uploads.uri())
+            .unwrap();
+        Client::from_token("test-token")
+            .unwrap()
+            .with_endpoints(endpoints)
+    }
+
+    #[tokio::test]
+    async fn linear_only_refuses_other_origin() {
+        let uploads = serve_bytes(1).await;
+        let other = serve_bytes(1).await;
+        let err = uploads_client(&uploads)
+            .download(&format!("{}/x", other.uri()))
+            .linear_only()
+            .bytes()
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&err, LinearError::DownloadRefused { host: Some(h), .. } if h == "127.0.0.1"),
+            "{err:?}"
+        );
+        assert!(err.to_string().contains("(linear_only)"), "{err}");
+        assert!(other.received_requests().await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn linear_only_allows_uploads_origin() {
+        let uploads = serve_bytes(4).await;
+        let r = uploads_client(&uploads)
+            .download(&format!("{}/f", uploads.uri()))
+            .linear_only()
+            .bytes()
+            .await
+            .unwrap();
+        assert_eq!(r.bytes.len(), 4);
+    }
+
+    #[tokio::test]
+    async fn linear_only_follows_redirect_from_uploads_origin() {
+        let storage = serve_bytes(3).await;
+        let uploads = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(
+                ResponseTemplate::new(302)
+                    .insert_header("location", format!("{}/blob", storage.uri())),
+            )
+            .mount(&uploads)
+            .await;
+        let r = uploads_client(&uploads)
+            .download(&format!("{}/f", uploads.uri()))
+            .linear_only()
+            .bytes()
+            .await
+            .unwrap();
+        assert_eq!(r.bytes.len(), 3);
+        let rs = storage.received_requests().await.unwrap();
+        assert!(rs[0].headers.get("authorization").is_none());
+    }
+
+    #[tokio::test]
+    async fn to_writer_streams_chunks() {
+        let body: Vec<u8> = (0..3 * 1024 * 1024).map(|i| (i % 251) as u8).collect();
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_bytes(body.clone())
+                    .insert_header("content-type", "application/octet-stream"),
+            )
+            .mount(&server)
+            .await;
+        let mut out = Vec::new();
+        let info = Client::from_token("t")
+            .unwrap()
+            .download(&format!("{}/f", server.uri()))
+            .to_writer(&mut out)
+            .await
+            .unwrap();
+        assert_eq!(info.bytes_written, body.len() as u64);
+        assert_eq!(
+            info.content_type.as_deref(),
+            Some("application/octet-stream")
+        );
+        assert!(out == body);
+    }
+
+    #[tokio::test]
+    async fn to_writer_respects_cap_mid_stream() {
+        let mib = 1024 * 1024;
+        let url = chunked_server(vec![vec![1; mib / 2]; 6]).await;
+        let mut out = Vec::new();
+        let err = Client::from_token("t")
+            .unwrap()
+            .download(&url)
+            .max_size(mib as u64)
+            .to_writer(&mut out)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(err, LinearError::DownloadTooLarge { .. }),
+            "{err:?}"
+        );
+        assert!(out.len() <= mib, "{} bytes written", out.len());
+    }
+
+    #[tokio::test]
+    async fn max_size_overrides_client_cap() {
+        let server = serve_bytes(20).await;
+        let client = Client::from_token("t").unwrap().with_max_download_size(10);
+        let url = format!("{}/f", server.uri());
+        assert!(matches!(
+            client.download(&url).bytes().await,
+            Err(LinearError::DownloadTooLarge { .. })
+        ));
+        let r = client.download(&url).max_size(100).bytes().await.unwrap();
+        assert_eq!(r.bytes.len(), 20);
     }
 
     #[test]

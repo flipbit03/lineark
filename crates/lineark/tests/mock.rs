@@ -455,3 +455,63 @@ async fn mention_hint_keeps_text_and_class() {
     assert_eq!(code, Some(7), "{stderr}");
     assert!(stderr.contains("hint: Linear reads \"@name\""), "{stderr}");
 }
+
+// ── Streaming downloads (#202) ───────────────────────────────────────────────
+
+#[tokio::test]
+async fn embeds_download_streams_large_file() {
+    const SIZE: usize = 150 * 1024 * 1024;
+    let server = mock_linear().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![7u8; SIZE]))
+        .mount(&server)
+        .await;
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("big.bin");
+    let output = lineark_at(&server)
+        .args(["embeds", "download"])
+        .arg(format!("{}/files/big.bin", server.uri()))
+        .arg("--output")
+        .arg(&out)
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json["size"], SIZE as u64);
+    assert_eq!(std::fs::metadata(&out).unwrap().len(), SIZE as u64);
+    assert!(!dir.path().join("big.bin.part").exists());
+}
+
+// Multi-thread: the raw server task must run while `output()` blocks this thread.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn embeds_download_failure_leaves_no_file() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    // Promises 1 MiB, sends 512 KiB, then closes: a truncated transfer.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let (mut sock, _) = listener.accept().await.unwrap();
+        let mut buf = [0u8; 4096];
+        let _ = sock.read(&mut buf).await;
+        let _ = sock
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 1048576\r\n\r\n")
+            .await;
+        let _ = sock.write_all(&vec![1u8; 512 * 1024]).await;
+        let _ = sock.shutdown().await;
+    });
+    let server = mock_linear().await;
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("cut.bin");
+    let output = lineark_at(&server)
+        .env("LINEARK_TEST_UPLOADS_ORIGIN", format!("http://{addr}"))
+        .args(["embeds", "download"])
+        .arg(format!("http://{addr}/files/cut.bin"))
+        .arg("--output")
+        .arg(&out)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success(), "{stderr}");
+    assert!(stderr.contains("Download failed"), "{stderr}");
+    assert!(!out.exists(), "no file under the final name");
+    assert!(!dir.path().join("cut.bin.part").exists(), "no .part left");
+}

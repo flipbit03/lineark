@@ -18,7 +18,8 @@ pub enum EmbedsAction {
     /// Download a file from a URL (handles Linear's signed/expiring URLs)
     ///
     /// Your token is sent only to Linear's file host (uploads.linear.app, over
-    /// https). Files larger than 100 MiB are refused.
+    /// https). Streams to disk through `<output>.part`, renamed when complete, so a
+    /// failed download never leaves a partial file under the final name.
     ///
     /// Examples:
     ///   lineark embeds download "<https://uploads.linear.app/...>" --output ./file.png
@@ -91,15 +92,38 @@ pub async fn run(cmd: EmbedsCmd, client: &Client, format: Format) -> anyhow::Res
                 ));
             }
 
-            let result = client.download_url(&url).await.context("Download failed")?;
-
-            tokio::fs::write(&output_path, &result.bytes)
+            // Stream to `<output>.part`, then rename: memory stays constant, and a
+            // failed or interrupted download never sits under the requested name.
+            let mut part_name = output_path.as_os_str().to_owned();
+            part_name.push(".part");
+            let part_path = PathBuf::from(part_name);
+            let mut file = tokio::fs::File::create(&part_path)
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to write file: {}", e))?;
+            let downloaded = client
+                .download(&url)
+                .max_size(u64::MAX)
+                .to_writer(&mut file)
+                .await;
+            drop(file);
+            let result = match downloaded {
+                Ok(info) => tokio::fs::rename(&part_path, &output_path)
+                    .await
+                    .map(|_| info)
+                    .map_err(|e| anyhow::anyhow!("Failed to write file: {}", e)),
+                Err(e) => Err(anyhow::Error::from(e).context("Download failed")),
+            };
+            let result = match result {
+                Ok(info) => info,
+                Err(e) => {
+                    let _ = tokio::fs::remove_file(&part_path).await;
+                    return Err(e);
+                }
+            };
 
             let info = serde_json::json!({
                 "path": output_path.display().to_string(),
-                "size": result.bytes.len(),
+                "size": result.bytes_written,
                 "contentType": result.content_type,
             });
             output::print_one(&info, format);
