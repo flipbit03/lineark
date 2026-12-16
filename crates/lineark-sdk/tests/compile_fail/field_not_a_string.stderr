@@ -1,0 +1,5 @@
+error: `field` takes the schema field's name as a string: `field = "children"`
+  --> tests/compile_fail/field_not_a_string.rs:16:23
+   |
+16 |     #[graphql(field = children, nested)]
+   |                       ^^^^^^^^

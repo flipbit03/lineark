@@ -1581,6 +1581,154 @@ async fn scalar_field_args_are_sent() {
     assert_eq!(body["variables"][&var], true);
 }
 
+// ── Aliases: `#[graphql(field = "…")]` (#217) ────────────────────────────────
+
+fn open_filter() -> lineark_sdk::generated::inputs::IssueFilter {
+    lineark_sdk::strict::from_value(serde_json::json!({
+        "state": { "type": { "nin": ["completed", "canceled"] } }
+    }))
+    .unwrap()
+}
+
+fn done_filter() -> lineark_sdk::generated::inputs::IssueFilter {
+    lineark_sdk::strict::from_value(serde_json::json!({
+        "state": { "type": { "eq": "completed" } }
+    }))
+    .unwrap()
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct ChildRow {
+    identifier: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[serde(rename_all = "camelCase")]
+struct IssueChildren {
+    #[graphql(field = "children", nested, args(filter = open_filter()))]
+    open_children: Connection<ChildRow>,
+    #[graphql(field = "children", nested, args(filter = done_filter()))]
+    done_children: Connection<ChildRow>,
+}
+
+const PAGE_INFO: &str = "pageInfo { hasNextPage endCursor hasPreviousPage startCursor }";
+
+/// The same schema field twice, under two response keys, with two variables.
+#[test]
+fn alias_selects_same_field_twice() {
+    let args = <IssueChildren as GraphQLFields>::arguments();
+    let names: Vec<&str> = args.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(names.len(), 2, "{args:?}");
+    let open = names[0].strip_suffix("_filter").unwrap();
+    let done = names[1].strip_suffix("_filter").unwrap();
+    for (prefix, key) in [(open, "openChildren"), (done, "doneChildren")] {
+        let hash = prefix.strip_prefix(&format!("{key}_")).expect(prefix);
+        assert!(
+            hash.len() == 8 && hash.chars().all(|c| c.is_ascii_hexdigit()),
+            "{prefix}"
+        );
+    }
+    assert_ne!(names[0], names[1]);
+    assert!(args.iter().all(|a| a.gql_type == "IssueFilter"), "{args:?}");
+    assert_eq!(args[0].value, serde_json::json!(open_filter()));
+    assert_eq!(args[1].value, serde_json::json!(done_filter()));
+    assert_eq!(
+        <IssueChildren as GraphQLFields>::selection(),
+        format!(
+            "openChildren: children(filter: ${open}_filter) {{ nodes {{ identifier }} {PAGE_INFO} }} \
+             doneChildren: children(filter: ${done}_filter) {{ nodes {{ identifier }} {PAGE_INFO} }}"
+        )
+    );
+}
+
+#[tokio::test]
+async fn alias_deserializes_both_lists() {
+    let page = serde_json::json!({ "hasNextPage": false, "endCursor": null });
+    let (server, client) = answering(serde_json::json!({ "data": { "issue": {
+        "openChildren": { "nodes": [{ "identifier": "ENG-2" }], "pageInfo": page },
+        "doneChildren": {
+            "nodes": [{ "identifier": "ENG-3" }, { "identifier": "ENG-4" }],
+            "pageInfo": page
+        }
+    } } }))
+    .await;
+    let issue = client
+        .issue::<IssueChildren>("ENG-1".to_string())
+        .await
+        .unwrap();
+    let ids = |c: &Connection<ChildRow>| -> Vec<String> {
+        c.nodes
+            .iter()
+            .map(|n| n.identifier.clone().unwrap())
+            .collect()
+    };
+    assert_eq!(ids(&issue.open_children), ["ENG-2"]);
+    assert_eq!(ids(&issue.done_children), ["ENG-3", "ENG-4"]);
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let vars = &body["variables"];
+    let open = nested_var(vars, "openChildren", "filter");
+    let done = nested_var(vars, "doneChildren", "filter");
+    let head = header(query);
+    assert!(head.contains(&format!("${open}: IssueFilter")), "{query}");
+    assert!(head.contains(&format!("${done}: IssueFilter")), "{query}");
+    assert!(
+        query.contains(&format!("openChildren: children(filter: ${open})")),
+        "{query}"
+    );
+    assert!(
+        query.contains(&format!("doneChildren: children(filter: ${done})")),
+        "{query}"
+    );
+    assert_eq!(vars[&open], serde_json::json!(open_filter()));
+    assert_eq!(vars[&done], serde_json::json!(done_filter()));
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+struct NotificationKind {
+    id: String,
+    #[graphql(field = "type")]
+    kind: Option<String>,
+}
+
+/// A schema field named after a Rust keyword, under a clearer name.
+#[tokio::test]
+async fn field_renames_keyword() {
+    assert_eq!(
+        <NotificationKind as GraphQLFields>::selection(),
+        "id kind: type"
+    );
+    let (server, client) = answering(serde_json::json!({ "data": { "notification": {
+        "id": "n-1", "kind": "issueAssignedToYou"
+    } } }))
+    .await;
+    let n = client
+        .notification::<NotificationKind>("n-1".to_string())
+        .await
+        .unwrap();
+    assert_eq!(n.id, "n-1");
+    assert_eq!(n.kind.as_deref(), Some("issueAssignedToYou"));
+    let query = sent_query(&server).await;
+    assert!(query.contains("{ id kind: type }"), "{query}");
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct TitleOnly {
+    #[graphql(field = "title")]
+    title: String,
+}
+
+#[test]
+fn field_equal_to_key_emits_no_alias() {
+    assert_eq!(<TitleOnly as GraphQLFields>::selection(), "title");
+}
+
 // Two lean types with one name in different modules whose `args` read the same but
 // evaluate differently: their variables must not be shared (review of #213).
 mod same_name_a {

@@ -1,0 +1,10 @@
+error[E0609]: no field `childrn` on type `&lineark_sdk::generated::types::Issue`
+  --> tests/compile_fail/field_unknown.rs:16:23
+   |
+12 | #[derive(serde::Deserialize, GraphQLFields)]
+   |                              ------------- in this derive macro expansion
+...
+16 |     #[graphql(field = "childrn", nested)]
+   |                       ^^^^^^^^^ unknown field
+   |
+   = note: this error originates in the derive macro `GraphQLFields` (in Nightly builds, run with -Z macro-backtrace for more info)

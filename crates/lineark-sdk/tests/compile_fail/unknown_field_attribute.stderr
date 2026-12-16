@@ -1,4 +1,4 @@
-error: unknown `#[graphql(…)]` key `nestd` on a field: expected `nested`, `args(…)`, `on = …`, `typename`
+error: unknown `#[graphql(…)]` key `nestd` on a field: expected `nested`, `args(…)`, `on = …`, `typename`, `field = "…"`
   --> tests/compile_fail/unknown_field_attribute.rs:16:15
    |
 16 |     #[graphql(nestd)]

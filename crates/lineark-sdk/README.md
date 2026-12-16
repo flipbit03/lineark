@@ -300,7 +300,7 @@ error[E0277]: field type `Option<User>` does not match the schema type `Option<B
 
 The same goes for `Connection<Row>` (`labels: Connection<IssueRow>` on `Issue` is refused: `Issue.labels` is an `IssueLabelConnection`, not an `IssueConnection`) and for fields in `on = X` fragments, checked against `X`'s field.
 
-`#[graphql(…)]` keys are strict: a struct takes only `full_type = …`, a field takes `nested`, `args(…)`, `on = …` and `typename`. Anything else (`#[graphql(nestd)]`), a repeated key or a malformed value is a compile error at the offending tokens.
+`#[graphql(…)]` keys are strict: a struct takes only `full_type = …`, a field takes `nested`, `args(…)`, `on = …`, `typename` and `field = "…"`. Anything else (`#[graphql(nestd)]`), a repeated key or a malformed value is a compile error at the offending tokens.
 
 Root connection queries (`client.issues::<T>()…send()`) select the same four `pageInfo` fields, so `has_previous_page` and `start_cursor` are filled and `.last()`/`.before()` paging works backward.
 
@@ -340,7 +340,7 @@ The arguments are checked at compile time against the schema: each field with ar
 
 `args(…)` works on scalar fields too (`#[graphql(args(include_archived = true))] issue_count: Option<i64>` on a `Team`). The values are sent as GraphQL variables (`labels(first: $labels_69eec81a_first)`), declared in the header of whatever query or mutation selects the type, at any depth. Variable names include a hash of the lean type, the field and the `args(…)` tokens, so the same lean type used twice in one request declares its variables once, and two lean types with different arguments on one field don't clash.
 
-Argument values must be constant expressions (literals, enum variants, a `fn` that always returns the same filter): the derive evaluates them each time it builds the selection. Required arguments (`Team.membership(userId!)`) aren't checked at compile time; leaving one out is a Linear error. To select one field twice with different arguments you need GraphQL aliases, which the derive doesn't support yet.
+Argument values must be constant expressions (literals, enum variants, a `fn` that always returns the same filter): the derive evaluates them each time it builds the selection. Required arguments (`Team.membership(userId!)`) aren't checked at compile time; leaving one out is a Linear error. To select one field twice with different arguments, use aliases (below).
 
 `GraphQLFields` has an `arguments()` method (default: none) that lists these variables. A hand-written `GraphQLFields` impl whose `selection()` embeds another type's selection must forward that type's `arguments()` too, or the request uses undeclared variables and Linear refuses it:
 
@@ -360,6 +360,49 @@ where
 ```
 
 For a hand-written GraphQL document, use `Client::execute`. If it embeds a lean type's `selection()`, add that type's variables with `lineark_sdk::field_selection::declare(T::arguments(), &mut variables)`, which returns the `$name: Type` declarations for your header.
+
+### Aliases
+
+A struct field selects the schema field of the same name. `#[graphql(field = "<schemaName>")]` names another schema field: the struct field's camelCase name becomes a GraphQL alias for it. That selects one field twice in one request, e.g. an issue's open and completed sub-issues:
+
+```rust
+use lineark_sdk::generated::inputs::IssueFilter;
+
+fn open_filter() -> IssueFilter {
+    lineark_sdk::strict::from_value(serde_json::json!({
+        "state": { "type": { "nin": ["completed", "canceled"] } }
+    })).unwrap()
+}
+fn done_filter() -> IssueFilter {
+    lineark_sdk::strict::from_value(serde_json::json!({
+        "state": { "type": { "eq": "completed" } }
+    })).unwrap()
+}
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[serde(rename_all = "camelCase")]
+struct IssueChildren {
+    #[graphql(field = "children", nested, args(filter = open_filter()))]
+    open_children: Connection<ChildRow>,
+    #[graphql(field = "children", nested, args(filter = done_filter()))]
+    done_children: Connection<ChildRow>,
+}
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct ChildRow {
+    identifier: Option<String>,
+}
+```
+
+This selects `openChildren: children(filter: $openChildren_<hash>_filter) { … } doneChildren: children(filter: $doneChildren_<hash>_filter) { … }`, and both lists deserialize into their fields. It also renames a field, for instance one named after a Rust keyword: `#[graphql(field = "type")] kind: Option<String>` selects `kind: type`. When `field` equals the camelCase name, nothing changes (`#[graphql(field = "title")] title` selects `title`).
+
+- `field` is the schema field's name as the schema writes it, as a string. The checks use it: `field = "childrn"` is ``no field `childrn` on type `Issue` ``, and `args(…)` are checked against that field's arguments.
+- The response key is the struct field's camelCase name, which serde reads with `rename_all = "camelCase"`. A field-level `#[serde(rename = "…")]` other than that key is a compile error, since serde would read another key than the selection asks for.
+- Response keys are unique in a struct, `on = X` fields and a `typename` field (`__typename`) included: two fields with one key (`foo_bar` and `fooBar`) are a compile error at the second.
+- Variables are named after the response key (`openChildren_<hash>_filter`), so two aliases of one field get their own.
+- Keys aren't compared across the variants of a derived enum (below). Linear refuses `... on A { x: foo } ... on B { x: bar }` when the two fields differ in type, so give such fields different names.
 
 ## Interfaces and unions
 

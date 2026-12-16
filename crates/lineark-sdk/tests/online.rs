@@ -1417,6 +1417,42 @@ mod online {
         })
     }
 
+    // ── Aliases (#217) ────────────────────────────────────────────────────
+
+    /// Linear accepts one field selected twice under two aliases with different
+    /// arguments, and each list honours its own `first`. Needs no setup: a viewer
+    /// with no assigned issues passes too.
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn aliased_fields_select_the_same_field_twice() {
+        block_on(async {
+            use lineark_sdk::{Connection, GraphQLFields};
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Issue)]
+            #[allow(dead_code)]
+            struct IssueRow {
+                id: Option<String>,
+            }
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = User)]
+            #[serde(rename_all = "camelCase")]
+            struct ViewerTwice {
+                id: Option<String>,
+                #[graphql(field = "assignedIssues", nested, args(first = 1))]
+                newest_one: Connection<IssueRow>,
+                #[graphql(field = "assignedIssues", nested, args(first = 2))]
+                newest_two: Connection<IssueRow>,
+            }
+
+            let client = test_client();
+            let viewer = client.whoami::<ViewerTwice>().await.unwrap();
+            assert!(viewer.id.is_some(), "{viewer:?}");
+            assert!(viewer.newest_one.nodes.len() <= 1, "{viewer:?}");
+            assert!(viewer.newest_two.nodes.len() <= 2, "{viewer:?}");
+        })
+    }
+
     // ── Interfaces and unions (#214) ──────────────────────────────────────
 
     /// Linear accepts `__typename` and an inline fragment on the `Notification`
