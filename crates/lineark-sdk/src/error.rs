@@ -134,6 +134,15 @@ pub enum LinearError {
     AuthConfig(String),
     /// Invalid configuration, e.g. an endpoint URL that isn't https.
     Config(String),
+    /// [`Download::linear_only`](crate::helpers::Download::linear_only) refused a URL
+    /// outside the uploads origin; no request was sent.
+    #[non_exhaustive]
+    DownloadRefused {
+        /// The refused URL's host, if it had one.
+        host: Option<String>,
+        /// The only origin allowed (scheme, host and port).
+        allowed: String,
+    },
     /// A download was larger than [`Client::with_max_download_size`](crate::Client::with_max_download_size)
     /// allows (100 MiB by default).
     #[non_exhaustive]
@@ -143,7 +152,8 @@ pub enum LinearError {
         /// The bytes received (or announced by `Content-Length`) when it was refused.
         received: u64,
     },
-    /// Internal error (e.g. runtime creation failure).
+    /// Internal error (e.g. runtime creation failure, or a local write error while
+    /// streaming a download with `to_writer`).
     Internal(String),
 }
 
@@ -174,6 +184,7 @@ impl LinearError {
             Self::MissingData(_) => "missing_data",
             Self::AuthConfig(_) => "auth_config",
             Self::Config(_) => "config",
+            Self::DownloadRefused { .. } => "download_refused",
             Self::DownloadTooLarge { .. } => "download_too_large",
             Self::Internal(_) => "internal",
         }
@@ -486,10 +497,16 @@ impl fmt::Display for LinearError {
             Self::MissingData(path) => write!(f, "Missing data at path: {}", path),
             Self::AuthConfig(msg) => write!(f, "Auth configuration error: {}", msg),
             Self::Config(msg) => write!(f, "Configuration error: {}", msg),
+            Self::DownloadRefused { host, allowed } => write!(
+                f,
+                "Refused to download from {}: only {} is allowed (linear_only)",
+                host.as_deref().unwrap_or("a URL without a host"),
+                allowed
+            ),
             Self::DownloadTooLarge { limit, received } => write!(
                 f,
                 "Download exceeds the {}-byte limit (received at least {} bytes); \
-                 raise it with Client::with_max_download_size",
+                 raise it with Client::with_max_download_size or the download's .max_size(n)",
                 limit, received
             ),
             Self::Internal(msg) => write!(f, "Internal error: {}", msg),

@@ -253,9 +253,16 @@ let result = client.download_url("https://uploads.linear.app/...").await?;
 std::fs::write("output.png", &result.bytes)?;
 ```
 
-- **Size cap.** `download_url` holds the file in memory, so it refuses files over 100 MiB with `LinearError::DownloadTooLarge`. Raise it with `Client::with_max_download_size(bytes)`.
+- **Size cap.** Downloads are refused over 100 MiB with `LinearError::DownloadTooLarge`. Raise it for the client with `Client::with_max_download_size(bytes)`, or per call with `.max_size(n)`.
+- **The download builder.** `client.download(url)` configures a download: `.linear_only()` refuses anything but Linear's file host (`LinearError::DownloadRefused`, no request sent), `.max_size(n)` overrides the cap, then `.bytes()` reads it into memory or `.to_writer(&mut w)` streams it into any `tokio::io::AsyncWrite`. `download_url(url)` is the shorthand for `download(url).bytes()`. A service that downloads files linked in issue text (which anyone in the workspace can write) should use `linear_only()`:
+
+  ```rust
+  let mut file = tokio::fs::File::create("attachment.bin").await?;
+  client.download(&url_from_issue_text).linear_only().to_writer(&mut file).await?;
+  ```
+- **Signed file URLs.** `client.clone().with_signed_file_urls(Duration::from_secs(600))` asks Linear to sign every file URL in that client's responses: they work without a token until they expire, so another system (a browser, a chat message, a model reading images) can fetch them. A signed URL is a bearer credential while it lives; Linear may cap its lifetime.
 - **The token goes only to `https://uploads.linear.app`** (the configured uploads origin, matched by scheme, host and port); every other URL, including other `*.linear.app` hosts and plain `http`, is fetched without it. Redirects to another host drop it too.
-- **Untrusted URLs:** `download_url` fetches any URL it is given. A service must not pass it URLs taken from user content without checking them first (server-side request forgery).
+- **Untrusted URLs:** `download_url` fetches any URL it is given. For URLs taken from user content, use `download(url).linear_only()` (server-side request forgery).
 - Errors from file transfers don't contain signed URLs (query strings are stripped), and their bodies are cut at 4 KiB.
 
 ## Error handling
@@ -272,8 +279,9 @@ All methods return `Result<T, LinearError>`. `LinearError` and its struct varian
 - `MissingData` — expected data path not found in response
 - `AuthConfig` — auth configuration error (no token found)
 - `Config` — invalid configuration (e.g. an endpoint URL that isn't https)
-- `DownloadTooLarge { limit, received, .. }` — a download over `with_max_download_size` (100 MiB by default)
-- `Internal` — internal error (e.g. runtime creation failure)
+- `DownloadTooLarge { limit, received, .. }` — a download over `with_max_download_size` or the download's `.max_size(n)` (100 MiB by default)
+- `DownloadRefused { host, allowed, .. }` — `linear_only()` refused a URL outside Linear's file host; no request was sent
+- `Internal` — internal error (e.g. runtime creation failure, or a local write error in `to_writer`)
 
 URLs inside errors carry no query string or fragment, so signed upload and download URLs never reach logs. `{:?}` of a `Client` shows `token: "<redacted>"`.
 

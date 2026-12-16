@@ -37,6 +37,8 @@ pub struct Client {
     timeout: Duration,
     max_retries: u32,
     max_download_size: u64,
+    /// `public-file-urls-expire-in` for every GraphQL request ([`Client::with_signed_file_urls`]).
+    signed_file_urls: Option<Duration>,
     /// Fixed operation name for every SDK-built document ([`Client::with_operation_name`]).
     operation_name: Option<std::sync::Arc<str>>,
     /// Linear's latest rate-limit state, shared by clones.
@@ -82,6 +84,7 @@ impl std::fmt::Debug for Client {
             .field("timeout", &self.timeout)
             .field("max_retries", &self.max_retries)
             .field("max_download_size", &self.max_download_size)
+            .field("signed_file_urls", &self.signed_file_urls)
             .field("custom_http", &self.custom_http)
             .field("operation_name", &self.operation_name)
             .finish_non_exhaustive()
@@ -190,6 +193,7 @@ impl Client {
             timeout: DEFAULT_TIMEOUT,
             max_retries: 0,
             max_download_size: DEFAULT_MAX_DOWNLOAD_SIZE,
+            signed_file_urls: None,
             operation_name: None,
             rate_limit: Default::default(),
             #[cfg(test)]
@@ -267,6 +271,19 @@ impl Client {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone()
+    }
+
+    /// Ask Linear to sign every file URL in this client's responses for `expires_in`
+    /// (the `public-file-urls-expire-in` header, in whole seconds; under 1 s rounds up
+    /// to 1 s). A signed URL works without a token until it expires, so another system
+    /// (a browser, a chat message, a model reading images) can fetch the file.
+    ///
+    /// **A signed URL is a bearer credential while it lives**: anyone holding it can
+    /// fetch the file. Linear may cap the lifetime. Use a clone for the calls that need
+    /// it, since the header changes every file URL in the response.
+    pub fn with_signed_file_urls(mut self, expires_in: Duration) -> Self {
+        self.signed_file_urls = Some(expires_in);
+        self
     }
 
     /// Refuse downloads larger than `bytes` with [`LinearError::DownloadTooLarge`]
@@ -473,7 +490,7 @@ impl Client {
             body["operationName"] = serde_json::Value::from(name);
         }
 
-        let response = self
+        let mut request = self
             .http
             .post(self.endpoints.graphql().clone())
             .header("Authorization", &self.token)
@@ -482,10 +499,14 @@ impl Client {
                 "User-Agent",
                 format!("lineark-sdk/{}", env!("CARGO_PKG_VERSION")),
             )
-            .timeout(self.timeout)
-            .json(&body)
-            .send()
-            .await?;
+            .timeout(self.timeout);
+        if let Some(expires_in) = self.signed_file_urls {
+            let secs = expires_in
+                .as_secs()
+                .saturating_add(u64::from(expires_in.subsec_nanos() > 0));
+            request = request.header("public-file-urls-expire-in", secs.max(1).to_string());
+        }
+        let response = request.json(&body).send().await?;
 
         let status = response.status();
         let retry_after = response
