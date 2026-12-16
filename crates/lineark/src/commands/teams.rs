@@ -1,7 +1,7 @@
 use clap::Args;
 use lineark_sdk::generated::inputs::{TeamCreateInput, TeamMembershipCreateInput, TeamUpdateInput};
 use lineark_sdk::generated::types::{Team, TeamMembership, User};
-use lineark_sdk::{Client, Connection, GraphQLFields, LinearError};
+use lineark_sdk::{Client, GraphQLFields, LinearError};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
@@ -523,49 +523,24 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let team_id = resolve_team_id(client, &team).await?;
                 let user_id = resolve_user_id_or_me(client, &user).await?;
 
-                // Fetch team members to find the membership ID for this user.
-                let team_detail = client
-                    .team::<TeamDetail>(team_id)
+                // The user's membership in the team: every page of the team's own
+                // memberships, so a team of any size works.
+                let membership_id = client
+                    .memberships_of_team::<TeamMembershipNode>(team_id)
+                    .first(250)
+                    .all(usize::MAX)
                     .await
-                    .map_err(anyhow::Error::from)?;
-
-                let empty = Vec::new();
-                let member_nodes = team_detail
-                    .members
-                    .as_ref()
-                    .map(|m| &m.0.nodes)
-                    .unwrap_or(&empty);
-                let found_member = member_nodes
-                    .iter()
-                    .any(|m| m.id.as_deref() == Some(&user_id));
-
-                if !found_member {
-                    return Err(anyhow::anyhow!("User is not a member of this team"));
-                }
-
-                // Look up the TeamMembership entity via the team's memberships query.
-                // The team detail gives us User nodes, but we need the TeamMembership ID.
-                // We need to query team memberships directly to find the one for this user.
-                let team_with_memberships = client
-                    .team::<TeamMembershipLookup>(team_detail.id.clone().unwrap_or_default())
-                    .await
-                    .map_err(anyhow::Error::from)?;
-
-                let membership_id = team_with_memberships
-                    .memberships
-                    .as_ref()
-                    .and_then(|m| {
-                        m.nodes.iter().find(|tm| {
-                            tm.user
-                                .as_ref()
-                                .and_then(|u| u.id.as_deref())
-                                .is_some_and(|uid| uid == user_id)
-                        })
+                    .map_err(anyhow::Error::from)?
+                    .nodes
+                    .into_iter()
+                    .find(|tm| {
+                        tm.user
+                            .as_ref()
+                            .and_then(|u| u.id.as_deref())
+                            .is_some_and(|uid| uid == user_id)
                     })
-                    .and_then(|tm| tm.id.clone())
-                    .ok_or_else(|| {
-                        anyhow::anyhow!("Could not find team membership for this user")
-                    })?;
+                    .and_then(|tm| tm.id)
+                    .ok_or_else(|| anyhow::anyhow!("User is not a member of this team"))?;
 
                 let result = client
                     .team_membership_delete(membership_id)
@@ -585,16 +560,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
 
 // ── Internal types for membership lookup ────────────────────────────────
 
-/// Used internally to look up TeamMembership IDs for a team.
-#[derive(Debug, Default, Serialize, Deserialize, GraphQLFields)]
-#[graphql(full_type = Team)]
-#[serde(rename_all = "camelCase", default)]
-struct TeamMembershipLookup {
-    id: Option<String>,
-    #[graphql(nested)]
-    memberships: Option<Connection<TeamMembershipNode>>,
-}
-
+/// A team membership, to find the one to delete for `teams members remove`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
 #[graphql(full_type = TeamMembership)]
 #[serde(rename_all = "camelCase", default)]

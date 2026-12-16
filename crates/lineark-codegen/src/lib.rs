@@ -8,6 +8,7 @@ pub mod emit_enums;
 pub mod emit_field_args;
 pub mod emit_inputs;
 pub mod emit_mutations;
+pub mod emit_nested;
 pub mod emit_queries;
 pub mod emit_scalars;
 pub mod emit_types;
@@ -22,9 +23,10 @@ use std::collections::{HashMap, HashSet};
 pub struct GeneratedMethod {
     /// The Rust method name (`project_update`).
     pub rust_name: String,
-    /// `"query"` or `"mutation"`.
+    /// `"query"`, `"mutation"` or `"nested query"`.
     pub kind: &'static str,
-    /// The root field in the schema (`projectUpdate`).
+    /// The root field in the schema (`projectUpdate`), or `root.field` for a
+    /// nested query (`issue.history`).
     pub gql_name: String,
     /// The builder type the operation returns, when it has optional arguments
     /// (`IssuesQueryBuilder`, `IssueDeleteMutationBuilder`).
@@ -41,18 +43,24 @@ pub struct OperationsOutput {
     pub client_impl_tokens: TokenStream,
     /// Every `Client` method emitted.
     pub methods: Vec<GeneratedMethod>,
+    /// The (root, connection field) pairs that got no nested builder, as
+    /// (`root.field`, reason).
+    pub nested_skipped: Vec<(String, emit_nested::SkipReason)>,
 }
 
 /// Emit the queries, mutations and `impl Client` modules for the allowed
-/// operations. Panics when an operation can't be expressed (nothing to
-/// select, non-object mutation result) or when two operations would generate
-/// the same method name.
+/// operations, plus a nested connection builder for every eligible (root lookup,
+/// connection field) pair (see [`emit_nested`]; `nested_renames` maps
+/// `root.field` to a method name). Panics when an operation can't be expressed
+/// (nothing to select, non-object mutation result), on a `nested_renames` key
+/// that names no generated pair, or when two methods would get the same name.
 pub fn emit_operations(
     schema: &parser::ParsedSchema,
     allowed_queries: &HashSet<String>,
     query_renames: &HashMap<String, String>,
     allowed_mutations: &HashSet<String>,
     mutation_renames: &HashMap<String, String>,
+    nested_renames: &HashMap<String, String>,
 ) -> OperationsOutput {
     let query_result = emit_queries::emit(
         &schema.query_fields,
@@ -69,13 +77,19 @@ pub fn emit_operations(
         &schema.type_kind_map,
     );
 
+    let nested_result = emit_nested::emit(schema, nested_renames);
+
     let mut methods = query_result.methods;
     methods.extend(mutation_result.methods);
+    methods.extend(nested_result.methods);
     check_unique_method_names(&methods);
     check_unique_builder_names(&methods, &schema.type_kind_map);
 
     let query_client_impl = query_result.client_impl_tokens;
     let mutation_client_impl = mutation_result.client_impl_tokens;
+    let nested_client_impl = nested_result.client_impl_tokens;
+    let root_queries = query_result.queries_tokens;
+    let nested_queries = nested_result.queries_tokens;
     let client_impl_tokens = quote::quote! {
         //! Generated `impl Client` delegation methods.
         //!
@@ -101,14 +115,16 @@ pub fn emit_operations(
         impl Client {
             #query_client_impl
             #mutation_client_impl
+            #nested_client_impl
         }
     };
 
     OperationsOutput {
-        queries_tokens: query_result.queries_tokens,
+        queries_tokens: quote::quote! { #root_queries #nested_queries },
         mutations_tokens: mutation_result.mutations_tokens,
         client_impl_tokens,
         methods,
+        nested_skipped: nested_result.skipped,
     }
 }
 
@@ -447,10 +463,17 @@ mod tests {
             &query_renames,
             &allowed_mutations,
             &HashMap::new(),
+            &HashMap::new(),
         );
+        let nested = out
+            .methods
+            .iter()
+            .filter(|m| m.kind == "nested query")
+            .count();
+        assert!(nested > 0, "no nested connection builders");
         assert_eq!(
             out.methods.len(),
-            allowed_queries.len() + allowed_mutations.len(),
+            allowed_queries.len() + allowed_mutations.len() + nested,
             "every allowed operation produces exactly one Client method"
         );
 
@@ -592,7 +615,19 @@ mod tests {
         .into_iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
-        let out = emit_operations(&schema, &queries, &renames, &mutations, &HashMap::new());
+        let out = emit_operations(
+            &schema,
+            &queries,
+            &renames,
+            &mutations,
+            &HashMap::new(),
+            &HashMap::new(),
+        );
+        let nested = out
+            .methods
+            .iter()
+            .filter(|m| m.kind == "nested query")
+            .count();
         let mut checked = 0;
         for (file, tokens) in [
             ("queries.rs", &out.queries_tokens),
@@ -603,8 +638,8 @@ mod tests {
         }
         assert_eq!(
             checked,
-            queries.len() + mutations.len(),
-            "every operation sends a selection from exactly one body"
+            queries.len() + mutations.len() + nested,
+            "every operation (and nested connection builder) sends a selection from exactly one body"
         );
     }
 }

@@ -624,18 +624,21 @@ mod tests {
                     description: None,
                     ty: GqlType::NonNull(Box::new(GqlType::Named("ID".to_string()))),
                     arguments: vec![],
+                    deprecated: None,
                 },
                 FieldDef {
                     name: "name".to_string(),
                     description: None,
                     ty: GqlType::NonNull(Box::new(GqlType::Named("String".to_string()))),
                     arguments: vec![],
+                    deprecated: None,
                 },
                 FieldDef {
                     name: "active".to_string(),
                     description: None,
                     ty: GqlType::Named("Boolean".to_string()),
                     arguments: vec![],
+                    deprecated: None,
                 },
             ],
         }];
@@ -662,12 +665,14 @@ mod tests {
                     description: None,
                     ty: GqlType::NonNull(Box::new(GqlType::Named("ID".to_string()))),
                     arguments: vec![],
+                    deprecated: None,
                 },
                 FieldDef {
                     name: "team".to_string(),
                     description: None,
                     ty: GqlType::Named("Team".to_string()),
                     arguments: vec![],
+                    deprecated: None,
                 },
             ],
         }];
@@ -693,6 +698,7 @@ mod tests {
                 description: None,
                 ty: GqlType::Named("Status".to_string()),
                 arguments: vec![],
+                deprecated: None,
             }],
         }];
         let output = emit(&objects, &type_kind_map).to_string();
@@ -711,6 +717,7 @@ mod tests {
                 description: None,
                 ty: GqlType::Named("DateTime".to_string()),
                 arguments: vec![],
+                deprecated: None,
             }],
         }];
         let output = emit(&objects, &type_kind_map).to_string();
@@ -732,12 +739,14 @@ mod tests {
                     description: None,
                     ty: GqlType::NonNull(Box::new(GqlType::Named("ID".to_string()))),
                     arguments: vec![],
+                    deprecated: None,
                 },
                 FieldDef {
                     name: "name".to_string(),
                     description: None,
                     ty: GqlType::Named("String".to_string()),
                     arguments: vec![],
+                    deprecated: None,
                 },
             ],
         }];
@@ -772,6 +781,7 @@ mod tests {
                     "String".to_string(),
                 ))))),
                 arguments: vec![],
+                deprecated: None,
             }],
         }];
         let output = emit(&objects, &type_kind_map).to_string();
@@ -872,18 +882,21 @@ mod tests {
                         description: None,
                         ty: GqlType::Named("Team".to_string()),
                         arguments: vec![],
+                        deprecated: None,
                     },
                     FieldDef {
                         name: "teams".to_string(),
                         description: None,
                         ty: n(l(n(GqlType::Named("Team".to_string())))),
                         arguments: vec![],
+                        deprecated: None,
                     },
                     FieldDef {
                         name: "loner".to_string(),
                         description: None,
                         ty: GqlType::Named("Loner".to_string()),
                         arguments: vec![],
+                        deprecated: None,
                     },
                 ],
             },
@@ -896,6 +909,7 @@ mod tests {
                     description: None,
                     ty: GqlType::Named("Container".to_string()),
                     arguments: vec![],
+                    deprecated: None,
                 }],
             },
             ObjectDef {
@@ -907,6 +921,7 @@ mod tests {
                     description: None,
                     ty: GqlType::Named("String".to_string()),
                     arguments: vec![],
+                    deprecated: None,
                 }],
             },
         ];
@@ -1202,18 +1217,21 @@ mod tests {
                     description: None,
                     ty: GqlType::NonNull(Box::new(GqlType::Named("ID".to_string()))),
                     arguments: vec![],
+                    deprecated: None,
                 },
                 FieldDef {
                     name: "name".to_string(),
                     description: None,
                     ty: GqlType::Named("String".to_string()),
                     arguments: vec![],
+                    deprecated: None,
                 },
                 FieldDef {
                     name: "team".to_string(),
                     description: None,
                     ty: GqlType::Named("Team".to_string()),
                     arguments: vec![],
+                    deprecated: None,
                 },
             ],
         }];

@@ -1145,3 +1145,287 @@ const TEAMS_READ_JSON: &str = r##"{
   ]
 }
 "##;
+
+// ── Connections read inside their parent (#220) ─────────────────────────────
+
+/// Answers `<root> { <field> { … } }` page by page: no `after` is page 0, `p<i>` is
+/// page `i`; every page but the last says `hasNextPage` with `endCursor: p<i + 1>`.
+struct PagedField {
+    root: &'static str,
+    field: &'static str,
+    pages: Vec<Vec<Value>>,
+}
+
+impl wiremock::Respond for PagedField {
+    fn respond(&self, request: &Request) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let index: usize = match body["variables"]["after"].as_str() {
+            None => 0,
+            Some(cursor) => cursor.strip_prefix('p').unwrap().parse().unwrap(),
+        };
+        let more = index + 1 < self.pages.len();
+        let page_info = json!({
+            "hasNextPage": more,
+            "endCursor": more.then(|| format!("p{}", index + 1)),
+        });
+        ResponseTemplate::new(200).set_body_json(json!({ "data": { self.root: { self.field: {
+            "nodes": self.pages[index],
+            "pageInfo": page_info,
+        } } } }))
+    }
+}
+
+async fn answer_paged(
+    server: &MockServer,
+    root: &'static str,
+    field: &'static str,
+    pages: Vec<Vec<Value>>,
+) {
+    Mock::given(method("POST"))
+        .and(wiremock::matchers::path("/graphql"))
+        .and(gql_body_matches(root))
+        .respond_with(PagedField { root, field, pages })
+        .mount(server)
+        .await;
+}
+
+/// The variables of every request whose root field is `root`, in order.
+async fn all_variables_of(server: &MockServer, root: &str) -> Vec<Value> {
+    server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .filter(|r| root_field(r).as_deref() == Some(root))
+        .map(|r| serde_json::from_slice::<Value>(&r.body).unwrap()["variables"].clone())
+        .collect()
+}
+
+/// `issues history` reads every page of `issue(id) { history }` (here one entry per
+/// page) and prints the same rows, in the same shape, oldest first.
+#[tokio::test]
+async fn issues_history_json_shape_is_unchanged() {
+    let server = mock_linear().await;
+    let newest = json!({
+        "createdAt": "2026-01-03T00:00:00.000Z",
+        "actor": { "id": "u-1", "name": "Ada" },
+        "fromTitle": "Old", "toTitle": "New"
+    });
+    let oldest = json!({
+        "createdAt": "2026-01-02T00:00:00.000Z",
+        "actor": null,
+        "botActor": { "name": "GitHub", "type": "github" },
+        "fromState": { "id": "s-todo", "name": "Todo" },
+        "toState": { "id": "s-done", "name": "Done" },
+        "fromStateId": "s-todo", "toStateId": "s-done",
+        "addedLabels": [{ "name": "Bug" }], "addedLabelIds": ["l-1"]
+    });
+    answer_paged(
+        &server,
+        "issue",
+        "history",
+        vec![vec![newest], vec![oldest]],
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["issues", "history", "ENG-7", "--page-size", "1"])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "stdout: {stdout}\nstderr: {stderr}"
+    );
+    assert_eq!(stdout, ISSUES_HISTORY_JSON);
+    assert!(stderr.is_empty(), "{stderr}");
+    assert_eq!(
+        all_variables_of(&server, "issue").await,
+        [
+            json!({ "id": "ENG-7", "first": 1 }),
+            json!({ "id": "ENG-7", "first": 1, "after": "p1" }),
+        ]
+    );
+}
+
+const ISSUES_HISTORY_JSON: &str = r#"[
+  {
+    "at": "2026-01-02T00:00:00.000Z",
+    "actor": "GitHub",
+    "change": "state",
+    "from": "Todo",
+    "to": "Done"
+  },
+  {
+    "at": "2026-01-02T00:00:00.000Z",
+    "actor": "GitHub",
+    "change": "labels",
+    "from": [],
+    "to": [
+      "Bug"
+    ]
+  },
+  {
+    "at": "2026-01-03T00:00:00.000Z",
+    "actor": "Ada",
+    "change": "title",
+    "from": "Old",
+    "to": "New"
+  }
+]
+"#;
+
+/// `issues history` asks for 100 entries per page by default, and says on stderr
+/// when it stops at 5000.
+#[tokio::test]
+async fn issues_history_notes_the_cap() {
+    let server = mock_linear().await;
+    let entry = json!({ "createdAt": "2026-01-02T00:00:00.000Z", "archived": true });
+    answer_paged(
+        &server,
+        "issue",
+        "history",
+        vec![vec![entry; 5_000], vec![json!({})]],
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["issues", "history", "ENG-7"])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json.as_array().unwrap().len(), 5_000);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(stderr, "Note: stopped at 5000 history entries.\n");
+    assert_eq!(variables_of(&server, "issue").await["first"], 100);
+}
+
+/// `comments list` pages the issue's own `comments` connection and sorts oldest first.
+#[tokio::test]
+async fn comments_list_pages_the_issue_connection() {
+    let server = mock_linear().await;
+    let comment = |id: &str, at: &str| json!({ "id": id, "body": id, "createdAt": at, "updatedAt": at, "user": null });
+    answer_paged(
+        &server,
+        "issue",
+        "comments",
+        vec![
+            vec![comment("c-2", "2026-01-03T00:00:00.000Z")],
+            vec![comment("c-1", "2026-01-02T00:00:00.000Z")],
+        ],
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["comments", "list", ISSUE_ID, "--all", "--page-size", "1"])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    let ids: Vec<&str> = json
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["c-1", "c-2"]);
+    let sent = all_variables_of(&server, "issue").await;
+    assert_eq!(sent.len(), 2);
+    assert_eq!(
+        sent[1],
+        json!({ "id": ISSUE_ID, "first": 1, "after": "p1" })
+    );
+}
+
+/// `teams members remove` finds the membership on any page of the team's memberships.
+#[tokio::test]
+async fn teams_members_remove_finds_membership_on_a_later_page() {
+    const USER_ID: &str = "3f0a9c1e-2b4d-4e6f-8a9b-0c1d2e3f4a5b";
+    let server = mock_linear().await;
+    let membership = |id: &str, user: &str| json!({ "id": id, "user": { "id": user } });
+    answer_paged(
+        &server,
+        "team",
+        "memberships",
+        vec![
+            vec![membership("m-1", "u-other")],
+            vec![membership("m-2", USER_ID)],
+        ],
+    )
+    .await;
+    answer(
+        &server,
+        "teamMembershipDelete",
+        graphql_ok(
+            "teamMembershipDelete",
+            json!({ "success": true, "entityId": "m-2" }),
+        ),
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["teams", "members", "remove", TEAM_ID, "--user", USER_ID])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json["success"], true);
+    assert_eq!(
+        variables_of(&server, "teamMembershipDelete").await["id"],
+        "m-2"
+    );
+    assert_eq!(
+        all_variables_of(&server, "team").await,
+        [
+            json!({ "id": TEAM_ID, "first": 250 }),
+            json!({ "id": TEAM_ID, "first": 250, "after": "p1" }),
+        ]
+    );
+}
+
+/// A user without a membership in the team is an error, after every page is read.
+#[tokio::test]
+async fn teams_members_remove_reports_a_non_member() {
+    const USER_ID: &str = "3f0a9c1e-2b4d-4e6f-8a9b-0c1d2e3f4a5b";
+    let server = mock_linear().await;
+    answer_paged(
+        &server,
+        "team",
+        "memberships",
+        vec![vec![json!({ "id": "m-1", "user": { "id": "u-other" } })]],
+    )
+    .await;
+    let output = lineark_at(&server)
+        .args(["teams", "members", "remove", TEAM_ID, "--user", USER_ID])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("User is not a member of this team"),
+        "{stderr}"
+    );
+}
+
+/// With `LINEARK_DEBUG=1`, each page of `issues history` is one span line named
+/// after the nested builder (the online tests count these lines).
+#[tokio::test]
+async fn issues_history_debug_prints_one_line_per_page() {
+    let server = mock_linear().await;
+    let entry = json!({ "createdAt": "2026-01-02T00:00:00.000Z", "archived": true });
+    answer_paged(
+        &server,
+        "issue",
+        "history",
+        vec![vec![entry.clone()], vec![entry.clone()], vec![entry]],
+    )
+    .await;
+    let output = lineark_at(&server)
+        .env("LINEARK_DEBUG", "1")
+        .args(["issues", "history", "ENG-7", "--page-size", "1"])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json.as_array().unwrap().len(), 3);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let lines = stderr
+        .lines()
+        .filter(|l| l.contains("graphql.operation.name=HistoryOfIssue"))
+        .count();
+    assert_eq!(lines, 3, "{stderr}");
+}

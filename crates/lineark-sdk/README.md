@@ -187,6 +187,29 @@ while let Some(page) = pages.next().await {
 - Each page goes through the client's retries and rate-limit handling; there is no extra throttling between pages. The futures are `Send`, so they run inside `tokio::spawn`.
 - `PageInfo::next_cursor()` gives the next page's cursor (`end_cursor` when `has_next_page`) for hand-written loops.
 
+### Lists inside an entity
+
+Some lists only exist on a parent: an issue's history, a team's memberships, an issue's children. Every such connection gets a generated builder on `Client`, named `<field>_of_<root>`, that pages it like a root collection:
+
+```rust
+// Every history entry of ENG-1, 100 per request, at most 5,000.
+let history = client
+    .history_of_issue::<HistoryRow>("ENG-1")   // HistoryRow: GraphQLFields<FullType = IssueHistory>
+    .first(100)
+    .all(5_000)
+    .await?;
+
+// One page from a saved cursor.
+let page: Connection<HistoryRow> = client
+    .history_of_issue::<HistoryRow>("ENG-1").first(100).after(cursor).send().await?;
+```
+
+- The root's required arguments are the method's parameters (`id`), the connection field's arguments are setters (`first`, `after`, `order_by`, `filter`, …), and `send()`, `all(cap)` and `pages()` work as for root collections. The node type is checked against the schema (`FullType = IssueHistory`).
+- Each request is `query HistoryOfIssue_HistoryRow($id: String!, $first: Int, …) { issue(id: $id) { history(first: $first, …) { nodes { … } pageInfo { … } } } }`, with only the set arguments.
+- **Naming**: `<field>_of_<root>` in snake case: `history_of_issue`, `comments_of_issue`, `memberships_of_team`, `assigned_issues_of_viewer`. It never collides with a root collection (`issue_labels()` is every label, `labels_of_issue(id)` one issue's).
+- **Which pairs**: every root query that returns one object, with only required arguments or none, paired with each of that object's connection fields that take `first` and `after` (108 builders today). Skipped: roots with optional arguments (`comment(id, hash)`, `projectUpdate(projectId, id)`), and deprecated roots (`attachmentIssue`, `roadmap`).
+- Lists nested deeper (each cycle's issues inside `team(id).cycles`) have no builder: read them from their own root (`issues_of_cycle(id)`).
+
 ### Date filters
 
 Date comparators (`DateComparator`, `NullableDateComparator`, `NullableTimelessDateComparator`, `NullableDurationComparator`) take typed values: `DateTimeOrDuration`, `TimelessDateOrDuration` and `IsoDuration`. A duration is relative to when the filter runs, so `-P7D` means seven days ago. Invalid values fail when they're built, not at Linear:

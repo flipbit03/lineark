@@ -3210,3 +3210,177 @@ async fn all_refuses_has_next_page_without_cursor() {
     assert!(matches!(pages.next().await, Some(Err(_))));
     assert!(pages.next().await.is_none());
 }
+
+// ── Connections inside a parent: history_of_issue (#220) ────────────────────────
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueHistory)]
+struct HistoryRow {
+    id: String,
+}
+
+fn history_page(ids: &[&str], next: Option<&str>) -> Value {
+    let nodes: Vec<Value> = ids
+        .iter()
+        .map(|id| serde_json::json!({ "id": id }))
+        .collect();
+    serde_json::json!({ "data": { "issue": { "history": {
+        "nodes": nodes,
+        "pageInfo": { "hasNextPage": next.is_some(), "endCursor": next },
+    } } } })
+}
+
+#[tokio::test]
+async fn history_of_issue_sends_id_and_field_args() {
+    let (server, client) = answering(history_page(&["h1"], None)).await;
+    client
+        .history_of_issue::<HistoryRow>("ENG-1")
+        .first(100)
+        .after("c-1")
+        .send()
+        .await
+        .unwrap();
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    // The field's arguments, in schema order, under their own names.
+    assert!(
+        query.contains("issue(id: $id) { history(after: $after, first: $first) {"),
+        "{query}"
+    );
+    assert!(
+        query.starts_with("query HistoryOfIssue_HistoryRow("),
+        "{query}"
+    );
+    assert_eq!(body["operationName"], "HistoryOfIssue_HistoryRow");
+    let head = header(query);
+    for decl in ["$id: String!", "$first: Int", "$after: String"] {
+        assert!(head.contains(decl), "missing {decl}: {query}");
+    }
+    assert_eq!(
+        body["variables"],
+        serde_json::json!({ "id": "ENG-1", "first": 100, "after": "c-1" })
+    );
+}
+
+#[tokio::test]
+async fn history_of_issue_unset_args_are_not_sent() {
+    let (server, client) = answering(history_page(&[], None)).await;
+    client
+        .history_of_issue::<HistoryRow>("ENG-1")
+        .send()
+        .await
+        .unwrap();
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    assert_eq!(header(query), "$id: String!", "{query}");
+    assert!(
+        query.contains("issue(id: $id) { history { nodes { id } pageInfo {"),
+        "{query}"
+    );
+    assert_eq!(body["variables"], serde_json::json!({ "id": "ENG-1" }));
+}
+
+#[tokio::test]
+async fn history_of_issue_reads_two_level_path() {
+    let (_server, client) = answering(history_page(&["h1", "h2"], Some("c-2"))).await;
+    let page = client
+        .history_of_issue::<HistoryRow>("ENG-1")
+        .send()
+        .await
+        .unwrap();
+    let ids: Vec<&str> = page.nodes.iter().map(|n| n.id.as_str()).collect();
+    assert_eq!(ids, ["h1", "h2"]);
+    assert!(page.page_info.has_next_page);
+    assert_eq!(page.page_info.end_cursor.as_deref(), Some("c-2"));
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueHistory)]
+#[allow(dead_code)]
+struct HistoryWithIssueLabels {
+    id: String,
+    #[graphql(nested)]
+    issue: Option<IssueLabelsFirst>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct IssueLabelsFirst {
+    #[graphql(nested, args(first = 250))]
+    labels: Option<Connection<LabelRow>>,
+}
+
+#[tokio::test]
+async fn history_of_issue_declares_node_nested_args() {
+    let (server, client) = answering(history_page(&[], None)).await;
+    client
+        .history_of_issue::<HistoryWithIssueLabels>("ENG-1")
+        .first(10)
+        .send()
+        .await
+        .unwrap();
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let vars = &body["variables"];
+    let labels_first = nested_var(vars, "labels", "first");
+    let head = header(query);
+    assert!(head.starts_with("$id: String!"), "{query}");
+    assert!(head.contains("$first: Int"), "{query}");
+    assert!(head.contains(&format!("${labels_first}: Int")), "{query}");
+    assert!(
+        query.contains(&format!("labels(first: ${labels_first}) {{")),
+        "{query}"
+    );
+    assert_eq!(vars["id"], "ENG-1");
+    assert_eq!(vars["first"], 10);
+    assert_eq!(vars[&labels_first], 250);
+    assert_eq!(vars.as_object().unwrap().len(), 3, "{vars}");
+}
+
+/// Answers `issue { history }` by the `after` variable, like [`PagedIssues`].
+struct PagedHistory(Vec<Vec<&'static str>>);
+
+impl wiremock::Respond for PagedHistory {
+    fn respond(&self, request: &wiremock::Request) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let index: usize = match body["variables"]["after"].as_str() {
+            None => 0,
+            Some(cursor) => cursor.strip_prefix("cursor-").unwrap().parse().unwrap(),
+        };
+        let next = format!("cursor-{}", index + 1);
+        let more = index + 1 < self.0.len();
+        ResponseTemplate::new(200)
+            .set_body_json(history_page(&self.0[index], more.then_some(&next)))
+    }
+}
+
+#[tokio::test]
+async fn history_of_issue_all_follows_cursors() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(PagedHistory(vec![vec!["h1", "h2"], vec!["h3"]]))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
+    let collected = client
+        .history_of_issue::<HistoryRow>("ENG-1")
+        .first(2)
+        .all(10)
+        .await
+        .unwrap();
+    let ids: Vec<&str> = collected.nodes.iter().map(|n| n.id.as_str()).collect();
+    assert_eq!(ids, ["h1", "h2", "h3"]);
+    assert!(!collected.truncated);
+    let sent = sent_variables(&server).await;
+    assert_eq!(
+        sent,
+        [
+            serde_json::json!({ "id": "ENG-1", "first": 2 }),
+            serde_json::json!({ "id": "ENG-1", "first": 2, "after": "cursor-1" }),
+        ]
+    );
+}

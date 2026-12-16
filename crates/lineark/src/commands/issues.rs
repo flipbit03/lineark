@@ -6,7 +6,7 @@ use lineark_sdk::generated::inputs::{
 use lineark_sdk::generated::types::{
     Comment, Issue, IssueLabel, IssueLabelConnection, IssueRelation, IssueSearchResult, User,
 };
-use lineark_sdk::{Client, Connection, DateTimeOrDuration, GraphQLFields, MaybeUndefined};
+use lineark_sdk::{Client, DateTimeOrDuration, GraphQLFields, MaybeUndefined};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
@@ -141,9 +141,9 @@ pub enum IssuesAction {
     ///   description  (no from/to: Linear only records that it changed)
     ///   archived     (to = true when archived, false when unarchived)
     ///
-    /// Limit: Linear returns the newest 50 history entries; with exactly 50, a note
-    /// on stderr says older ones may be missing. Linear may also group changes made
-    /// close together into one entry.
+    /// Reads the whole history, --page-size entries per request (default 100), up to
+    /// 5000 entries (a note on stderr says when it stops there). Linear may group
+    /// changes made close together into one entry.
     ///
     /// Examples:
     ///   lineark issues history ENG-123
@@ -155,6 +155,9 @@ pub enum IssuesAction {
         /// Only status (workflow state) changes.
         #[arg(long)]
         states_only: bool,
+        /// History entries fetched per request (max 250).
+        #[arg(long, default_value_t = 100, value_parser = clap::value_parser!(i64).range(1..=250))]
+        page_size: i64,
     },
     /// Full-text search across issue titles and descriptions. Done/canceled issues are hidden by default.
     ///
@@ -845,17 +848,8 @@ pub struct AttachmentRef {
 
 // ── History ─────────────────────────────────────────────────────────────────
 
-/// Linear's default page size for a nested connection, which `history` gets.
-const HISTORY_PAGE: usize = 50;
-
-#[derive(Debug, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = Issue)]
-#[serde(rename_all = "camelCase", default)]
-struct IssueHistoryView {
-    identifier: Option<String>,
-    #[graphql(nested)]
-    history: Option<Connection<HistoryEntry>>,
-}
+/// The most history entries `issues history` reads.
+const HISTORY_CAP: usize = 5_000;
 
 #[derive(Debug, Default, Deserialize, GraphQLFields)]
 #[graphql(full_type = lineark_sdk::generated::types::IssueHistory)]
@@ -1299,19 +1293,19 @@ pub async fn run(cmd: IssuesCmd, client: &Client, format: Format) -> anyhow::Res
         IssuesAction::History {
             identifier,
             states_only,
+            page_size,
         } => {
             ensure_single_id(&identifier)?;
-            let view = client
-                .issue::<IssueHistoryView>(identifier.clone())
+            let history = client
+                .history_of_issue::<HistoryEntry>(identifier.clone())
+                .first(page_size)
+                .all(HISTORY_CAP)
                 .await
                 .map_err(anyhow::Error::from)?;
-            let entries = view.history.map(|h| h.nodes).unwrap_or_default();
-            if entries.len() >= HISTORY_PAGE {
-                eprintln!(
-                    "Note: history may be truncated: Linear returns the newest {HISTORY_PAGE} entries."
-                );
+            if history.truncated {
+                eprintln!("Note: stopped at {HISTORY_CAP} history entries.");
             }
-            let mut rows = history_rows(entries);
+            let mut rows = history_rows(history.nodes);
             if states_only {
                 rows.retain(|r| r.change == "state");
             }
@@ -2133,15 +2127,13 @@ pub struct IssueIdRef {
     pub id: Option<String>,
 }
 
-/// A parent issue with the first page of its children, for `issues reorder --parent`.
+/// The parent issue of `issues reorder --parent`.
 #[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
 #[graphql(full_type = Issue)]
 #[serde(rename_all = "camelCase", default)]
-struct ParentWithChildren {
+struct ParentIssue {
     id: Option<String>,
     identifier: Option<String>,
-    #[graphql(nested, args(first = 250))]
-    children: Option<Connection<IssueOrder>>,
 }
 
 impl IssueOrder {
@@ -2662,11 +2654,9 @@ async fn order_issues(
                     continue;
                 }
                 let siblings = if needs_writes(&plan, key, &members, None) {
-                    let parent = client
-                        .issue::<ParentWithChildren>(parent_id.clone())
+                    fetch_children(client, &parent_id)
                         .await
-                        .with_context(|| format!("Parent issue '{}'", parent_id))?;
-                    fetch_children(client, &parent_id, parent).await?
+                        .with_context(|| format!("Parent issue '{}'", parent_id))?
                 } else {
                     Vec::new()
                 };
@@ -2810,35 +2800,15 @@ async fn fetch_team_issues(
     fetch_issues(client, filter).await
 }
 
-/// A parent's non-archived children: its `children` connection (first page, read with the
-/// parent), plus, when there are more pages, the children only the paginated filter query
-/// returns. The connection wins: the filter can lag behind a just-created, just-moved or
-/// just-changed child.
-async fn fetch_children(
-    client: &Client,
-    parent_id: &str,
-    parent: ParentWithChildren,
-) -> anyhow::Result<Vec<IssueOrder>> {
-    let connection = parent.children.unwrap_or_default();
-    if !connection.page_info.has_next_page {
-        return Ok(connection.nodes);
-    }
-    let filter = serde_json::json!({ "parent": { "id": { "eq": parent_id } } });
-    Ok(merge_children(
-        connection.nodes,
-        fetch_issues(client, filter).await?,
-    ))
-}
-
-/// `first_page` (the parent's children connection), then the `filtered` children it lacks.
-fn merge_children(first_page: Vec<IssueOrder>, filtered: Vec<IssueOrder>) -> Vec<IssueOrder> {
-    let mut children = first_page;
-    for child in filtered {
-        if !children.iter().any(|c| c.id == child.id) {
-            children.push(child);
-        }
-    }
-    children
+/// A parent's non-archived children: every page of its `children` connection, which
+/// (unlike the `issues` filter) sees a just-created, just-moved or just-changed child.
+async fn fetch_children(client: &Client, parent_id: &str) -> anyhow::Result<Vec<IssueOrder>> {
+    Ok(client
+        .children_of_issue::<IssueOrder>(parent_id)
+        .first(250)
+        .all(usize::MAX)
+        .await?
+        .nodes)
 }
 
 /// `issues reorder --parent P A B`: move the listed children to the top of P's sub-issue
@@ -2863,7 +2833,7 @@ async fn reorder_sub_issues(
     };
 
     let parent_issue = client
-        .issue::<ParentWithChildren>(parent.to_string())
+        .issue::<ParentIssue>(parent.to_string())
         .await
         .with_context(|| format!("Parent issue '{}'", parent))?;
     let parent_id = parent_issue
@@ -2875,8 +2845,8 @@ async fn reorder_sub_issues(
         .clone()
         .unwrap_or_else(|| parent.to_string());
 
-    // Check membership on each listed issue itself, read directly: the children read below
-    // may come partly from a filter, which can lag behind a just-created child.
+    // Check membership on each listed issue itself, read directly, so the error names the
+    // issue that isn't a child.
     let mut listed_issues: Vec<IssueOrder> = Vec::with_capacity(identifiers.len());
     for ident in identifiers {
         let issue = client
@@ -2902,7 +2872,7 @@ async fn reorder_sub_issues(
         Some(priority) => set_priorities(client, &mut listed_issues, priority).await?,
         None => Vec::new(),
     };
-    order_children(client, &parent_id, parent_issue, listed_issues, keys)
+    order_children(client, &parent_id, listed_issues, keys)
         .await
         .map_err(|e| note_priority_set(e, &priority_set))
 }
@@ -2911,11 +2881,10 @@ async fn reorder_sub_issues(
 async fn order_children(
     client: &Client,
     parent_id: &str,
-    parent_issue: ParentWithChildren,
     listed_issues: Vec<IssueOrder>,
     keys: &[OrderKey],
 ) -> anyhow::Result<Vec<IssueOrder>> {
-    let mut children = fetch_children(client, parent_id, parent_issue).await?;
+    let mut children = fetch_children(client, parent_id).await?;
     let mut listed: Vec<usize> = Vec::with_capacity(listed_issues.len());
     for issue in listed_issues {
         let idx = match children.iter().position(|c| c.id == issue.id) {
@@ -3721,28 +3690,6 @@ mod tests {
         assert_eq!(
             group_by_parent(&issues),
             vec![("p1".to_string(), vec![0, 3]), ("p2".to_string(), vec![2])]
-        );
-    }
-
-    #[test]
-    fn merge_children_keeps_the_first_page_copy() {
-        let mut fresh = issue(None, Some(1.0));
-        fresh.id = Some("a".to_string());
-        let mut stale = issue(None, Some(9.0));
-        stale.id = Some("a".to_string());
-        let mut only_filtered = issue(None, Some(2.0));
-        only_filtered.id = Some("b".to_string());
-        let merged = merge_children(vec![fresh], vec![stale, only_filtered]);
-        let got: Vec<(Option<String>, Option<f64>)> = merged
-            .iter()
-            .map(|c| (c.id.clone(), c.sub_issue_sort_order))
-            .collect();
-        assert_eq!(
-            got,
-            vec![
-                (Some("a".to_string()), Some(1.0)),
-                (Some("b".to_string()), Some(2.0))
-            ]
         );
     }
 

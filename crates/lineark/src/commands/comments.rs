@@ -1,12 +1,12 @@
 use anyhow::Context;
 use clap::Args;
-use lineark_sdk::generated::inputs::{CommentCreateInput, CommentFilter, CommentUpdateInput};
+use lineark_sdk::generated::inputs::{CommentCreateInput, CommentUpdateInput};
 use lineark_sdk::generated::types::{ActorBot, Comment, User};
 use lineark_sdk::{Client, GraphQLFields};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
-use super::helpers::{filter, read_text_arg, resolve_issue_id, with_mention_hint};
+use super::helpers::{read_text_arg, resolve_issue_id, with_mention_hint};
 use crate::output::{self, Format};
 
 /// Manage comments.
@@ -232,18 +232,16 @@ impl From<&CommentListItem> for CommentTableRow {
     }
 }
 
-/// Every comment of an issue, oldest first. Pages through all of them so the
+/// Every comment of an issue, oldest first: every page of the issue's own `comments`
+/// connection (no search-index lag right after a comment is created), sorted so the
 /// order is right no matter how Linear orders a page.
 async fn fetch_issue_comments(
     client: &Client,
     issue_id: &str,
     page_size: i64,
 ) -> anyhow::Result<Vec<CommentRow>> {
-    let filter: CommentFilter =
-        filter(serde_json::json!({ "issue": { "id": { "eq": issue_id } } }))?;
     let mut comments = client
-        .comments::<CommentRow>()
-        .filter(filter)
+        .comments_of_issue::<CommentRow>(issue_id)
         .first(page_size)
         .all(usize::MAX)
         .await

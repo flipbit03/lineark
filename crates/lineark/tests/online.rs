@@ -4240,6 +4240,115 @@ mod online {
         assert!(issue["attachments"].is_array(), "attachments: {stdout}");
     }
 
+    /// `issues history --page-size 1` sends one request per entry (the cursor loop of
+    /// `history_of_issue`) and prints exactly what the default page size prints. Linear
+    /// may group close changes into one entry (and the free test workspaces may record
+    /// none), so this never asserts a number of entries; the deterministic paging proof
+    /// is `comments_list_pages_inside_the_issue`.
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn issues_history_page_size_one_matches_default() {
+        let token = test_token();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let team = create_test_team();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+
+        let (issue_id, _identifier, _issue_guard) = create_test_issue(
+            &token,
+            &team.key,
+            &format!("[test] CLI issues_history_paging {suffix}"),
+            &[],
+        );
+        rt.block_on(settle());
+
+        // Two writes, settled apart: a state change and a title change.
+        let new_title = format!("[test] CLI issues_history_paging {suffix} renamed");
+        for change in [["--status", "In Progress"], ["--title", new_title.as_str()]] {
+            let output = retry_with_backoff(5, || {
+                let output = lineark()
+                    .args([
+                        "--api-token",
+                        &token,
+                        "--format",
+                        "json",
+                        "issues",
+                        "update",
+                        &issue_id,
+                    ])
+                    .args(change)
+                    .output()
+                    .unwrap();
+                if output.status.success() {
+                    Ok(output)
+                } else {
+                    Err(format!(
+                        "issues update {change:?} failed\nstdout: {}\nstderr: {}",
+                        String::from_utf8_lossy(&output.stdout),
+                        String::from_utf8_lossy(&output.stderr)
+                    ))
+                }
+            })
+            .unwrap_or_else(|e| panic!("{e}"));
+            assert!(output.status.success());
+            rt.block_on(settle());
+        }
+
+        let history = |extra: &[&str]| -> Result<(Vec<serde_json::Value>, String), String> {
+            let output = lineark()
+                .env("LINEARK_DEBUG", "1")
+                .args([
+                    "--api-token",
+                    &token,
+                    "--format",
+                    "json",
+                    "issues",
+                    "history",
+                    &issue_id,
+                ])
+                .args(extra)
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+            if !output.status.success() {
+                return Err(format!(
+                    "issues history {extra:?} failed\nstdout: {stdout}\nstderr: {stderr}"
+                ));
+            }
+            let rows: Vec<serde_json::Value> =
+                serde_json::from_str(&stdout).map_err(|e| format!("{e}: {stdout}"))?;
+            Ok((rows, stderr))
+        };
+
+        // Read both until they agree: history recorded between the two reads would
+        // make them differ for a reason other than paging.
+        let (paged, stderr, default) = retry_with_backoff(5, || {
+            let (paged, stderr) = history(&["--page-size", "1"])?;
+            let (default, _) = history(&[])?;
+            if paged != default {
+                return Err(format!(
+                    "--page-size 1 and the default differ:\n{paged:#?}\nvs\n{default:#?}"
+                ));
+            }
+            Ok((paged, stderr, default))
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(paged, default, "paging loses or duplicates nothing");
+
+        // One request per entry at page size 1: at least one per distinct `at` (an
+        // entry's rows share its `at`).
+        let distinct_at: std::collections::HashSet<String> =
+            paged.iter().map(|r| r["at"].to_string()).collect();
+        let requests = stderr
+            .lines()
+            .filter(|l| l.contains("graphql.operation.name=HistoryOfIssue"))
+            .count();
+        assert!(
+            requests >= distinct_at.len().max(1),
+            "{requests} HistoryOfIssue requests for {} entries\nstderr: {stderr}",
+            distinct_at.len()
+        );
+    }
+
     // ── Issues edit ──────────────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]
@@ -4573,6 +4682,95 @@ mod online {
         let items = retry_with_backoff(8, || list(&["--all", "--page-size", "2"]))
             .expect("comments list --all --page-size 2 should return 4");
         check(&items);
+    }
+
+    /// `comments list` pages the issue's own `comments` connection
+    /// (`comments_of_issue`): at page size 1, two comments take two requests, and both
+    /// are listed oldest first.
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn comments_list_pages_inside_the_issue() {
+        let token = test_token();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let team = create_test_team();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+
+        let (issue_id, _identifier, _issue_guard) = create_test_issue(
+            &token,
+            &team.key,
+            &format!("[test] CLI comments_list_paging {suffix}"),
+            &[],
+        );
+
+        let mut bodies = Vec::new();
+        for i in 1..=2 {
+            let body = format!("[test] comment {i} {suffix}");
+            let (output, _) = run_lineark_with_retry(&[
+                "--api-token",
+                &token,
+                "--format",
+                "json",
+                "comments",
+                "create",
+                &issue_id,
+                "--body",
+                &body,
+            ]);
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                output.status.success(),
+                "comments create should succeed.\nstdout: {stdout}\nstderr: {stderr}"
+            );
+            bodies.push(body);
+            rt.block_on(settle());
+        }
+
+        let (items, stderr) = retry_with_backoff(8, || {
+            let output = lineark()
+                .env("LINEARK_DEBUG", "1")
+                .args([
+                    "--api-token",
+                    &token,
+                    "--format",
+                    "json",
+                    "comments",
+                    "list",
+                    &issue_id,
+                    "--page-size",
+                    "1",
+                    "--all",
+                ])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+            if !output.status.success() {
+                return Err(format!(
+                    "comments list failed\nstdout: {stdout}\nstderr: {stderr}"
+                ));
+            }
+            let items: Vec<serde_json::Value> =
+                serde_json::from_str(&stdout).map_err(|e| format!("{e}: {stdout}"))?;
+            if items.len() != 2 {
+                return Err(format!(
+                    "expected 2 comments, got {}: {stdout}",
+                    items.len()
+                ));
+            }
+            Ok((items, stderr))
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+
+        let listed: Vec<&str> = items.iter().map(|c| c["body"].as_str().unwrap()).collect();
+        assert_eq!(listed, bodies, "comments should be oldest first");
+        let requests = stderr
+            .lines()
+            .filter(|l| l.contains("graphql.operation.name=CommentsOfIssue"))
+            .count();
+        assert!(
+            requests >= 2,
+            "the cursor loop should send a second page; {requests} CommentsOfIssue requests\nstderr: {stderr}"
+        );
     }
 
     // ── Comments create ──────────────────────────────────────────────────────
