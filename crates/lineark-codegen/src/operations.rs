@@ -432,14 +432,11 @@ mod tests {
         let attr = "# [deprecated (note = \"Use `issue`.\")]";
         // The standalone function…
         assert!(
-            queries.contains(&format!("{attr} pub async fn old <")),
+            queries.contains(&format!("{attr} pub fn old <")),
             "{queries}"
         );
         // …and the Client method, which calls it under `#[allow(deprecated)]`.
-        assert!(
-            client.contains(&format!("{attr} pub async fn old <")),
-            "{client}"
-        );
+        assert!(client.contains(&format!("{attr} pub fn old <")), "{client}");
         assert!(
             client.contains("# [allow (deprecated)] crate :: generated :: queries :: old :: < T >"),
             "{client}"

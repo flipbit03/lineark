@@ -19,10 +19,12 @@
 //!
 //! The builder keeps the field's arguments in its `generated::args` struct (the
 //! one `#[graphql(nested, args(…))]` uses) and sends them under their own names
-//! (`history(first: $first)`): the root's and the field's argument names never
-//! overlap (checked per pair), and nested-selection variables always contain `_`,
-//! which no schema name does. Every page goes through `Client::execute_at` with
-//! the two-segment path `[root, field]`.
+//! (`history(first: $first)`, or `$q0_first` in a batch), like the root's: the
+//! root's and the field's argument names never overlap (checked per pair), and
+//! nested-selection variables always have an `_<8 hex digits>_` segment, which a
+//! (prefixed) schema name never has. Like every generated request, it is an
+//! `Operation` (see [`crate::emit_request`]): each page is the root field
+//! `issue(id: …) { history(…) { … } }`, decoded from the root's value.
 
 use crate::emit_args::{self, NamedLists};
 use crate::emit_field_args::args_struct_name;
@@ -229,7 +231,15 @@ pub fn emit(
 }
 
 /// Methods and fields of a nested builder that an argument name must not take.
-const RESERVED: &[&str] = &["all", "pages", "fetch", "send", "client", "args"];
+const RESERVED: &[&str] = &[
+    "all",
+    "pages",
+    "fetch",
+    "render_page",
+    "send",
+    "client",
+    "args",
+];
 
 /// The builder (struct, impls, standalone function) and the `Client` method of one
 /// pair.
@@ -332,21 +342,32 @@ fn emit_pair(
         ..
     } = emit_args::builder_parts(&root_args);
     let root_variables = emit_args::builder_variables(&root_args, None);
-    let (root_args_str, root_params_str) = emit_args::build_gql_strings(&root_args);
-    let root_field = if root_args_str.is_empty() {
-        root_gql.clone()
-    } else {
-        format!("{root_gql}({root_args_str})")
-    };
-    // `query {name}{definitions} { issue(id: $id) { history{call} { nodes { … } pageInfo { … } } } }`
-    let format_str = [
-        "query {}{} {{ ",
-        &root_field,
-        " {{ ",
+    let root_args_call = crate::emit_request::root_args(&root_args);
+    // `issue{call} { history{call} { nodes { … } pageInfo { … } } }`
+    let format = [
+        root_gql.as_str(),
+        "{} {{ ",
         field_gql,
-        "{} {{ nodes {{ {} }} pageInfo {{ {} }} }} }} }}",
+        "{} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}",
     ]
     .concat();
+    let render = quote! {
+        #root_variables
+        let args = super::args::#args_ident { after, ..self.args.clone() };
+        let (own, field_call) = crate::field_selection::own_arguments(prefix, &args, &mut map);
+        let (call, mut declarations) = #root_args_call;
+        declarations.extend(own);
+        declarations.extend(crate::field_selection::declare(<T as GraphQLFields>::arguments(), &mut map));
+        crate::batch::Rendered {
+            field: format!(
+                #format,
+                call, field_call, T::selection(),
+                <crate::pagination::PageInfo as GraphQLFields>::selection()
+            ),
+            declarations,
+            variables: map,
+        }
+    };
 
     // The field's arguments: setters into the args struct.
     let setters = field_args.iter().map(|a| {
@@ -380,6 +401,22 @@ fn emit_pair(
     };
 
     let bound = quote! { DeserializeOwned + GraphQLFields<FullType = super::types::#node_ident> };
+    let request = crate::emit_request::Request {
+        name: builder_name.clone(),
+        bound: Some(bound.clone()),
+        kind: crate::emit_request::Kind::Query,
+        output: quote! { Connection<T> },
+        root: root_gql.clone(),
+        op_name: quote! { self.client.op_name::<T>(#op_name) },
+        render,
+        paged_after: Some(quote! { self.args.after.clone() }),
+        decode: quote! {
+            crate::batch::decode_nested::<Connection<T>>(value, #root_gql, #field_gql)
+        },
+        partial: Some(quote! { crate::batch::partial_field(value, #field_gql) }),
+    };
+    let methods = request.methods();
+    let trait_impls = request.trait_impls();
     let builder_doc = format!(" Query builder: the `{field_gql}` connection of one `{root_type}` (`{root_call} {{ {field_gql} }}`).");
     let builder = quote! {
         #[doc = #builder_doc]
@@ -400,29 +437,10 @@ fn emit_pair(
         impl<'a, T: #bound> #builder_name<'a, T> {
             #(#setters)*
 
-            pub async fn send(self) -> Result<Connection<T>, LinearError> {
-                self.fetch(self.args.after.clone()).await
-            }
-
-            /// One page: the builder's arguments, with `after` in place of its own.
-            async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
-                #root_variables
-                let args = super::args::#args_ident { after, ..self.args.clone() };
-                let (mut own, call) = crate::field_selection::own_arguments(&args, &mut map);
-                let nested = crate::field_selection::declare(<T as GraphQLFields>::arguments(), &mut map);
-                own.extend(nested);
-                let variables = serde_json::Value::Object(map);
-                let definitions = crate::field_selection::variable_definitions(#root_params_str, &own);
-                let name = self.client.op_name::<T>(#op_name);
-                let selection = T::selection();
-                let query = format!(
-                    #format_str,
-                    name, definitions, call, selection,
-                    <crate::pagination::PageInfo as GraphQLFields>::selection()
-                );
-                self.client.execute_at::<Connection<T>>(crate::document::OperationKind::Query, Some(&name), &query, variables, &[#root_gql, #field_gql]).await
-            }
+            #methods
         }
+
+        #trait_impls
 
         impl<'a, T: #bound + Send> #builder_name<'a, T> {
             /// Every node, following cursors from the builder's `after`, up to
@@ -551,12 +569,27 @@ mod tests {
             code.contains("GraphQLFields<FullType=super::types::IssueHistory>"),
             "{code}"
         );
-        // Two-level path through execute_at; the op name is the method in upper camel.
-        assert!(code.contains("&[\"issue\",\"history\"]"), "{code}");
-        assert!(code.contains("op_name::<T>(\"HistoryOfIssue\")"), "{code}");
-        assert!(code.contains("issue(id:$id){{history{}{{nodes"), "{code}");
+        // The root field wraps the connection; decoded from the root's value. The op
+        // name is the method in upper camel.
         assert!(
-            code.contains("variable_definitions(\"$id:String!\",&own)"),
+            code.contains(
+                "crate::batch::decode_nested::<Connection<T>>(value,\"issue\",\"history\")"
+            ),
+            "{code}"
+        );
+        assert!(
+            code.contains("crate::batch::partial_field(value,\"history\")"),
+            "{code}"
+        );
+        assert!(code.contains("constROOT:&'staticstr=\"issue\";"), "{code}");
+        assert!(code.contains("op_name::<T>(\"HistoryOfIssue\")"), "{code}");
+        assert!(code.contains("\"issue{}{{history{}{{nodes"), "{code}");
+        assert!(
+            code.contains("crate::batch::root_args(prefix,&[(\"id\",\"String!\")])"),
+            "{code}"
+        );
+        assert!(
+            code.contains("crate::field_selection::own_arguments(prefix,&args,&mutmap)"),
             "{code}"
         );
         // The node selection's nested arguments are declared; paging comes from #219.
@@ -578,8 +611,11 @@ mod tests {
         // The Client method delegates.
         assert!(code.contains("pubfnhistory_of_issue<T>(&self,id:implInto<String>)->crate::generated::queries::HistoryOfIssueQueryBuilder<'_,T>"), "{code}");
         // A root without arguments: no header from the root.
-        assert!(code.contains("viewer{{comments{}{{nodes"), "{code}");
-        assert!(code.contains("variable_definitions(\"\",&own)"), "{code}");
+        assert!(code.contains("\"viewer{}{{comments{}{{nodes"), "{code}");
+        assert!(
+            code.contains("crate::batch::root_args(prefix,&[])"),
+            "{code}"
+        );
     }
 
     #[test]
@@ -833,6 +869,12 @@ mod tests {
             queries.len() + mutations.len() + generated.len()
         );
         syn::parse_file(&ops.queries_tokens.to_string()).expect("queries.rs parses");
-        syn::parse_file(&ops.client_impl_tokens.to_string()).expect("client_impl.rs parses");
+        let client_impl = ops.client_impl_tokens.to_string();
+        syn::parse_file(&client_impl).expect("client_impl.rs parses");
+        // Every method returns a request value (#222), none is an `async fn`.
+        assert!(
+            !client_impl.contains("async fn"),
+            "a Client method is async"
+        );
     }
 }

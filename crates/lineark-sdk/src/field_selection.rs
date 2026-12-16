@@ -124,11 +124,12 @@ pub fn call_args<A: FieldArguments>(prefix: &str, args: &A) -> String {
 
 /// The arguments of a field the operation itself calls (the connection of a
 /// generated `<field>_of_<root>` builder): each set argument goes into `variables`
-/// under its own GraphQL name. Returns the `$name: Type` declarations for the header
-/// and the field's call, `(first: $first, after: $after)`, or `""` when none is set.
-/// Used by generated code.
+/// under its GraphQL name with `prefix` (`""` alone, `q0_` in a batch). Returns the
+/// `$name: Type` declarations for the header and the field's call,
+/// `(first: $first, after: $after)`, or `""` when none is set. Used by generated code.
 #[doc(hidden)]
 pub fn own_arguments<A: FieldArguments>(
+    prefix: &str,
     args: &A,
     variables: &mut Map<String, Value>,
 ) -> (Vec<String>, String) {
@@ -139,9 +140,9 @@ pub fn own_arguments<A: FieldArguments>(
     let mut declarations = Vec::with_capacity(set.len());
     let mut call = Vec::with_capacity(set.len());
     for (name, gql_type, value) in set {
-        declarations.push(format!("${name}: {gql_type}"));
-        call.push(format!("{name}: ${name}"));
-        variables.insert(name.to_string(), value);
+        declarations.push(format!("${prefix}{name}: {gql_type}"));
+        call.push(format!("{name}: ${prefix}{name}"));
+        variables.insert(format!("{prefix}{name}"), value);
     }
     (declarations, format!("({})", call.join(", ")))
 }
@@ -189,23 +190,6 @@ pub fn scoped_prefix(prefix: &str, module_path: &str) -> String {
         h = h.wrapping_mul(0x0100_0193);
     }
     format!("{field}_{h:08x}")
-}
-
-/// An operation's variable definitions: `root` (the root arguments' `$a: T, …`,
-/// possibly empty) and the `nested` declarations from [`declare`], in parentheses,
-/// or `""` when there are none (GraphQL has no empty `()`).
-#[doc(hidden)]
-pub fn variable_definitions(root: &str, nested: &[String]) -> String {
-    let mut all: Vec<&str> = Vec::with_capacity(nested.len() + 1);
-    if !root.is_empty() {
-        all.push(root);
-    }
-    all.extend(nested.iter().map(String::as_str));
-    if all.is_empty() {
-        String::new()
-    } else {
-        format!("({})", all.join(", "))
-    }
 }
 
 /// Links a generated node type to the schema's connection type for it:
@@ -499,20 +483,6 @@ mod tests {
         assert_eq!(decls, ["$a_1_first: Int"]);
         assert_eq!(vars["a_1_first"], 1);
         assert_eq!(vars["id"], "ENG-1");
-    }
-
-    #[test]
-    fn variable_definitions_join_root_and_nested() {
-        assert_eq!(variable_definitions("", &[]), "");
-        assert_eq!(variable_definitions("$id: String!", &[]), "($id: String!)");
-        assert_eq!(
-            variable_definitions("", &["$a_1_first: Int".into()]),
-            "($a_1_first: Int)"
-        );
-        assert_eq!(
-            variable_definitions("$id: String!", &["$a_1_first: Int".into()]),
-            "($id: String!, $a_1_first: Int)"
-        );
     }
 
     #[test]

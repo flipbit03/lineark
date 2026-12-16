@@ -3568,3 +3568,596 @@ async fn rate_limit_status_is_not_a_connection() {
     assert!(!query.contains("nodes"), "{query}");
     assert!(!query.contains("pageInfo"), "{query}");
 }
+
+// ── Single requests: pinned bodies ──────────────────────────────────────────────
+//
+// Every generated operation is a request value rendered by `Operation::render`
+// (#222). Sent alone, it sends the exact body (query text, variables, operation
+// name) it sent as an `async fn`: these bodies were captured before that change.
+
+mod pins {
+    use super::*;
+    use lineark_sdk::generated::inputs::{IssueCreateInput, IssueUpdateInput};
+
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = IssueLabel)]
+    #[allow(dead_code)]
+    pub struct PinLabel {
+        name: Option<String>,
+    }
+
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = Issue)]
+    #[allow(dead_code)]
+    pub struct PinIssue {
+        id: Option<String>,
+        #[graphql(nested, args(first = 10))]
+        labels: Connection<PinLabel>,
+    }
+
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = User)]
+    #[allow(dead_code)]
+    pub struct PinUser {
+        id: String,
+    }
+
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = Team)]
+    #[allow(dead_code)]
+    pub struct PinTeam {
+        key: String,
+    }
+
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = Template)]
+    #[allow(dead_code)]
+    pub struct PinTemplate {
+        name: String,
+    }
+
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = IssueHistory)]
+    #[allow(dead_code)]
+    pub struct PinHistory {
+        id: String,
+    }
+
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = Notification)]
+    #[allow(dead_code)]
+    pub struct PinNotification {
+        id: String,
+    }
+
+    #[derive(Debug, serde::Deserialize, GraphQLFields)]
+    #[graphql(full_type = UploadFile)]
+    #[allow(dead_code)]
+    pub struct PinUpload {
+        #[serde(rename = "assetUrl")]
+        asset_url: Option<String>,
+    }
+
+    /// Send every representative operation once (results ignored) and return the
+    /// raw request bodies.
+    pub async fn bodies() -> Vec<String> {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(serde_json::json!({ "data": null })),
+            )
+            .mount(&server)
+            .await;
+        let c = Client::from_token("t")
+            .unwrap()
+            .with_api_base(&server.uri())
+            .unwrap();
+        let _ = c.issue::<PinIssue>("ENG-1".to_string()).await;
+        let _ = c.whoami::<PinUser>().await;
+        let _ = c
+            .issue_vcs_branch_search::<PinIssue>("br".to_string())
+            .await;
+        let _ = c.templates::<PinTemplate>().await;
+        let _ = c.teams::<PinTeam>().first(3).after("cur").send().await;
+        let _ = c
+            .issues::<PinIssue>()
+            .first(5)
+            .include_archived(true)
+            .send()
+            .await;
+        let _ = c
+            .search_issues::<IssueSearchResult>("term")
+            .first(2)
+            .send()
+            .await;
+        let _ = c
+            .history_of_issue::<PinHistory>("ENG-1")
+            .first(2)
+            .send()
+            .await;
+        let _ = c.history_of_issue::<PinHistory>("ENG-1").send().await;
+        let _ = c.issue_unarchive::<PinIssue>("i1".to_string()).await;
+        let input = IssueCreateInput {
+            title: Some("New".to_string()).into(),
+            team_id: "t-1".to_string(),
+            ..Default::default()
+        };
+        let _ = c.issue_create::<PinIssue>(input).await;
+        let _ = c.comment_delete("c1".to_string()).await;
+        let _ = c.organization_delete_challenge().await;
+        let _ = c
+            .issue_delete::<PinIssue>("i1")
+            .permanently_delete(true)
+            .send()
+            .await;
+        let _ = c.team_membership_delete("m1").send().await;
+        let _ = c
+            .notification_archive::<PinNotification>("n1".to_string())
+            .await;
+        let _ = c
+            .issue_batch_update::<PinIssue>(IssueUpdateInput::default(), vec!["a".into()])
+            .await;
+        let _ = c
+            .file_upload::<PinUpload>(10, "image/png", "a.png")
+            .make_public(true)
+            .send()
+            .await;
+        let named = c.with_operation_name("Poll");
+        let _ = named.issue::<PinIssue>("ENG-2".to_string()).await;
+        let _ = named.comment_delete("c2".to_string()).await;
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .map(|r| String::from_utf8(r.body.clone()).unwrap())
+            .collect()
+    }
+}
+
+#[tokio::test]
+async fn single_requests_send_pinned_bodies() {
+    let bodies = pins::bodies().await;
+    let expected: &[&str] = &[
+        r##"{"operationName":"Issue_PinIssue","query":"query Issue_PinIssue($id: String!, $labels_aa4ad321_first: Int) { issue(id: $id) { id labels(first: $labels_aa4ad321_first) { nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } }","variables":{"id":"ENG-1","labels_aa4ad321_first":10}}"##,
+        r##"{"operationName":"Viewer_PinUser","query":"query Viewer_PinUser { viewer { id } }","variables":{}}"##,
+        r##"{"operationName":"IssueVcsBranchSearch_PinIssue","query":"query IssueVcsBranchSearch_PinIssue($branchName: String!, $labels_aa4ad321_first: Int) { issueVcsBranchSearch(branchName: $branchName) { id labels(first: $labels_aa4ad321_first) { nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } }","variables":{"branchName":"br","labels_aa4ad321_first":10}}"##,
+        r##"{"operationName":"Templates_PinTemplate","query":"query Templates_PinTemplate { templates { name } }","variables":{}}"##,
+        r##"{"operationName":"Teams_PinTeam","query":"query Teams_PinTeam($filter: TeamFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy) { teams(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy) { nodes { key } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } }","variables":{"after":"cur","first":3}}"##,
+        r##"{"operationName":"Issues_PinIssue","query":"query Issues_PinIssue($filter: IssueFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [IssueSortInput!], $labels_aa4ad321_first: Int) { issues(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort) { nodes { id labels(first: $labels_aa4ad321_first) { nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } }","variables":{"first":5,"includeArchived":true,"labels_aa4ad321_first":10}}"##,
+        r##"{"operationName":"SearchIssues_IssueSearchResult","query":"query SearchIssues_IssueSearchResult($filter: IssueFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $term: String!, $includeComments: Boolean, $teamId: String) { searchIssues(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, term: $term, includeComments: $includeComments, teamId: $teamId) { nodes { id createdAt updatedAt archivedAt number title priority estimate boardOrder sortOrder prioritySortOrder startedAt completedAt startedTriageAt triagedAt canceledAt autoClosedAt autoArchivedAt dueDate slaStartedAt slaMediumRiskAt slaHighRiskAt slaBreachesAt slaType addedToProjectAt addedToCycleAt addedToTeamAt trashed snoozedUntilAt labelIds previousIdentifiers subIssueSortOrder reactionData priorityLabel integrationSourceType inheritsSharedAccess identifier url branchName customerTicketCount description metadata } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } }","variables":{"first":2,"term":"term"}}"##,
+        r##"{"operationName":"HistoryOfIssue_PinHistory","query":"query HistoryOfIssue_PinHistory($id: String!, $first: Int) { issue(id: $id) { history(first: $first) { nodes { id } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } }","variables":{"first":2,"id":"ENG-1"}}"##,
+        r##"{"operationName":"HistoryOfIssue_PinHistory","query":"query HistoryOfIssue_PinHistory($id: String!) { issue(id: $id) { history { nodes { id } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } }","variables":{"id":"ENG-1"}}"##,
+        r##"{"operationName":"IssueUnarchive_PinIssue","query":"mutation IssueUnarchive_PinIssue($id: String!, $labels_aa4ad321_first: Int) { issueUnarchive(id: $id) { success entity { id labels(first: $labels_aa4ad321_first) { nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } } }","variables":{"id":"i1","labels_aa4ad321_first":10}}"##,
+        r##"{"operationName":"IssueCreate_PinIssue","query":"mutation IssueCreate_PinIssue($input: IssueCreateInput!, $labels_aa4ad321_first: Int) { issueCreate(input: $input) { success issue { id labels(first: $labels_aa4ad321_first) { nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } } }","variables":{"input":{"teamId":"t-1","title":"New"},"labels_aa4ad321_first":10}}"##,
+        r##"{"operationName":"CommentDelete","query":"mutation CommentDelete($id: String!) { commentDelete(id: $id) { lastSyncId success entityId } }","variables":{"id":"c1"}}"##,
+        r##"{"operationName":"OrganizationDeleteChallenge","query":"mutation OrganizationDeleteChallenge { organizationDeleteChallenge { success } }","variables":{}}"##,
+        r##"{"operationName":"IssueDelete_PinIssue","query":"mutation IssueDelete_PinIssue($permanentlyDelete: Boolean, $id: String!, $labels_aa4ad321_first: Int) { issueDelete(permanentlyDelete: $permanentlyDelete, id: $id) { success entity { id labels(first: $labels_aa4ad321_first) { nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } } }","variables":{"id":"i1","labels_aa4ad321_first":10,"permanentlyDelete":true}}"##,
+        r##"{"operationName":"TeamMembershipDelete","query":"mutation TeamMembershipDelete($alsoLeaveParentTeams: Boolean, $id: String!) { teamMembershipDelete(alsoLeaveParentTeams: $alsoLeaveParentTeams, id: $id) { lastSyncId success entityId } }","variables":{"id":"m1"}}"##,
+        r##"{"operationName":"NotificationArchive_PinNotification","query":"mutation NotificationArchive_PinNotification($id: String!) { notificationArchive(id: $id) { success entity { id } } }","variables":{"id":"n1"}}"##,
+        r##"{"operationName":"IssueBatchUpdate_PinIssue","query":"mutation IssueBatchUpdate_PinIssue($input: IssueUpdateInput!, $ids: [UUID!]!, $labels_aa4ad321_first: Int) { issueBatchUpdate(input: $input, ids: $ids) { success issues { id labels(first: $labels_aa4ad321_first) { nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } } }","variables":{"ids":["a"],"input":{},"labels_aa4ad321_first":10}}"##,
+        r##"{"operationName":"FileUpload_PinUpload","query":"mutation FileUpload_PinUpload($metaData: JSON, $makePublic: Boolean, $size: Int!, $contentType: String!, $filename: String!) { fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, contentType: $contentType, filename: $filename) { success uploadFile { assetUrl } } }","variables":{"contentType":"image/png","filename":"a.png","makePublic":true,"size":10}}"##,
+        r##"{"operationName":"Poll","query":"query Poll($id: String!, $labels_aa4ad321_first: Int) { issue(id: $id) { id labels(first: $labels_aa4ad321_first) { nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } }","variables":{"id":"ENG-2","labels_aa4ad321_first":10}}"##,
+        r##"{"operationName":"Poll","query":"mutation Poll($id: String!) { commentDelete(id: $id) { lastSyncId success entityId } }","variables":{"id":"c2"}}"##,
+    ];
+    assert_eq!(bodies.len(), expected.len());
+    for (sent, pinned) in bodies.iter().zip(expected) {
+        assert_eq!(sent, pinned);
+    }
+}
+
+// ── Batches (#222) ──────────────────────────────────────────────────────────────
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = User)]
+struct BatchMe {
+    id: String,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct BatchIssue {
+    id: String,
+    title: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Team)]
+struct BatchTeam {
+    key: String,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueLabel)]
+#[allow(dead_code)]
+struct BatchLabel {
+    name: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct BatchIssueWithLabels {
+    id: String,
+    #[graphql(nested, args(first = 7))]
+    labels: Connection<BatchLabel>,
+}
+
+fn batch_issue(id: &str) -> Value {
+    serde_json::json!({ "id": id, "title": format!("Title {id}") })
+}
+
+#[tokio::test]
+async fn batch_sends_one_request_with_aliases() {
+    let (server, client) = answering(serde_json::json!({ "data": {
+        "q0": { "id": "me" },
+        "q1": batch_issue("ENG-1"),
+        "q2": batch_issue("ENG-2"),
+    } }))
+    .await;
+    let mut batch = client.query_batch();
+    let me = batch.add(client.whoami::<BatchMe>());
+    let a = batch.add(client.issue::<BatchIssue>("ENG-1".to_string()));
+    let b = batch.add(client.issue::<BatchIssue>("ENG-2".to_string()));
+    assert_eq!(batch.len(), 3);
+    let mut out = batch.send().await.unwrap();
+    assert_eq!(out.take(me).unwrap().id, "me");
+    assert_eq!(out.take(a).unwrap().id, "ENG-1");
+    assert_eq!(out.take(b).unwrap().id, "ENG-2");
+
+    let body = sent_body(&server).await; // exactly one request
+    assert_eq!(body["operationName"], "Batch");
+    assert_eq!(
+        body["query"],
+        "query Batch($q1_id: String!, $q2_id: String!) { \
+         q0: viewer { id } \
+         q1: issue(id: $q1_id) { id title } \
+         q2: issue(id: $q2_id) { id title } }"
+    );
+    assert_eq!(
+        body["variables"],
+        serde_json::json!({ "q1_id": "ENG-1", "q2_id": "ENG-2" })
+    );
+}
+
+#[tokio::test]
+async fn batch_is_named_by_with_operation_name() {
+    let (server, client) = answering(serde_json::json!({ "data": { "q0": { "id": "me" } } })).await;
+    let named = client.with_operation_name("Poll");
+    let mut batch = named.query_batch();
+    let me = batch.add(client.whoami::<BatchMe>());
+    batch.send().await.unwrap().take(me).unwrap();
+    let body = sent_body(&server).await;
+    assert_eq!(body["operationName"], "Poll");
+    assert!(
+        body["query"].as_str().unwrap().starts_with("query Poll {"),
+        "{body}"
+    );
+}
+
+#[tokio::test]
+async fn batch_take_decodes_each_part() {
+    let (server, client) = answering(serde_json::json!({ "data": {
+        "q0": { "nodes": [{ "key": "ENG" }, { "key": "OPS" }],
+                "pageInfo": { "hasNextPage": true, "endCursor": "c2" } },
+        "q1": null,
+        "q2": { "nodes": [batch_issue("ENG-3")],
+                "pageInfo": { "hasNextPage": false, "endCursor": null } },
+    } }))
+    .await;
+    let mut batch = client.query_batch();
+    let teams = batch.add(client.teams::<BatchTeam>().first(2));
+    let branch = batch.add(client.issue_vcs_branch_search::<BatchIssue>("nope".to_string()));
+    let figma = batch.add(
+        client
+            .issue_figma_file_key_search::<BatchIssue>("key")
+            .first(1),
+    );
+    let mut out = batch.send().await.unwrap();
+
+    let teams: Connection<BatchTeam> = out.take(teams).unwrap();
+    let keys: Vec<&str> = teams.nodes.iter().map(|t| t.key.as_str()).collect();
+    assert_eq!(keys, ["ENG", "OPS"]);
+    assert!(teams.page_info.has_next_page);
+    let branch: Option<BatchIssue> = out.take(branch).unwrap();
+    assert!(branch.is_none());
+    let figma: Connection<BatchIssue> = out.take(figma).unwrap();
+    assert_eq!(figma.nodes[0].title.as_deref(), Some("Title ENG-3"));
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    assert!(
+        query.contains("q0: teams(filter: $q0_filter, before: $q0_before, after: $q0_after, first: $q0_first, "),
+        "{query}"
+    );
+    assert!(
+        query.contains("q1: issueVcsBranchSearch(branchName: $q1_branchName) { id title }"),
+        "{query}"
+    );
+    assert_eq!(body["variables"]["q0_first"], 2);
+    assert_eq!(body["variables"]["q1_branchName"], "nope");
+    assert_eq!(body["variables"]["q2_fileKey"], "key");
+    // Unset optional arguments are declared and not sent.
+    assert!(header(query).contains("$q0_after: String"), "{query}");
+    assert!(body["variables"].get("q0_after").is_none());
+}
+
+#[tokio::test]
+async fn batch_nested_builder_part_wraps_its_root() {
+    let (server, client) = answering(serde_json::json!({ "data": {
+        "q0": { "id": "me" },
+        "q1": { "history": history_page(&["h1", "h2"], Some("c2"))["data"]["issue"]["history"] },
+    } }))
+    .await;
+    let mut batch = client.query_batch();
+    let me = batch.add(client.whoami::<BatchMe>());
+    let history = batch.add(client.history_of_issue::<HistoryRow>("ENG-1").first(2));
+    let mut out = batch.send().await.unwrap();
+    assert_eq!(out.take(me).unwrap().id, "me");
+    let history = out.take(history).unwrap();
+    let ids: Vec<&str> = history.nodes.iter().map(|h| h.id.as_str()).collect();
+    assert_eq!(ids, ["h1", "h2"]);
+    assert_eq!(history.page_info.end_cursor.as_deref(), Some("c2"));
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    assert!(
+        query.contains("q1: issue(id: $q1_id) { history(first: $q1_first) { nodes {"),
+        "{query}"
+    );
+    assert_eq!(
+        body["variables"],
+        serde_json::json!({ "q1_id": "ENG-1", "q1_first": 2 })
+    );
+}
+
+#[tokio::test]
+async fn batch_shares_nested_argument_variables() {
+    let issue = serde_json::json!({ "id": "ENG-1", "labels": { "nodes": [],
+        "pageInfo": { "hasNextPage": false, "endCursor": null } } });
+    let (server, client) =
+        answering(serde_json::json!({ "data": { "q0": issue.clone(), "q1": issue } })).await;
+    let mut batch = client.query_batch();
+    let a = batch.add(client.issue::<BatchIssueWithLabels>("ENG-1".to_string()));
+    let b = batch.add(client.issue::<BatchIssueWithLabels>("ENG-2".to_string()));
+    let mut out = batch.send().await.unwrap();
+    out.take(a).unwrap();
+    out.take(b).unwrap();
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let vars = &body["variables"];
+    let first = nested_var(vars, "labels", "first");
+    assert_eq!(vars[&first], 7);
+    assert_eq!(
+        header(query).matches(&format!("${first}: Int")).count(),
+        1,
+        "{query}"
+    );
+    assert_eq!(
+        query.matches(&format!("labels(first: ${first})")).count(),
+        2,
+        "{query}"
+    );
+    assert!(header(query).starts_with("$q0_id: String!, "), "{query}");
+    assert_eq!(vars.as_object().unwrap().len(), 3, "{vars}");
+}
+
+#[tokio::test]
+async fn batch_part_error_by_path() {
+    let (_server, client) = answering(serde_json::json!({
+        "data": { "q0": { "id": "me" }, "q1": null, "q2": { "id": "ENG-2", "title": null } },
+        "errors": [
+            { "message": "Entity not found", "path": ["q1"],
+              "extensions": { "code": "INPUT_ERROR" } },
+            { "message": "title failed", "path": ["q2", "title"] }
+        ]
+    }))
+    .await;
+    let mut batch = client.query_batch();
+    let me = batch.add(client.whoami::<BatchMe>());
+    let missing = batch.add(client.issue::<BatchIssue>("NOPE-1".to_string()));
+    let partial = batch.add(client.issue::<BatchIssue>("ENG-2".to_string()));
+    let mut out = batch.send().await.unwrap();
+
+    assert_eq!(out.take(me).unwrap().id, "me");
+    match out.take(missing).unwrap_err() {
+        err @ lineark_sdk::LinearError::GraphQL { .. } => {
+            assert_eq!(err.graphql_errors().len(), 1);
+            assert_eq!(err.graphql_errors()[0].message, "Entity not found");
+            assert_eq!(err.code(), Some("INPUT_ERROR"));
+            assert!(err.is_not_found(), "{err}");
+            assert!(err.partial_data::<BatchIssue>().is_none());
+        }
+        other => panic!("expected GraphQL, got {other:?}"),
+    }
+    let err = out.take(partial).unwrap_err();
+    assert_eq!(err.graphql_errors()[0].message, "title failed");
+    let issue = err.partial_data::<BatchIssue>().unwrap().unwrap();
+    assert_eq!(issue.id, "ENG-2");
+    assert_eq!(issue.title, None);
+}
+
+#[tokio::test]
+async fn batch_error_without_path_fails_send() {
+    let (_server, client) = answering(serde_json::json!({
+        "data": { "q0": { "id": "me" }, "q1": null },
+        "errors": [
+            { "message": "q1 failed", "path": ["q1"] },
+            { "message": "something else" }
+        ]
+    }))
+    .await;
+    let mut batch = client.query_batch();
+    batch.add(client.whoami::<BatchMe>());
+    batch.add(client.issue::<BatchIssue>("ENG-1".to_string()));
+    let err = batch.send().await.unwrap_err();
+    assert_eq!(err.graphql_errors().len(), 2, "{err:?}");
+
+    // An HTTP error fails it too.
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(serde_json::json!({
+            "errors": [{ "message": "Cannot query field", "path": ["q0"],
+                         "extensions": { "code": "GRAPHQL_VALIDATION_FAILED" } }]
+        })))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("t")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
+    let mut batch = client.query_batch();
+    batch.add(client.whoami::<BatchMe>());
+    let err = batch.send().await.unwrap_err();
+    assert_eq!(err.status(), Some(400), "{err:?}");
+}
+
+#[tokio::test]
+async fn mutation_batch_keeps_order() {
+    let (server, client) = answering(serde_json::json!({ "data": {
+        "q0": { "success": true, "lastSyncId": 1.0, "entityId": "c-a" },
+        "q1": { "success": true, "entity": batch_issue("ENG-1") },
+        "q2": { "success": false, "lastSyncId": 2.0, "entityId": "c-c" },
+    } }))
+    .await;
+    let mut batch = client.mutation_batch();
+    let a = batch.add(client.comment_delete("c-a".to_string()));
+    let b = batch.add(client.issue_unarchive::<BatchIssue>("ENG-1".to_string()));
+    let c = batch.add(client.comment_delete("c-c".to_string()));
+    let mut out = batch.send().await.unwrap();
+    assert_eq!(out.take(a).unwrap().entity_id.as_deref(), Some("c-a"));
+    assert_eq!(out.take(b).unwrap().id, "ENG-1");
+    // The `success` check is the part's, like a mutation sent alone.
+    match out.take(c).unwrap_err() {
+        lineark_sdk::LinearError::MutationFailed { operation, .. } => {
+            assert_eq!(operation, "commentDelete")
+        }
+        other => panic!("expected MutationFailed, got {other:?}"),
+    }
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    assert!(
+        query.starts_with("mutation Batch($q0_id: String!, $q1_id: String!, $q2_id: String!) { "),
+        "{query}"
+    );
+    let at = |s: &str| query.find(s).unwrap_or_else(|| panic!("{s} in {query}"));
+    assert!(
+        at("q0: commentDelete(id: $q0_id)")
+            < at("q1: issueUnarchive(id: $q1_id) { success entity { id title } }")
+    );
+    assert!(at("q1: issueUnarchive") < at("q2: commentDelete(id: $q2_id)"));
+}
+
+#[tokio::test]
+async fn mutation_batch_not_retried_after_503() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(503).set_body_string("unavailable"))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("t")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap()
+        .with_max_retries(3);
+    let mut batch = client.mutation_batch();
+    batch.add(client.comment_delete("c-1".to_string()));
+    let err = batch.send().await.unwrap_err();
+    assert_eq!(err.status(), Some(503), "{err:?}");
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+
+    // A query batch is retried like a query (one retry: a 1 s wait).
+    let client = client.with_max_retries(1);
+    let mut batch = client.query_batch();
+    batch.add(client.whoami::<BatchMe>());
+    batch.send().await.unwrap_err();
+    assert_eq!(server.received_requests().await.unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn take_twice_is_an_error() {
+    let (_server, client) =
+        answering(serde_json::json!({ "data": { "q0": { "id": "me" } } })).await;
+    let mut batch = client.query_batch();
+    let me = batch.add(client.whoami::<BatchMe>());
+    let mut out = batch.send().await.unwrap();
+    out.take(me).unwrap();
+    let err = out.take(me).unwrap_err();
+    assert!(
+        matches!(err, lineark_sdk::LinearError::Internal(ref m) if m.contains("already taken")),
+        "{err:?}"
+    );
+}
+
+#[tokio::test]
+async fn handle_from_other_batch_is_an_error() {
+    let (_server, client) =
+        answering(serde_json::json!({ "data": { "q0": { "id": "me" } } })).await;
+    let mut first = client.query_batch();
+    let theirs = first.add(client.whoami::<BatchMe>());
+    let mut second = client.query_batch();
+    let ours = second.add(client.whoami::<BatchMe>());
+    let mut out = second.send().await.unwrap();
+    let err = out.take(theirs).unwrap_err();
+    assert!(
+        matches!(err, lineark_sdk::LinearError::Internal(ref m) if m.contains("another batch")),
+        "{err:?}"
+    );
+    // The part is still there for its own handle.
+    assert_eq!(out.take(ours).unwrap().id, "me");
+}
+
+#[tokio::test]
+async fn empty_batch_sends_nothing() {
+    let (server, client) = answering(serde_json::json!({ "data": {} })).await;
+    let batch = client.query_batch();
+    assert!(batch.is_empty());
+    batch.send().await.unwrap();
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn direct_query_still_awaits() {
+    let (server, client) =
+        answering(serde_json::json!({ "data": { "issue": batch_issue("ENG-1") } })).await;
+    let a = client
+        .issue::<BatchIssue>("ENG-1".to_string())
+        .await
+        .unwrap();
+    let b = client
+        .issue::<BatchIssue>("ENG-1".to_string())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!((a.id.as_str(), b.id.as_str()), ("ENG-1", "ENG-1"));
+    // Where a `Future` is required: `.into_future()` (or `.send()`).
+    use std::future::IntoFuture;
+    let (c, d) = tokio::join!(
+        client
+            .issue::<BatchIssue>("ENG-1".to_string())
+            .into_future(),
+        client.issue::<BatchIssue>("ENG-1".to_string()).send(),
+    );
+    assert_eq!(c.unwrap().id, d.unwrap().id);
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 4);
+    let bodies: Vec<Value> = requests
+        .iter()
+        .map(|r| serde_json::from_slice(&r.body).unwrap())
+        .collect();
+    assert!(bodies.windows(2).all(|w| w[0] == w[1]), "{bodies:?}");
+    assert_eq!(
+        bodies[0]["query"],
+        "query Issue_BatchIssue($id: String!) { issue(id: $id) { id title } }"
+    );
+
+    // A builder awaits too, and its future is `Send`.
+    let (_server, client) = setup("teams").await;
+    let teams = client.teams::<BatchTeam>().first(1).await.unwrap();
+    assert!(teams.nodes.is_empty());
+    fn assert_send<F: Send>(_: F) {}
+    assert_send(client.teams::<BatchTeam>().into_future());
+    assert_send(client.comment_delete("c".to_string()).into_future());
+}

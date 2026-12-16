@@ -438,8 +438,10 @@ impl Client {
     ///
     /// The public low-level layer. **Prefer the generated method**: every root query
     /// and mutation of Linear's schema has one, typed, with its document built and
-    /// its variables declared for you. Use this only for a document codegen doesn't
-    /// build, such as an aliased one or several root fields in one request.
+    /// its variables declared for you, and several of them go in one request with
+    /// a [`Batch`](crate::Batch) ([`query_batch`](Self::query_batch),
+    /// [`mutation_batch`](Self::mutation_batch)). Use this only for a document
+    /// codegen doesn't build.
     ///
     /// The caller owns the query text: nothing checks it against the schema, and
     /// lineark doesn't keep it working when Linear changes its API. This method is
@@ -696,101 +698,16 @@ impl Client {
             .await
     }
 
-    /// Execute a mutation, check `success`, and extract the entity field.
-    ///
-    /// Many Linear mutations return a payload shaped like
-    /// `{ success: Boolean, entityField: { ... } }`. This helper:
-    /// 1. Executes the query and extracts the payload at `data_path`
-    /// 2. When `check_success` (the payload has a `success` field), checks it —
-    ///    returns an error unless it is `true`
-    /// 3. Extracts and deserializes `payload[entity_field]` as `T`
-    pub(crate) async fn execute_mutation<T: DeserializeOwned>(
-        &self,
-        name: &str,
-        query: &str,
-        variables: serde_json::Value,
-        data_path: &str,
-        entity_field: &str,
-        check_success: bool,
-    ) -> Result<T, LinearError> {
-        let payload = self
-            .execute_at::<serde_json::Value>(
-                OperationKind::Mutation,
-                Some(name),
-                query,
-                variables,
-                &[data_path],
-            )
-            .await
-            .map_err(|mut err| {
-                // A partial result holds the payload: narrow it to the entity, the
-                // type this call returns.
-                if let LinearError::GraphQL { partial, .. } = &mut err {
-                    *partial = partial
-                        .take()
-                        .and_then(|p| p.0.get(entity_field).cloned())
-                        .filter(|v| !v.is_null())
-                        .map(|v| Box::new(error::PartialData(v)));
-                }
-                err
-            })?;
-
-        // Check the success field, when the payload has one.
-        if check_success && payload.get("success").and_then(|v| v.as_bool()) != Some(true) {
-            return Err(LinearError::MutationFailed {
-                operation: data_path.to_string(),
-                payload,
-            });
-        }
-
-        // Extract and deserialize the entity.
-        let entity = payload
-            .get(entity_field)
-            .ok_or_else(|| {
-                LinearError::MissingData(format!(
-                    "No '{}' field in '{}' payload",
-                    entity_field, data_path
-                ))
-            })?
-            .clone();
-
-        serde_json::from_value(entity).map_err(|e| {
-            LinearError::MissingData(format!(
-                "Failed to deserialize '{}' from '{}': {}",
-                entity_field, data_path, e
-            ))
-        })
+    /// A batch of queries: several generated queries, aliased, in one HTTP
+    /// request, each with its typed result. See [`Batch`](crate::Batch).
+    pub fn query_batch(&self) -> crate::Batch<crate::batch::QueryKind> {
+        crate::Batch::new(self)
     }
 
-    /// Execute a mutation whose payload has no entity (deletes, uploads from a URL,
-    /// …) and deserialize the payload as `T` (its generated payload type). A present
-    /// `"success": false` is [`LinearError::MutationFailed`], checked before
-    /// deserializing, so a failed mutation never comes back as `Ok`.
-    pub(crate) async fn execute_payload<T: DeserializeOwned>(
-        &self,
-        name: &str,
-        query: &str,
-        variables: serde_json::Value,
-        data_path: &str,
-    ) -> Result<T, LinearError> {
-        let payload = self
-            .execute_at::<serde_json::Value>(
-                OperationKind::Mutation,
-                Some(name),
-                query,
-                variables,
-                &[data_path],
-            )
-            .await?;
-        if payload.get("success").and_then(|v| v.as_bool()) == Some(false) {
-            return Err(LinearError::MutationFailed {
-                operation: data_path.to_string(),
-                payload,
-            });
-        }
-        serde_json::from_value(payload).map_err(|e| {
-            LinearError::MissingData(format!("Failed to deserialize '{}': {}", data_path, e))
-        })
+    /// A batch of mutations, run in the order they were added, in one HTTP
+    /// request; never resent after a timeout or 5xx. See [`Batch`](crate::Batch).
+    pub fn mutation_batch(&self) -> crate::Batch<crate::batch::MutationKind> {
+        crate::Batch::new(self)
     }
 
     /// Access the underlying HTTP client.
@@ -1116,14 +1033,7 @@ mod tests {
             .with_api_base(&server.uri())
             .unwrap();
         let err = client
-            .execute_mutation::<serde_json::Value>(
-                "IssueCreate",
-                "mutation IssueCreate { issueCreate { success issue { id } } }",
-                serde_json::json!({}),
-                "issueCreate",
-                "issue",
-                true,
-            )
+            .issue_create::<crate::generated::types::Issue>(Default::default())
             .await
             .unwrap_err();
         match &err {
@@ -1501,14 +1411,7 @@ mod tests {
             .with_api_base(&server.uri())
             .unwrap();
         let err = client
-            .execute_mutation::<serde_json::Value>(
-                "IssueCreate",
-                "mutation IssueCreate { issueCreate { success issue { id title } } }",
-                serde_json::json!({}),
-                "issueCreate",
-                "issue",
-                true,
-            )
+            .issue_create::<LooseRow>(Default::default())
             .await
             .unwrap_err();
         let issue = err.partial_data::<LooseRow>().unwrap().unwrap();

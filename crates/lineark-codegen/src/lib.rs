@@ -10,6 +10,7 @@ pub mod emit_inputs;
 pub mod emit_mutations;
 pub mod emit_nested;
 pub mod emit_queries;
+pub mod emit_request;
 pub mod emit_scalars;
 pub mod emit_types;
 pub mod fetch_schema;
@@ -29,8 +30,9 @@ pub struct GeneratedMethod {
     /// The root field in the schema (`projectUpdate`), or `root.field` for a
     /// nested query (`issue.history`).
     pub gql_name: String,
-    /// The builder type the operation returns, when it has optional arguments
-    /// (`IssuesQueryBuilder`, `IssueDeleteMutationBuilder`).
+    /// The request type the method returns: a builder for an operation with
+    /// optional arguments (`IssuesQueryBuilder`, `IssueDeleteMutationBuilder`),
+    /// else a request struct (`IssueQuery`, `CommentDeleteMutation`).
     pub builder: Option<String>,
 }
 
@@ -110,6 +112,8 @@ pub fn emit_operations(
         #![allow(clippy::too_many_arguments)]
 
         use crate::client::Client;
+        // For the doc links of payload mutations (`LinearError::MutationFailed`).
+        #[allow(unused_imports)]
         use crate::error::LinearError;
         use crate::field_selection::GraphQLFields;
         #[allow(unused_imports)]
@@ -148,9 +152,7 @@ pub const HAND_WRITTEN_CLIENT_METHODS: &[&str] = &[
     "execute",
     "execute_at",
     "execute_connection",
-    "execute_mutation",
     "execute_once",
-    "execute_payload",
     "from_env",
     "from_oauth_token",
     "from_token",
@@ -159,8 +161,10 @@ pub const HAND_WRITTEN_CLIENT_METHODS: &[&str] = &[
     "http",
     "last_rate_limit",
     "max_download_size",
+    "mutation_batch",
     "op_name",
     "op_name_plain",
+    "query_batch",
     "recorded_waits",
     "recording_waits",
     "upload_file",

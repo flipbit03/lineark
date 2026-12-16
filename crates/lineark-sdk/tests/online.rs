@@ -2155,4 +2155,75 @@ mod online {
             assert_eq!(err.code(), Some("GRAPHQL_VALIDATION_FAILED"), "{err:?}");
         })
     }
+
+    // ── Batches ─────────────────────────────────────────────────────────────
+
+    /// One batch reads the viewer, a fresh issue and a page of teams (#222). The
+    /// one-request property is proven offline (`batch_sends_one_request_with_aliases`):
+    /// the rate-limit budget is shared with every client of the user, so its
+    /// numbers can't show it here.
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn batch_reads_viewer_and_issue() {
+        block_on(async {
+            use lineark_sdk::generated::inputs::IssueCreateInput;
+
+            #[derive(Debug, serde::Deserialize, lineark_sdk::GraphQLFields)]
+            #[graphql(full_type = User)]
+            struct BatchMe {
+                id: String,
+            }
+
+            #[derive(Debug, serde::Deserialize, lineark_sdk::GraphQLFields)]
+            #[graphql(full_type = Issue)]
+            struct BatchIssue {
+                id: String,
+                title: String,
+            }
+
+            #[derive(Debug, serde::Deserialize, lineark_sdk::GraphQLFields)]
+            #[graphql(full_type = Team)]
+            struct BatchTeam {
+                id: String,
+            }
+
+            let client = test_client();
+            let team = create_test_team(&client).await;
+            let title = format!("[test] batch {}", &uuid::Uuid::new_v4().to_string()[..8]);
+            let input = IssueCreateInput {
+                title: Some(title.clone()).into(),
+                team_id: team.id.clone(),
+                ..Default::default()
+            };
+            let issue = retry_create(|| {
+                let input = input.clone();
+                async { client.issue_create::<BatchIssue>(input).await }
+            })
+            .await;
+            let _issue_guard = IssueGuard {
+                token: test_token(),
+                id: issue.id.clone(),
+            };
+            let viewer = client.whoami::<BatchMe>().await.unwrap();
+
+            // A fresh issue may not be readable at once: retry the whole batch.
+            let (me, read, teams) = retry_search(
+                || async {
+                    let mut batch = client.query_batch();
+                    let me = batch.add(client.whoami::<BatchMe>());
+                    let read = batch.add(client.issue::<BatchIssue>(issue.id.clone()));
+                    let teams = batch.add(client.teams::<BatchTeam>().first(1));
+                    let mut out = batch.send().await?;
+                    Ok((out.take(me)?, out.take(read)?, out.take(teams)?))
+                },
+                |(_, read, _)| read.id == issue.id,
+            )
+            .await
+            .expect("the batch should read the new issue");
+            assert_eq!(me.id, viewer.id);
+            assert_eq!(read.id, issue.id);
+            assert!(read.title.starts_with("[test] batch "), "{read:?}");
+            assert_eq!(teams.nodes.len(), 1, "{teams:?}");
+            assert!(!teams.nodes[0].id.is_empty());
+        })
+    }
 }

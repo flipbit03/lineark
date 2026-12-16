@@ -132,6 +132,8 @@ Every root query and mutation of Linear's schema has a generated method, named a
 
 A query that returns a connection (`nodes` + `pageInfo`) returns `Connection<T>`; one that returns a list returns `Vec<T>`; any other returns `T` (`Option<T>` when nullable).
 
+Every generated method returns a request value: a small struct, or a builder for an operation with optional arguments. It implements `IntoFuture`, so `client.issue::<T>(id).await` and `builder.send().await` (or just `builder.await`) send it; it can also go into a [batch](#batching) instead. Where a `Future` is required (`tokio::join!`, `futures::join!`, a `Box<dyn Future>`), call `.into_future()` or `.send()`.
+
 Collection queries take `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)` and, on most, `.include_archived(bool)`.
 
 ### Reading every page
@@ -595,7 +597,7 @@ As with a generated union, `strict::from_value` can't see unknown keys inside a 
 
 ## Mutations
 
-Mutations follow the same rule as queries. A mutation whose arguments are all required is an `async fn`; one with optional arguments returns a builder: required arguments in the call, optional ones as setters, then `.send()`. Mutations whose payload has an entity are generic over its selection — use turbofish or let the type be inferred:
+Mutations follow the same rule as queries. A mutation whose arguments are all required takes them all and is awaited directly; one with optional arguments returns a builder: required arguments in the call, optional ones as setters, then `.send()` (or `.await`). Mutations whose payload has an entity are generic over its selection — use turbofish or let the type be inferred:
 
 ```rust
 use lineark_sdk::generated::inputs::IssueCreateInput;
@@ -626,7 +628,7 @@ println!("deleted {:?}", payload.entity_id);
 
 Scalar arguments use the same Rust types as everywhere else: a `DateTime` argument is a `chrono::DateTime<Utc>` (`issue_relation_create(input).override_created_at(at)`), `JSON` stays `serde_json::Value`.
 
-**Migrating from v6.** Mutations with optional arguments return a builder: `client.issue_delete::<T>(Some(true), id).await` becomes `client.issue_delete::<T>(id).permanently_delete(true).send().await` (`comment_update`, `comment_resolve`, `project_create`, `document_delete`, `file_upload`, `issue_label_create`, `issue_label_update`, `issue_relation_create`, `issue_archive`, `issue_delete`, `team_membership_delete`, `team_create`, `team_update`). Mutations without an entity return their typed payload instead of `serde_json::Value` (`comment_delete`, `issue_label_delete`, `issue_relation_delete`, `project_milestone_delete`, `team_delete`, `team_membership_delete`, `image_upload_from_url`); `file_upload` is generic over the `UploadFile` selection. `issue_relation_create`'s `override_created_at` is `chrono::DateTime<Utc>` instead of `serde_json::Value`. Date filter comparators take `DateTimeOrDuration` / `TimelessDateOrDuration` / `IsoDuration` instead of `serde_json::Value`: `gte: json!("-P7D").into()` becomes `gte: DateTimeOrDuration::from(IsoDuration::days(-7)).into()` (or `"-P7D".parse::<DateTimeOrDuration>()?.into()`); filters deserialized from JSON keep working.
+**Migrating from v6.** Generated methods return request values that implement `IntoFuture` instead of being `async fn`s: `client.issue::<T>(id).await` is unchanged, and where a `Future` is required (`tokio::join!`, `futures::join!`, `Box<dyn Future>`), call `.into_future()` or `.send()`. Mutations with optional arguments return a builder: `client.issue_delete::<T>(Some(true), id).await` becomes `client.issue_delete::<T>(id).permanently_delete(true).send().await` (`comment_update`, `comment_resolve`, `project_create`, `document_delete`, `file_upload`, `issue_label_create`, `issue_label_update`, `issue_relation_create`, `issue_archive`, `issue_delete`, `team_membership_delete`, `team_create`, `team_update`). Mutations without an entity return their typed payload instead of `serde_json::Value` (`comment_delete`, `issue_label_delete`, `issue_relation_delete`, `project_milestone_delete`, `team_delete`, `team_membership_delete`, `image_upload_from_url`); `file_upload` is generic over the `UploadFile` selection. `issue_relation_create`'s `override_created_at` is `chrono::DateTime<Utc>` instead of `serde_json::Value`. Date filter comparators take `DateTimeOrDuration` / `TimelessDateOrDuration` / `IsoDuration` instead of `serde_json::Value`: `gte: json!("-P7D").into()` becomes `gte: DateTimeOrDuration::from(IsoDuration::days(-7)).into()` (or `"-P7D".parse::<DateTimeOrDuration>()?.into()`); filters deserialized from JSON keep working.
 
 ### Inputs from untrusted JSON
 
@@ -673,6 +675,28 @@ client.project_update::<Project>(input, project_id).await?;
 ```
 
 Required fields (schema type ends with `!`) stay as plain `T` — no wrapper.
+
+## Batching
+
+Linear meters requests and query complexity as two separate hourly budgets ([rate limiting](https://linear.app/developers/rate-limiting)). A service that polls several unrelated things per cycle (the viewer, its inbox, a few issues) spends one request each and runs out of requests long before complexity. A batch sends several generated operations in one request, each with its usual type:
+
+```rust
+let mut batch = client.query_batch();
+let me = batch.add(client.whoami::<Me>());
+let inbox = batch.add(client.notifications::<MentionRow>().first(50));
+let issue = batch.add(client.issue::<IssueRow>("ENG-1".to_string()));
+let mut out = batch.send().await?;          // one HTTP request
+let me: Me = out.take(me)?;
+let inbox: Connection<MentionRow> = out.take(inbox)?;
+let issue: IssueRow = out.take(issue)?;
+```
+
+`add` takes the request value (don't `.await` it) and returns a typed handle; `take` returns that part's result, once. Part `i` is aliased `q{i}` and its root variables are renamed `$q{i}_<name>`; the same root field twice (two `issue` parts) is fine. The batch is named `Batch` (or by `with_operation_name`) and sent with the client it came from.
+
+- **Errors per part.** A GraphQL error whose `path` starts with a part's alias is that part's: its `take` returns it as `LinearError::GraphQL` (with the part's partial data, if any), and the other parts decode normally. An error without a path, an HTTP error, a rate limit or a refused credential fails `send()` as a whole. A mutation part checks `success` like the mutation sent alone.
+- **One complexity limit.** Linear's cap (10,000 points per request) applies to the whole document, the sum of its parts.
+- **No paging inside a batch.** A connection part is one page; `all()` and `pages()` need one request per page, so they aren't available on a part.
+- **Mutations.** `client.mutation_batch()` holds mutations only (adding a mutation to a query batch, or a query to a mutation batch, doesn't compile). Linear runs its parts in the order they were added, and a mutation batch is never resent after a timeout or 5xx, like a single mutation; a query batch is retried like a query.
 
 ## For apps
 
@@ -933,7 +957,7 @@ URLs must be `https`; plain `http` is accepted only for loopback hosts (`localho
 
 ## Low-level: `execute`
 
-`Client::execute` and `Client::execute_connection` send a GraphQL document you write, with the same transport, retries, rate-limit handling and errors as the generated methods. Prefer the generated method: every root operation has one. Use `execute` only for a document codegen doesn't build, such as several root fields or aliases in one request. You own the query text: nothing checks it against the schema, and it isn't part of lineark's stable API, so a schema change can break it without a compile error.
+`Client::execute` and `Client::execute_connection` send a GraphQL document you write, with the same transport, retries, rate-limit handling and errors as the generated methods. Prefer the generated method: every root operation has one, and several of them go in one request with a [batch](#batching). Use `execute` only for a document codegen doesn't build. You own the query text: nothing checks it against the schema, and it isn't part of lineark's stable API, so a schema change can break it without a compile error.
 
 ## Codegen
 
