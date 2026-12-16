@@ -5,6 +5,7 @@
 pub mod dep_graph;
 pub mod emit_args;
 pub mod emit_enums;
+pub mod emit_field_args;
 pub mod emit_inputs;
 pub mod emit_mutations;
 pub mod emit_queries;
@@ -497,5 +498,114 @@ mod tests {
                 "generated {file} has a mutation returning serde_json::Value"
             );
         }
+    }
+
+    // ── Nested arguments ─────────────────────────────────────────────────────
+
+    /// Every function body in `items` that sends a selection (`T::selection()`, or
+    /// a payload's `<X as GraphQLFields>::selection()`) also declares the
+    /// selection's nested arguments with `declare(`. Returns how many such bodies
+    /// it checked.
+    fn check_declares(file: &str, items: &[syn::Item]) -> usize {
+        fn check_block(file: &str, name: &str, block: &syn::Block) -> usize {
+            let body = quote::quote!(#block).to_string();
+            if !body.contains(":: selection ()") {
+                return 0;
+            }
+            assert!(
+                body.contains("declare ("),
+                "{file}: `{name}` sends a selection but doesn't declare its nested arguments"
+            );
+            1
+        }
+        let mut checked = 0;
+        for item in items {
+            match item {
+                syn::Item::Fn(f) => {
+                    checked += check_block(file, &f.sig.ident.to_string(), &f.block)
+                }
+                syn::Item::Impl(imp) => {
+                    for it in &imp.items {
+                        if let syn::ImplItem::Fn(f) = it {
+                            checked += check_block(file, &f.sig.ident.to_string(), &f.block);
+                        }
+                    }
+                }
+                syn::Item::Mod(m) => {
+                    if let Some((_, items)) = &m.content {
+                        checked += check_declares(file, items);
+                    }
+                }
+                _ => {}
+            }
+        }
+        checked
+    }
+
+    #[test]
+    fn every_operation_declares_nested_arguments() {
+        // The generated files on disk (the operations in operations.toml).
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../lineark-sdk/src/generated");
+        let mut checked = 0;
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
+            let code = std::fs::read_to_string(&path).unwrap();
+            let parsed = syn::parse_file(&code)
+                .unwrap_or_else(|e| panic!("{} doesn't parse: {e}", path.display()));
+            checked += check_declares(&path.display().to_string(), &parsed.items);
+        }
+        assert!(
+            checked > 50,
+            "only {checked} operation bodies send a selection; the check would pass vacuously"
+        );
+
+        // Every root operation of the schema, emitted in memory.
+        let schema_path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../schema/schema.graphql");
+        let schema = parser::parse(&std::fs::read_to_string(&schema_path).unwrap());
+        let object_map: HashMap<&str, &parser::ObjectDef> = schema
+            .objects
+            .iter()
+            .map(|o| (o.name.as_str(), o))
+            .collect();
+        let queries: HashSet<String> = schema
+            .query_fields
+            .iter()
+            .filter(|f| {
+                emit_queries::unsupported_reason(f, &object_map, &schema.type_kind_map).is_none()
+            })
+            .map(|f| f.name.clone())
+            .collect();
+        let mutations: HashSet<String> = schema
+            .mutation_fields
+            .iter()
+            .map(|f| f.name.clone())
+            .collect();
+        let renames: HashMap<String, String> = [
+            ("viewer", "whoami"),
+            ("projectUpdate", "project_update_by_id"),
+            ("initiativeUpdate", "initiative_update_by_id"),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+        let out = emit_operations(&schema, &queries, &renames, &mutations, &HashMap::new());
+        let mut checked = 0;
+        for (file, tokens) in [
+            ("queries.rs", &out.queries_tokens),
+            ("mutations.rs", &out.mutations_tokens),
+        ] {
+            let parsed = syn::parse_file(&tokens.to_string()).unwrap();
+            checked += check_declares(file, &parsed.items);
+        }
+        assert_eq!(
+            checked,
+            queries.len() + mutations.len(),
+            "every operation sends a selection from exactly one body"
+        );
     }
 }

@@ -46,11 +46,19 @@ impl<
         if let Some(ref v) = self.skip_edited_at {
             map.insert("skipEditedAt".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$skipEditedAt: Boolean, $input: CommentUpdateInput!, $id: String!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("CommentUpdate");
-        let query = format!("mutation {}", name)
-            + "($skipEditedAt: Boolean, $input: CommentUpdateInput!, $id: String!) { commentUpdate(skipEditedAt: $skipEditedAt, input: $input, id: $id) { success comment { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { commentUpdate(skipEditedAt: $skipEditedAt, input: $input, id: $id) { success comment { "
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "commentUpdate", "comment", true)
@@ -86,11 +94,19 @@ impl<
         if let Some(ref v) = self.resolving_comment_id {
             map.insert("resolvingCommentId".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$resolvingCommentId: String, $id: String!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("CommentResolve");
-        let query = format!("mutation {}", name)
-            + "($resolvingCommentId: String, $id: String!) { commentResolve(resolvingCommentId: $resolvingCommentId, id: $id) { success comment { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { commentResolve(resolvingCommentId: $resolvingCommentId, id: $id) { success comment { "
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "commentResolve", "comment", true)
@@ -142,11 +158,19 @@ impl<
         if let Some(ref v) = self.slack_channel_name {
             map.insert("slackChannelName".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$aiConversationId: String, $projectDraftId: String, $slackChannelName: String, $input: ProjectCreateInput!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("ProjectCreate");
-        let query = format!("mutation {}", name)
-            + "($aiConversationId: String, $projectDraftId: String, $slackChannelName: String, $input: ProjectCreateInput!) { projectCreate(aiConversationId: $aiConversationId, projectDraftId: $projectDraftId, slackChannelName: $slackChannelName, input: $input) { success project { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { projectCreate(aiConversationId: $aiConversationId, projectDraftId: $projectDraftId, slackChannelName: $slackChannelName, input: $input) { success project { "
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "projectCreate", "project", true)
@@ -182,11 +206,19 @@ impl<
         if let Some(ref v) = self.if_parent_document_id {
             map.insert("ifParentDocumentId".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$ifParentDocumentId: String, $id: String!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("DocumentDelete");
-        let query = format!("mutation {}", name)
-            + "($ifParentDocumentId: String, $id: String!) { documentDelete(ifParentDocumentId: $ifParentDocumentId, id: $id) { success entity { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { documentDelete(ifParentDocumentId: $ifParentDocumentId, id: $id) { success entity { "
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "documentDelete", "entity", true)
@@ -237,11 +269,19 @@ impl<
         if let Some(ref v) = self.make_public {
             map.insert("makePublic".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$metaData: JSON, $makePublic: Boolean, $size: Int!, $contentType: String!, $filename: String!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("FileUpload");
-        let query = format!("mutation {}", name)
-            + "($metaData: JSON, $makePublic: Boolean, $size: Int!, $contentType: String!, $filename: String!) { fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, contentType: $contentType, filename: $filename) { success uploadFile { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { fileUpload(metaData: $metaData, makePublic: $makePublic, size: $size, contentType: $contentType, filename: $filename) { success uploadFile { "
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "fileUpload", "uploadFile", true)
@@ -277,11 +317,19 @@ impl<
         if let Some(ref v) = self.replace_team_labels {
             map.insert("replaceTeamLabels".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$replaceTeamLabels: Boolean, $input: IssueLabelCreateInput!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("IssueLabelCreate");
-        let query = format!("mutation {}", name)
-            + "($replaceTeamLabels: Boolean, $input: IssueLabelCreateInput!) { issueLabelCreate(replaceTeamLabels: $replaceTeamLabels, input: $input) { success issueLabel { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueLabelCreate(replaceTeamLabels: $replaceTeamLabels, input: $input) { success issueLabel { "
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(
@@ -326,11 +374,19 @@ impl<
         if let Some(ref v) = self.replace_team_labels {
             map.insert("replaceTeamLabels".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$replaceTeamLabels: Boolean, $input: IssueLabelUpdateInput!, $id: String!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("IssueLabelUpdate");
-        let query = format!("mutation {}", name)
-            + "($replaceTeamLabels: Boolean, $input: IssueLabelUpdateInput!, $id: String!) { issueLabelUpdate(replaceTeamLabels: $replaceTeamLabels, input: $input, id: $id) { success issueLabel { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueLabelUpdate(replaceTeamLabels: $replaceTeamLabels, input: $input, id: $id) { success issueLabel { "
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(
@@ -373,11 +429,19 @@ impl<
         if let Some(ref v) = self.override_created_at {
             map.insert("overrideCreatedAt".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$overrideCreatedAt: DateTime, $input: IssueRelationCreateInput!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("IssueRelationCreate");
-        let query = format!("mutation {}", name)
-            + "($overrideCreatedAt: DateTime, $input: IssueRelationCreateInput!) { issueRelationCreate(overrideCreatedAt: $overrideCreatedAt, input: $input) { success issueRelation { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueRelationCreate(overrideCreatedAt: $overrideCreatedAt, input: $input) { success issueRelation { "
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(
@@ -420,12 +484,19 @@ impl<
         if let Some(ref v) = self.trash {
             map.insert("trash".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions =
+            crate::field_selection::variable_definitions("$trash: Boolean, $id: String!", &nested);
         let client = self.client;
         let name = client.op_name::<T>("IssueArchive");
-        let query = format!("mutation {}", name)
-            + "($trash: Boolean, $id: String!) { issueArchive(trash: $trash, id: $id) { success entity { "
-            + &T::selection() + " } } }";
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueArchive(trash: $trash, id: $id) { success entity { "
+            + &T::selection()
+            + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "issueArchive", "entity", true)
             .await
@@ -460,12 +531,21 @@ impl<
         if let Some(ref v) = self.permanently_delete {
             map.insert("permanentlyDelete".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$permanentlyDelete: Boolean, $id: String!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("IssueDelete");
-        let query = format!("mutation {}", name)
-            + "($permanentlyDelete: Boolean, $id: String!) { issueDelete(permanentlyDelete: $permanentlyDelete, id: $id) { success entity { "
-            + &T::selection() + " } } }";
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueDelete(permanentlyDelete: $permanentlyDelete, id: $id) { success entity { "
+            + &T::selection()
+            + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "issueDelete", "entity", true)
             .await
@@ -494,11 +574,19 @@ impl<'a> TeamMembershipDeleteMutationBuilder<'a> {
         if let Some(ref v) = self.also_leave_parent_teams {
             map.insert("alsoLeaveParentTeams".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$alsoLeaveParentTeams: Boolean, $id: String!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name_plain("TeamMembershipDelete");
-        let query = format!("mutation {}", name)
-            + "($alsoLeaveParentTeams: Boolean, $id: String!) { teamMembershipDelete(alsoLeaveParentTeams: $alsoLeaveParentTeams, id: $id) { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { teamMembershipDelete(alsoLeaveParentTeams: $alsoLeaveParentTeams, id: $id) { "
             + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
             + " } }";
         client
@@ -540,11 +628,19 @@ impl<
         if let Some(ref v) = self.copy_settings_from_team_id {
             map.insert("copySettingsFromTeamId".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$copySettingsFromTeamId: String, $input: TeamCreateInput!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("TeamCreate");
-        let query = format!("mutation {}", name)
-            + "($copySettingsFromTeamId: String, $input: TeamCreateInput!) { teamCreate(copySettingsFromTeamId: $copySettingsFromTeamId, input: $input) { success team { "
+        let query = format!("mutation {}{}", name, definitions)
+            + " { teamCreate(copySettingsFromTeamId: $copySettingsFromTeamId, input: $input) { success team { "
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "teamCreate", "team", true)
@@ -582,12 +678,21 @@ impl<
         if let Some(ref v) = self.mapping {
             map.insert("mapping".to_string(), serde_json::json!(v));
         }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
         let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$mapping: InheritanceEntityMapping, $input: TeamUpdateInput!, $id: String!",
+            &nested,
+        );
         let client = self.client;
         let name = client.op_name::<T>("TeamUpdate");
-        let query = format!("mutation {}", name)
-            + "($mapping: InheritanceEntityMapping, $input: TeamUpdateInput!, $id: String!) { teamUpdate(mapping: $mapping, input: $input, id: $id) { success team { "
-            + &T::selection() + " } } }";
+        let query = format!("mutation {}{}", name, definitions)
+            + " { teamUpdate(mapping: $mapping, input: $input, id: $id) { success team { "
+            + &T::selection()
+            + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "teamUpdate", "team", true)
             .await
@@ -603,10 +708,18 @@ pub async fn comment_create<
     client: &Client,
     input: CommentCreateInput,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "input" : input });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: CommentCreateInput!", &nested);
     let name = client.op_name::<T>("CommentCreate");
-    let query = format!("mutation {}", name)
-        + "($input: CommentCreateInput!) { commentCreate(input: $input) { success comment { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { commentCreate(input: $input) { success comment { "
         + &T::selection()
         + " } } }";
     client
@@ -636,10 +749,17 @@ pub async fn comment_delete(
     client: &Client,
     id: String,
 ) -> Result<super::types::DeletePayload, LinearError> {
-    let variables = serde_json::json!({ "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
     let name = client.op_name_plain("CommentDelete");
-    let query = format!("mutation {}", name)
-        + "($id: String!) { commentDelete(id: $id) { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { commentDelete(id: $id) { "
         + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
         + " } }";
     client
@@ -670,10 +790,17 @@ pub async fn comment_unresolve<
     client: &Client,
     id: String,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
     let name = client.op_name::<T>("CommentUnresolve");
-    let query = format!("mutation {}", name)
-        + "($id: String!) { commentUnresolve(id: $id) { success comment { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { commentUnresolve(id: $id) { success comment { "
         + &T::selection()
         + " } } }";
     client
@@ -714,11 +841,23 @@ pub async fn project_update<
     input: ProjectUpdateInput,
     id: String,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "input" : input, "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ProjectUpdateInput!, $id: String!",
+        &nested,
+    );
     let name = client.op_name::<T>("ProjectUpdate");
-    let query = format!("mutation {}", name)
-        + "($input: ProjectUpdateInput!, $id: String!) { projectUpdate(input: $input, id: $id) { success project { "
-        + &T::selection() + " } } }";
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectUpdate(input: $input, id: $id) { success project { "
+        + &T::selection()
+        + " } } }";
     client
         .execute_mutation::<T>(&name, &query, variables, "projectUpdate", "project", true)
         .await
@@ -733,10 +872,17 @@ pub async fn project_delete<
     client: &Client,
     id: String,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
     let name = client.op_name::<T>("ProjectDelete");
-    let query = format!("mutation {}", name)
-        + "($id: String!) { projectDelete(id: $id) { success entity { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectDelete(id: $id) { success entity { "
         + &T::selection()
         + " } } }";
     client
@@ -753,10 +899,17 @@ pub async fn project_unarchive<
     client: &Client,
     id: String,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
     let name = client.op_name::<T>("ProjectUnarchive");
-    let query = format!("mutation {}", name)
-        + "($id: String!) { projectUnarchive(id: $id) { success entity { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectUnarchive(id: $id) { success entity { "
         + &T::selection()
         + " } } }";
     client
@@ -773,10 +926,18 @@ pub async fn document_create<
     client: &Client,
     input: DocumentCreateInput,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "input" : input });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: DocumentCreateInput!", &nested);
     let name = client.op_name::<T>("DocumentCreate");
-    let query = format!("mutation {}", name)
-        + "($input: DocumentCreateInput!) { documentCreate(input: $input) { success document { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { documentCreate(input: $input) { success document { "
         + &T::selection()
         + " } } }";
     client
@@ -794,11 +955,23 @@ pub async fn document_update<
     input: DocumentUpdateInput,
     id: String,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "input" : input, "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: DocumentUpdateInput!, $id: String!",
+        &nested,
+    );
     let name = client.op_name::<T>("DocumentUpdate");
-    let query = format!("mutation {}", name)
-        + "($input: DocumentUpdateInput!, $id: String!) { documentUpdate(input: $input, id: $id) { success document { "
-        + &T::selection() + " } } }";
+    let query = format!("mutation {}{}", name, definitions)
+        + " { documentUpdate(input: $input, id: $id) { success document { "
+        + &T::selection()
+        + " } } }";
     client
         .execute_mutation::<T>(&name, &query, variables, "documentUpdate", "document", true)
         .await
@@ -843,10 +1016,17 @@ pub async fn image_upload_from_url(
     client: &Client,
     url: String,
 ) -> Result<super::types::ImageUploadFromUrlPayload, LinearError> {
-    let variables = serde_json::json!({ "url" : url });
+    let mut map = serde_json::Map::new();
+    map.insert("url".to_string(), serde_json::json!(url));
+    let nested = crate::field_selection::declare(
+        <super::types::ImageUploadFromUrlPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$url: String!", &nested);
     let name = client.op_name_plain("ImageUploadFromUrl");
-    let query = format!("mutation {}", name)
-        + "($url: String!) { imageUploadFromUrl(url: $url) { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { imageUploadFromUrl(url: $url) { "
         + &<super::types::ImageUploadFromUrlPayload as crate::field_selection::GraphQLFields>::selection()
         + " } }";
     client
@@ -895,10 +1075,17 @@ pub async fn issue_label_delete(
     client: &Client,
     id: String,
 ) -> Result<super::types::DeletePayload, LinearError> {
-    let variables = serde_json::json!({ "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
     let name = client.op_name_plain("IssueLabelDelete");
-    let query = format!("mutation {}", name)
-        + "($id: String!) { issueLabelDelete(id: $id) { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueLabelDelete(id: $id) { "
         + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
         + " } }";
     client
@@ -931,10 +1118,17 @@ pub async fn issue_relation_delete(
     client: &Client,
     id: String,
 ) -> Result<super::types::DeletePayload, LinearError> {
-    let variables = serde_json::json!({ "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
     let name = client.op_name_plain("IssueRelationDelete");
-    let query = format!("mutation {}", name)
-        + "($id: String!) { issueRelationDelete(id: $id) { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueRelationDelete(id: $id) { "
         + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
         + " } }";
     client
@@ -956,10 +1150,18 @@ pub async fn issue_create<
     client: &Client,
     input: IssueCreateInput,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "input" : input });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: IssueCreateInput!", &nested);
     let name = client.op_name::<T>("IssueCreate");
-    let query = format!("mutation {}", name)
-        + "($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueCreate(input: $input) { success issue { "
         + &T::selection()
         + " } } }";
     client
@@ -977,11 +1179,23 @@ pub async fn issue_update<
     input: IssueUpdateInput,
     id: String,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "input" : input, "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: IssueUpdateInput!, $id: String!",
+        &nested,
+    );
     let name = client.op_name::<T>("IssueUpdate");
-    let query = format!("mutation {}", name)
-        + "($input: IssueUpdateInput!, $id: String!) { issueUpdate(input: $input, id: $id) { success issue { "
-        + &T::selection() + " } } }";
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueUpdate(input: $input, id: $id) { success issue { "
+        + &T::selection()
+        + " } } }";
     client
         .execute_mutation::<T>(&name, &query, variables, "issueUpdate", "issue", true)
         .await
@@ -997,11 +1211,23 @@ pub async fn issue_batch_update<
     input: IssueUpdateInput,
     ids: Vec<String>,
 ) -> Result<Vec<T>, LinearError> {
-    let variables = serde_json::json!({ "input" : input, "ids" : ids });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("ids".to_string(), serde_json::json!(ids));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: IssueUpdateInput!, $ids: [UUID!]!",
+        &nested,
+    );
     let name = client.op_name::<T>("IssueBatchUpdate");
-    let query = format!("mutation {}", name)
-        + "($input: IssueUpdateInput!, $ids: [UUID!]!) { issueBatchUpdate(input: $input, ids: $ids) { success issues { "
-        + &T::selection() + " } } }";
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueBatchUpdate(input: $input, ids: $ids) { success issues { "
+        + &T::selection()
+        + " } } }";
     client
         .execute_mutation::<Vec<T>>(&name, &query, variables, "issueBatchUpdate", "issues", true)
         .await
@@ -1030,10 +1256,17 @@ pub async fn issue_unarchive<
     client: &Client,
     id: String,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
     let name = client.op_name::<T>("IssueUnarchive");
-    let query = format!("mutation {}", name)
-        + "($id: String!) { issueUnarchive(id: $id) { success entity { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueUnarchive(id: $id) { success entity { "
         + &T::selection()
         + " } } }";
     client
@@ -1064,11 +1297,22 @@ pub async fn project_milestone_create<
     client: &Client,
     input: ProjectMilestoneCreateInput,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "input" : input });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ProjectMilestoneCreateInput!",
+        &nested,
+    );
     let name = client.op_name::<T>("ProjectMilestoneCreate");
-    let query = format!("mutation {}", name)
-        + "($input: ProjectMilestoneCreateInput!) { projectMilestoneCreate(input: $input) { success projectMilestone { "
-        + &T::selection() + " } } }";
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectMilestoneCreate(input: $input) { success projectMilestone { "
+        + &T::selection()
+        + " } } }";
     client
         .execute_mutation::<T>(
             &name,
@@ -1091,11 +1335,23 @@ pub async fn project_milestone_update<
     input: ProjectMilestoneUpdateInput,
     id: String,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "input" : input, "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ProjectMilestoneUpdateInput!, $id: String!",
+        &nested,
+    );
     let name = client.op_name::<T>("ProjectMilestoneUpdate");
-    let query = format!("mutation {}", name)
-        + "($input: ProjectMilestoneUpdateInput!, $id: String!) { projectMilestoneUpdate(input: $input, id: $id) { success projectMilestone { "
-        + &T::selection() + " } } }";
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectMilestoneUpdate(input: $input, id: $id) { success projectMilestone { "
+        + &T::selection()
+        + " } } }";
     client
         .execute_mutation::<T>(
             &name,
@@ -1114,10 +1370,17 @@ pub async fn project_milestone_delete(
     client: &Client,
     id: String,
 ) -> Result<super::types::DeletePayload, LinearError> {
-    let variables = serde_json::json!({ "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
     let name = client.op_name_plain("ProjectMilestoneDelete");
-    let query = format!("mutation {}", name)
-        + "($id: String!) { projectMilestoneDelete(id: $id) { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectMilestoneDelete(id: $id) { "
         + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
         + " } }";
     client
@@ -1139,11 +1402,20 @@ pub async fn team_membership_create<
     client: &Client,
     input: TeamMembershipCreateInput,
 ) -> Result<T, LinearError> {
-    let variables = serde_json::json!({ "input" : input });
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: TeamMembershipCreateInput!", &nested);
     let name = client.op_name::<T>("TeamMembershipCreate");
-    let query = format!("mutation {}", name)
-        + "($input: TeamMembershipCreateInput!) { teamMembershipCreate(input: $input) { success teamMembership { "
-        + &T::selection() + " } } }";
+    let query = format!("mutation {}{}", name, definitions)
+        + " { teamMembershipCreate(input: $input) { success teamMembership { "
+        + &T::selection()
+        + " } } }";
     client
         .execute_mutation::<T>(
             &name,
@@ -1205,10 +1477,17 @@ pub async fn team_delete(
     client: &Client,
     id: String,
 ) -> Result<super::types::DeletePayload, LinearError> {
-    let variables = serde_json::json!({ "id" : id });
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
     let name = client.op_name_plain("TeamDelete");
-    let query = format!("mutation {}", name)
-        + "($id: String!) { teamDelete(id: $id) { "
+    let query = format!("mutation {}{}", name, definitions)
+        + " { teamDelete(id: $id) { "
         + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
         + " } }";
     client

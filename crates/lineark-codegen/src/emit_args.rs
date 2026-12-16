@@ -109,13 +109,19 @@ pub fn needs_builder(args: &[ArgInfo]) -> bool {
 pub struct DirectParts {
     /// `name: Type` parameters, in schema order.
     pub params: Vec<TokenStream>,
-    /// `"gqlName": name` entries for `serde_json::json!({ … })`.
-    pub variables_json: Vec<TokenStream>,
+    /// `let mut map = serde_json::Map::new();` and one insert per argument; finish
+    /// with [`declare_nested`].
+    pub build_variables: TokenStream,
     /// The parameter names, to forward the call.
     pub call_args: Vec<TokenStream>,
 }
 
 pub fn direct_parts(args: &[ArgInfo]) -> DirectParts {
+    let inserts = args.iter().map(|a| {
+        let gql_name = &a.gql_name;
+        let name = &a.param_name;
+        quote! { map.insert(#gql_name.to_string(), serde_json::json!(#name)); }
+    });
     DirectParts {
         params: args
             .iter()
@@ -125,14 +131,10 @@ pub fn direct_parts(args: &[ArgInfo]) -> DirectParts {
                 quote! { #name: #ty }
             })
             .collect(),
-        variables_json: args
-            .iter()
-            .map(|a| {
-                let gql_name = &a.gql_name;
-                let name = &a.param_name;
-                quote! { #gql_name: #name }
-            })
-            .collect(),
+        build_variables: quote! {
+            let mut map = serde_json::Map::new();
+            #(#inserts)*
+        },
         call_args: args
             .iter()
             .map(|a| {
@@ -143,6 +145,27 @@ pub fn direct_parts(args: &[ArgInfo]) -> DirectParts {
     }
 }
 
+/// After the root arguments are in `map`: add the variables of nested-field
+/// arguments in `selection_type`'s selection (`T::arguments()`), keep their
+/// declarations as `nested`, and bind `variables`. Every operation that sends a
+/// selection does this, so its header declares every variable the selection uses.
+pub fn declare_nested(selection_type: TokenStream) -> TokenStream {
+    quote! {
+        let nested = crate::field_selection::declare(
+            <#selection_type as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+    }
+}
+
+/// `let definitions = …;`: the operation's variable definitions at runtime, from
+/// the root ones (`root`, a static `$a: T, …`) and the `nested` ones from
+/// [`declare_nested`]; `""` when there are none.
+pub fn variable_definitions(root: &str) -> TokenStream {
+    quote! { let definitions = crate::field_selection::variable_definitions(#root, &nested); }
+}
+
 /// The pieces of a builder: struct fields, setters, the variables map, and the
 /// factory's parameters and field initializers. The emitters add the `client`
 /// field (and a `PhantomData<T>` marker when generic).
@@ -151,8 +174,9 @@ pub struct BuilderParts {
     pub struct_fields: Vec<TokenStream>,
     /// One setter per optional argument (`impl Into<String>` for strings).
     pub setters: Vec<TokenStream>,
-    /// `let variables = …;` from `self`: required arguments always, optional ones
-    /// only when set (an unset optional argument is absent, not `null`).
+    /// `let mut map = …;` from `self`: required arguments always, optional ones
+    /// only when set (an unset optional argument is absent, not `null`). Finish
+    /// with [`declare_nested`].
     pub build_variables: TokenStream,
     /// The factory's parameters: the required arguments.
     pub constructor_params: Vec<TokenStream>,
@@ -219,7 +243,6 @@ pub fn builder_parts(args: &[ArgInfo]) -> BuilderParts {
         let mut map = serde_json::Map::new();
         #(#required_inserts)*
         #(#optional_inserts)*
-        let variables = serde_json::Value::Object(map);
     };
 
     let constructor_params = required

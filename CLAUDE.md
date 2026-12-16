@@ -37,6 +37,8 @@ make test                                # offline tests (unit + integration + C
 make test-online                         # FULL online suite (live API, serial, needs token) — use sparingly
 ```
 
+`cargo test -p lineark-sdk --test offline compile_fail` runs the derive's compile-fail cases (`crates/lineark-sdk/tests/compile_fail/*.rs`, with trybuild; linux x86_64 gnu only, part of `make test`). After a rustc update rewords an error, refresh their `.stderr` snapshots with `TRYBUILD=overwrite cargo test -p lineark-sdk --test offline compile_fail` and review the diff.
+
 `make check && make test` is the canonical local pre-push check. Online tests are opt-in; see "When to run online tests" below before running any.
 
 ### When to run online tests
@@ -194,3 +196,4 @@ Issue tracking for lineark development happens in GitHub Issues, not in Linear. 
 | Derive macro | `lineark-derive` (workspace crate) |
 | Schema parsing | `apollo-parser` (in codegen only) |
 | Code formatting | `prettyplease` (in codegen only) |
+| Compile-fail tests of the derive | `trybuild` (SDK dev-dependency) |

@@ -821,6 +821,60 @@ async fn issues_read_json_shape_is_unchanged() {
     assert_eq!(stdout, ISSUES_READ_JSON);
 }
 
+/// `issues read` asks for 250 entries per list and says on stderr which lists have
+/// more; stdout stays the plain JSON.
+#[tokio::test]
+async fn issues_read_notes_cut_lists_on_stderr() {
+    let server = mock_linear().await;
+    let more = json!({ "hasNextPage": true, "endCursor": "c-250" });
+    let issue = json!({
+        "id": ISSUE_ID,
+        "identifier": "ENG-7",
+        "comments": { "nodes": [{ "id": "c-1", "body": "first" }], "pageInfo": more },
+        "children": { "nodes": [], "pageInfo": one_page() },
+        "attachments": { "nodes": [], "pageInfo": more }
+    });
+    answer(&server, "issue", graphql_ok("issue", issue)).await;
+    let output = lineark_at(&server)
+        .args(["issues", "read", ISSUE_ID])
+        .output()
+        .unwrap();
+    let json = stdout_json(&output);
+    assert_eq!(json["comments"][0]["body"], "first");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(
+        stderr,
+        "Note: showing the first 250 comments of ENG-7.\n\
+         Note: showing the first 250 attachments of ENG-7.\n"
+    );
+
+    // Every list but the labels' gets `first: 250`, declared as a variable.
+    let requests = server.received_requests().await.unwrap();
+    let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    let query = body["query"].as_str().unwrap();
+    for list in [
+        "attachments",
+        "labels",
+        "relations",
+        "inverseRelations",
+        "children",
+        "comments",
+    ] {
+        let var = body["variables"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .find(|(k, _)| k.starts_with(&format!("{list}_")) && k.ends_with("_first"))
+            .unwrap_or_else(|| panic!("no variable for {list}: {body}"));
+        assert_eq!(var.1, 250, "{list}");
+        assert!(query.contains(&format!("${}: Int", var.0)), "{query}");
+        assert!(
+            query.contains(&format!("{list}(first: ${})", var.0)),
+            "{query}"
+        );
+    }
+}
+
 const ISSUES_READ_JSON: &str = r##"{
   "id": "0b9e7c37-7b8a-4f5e-9d61-3f1c2a6e8b40",
   "identifier": "ENG-7",

@@ -16,7 +16,8 @@ pub fn emit(objects: &[ObjectDef], type_kind_map: &HashMap<String, TypeKind>) ->
         .map(|o| {
             let struct_tokens = emit_struct(o, type_kind_map, &reach);
             let trait_tokens = emit_graphql_fields_impl(o, type_kind_map);
-            quote! { #struct_tokens #trait_tokens }
+            let args_constructors = crate::emit_field_args::constructors(o);
+            quote! { #struct_tokens #trait_tokens #args_constructors }
         })
         .collect();
     let connection_links = emit_connection_of_impls(objects, type_kind_map);

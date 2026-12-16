@@ -8,6 +8,12 @@
 //! The `FullType` associated type provides compile-time validation:
 //! - Generated types implement `GraphQLFields` with `FullType = Self`
 //! - Custom types use `#[graphql(full_type = X)]` to validate fields at compile time
+//!
+//! Arguments on nested fields (`#[graphql(nested, args(first = 250))]`) are sent
+//! as GraphQL variables: [`GraphQLFields::arguments`] lists them, and every
+//! operation that sends a selection declares them in its header with [`declare`].
+
+use serde_json::{Map, Value};
 
 /// Trait implemented by types that know their GraphQL field selection.
 ///
@@ -43,6 +49,103 @@ pub trait GraphQLFields {
     /// For types with nested objects, include sub-selections:
     /// `"id title team { id name }"`.
     fn selection() -> String;
+
+    /// The variables used by arguments on nested fields of this selection
+    /// (`labels(first: $labels_69eec81a_first)`), with their values. Default:
+    /// none.
+    ///
+    /// Every operation that sends [`selection`](Self::selection) declares these in
+    /// its header (see [`declare`]). A hand-written impl whose `selection()` embeds
+    /// another type's selection must forward that type's `arguments()` too, or the
+    /// request uses undeclared variables and Linear refuses it.
+    fn arguments() -> Vec<Argument> {
+        Vec::new()
+    }
+}
+
+/// A GraphQL variable used by an argument on a nested field: its name (without
+/// `$`), its declared GraphQL type (`Int`, `[IssueSortInput!]`, `String!`) and its
+/// value.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Argument {
+    pub name: String,
+    pub gql_type: &'static str,
+    pub value: Value,
+}
+
+/// The arguments of one field of a schema type, as codegen emits them in
+/// [`generated::args`](crate::generated::args) (`IssueLabelsArgs` for
+/// `Issue.labels`): one `Option` per argument, set ones sent.
+pub trait FieldArguments {
+    /// (GraphQL name, declared GraphQL type, value) of each argument that is set,
+    /// in schema order.
+    fn set_arguments(&self) -> Vec<(&'static str, &'static str, Value)>;
+}
+
+/// The variables of `args`, named `<prefix>_<argument>`. Used by
+/// `#[derive(GraphQLFields)]`'s `arguments()`.
+pub fn variables<A: FieldArguments>(prefix: &str, args: &A) -> Vec<Argument> {
+    args.set_arguments()
+        .into_iter()
+        .map(|(name, gql_type, value)| Argument {
+            name: format!("{prefix}_{name}"),
+            gql_type,
+            value,
+        })
+        .collect()
+}
+
+/// The call of a field with `args`: `(first: $<prefix>_first, orderBy:
+/// $<prefix>_orderBy)` for the set arguments, or `""` when none is set. Used by
+/// `#[derive(GraphQLFields)]`'s `selection()`.
+pub fn call_args<A: FieldArguments>(prefix: &str, args: &A) -> String {
+    let set = args.set_arguments();
+    if set.is_empty() {
+        return String::new();
+    }
+    let parts: Vec<String> = set
+        .iter()
+        .map(|(name, _, _)| format!("{name}: ${prefix}_{name}"))
+        .collect();
+    format!("({})", parts.join(", "))
+}
+
+/// Add the nested arguments `args` to an operation's `variables` and return their
+/// `$name: Type` declarations for its header. The first of several arguments with
+/// one name wins (the same lean type used twice in a tree gives the same names and
+/// values), and a variable already in `variables` is neither overwritten nor
+/// declared again.
+///
+/// Generated operations call this with `T::arguments()`; call it yourself when you
+/// send a lean type's selection through [`Client::execute`](crate::Client::execute)
+/// in your own document.
+pub fn declare(args: Vec<Argument>, variables: &mut Map<String, Value>) -> Vec<String> {
+    let mut declarations = Vec::new();
+    for arg in args {
+        if variables.contains_key(&arg.name) {
+            continue;
+        }
+        declarations.push(format!("${}: {}", arg.name, arg.gql_type));
+        variables.insert(arg.name, arg.value);
+    }
+    declarations
+}
+
+/// An operation's variable definitions: `root` (the root arguments' `$a: T, …`,
+/// possibly empty) and the `nested` declarations from [`declare`], in parentheses,
+/// or `""` when there are none (GraphQL has no empty `()`).
+#[doc(hidden)]
+pub fn variable_definitions(root: &str, nested: &[String]) -> String {
+    let mut all: Vec<&str> = Vec::with_capacity(nested.len() + 1);
+    if !root.is_empty() {
+        all.push(root);
+    }
+    all.extend(nested.iter().map(String::as_str));
+    if all.is_empty() {
+        String::new()
+    } else {
+        format!("({})", all.join(", "))
+    }
 }
 
 /// Links a generated node type to the schema's connection type for it:
@@ -66,6 +169,9 @@ impl<T: GraphQLFields> GraphQLFields for Option<T> {
     fn selection() -> String {
         T::selection()
     }
+    fn arguments() -> Vec<Argument> {
+        T::arguments()
+    }
 }
 
 // Batch mutations: Vec<T> delegates to T's selection.
@@ -75,6 +181,9 @@ impl<T: GraphQLFields> GraphQLFields for Vec<T> {
     type FullType = T::FullType;
     fn selection() -> String {
         T::selection()
+    }
+    fn arguments() -> Vec<Argument> {
+        T::arguments()
     }
 }
 
@@ -186,5 +295,108 @@ mod tests {
 
         // Selection works through Option
         assert_eq!(<Option<MyIssue> as GraphQLFields>::selection(), "id");
+    }
+
+    struct FakeArgs {
+        first: Option<i64>,
+        order_by: Option<&'static str>,
+    }
+    impl FieldArguments for FakeArgs {
+        fn set_arguments(&self) -> Vec<(&'static str, &'static str, Value)> {
+            let mut out = Vec::new();
+            if let Some(v) = self.first {
+                out.push(("first", "Int", Value::from(v)));
+            }
+            if let Some(v) = self.order_by {
+                out.push(("orderBy", "PaginationOrderBy", Value::from(v)));
+            }
+            out
+        }
+    }
+
+    #[test]
+    fn call_args_lists_set_arguments_only() {
+        let both = FakeArgs {
+            first: Some(3),
+            order_by: Some("createdAt"),
+        };
+        assert_eq!(
+            call_args("labels_1", &both),
+            "(first: $labels_1_first, orderBy: $labels_1_orderBy)"
+        );
+        let none = FakeArgs {
+            first: None,
+            order_by: None,
+        };
+        assert_eq!(call_args("labels_1", &none), "");
+    }
+
+    #[test]
+    fn variables_are_prefixed() {
+        let args = FakeArgs {
+            first: Some(3),
+            order_by: None,
+        };
+        assert_eq!(
+            variables("labels_1", &args),
+            vec![Argument {
+                name: "labels_1_first".into(),
+                gql_type: "Int",
+                value: Value::from(3),
+            }]
+        );
+    }
+
+    #[test]
+    fn declare_first_wins_and_never_overwrites() {
+        let arg = |name: &str, value: i64| Argument {
+            name: name.into(),
+            gql_type: "Int",
+            value: Value::from(value),
+        };
+        let mut vars = Map::new();
+        vars.insert("id".into(), Value::from("ENG-1"));
+        let decls = declare(
+            vec![arg("a_1_first", 1), arg("a_1_first", 2), arg("id", 9)],
+            &mut vars,
+        );
+        assert_eq!(decls, ["$a_1_first: Int"]);
+        assert_eq!(vars["a_1_first"], 1);
+        assert_eq!(vars["id"], "ENG-1");
+    }
+
+    #[test]
+    fn variable_definitions_join_root_and_nested() {
+        assert_eq!(variable_definitions("", &[]), "");
+        assert_eq!(variable_definitions("$id: String!", &[]), "($id: String!)");
+        assert_eq!(
+            variable_definitions("", &["$a_1_first: Int".into()]),
+            "($a_1_first: Int)"
+        );
+        assert_eq!(
+            variable_definitions("$id: String!", &["$a_1_first: Int".into()]),
+            "($id: String!, $a_1_first: Int)"
+        );
+    }
+
+    #[test]
+    fn wrappers_forward_arguments() {
+        struct WithArgs;
+        impl GraphQLFields for WithArgs {
+            type FullType = FakeFullType;
+            fn selection() -> String {
+                "labels(first: $l_1_first) { name }".into()
+            }
+            fn arguments() -> Vec<Argument> {
+                vec![Argument {
+                    name: "l_1_first".into(),
+                    gql_type: "Int",
+                    value: Value::from(3),
+                }]
+            }
+        }
+        assert_eq!(<Option<WithArgs>>::arguments(), WithArgs::arguments());
+        assert_eq!(<Vec<WithArgs>>::arguments(), WithArgs::arguments());
+        assert!(FakeIssue::arguments().is_empty());
     }
 }

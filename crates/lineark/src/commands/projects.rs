@@ -36,6 +36,9 @@ pub enum ProjectsAction {
     },
     /// Show full details for a single project, including lead, members, status, dates, teams, and description
     ///
+    /// Lists (members, teams) show the first 250 entries; a note on stderr says when
+    /// there are more.
+    ///
     /// Examples:
     ///   lineark projects read "Mobile App UX"
     ///   lineark projects read PROJECT-UUID
@@ -223,10 +226,26 @@ struct ProjectDetail {
     status: Option<StatusRef>,
     #[graphql(nested)]
     lead: Option<LeadRef>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     members: Option<Nodes<MemberRef>>,
-    #[graphql(nested)]
+    #[graphql(nested, args(first = 250))]
     teams: Option<Nodes<TeamRef>>,
+}
+
+/// Stderr notes for the lists of `project` that have more entries than were read.
+fn truncation_notes(project: &ProjectDetail) -> Vec<String> {
+    let entity = project
+        .name
+        .as_deref()
+        .or(project.id.as_deref())
+        .unwrap_or("the project");
+    output::truncation_notes(
+        entity,
+        &[
+            ("members", output::is_cut(&project.members)),
+            ("teams", output::is_cut(&project.teams)),
+        ],
+    )
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
@@ -337,6 +356,9 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
                 .await
                 .map_err(anyhow::Error::from)?;
             output::print_one(&project, format);
+            for note in truncation_notes(&project) {
+                eprintln!("{note}");
+            }
         }
         ProjectsAction::Create {
             name,
@@ -572,5 +594,30 @@ fn print_lifecycle_result(project: Option<ProjectLifecycleRef>, id: String, form
     match project {
         Some(p) => output::print_one(&p, format),
         None => output::print_one(&serde_json::json!({ "id": id }), format),
+    }
+}
+
+#[cfg(test)]
+mod truncation_tests {
+    use super::*;
+
+    #[test]
+    fn truncation_notes_name_cut_project_lists() {
+        let project: ProjectDetail = serde_json::from_value(serde_json::json!({
+            "name": "Mobile App",
+            "members": { "nodes": [], "pageInfo": { "hasNextPage": false } },
+            "teams": { "nodes": [], "pageInfo": { "hasNextPage": true } }
+        }))
+        .unwrap();
+        assert_eq!(
+            truncation_notes(&project),
+            ["Note: showing the first 250 teams of Mobile App."]
+        );
+        let project: ProjectDetail = serde_json::from_value(serde_json::json!({
+            "name": "Mobile App",
+            "members": { "nodes": [] }
+        }))
+        .unwrap();
+        assert!(truncation_notes(&project).is_empty());
     }
 }

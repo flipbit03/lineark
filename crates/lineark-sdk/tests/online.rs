@@ -1342,6 +1342,81 @@ mod online {
         })
     }
 
+    // ── Arguments on nested fields (#213) ─────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn nested_field_arguments_limit_results() {
+        block_on(async {
+            use lineark_sdk::generated::inputs::{CommentCreateInput, IssueCreateInput};
+            use lineark_sdk::{Connection, GraphQLFields};
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Comment)]
+            #[allow(dead_code)]
+            struct CommentRow {
+                id: Option<String>,
+            }
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Issue)]
+            #[allow(dead_code)]
+            struct IssueWithComments {
+                id: Option<String>,
+                #[graphql(nested, args(first = 1))]
+                comments: Connection<CommentRow>,
+            }
+
+            let client = test_client();
+            let team = create_test_team(&client).await;
+            let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+
+            let issue_input = IssueCreateInput {
+                title: Some(format!(
+                    "[test] SDK nested_field_arguments_limit_results {suffix}"
+                ))
+                .into(),
+                team_id: team.id.clone(),
+                priority: Some(4).into(),
+                ..Default::default()
+            };
+            let issue = retry_create(|| {
+                let issue_input = issue_input.clone();
+                async { client.issue_create::<Issue>(issue_input).await }
+            })
+            .await;
+            let issue_id = issue.id.clone().unwrap();
+            // Permanently deleting the issue deletes its comments too.
+            let _issue_guard = IssueGuard {
+                token: test_token(),
+                id: issue_id.clone(),
+            };
+
+            for n in 1..=2 {
+                let comment_input = CommentCreateInput {
+                    body: Some(format!("[test] nested args comment {n} {suffix}")).into(),
+                    issue_id: Some(issue_id.clone()).into(),
+                    ..Default::default()
+                };
+                retry_create(|| {
+                    let comment_input = comment_input.clone();
+                    async { client.comment_create::<Comment>(comment_input).await }
+                })
+                .await;
+            }
+
+            // `comments(first: 1)`: one comment, and a next page with the other.
+            let read = retry_search(
+                || client.issue::<IssueWithComments>(issue_id.clone()),
+                |i| i.comments.page_info.has_next_page,
+            )
+            .await
+            .expect("the issue should show a second page of comments");
+            assert_eq!(read.id.as_deref(), Some(issue_id.as_str()));
+            assert_eq!(read.comments.nodes.len(), 1, "{read:?}");
+            assert!(read.comments.page_info.has_next_page, "{read:?}");
+        })
+    }
+
     // ── Comment Update ────────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]

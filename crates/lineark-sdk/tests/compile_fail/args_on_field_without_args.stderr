@@ -1,0 +1,5 @@
+error[E0599]: no associated function or constant named `__args_identifier` found for struct `lineark_sdk::generated::types::Issue` in the current scope
+ --> tests/compile_fail/args_on_field_without_args.rs:9:15
+  |
+9 |     #[graphql(args(first = 5))]
+  |               ^^^^ associated function or constant not found in `lineark_sdk::generated::types::Issue`

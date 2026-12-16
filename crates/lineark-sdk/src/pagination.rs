@@ -75,6 +75,10 @@ where
             PageInfo::selection()
         )
     }
+
+    fn arguments() -> Vec<crate::field_selection::Argument> {
+        T::arguments()
+    }
 }
 
 #[cfg(test)]

@@ -374,6 +374,12 @@ impl GraphQLFields for AgentSession {
             .into()
     }
 }
+impl AgentSession {
+    #[doc(hidden)]
+    pub fn __args_activities() -> super::args::AgentSessionActivitiesArgs {
+        Default::default()
+    }
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1172,6 +1178,16 @@ impl GraphQLFields for Comment {
             .into()
     }
 }
+impl Comment {
+    #[doc(hidden)]
+    pub fn __args_children() -> super::args::CommentChildrenArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_created_issues() -> super::args::CommentCreatedIssuesArgs {
+        Default::default()
+    }
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -1311,6 +1327,20 @@ impl GraphQLFields for CustomView {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt name description icon color filters filterData projectFilterData initiativeFilterData feedItemFilterData shared slugId modelName"
             .into()
+    }
+}
+impl CustomView {
+    #[doc(hidden)]
+    pub fn __args_projects() -> super::args::CustomViewProjectsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_issues() -> super::args::CustomViewIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_initiatives() -> super::args::CustomViewInitiativesArgs {
+        Default::default()
     }
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
@@ -2014,6 +2044,17 @@ impl GraphQLFields for Cycle {
             .into()
     }
 }
+impl Cycle {
+    #[doc(hidden)]
+    pub fn __args_issues() -> super::args::CycleIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_uncompleted_issues_upon_close() -> super::args::CycleUncompletedIssuesUponCloseArgs
+    {
+        Default::default()
+    }
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -2226,6 +2267,16 @@ impl GraphQLFields for Document {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt title icon color slugId hiddenAt trashed sortOrder content documentContentId url workspaceAccess"
             .into()
+    }
+}
+impl Document {
+    #[doc(hidden)]
+    pub fn __args_comments() -> super::args::DocumentCommentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_subscribers() -> super::args::DocumentSubscribersArgs {
+        Default::default()
     }
 }
 /// The result of archiving or restoring a resource.
@@ -2590,6 +2641,16 @@ impl GraphQLFields for DocumentSearchResult {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt title icon color slugId hiddenAt trashed sortOrder content documentContentId url workspaceAccess metadata"
             .into()
+    }
+}
+impl DocumentSearchResult {
+    #[doc(hidden)]
+    pub fn __args_comments() -> super::args::DocumentSearchResultCommentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_subscribers() -> super::args::DocumentSearchResultSubscribersArgs {
+        Default::default()
     }
 }
 /// A result and its pagination cursor.
@@ -3274,6 +3335,12 @@ impl GraphQLFields for Favorite {
             .into()
     }
 }
+impl Favorite {
+    #[doc(hidden)]
+    pub fn __args_children() -> super::args::FavoriteChildrenArgs {
+        Default::default()
+    }
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3455,6 +3522,13 @@ impl GraphQLFields for GitAutomationTargetBranch {
     type FullType = Self;
     fn selection() -> String {
         "id createdAt updatedAt archivedAt branchPattern isRegex".into()
+    }
+}
+impl GitAutomationTargetBranch {
+    #[doc(hidden)]
+    pub fn __args_automation_states() -> super::args::GitAutomationTargetBranchAutomationStatesArgs
+    {
+        Default::default()
     }
 }
 /// The result of a git automation target branch mutation.
@@ -3812,6 +3886,36 @@ impl GraphQLFields for Initiative {
             .into()
     }
 }
+impl Initiative {
+    #[doc(hidden)]
+    pub fn __args_projects() -> super::args::InitiativeProjectsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_links() -> super::args::InitiativeLinksArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_history() -> super::args::InitiativeHistoryArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_initiative_updates() -> super::args::InitiativeInitiativeUpdatesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_sub_initiatives() -> super::args::InitiativeSubInitiativesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_documents() -> super::args::InitiativeDocumentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_labels() -> super::args::InitiativeLabelsArgs {
+        Default::default()
+    }
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -3973,6 +4077,16 @@ impl GraphQLFields for InitiativeLabel {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt name description color isGroup lastAppliedAt groupType"
             .into()
+    }
+}
+impl InitiativeLabel {
+    #[doc(hidden)]
+    pub fn __args_initiatives() -> super::args::InitiativeLabelInitiativesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_children() -> super::args::InitiativeLabelChildrenArgs {
+        Default::default()
     }
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
@@ -4347,6 +4461,12 @@ impl GraphQLFields for InitiativeUpdate {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt body editedAt reactionData slugId health isDiffHidden url isStale diff diffMarkdown commentCount"
             .into()
+    }
+}
+impl InitiativeUpdate {
+    #[doc(hidden)]
+    pub fn __args_comments() -> super::args::InitiativeUpdateCommentsArgs {
+        Default::default()
     }
 }
 /// The result of archiving or restoring a resource.
@@ -4881,6 +5001,64 @@ impl GraphQLFields for Issue {
             .into()
     }
 }
+impl Issue {
+    #[doc(hidden)]
+    pub fn __args_documents() -> super::args::IssueDocumentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_subscribers() -> super::args::IssueSubscribersArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_children() -> super::args::IssueChildrenArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_comments() -> super::args::IssueCommentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_history() -> super::args::IssueHistoryArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_labels() -> super::args::IssueLabelsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_relations() -> super::args::IssueRelationsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_inverse_relations() -> super::args::IssueInverseRelationsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_attachments() -> super::args::IssueAttachmentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_former_attachments() -> super::args::IssueFormerAttachmentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_needs() -> super::args::IssueNeedsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_former_needs() -> super::args::IssueFormerNeedsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_releases() -> super::args::IssueReleasesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_state_history() -> super::args::IssueStateHistoryArgs {
+        Default::default()
+    }
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5329,6 +5507,16 @@ impl GraphQLFields for IssueLabel {
             .into()
     }
 }
+impl IssueLabel {
+    #[doc(hidden)]
+    pub fn __args_issues() -> super::args::IssueLabelIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_children() -> super::args::IssueLabelChildrenArgs {
+        Default::default()
+    }
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -5742,6 +5930,64 @@ impl GraphQLFields for IssueSearchResult {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt number title priority estimate boardOrder sortOrder prioritySortOrder startedAt completedAt startedTriageAt triagedAt canceledAt autoClosedAt autoArchivedAt dueDate slaStartedAt slaMediumRiskAt slaHighRiskAt slaBreachesAt slaType addedToProjectAt addedToCycleAt addedToTeamAt trashed snoozedUntilAt labelIds previousIdentifiers subIssueSortOrder reactionData priorityLabel integrationSourceType inheritsSharedAccess identifier url branchName customerTicketCount description metadata"
             .into()
+    }
+}
+impl IssueSearchResult {
+    #[doc(hidden)]
+    pub fn __args_documents() -> super::args::IssueSearchResultDocumentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_subscribers() -> super::args::IssueSearchResultSubscribersArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_children() -> super::args::IssueSearchResultChildrenArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_comments() -> super::args::IssueSearchResultCommentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_history() -> super::args::IssueSearchResultHistoryArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_labels() -> super::args::IssueSearchResultLabelsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_relations() -> super::args::IssueSearchResultRelationsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_inverse_relations() -> super::args::IssueSearchResultInverseRelationsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_attachments() -> super::args::IssueSearchResultAttachmentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_former_attachments() -> super::args::IssueSearchResultFormerAttachmentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_needs() -> super::args::IssueSearchResultNeedsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_former_needs() -> super::args::IssueSearchResultFormerNeedsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_releases() -> super::args::IssueSearchResultReleasesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_state_history() -> super::args::IssueSearchResultStateHistoryArgs {
+        Default::default()
     }
 }
 /// A result and its pagination cursor.
@@ -6732,6 +6978,36 @@ impl GraphQLFields for Organization {
             .into()
     }
 }
+impl Organization {
+    #[doc(hidden)]
+    pub fn __args_users() -> super::args::OrganizationUsersArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_loops() -> super::args::OrganizationLoopsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_teams() -> super::args::OrganizationTeamsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_integrations() -> super::args::OrganizationIntegrationsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_templates() -> super::args::OrganizationTemplatesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_labels() -> super::args::OrganizationLabelsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_project_labels() -> super::args::OrganizationProjectLabelsArgs {
+        Default::default()
+    }
+}
 /// Status of an invitation that can no longer be accepted.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7367,6 +7643,72 @@ impl GraphQLFields for Project {
             .into()
     }
 }
+impl Project {
+    #[doc(hidden)]
+    pub fn __args_initiatives() -> super::args::ProjectInitiativesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_initiative_to_projects() -> super::args::ProjectInitiativeToProjectsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_teams() -> super::args::ProjectTeamsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_members() -> super::args::ProjectMembersArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_project_updates() -> super::args::ProjectProjectUpdatesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_documents() -> super::args::ProjectDocumentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_project_milestones() -> super::args::ProjectProjectMilestonesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_issues() -> super::args::ProjectIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_external_links() -> super::args::ProjectExternalLinksArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_attachments() -> super::args::ProjectAttachmentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_history() -> super::args::ProjectHistoryArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_labels() -> super::args::ProjectLabelsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_comments() -> super::args::ProjectCommentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_relations() -> super::args::ProjectRelationsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_inverse_relations() -> super::args::ProjectInverseRelationsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_needs() -> super::args::ProjectNeedsArgs {
+        Default::default()
+    }
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7599,6 +7941,16 @@ impl GraphQLFields for ProjectLabel {
             .into()
     }
 }
+impl ProjectLabel {
+    #[doc(hidden)]
+    pub fn __args_projects() -> super::args::ProjectLabelProjectsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_children() -> super::args::ProjectLabelChildrenArgs {
+        Default::default()
+    }
+}
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -7684,6 +8036,12 @@ impl GraphQLFields for ProjectMilestone {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt name targetDate sortOrder description status progress"
             .into()
+    }
+}
+impl ProjectMilestone {
+    #[doc(hidden)]
+    pub fn __args_issues() -> super::args::ProjectMilestoneIssuesArgs {
+        Default::default()
     }
 }
 /// A page of results. Read `nodes` for the resources, or `edges` if you also need a cursor for each result. Use `pageInfo` to fetch further pages; a connection may contain fewer results than the requested page size.
@@ -8176,6 +8534,73 @@ impl GraphQLFields for ProjectSearchResult {
             .into()
     }
 }
+impl ProjectSearchResult {
+    #[doc(hidden)]
+    pub fn __args_initiatives() -> super::args::ProjectSearchResultInitiativesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_initiative_to_projects(
+    ) -> super::args::ProjectSearchResultInitiativeToProjectsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_teams() -> super::args::ProjectSearchResultTeamsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_members() -> super::args::ProjectSearchResultMembersArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_project_updates() -> super::args::ProjectSearchResultProjectUpdatesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_documents() -> super::args::ProjectSearchResultDocumentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_project_milestones() -> super::args::ProjectSearchResultProjectMilestonesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_issues() -> super::args::ProjectSearchResultIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_external_links() -> super::args::ProjectSearchResultExternalLinksArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_attachments() -> super::args::ProjectSearchResultAttachmentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_history() -> super::args::ProjectSearchResultHistoryArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_labels() -> super::args::ProjectSearchResultLabelsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_comments() -> super::args::ProjectSearchResultCommentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_relations() -> super::args::ProjectSearchResultRelationsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_inverse_relations() -> super::args::ProjectSearchResultInverseRelationsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_needs() -> super::args::ProjectSearchResultNeedsArgs {
+        Default::default()
+    }
+}
 /// A result and its pagination cursor.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -8338,6 +8763,12 @@ impl GraphQLFields for ProjectUpdate {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt body editedAt reactionData slugId shortSummary health isDiffHidden url isStale diff diffMarkdown commentCount"
             .into()
+    }
+}
+impl ProjectUpdate {
+    #[doc(hidden)]
+    pub fn __args_comments() -> super::args::ProjectUpdateCommentsArgs {
+        Default::default()
     }
 }
 /// The result of archiving or restoring a resource.
@@ -8771,6 +9202,28 @@ impl GraphQLFields for Release {
             .into()
     }
 }
+impl Release {
+    #[doc(hidden)]
+    pub fn __args_history() -> super::args::ReleaseHistoryArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_documents() -> super::args::ReleaseDocumentsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_issues() -> super::args::ReleaseIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_issue_count() -> super::args::ReleaseIssueCountArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_links() -> super::args::ReleaseLinksArgs {
+        Default::default()
+    }
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9030,6 +9483,20 @@ impl GraphQLFields for ReleasePipeline {
             .into()
     }
 }
+impl ReleasePipeline {
+    #[doc(hidden)]
+    pub fn __args_teams() -> super::args::ReleasePipelineTeamsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_stages() -> super::args::ReleasePipelineStagesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_releases() -> super::args::ReleasePipelineReleasesArgs {
+        Default::default()
+    }
+}
 /// The result of archiving or restoring a resource.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -9127,6 +9594,12 @@ impl GraphQLFields for ReleaseStage {
     type FullType = Self;
     fn selection() -> String {
         "id createdAt updatedAt archivedAt name color type position frozen".into()
+    }
+}
+impl ReleaseStage {
+    #[doc(hidden)]
+    pub fn __args_releases() -> super::args::ReleaseStageReleasesArgs {
+        Default::default()
     }
 }
 /// The result of archiving or restoring a resource.
@@ -9262,6 +9735,12 @@ impl GraphQLFields for Roadmap {
     type FullType = Self;
     fn selection() -> String {
         "id createdAt updatedAt archivedAt name description slugId sortOrder color url".into()
+    }
+}
+impl Roadmap {
+    #[doc(hidden)]
+    pub fn __args_projects() -> super::args::RoadmapProjectsArgs {
+        Default::default()
     }
 }
 /// The result of archiving or restoring a resource.
@@ -9773,6 +10252,16 @@ impl GraphQLFields for Subscription {
         "".into()
     }
 }
+impl Subscription {
+    #[doc(hidden)]
+    pub fn __args_issue_created() -> super::args::SubscriptionIssueCreatedArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_issue_updated() -> super::args::SubscriptionIssueUpdatedArgs {
+        Default::default()
+    }
+}
 /// Result of an operation that returns a success flag.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -10031,6 +10520,64 @@ impl GraphQLFields for Team {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt name key description icon color retiredAt cyclesEnabled cycleStartDay cycleDuration cycleCooldownTime cycleIssueAutoAssignStarted cycleIssueAutoAssignCompleted cycleLockToActive upcomingCycleCount timezone inheritWorkflowStatuses inheritIssueEstimation issueEstimationType issueOrderingNoPriorityFirst issueEstimationAllowZero setIssueSortOrderOnStateChange issueEstimationExtended defaultIssueEstimate triageEnabled requirePriorityToLeaveTriage defaultTemplateForMembersId defaultTemplateForNonMembersId private allMembersCanJoin securitySettings scimManaged scimGroupName groupIssueHistory aiThreadSummariesEnabled aiDiscussionSummariesEnabled slackNewIssue slackIssueComments slackIssueStatuses autoClosePeriod autoCloseStateId autoArchivePeriod autoCloseParentIssues autoCloseChildIssues cycleCalenderUrl visibility displayName issueCount ledInitiativeCount viewerCanJoin viewerCanLeave initiativesEnabled issueSortOrderDefaultToBottom inviteHash"
             .into()
+    }
+}
+impl Team {
+    #[doc(hidden)]
+    pub fn __args_issues() -> super::args::TeamIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_issue_count() -> super::args::TeamIssueCountArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_loops() -> super::args::TeamLoopsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_cycles() -> super::args::TeamCyclesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_members() -> super::args::TeamMembersArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_membership() -> super::args::TeamMembershipArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_memberships() -> super::args::TeamMembershipsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_projects() -> super::args::TeamProjectsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_release_pipelines() -> super::args::TeamReleasePipelinesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_states() -> super::args::TeamStatesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_git_automation_states() -> super::args::TeamGitAutomationStatesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_templates() -> super::args::TeamTemplatesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_labels() -> super::args::TeamLabelsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_webhooks() -> super::args::TeamWebhooksArgs {
+        Default::default()
     }
 }
 /// The result of archiving or restoring a resource.
@@ -10858,6 +11405,36 @@ impl GraphQLFields for User {
             .into()
     }
 }
+impl User {
+    #[doc(hidden)]
+    pub fn __args_drafts() -> super::args::UserDraftsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_assigned_issues() -> super::args::UserAssignedIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_delegated_issues() -> super::args::UserDelegatedIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_created_issues() -> super::args::UserCreatedIssuesArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_teams() -> super::args::UserTeamsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_team_memberships() -> super::args::UserTeamMembershipsArgs {
+        Default::default()
+    }
+    #[doc(hidden)]
+    pub fn __args_supports_agent_sessions() -> super::args::UserSupportsAgentSessionsArgs {
+        Default::default()
+    }
+}
 /// User admin operation response.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -11018,6 +11595,12 @@ impl GraphQLFields for UserSettings {
     fn selection() -> String {
         "id createdAt updatedAt archivedAt unsubscribedFrom calendarHash subscribedToChangelog subscribedToDPA subscribedToInviteAccepted subscribedToPrivacyLegalUpdates feedSummarySchedule showFullUserNames showCodeBlockLineNumbers feedLastSeenTime autoAssignToSelf"
             .into()
+    }
+}
+impl UserSettings {
+    #[doc(hidden)]
+    pub fn __args_theme() -> super::args::UserSettingsThemeArgs {
+        Default::default()
     }
 }
 /// Custom sidebar theme definition with accent, base colors and contrast.
@@ -12149,6 +12732,12 @@ impl GraphQLFields for WorkflowState {
     type FullType = Self;
     fn selection() -> String {
         "id createdAt updatedAt archivedAt name color description position type".into()
+    }
+}
+impl WorkflowState {
+    #[doc(hidden)]
+    pub fn __args_issues() -> super::args::WorkflowStateIssuesArgs {
+        Default::default()
     }
 }
 /// The result of archiving or restoring a resource.
