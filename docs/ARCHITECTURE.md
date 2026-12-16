@@ -125,6 +125,8 @@ The key trick: `Client` is defined in hand-written `client.rs`, but codegen adds
 
 `oauth/` is the built-in provider for OAuth apps (`oauth/store.rs` keeps its token across restarts: `TokenStore`, `FileTokenStore`): `ClientCredentials` fetches app-actor tokens (client credentials grant), renews them before expiry, falls back to narrower scopes, and revokes the tokens it replaces.
 
+`examples/` holds runnable programs that use only the public API, linted in CI: `app_service.rs` is a long-running OAuth app service (feature `tracing`) that ties client credentials, the token store, retries, idempotent creates, rate limits and nested paging together.
+
 `endpoints.rs` holds every URL the SDK talks to (`Endpoints`: GraphQL, OAuth, the file host), and `Client::with_http_client` lets a caller supply its own reqwest client.
 
 `pagination.rs` holds `Connection`/`PageInfo` and the paging loop behind every connection builder's `.all(cap)` and `.pages()`: codegen only implements a hidden `PageSource` trait per builder (one page for a given `after`), so the cursor loop and the truncation rule live in one tested place.

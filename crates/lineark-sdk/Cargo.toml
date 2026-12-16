@@ -24,11 +24,13 @@ lineark-derive = { path = "../lineark-derive", version = "0.0.0" }
 [dev-dependencies]
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "fmt"] }
 wiremock = "0.6"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util"] }
+# `signal`: Ctrl-C in examples/app_service.rs.
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util", "signal"] }
 tempfile = "3"
 test-with = { version = "0.15", default-features = false, features = ["runtime"] }
 libtest-with = "0.8.1-13"
-uuid = { version = "1", features = ["v4"] }
+# `v5`: the deterministic reply ids of examples/app_service.rs.
+uuid = { version = "1", features = ["v4", "v5"] }
 lineark-test-utils = { path = "../lineark-test-utils" }
 # Compile-fail tests of the derive (tests/offline.rs, `compile_fail`).
 trybuild = "1"
@@ -36,6 +38,11 @@ trybuild = "1"
 [[test]]
 name = "online"
 harness = false
+
+# A long-running OAuth app service; its spans need the `tracing` feature.
+[[example]]
+name = "app_service"
+required-features = ["tracing"]
 
 [features]
 default = []

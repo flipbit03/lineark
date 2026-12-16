@@ -47,6 +47,12 @@ jobs:
         env:
           RUSTFLAGS: -Dwarnings
 
+      # Examples (`app_service` needs the `tracing` feature).
+      - name: Clippy (SDK examples)
+        run: cargo clippy -p lineark-sdk --examples --features tracing -- -D warnings
+        env:
+          RUSTFLAGS: -Dwarnings
+
       # The test hook and the mock CLI tests only build with `test-hooks`.
       - name: Clippy (test-hooks)
         run: cargo clippy -p lineark --features test-hooks --all-targets -- -D warnings

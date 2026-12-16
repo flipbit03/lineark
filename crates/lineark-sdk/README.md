@@ -71,6 +71,8 @@ auth.revoke().await?; // at shutdown
 - `granted_scopes()` and `expires_at()` report the current token; `revoke()` at shutdown revokes it.
 - Rotating the client secret invalidates the app's tokens at once: restart the service with the new secret.
 
+A complete service built this way is [`examples/app_service.rs`](examples/app_service.rs); [Running in a long-running service](#running-in-a-long-running-service) walks through it.
+
 **Keeping the token across restarts.** Without a store, every start mints a new 30-day token (and a crash-looping service piles them up). Give the provider a `TokenStore`, and a restart reuses the still-valid token:
 
 ```rust
@@ -783,6 +785,30 @@ client
 ```
 
 `agent_sessions()`, `agent_session(id)`, `agent_activities()`, `agent_session_update(input, id)`, `agent_session_create_on_issue(input)` and `agent_session_create_on_comment(input)` cover the rest of the agent API; `user(id)` and `organization()` resolve a user or the workspace.
+
+## Running in a long-running service
+
+[`examples/app_service.rs`](examples/app_service.rs) is a small, complete service that acts as a Linear OAuth app (actor=app): it polls the app's mentions, pages each mentioned issue's history, replies once per mention and marks the mention read, until Ctrl-C.
+
+```sh
+export LINEAR_CLIENT_ID=… LINEAR_CLIENT_SECRET=…
+cargo run -p lineark-sdk --features tracing --example app_service -- --once   # one round
+cargo run -p lineark-sdk --features tracing --example app_service -- --help
+```
+
+The choices it makes, in order, and why:
+
+1. **Client credentials** ([details](#acting-as-an-oauth-app-client-credentials)). The app authenticates as itself, with no user's token, and tokens renew on their own inside `credential()`. Each renewal revokes the token it replaces, so a long-running service never leaves a trail of live 30-day tokens.
+2. **`or_scopes`**. It asks for `read`, `write` and `app:mentionable`, and falls back to `read` and `write` when the workspace refuses the wider set; `granted_scopes()` at startup says which one it got. A `whoami` call at startup makes a wrong secret or a disabled grant fail at once, not at the first mention.
+3. **Retries** ([details](#timeouts-and-retries)). `with_max_retries(3)` retries connect errors, rate limits that lift within 60 s, and (for queries only) timeouts and HTTP 502/503/504. A mutation is never resent after a timeout or 5xx, since the write may already have been applied: the next point makes the service's own second attempt safe.
+4. **Idempotent creates** ([details](#error-handling)). The reply comment's `id` is chosen by the client and derived from the notification id (a name-based UUID v5, stamped as version 4 since Linear documents ids "in UUID v4 format"). A second attempt, in the next round or after a restart, sends the same id; Linear refuses it, and `is_conflict()` means "already posted". The poll windows overlap a little, and a failed round reads its window again, so a mention is never missed and never answered twice.
+5. **Rate-limit info** ([details](#rate-limits)). Each round logs `last_rate_limit()`, and the service sleeps until a budget resets when less than 5% of it is left. A `RateLimited` error that retries didn't absorb waits until `retry_at()`.
+6. **Interfaces and paging** ([interfaces](#interfaces-and-unions), [nested arguments](#arguments-on-nested-fields), [paging inside an entity](#lists-inside-an-entity)). Mentions come from `notifications`, filtered with the typed `NotificationFilter` (`type` `issueCommentMention`, `createdAt` since the last round), and read through `#[graphql(on = IssueNotification)]` for the comment and the issue (with `labels` under `args(…)`). The issue's history is paged with `history_of_issue(id).all(cap)`. A handled mention is marked read with `notificationUpdate(id, { readAt })`, which changes that one notification (`inboxNotificationUpdate` changes a whole group of the grouped inbox).
+7. **Operation names** ([details](#operation-names)). The poll runs under `with_operation_name("PollMentions")`, a stable name in Linear's logs and in traces.
+8. **`tracing`** ([details](#tracing)). With the feature on, each operation's span (name, attempts, complexity, remaining budgets) goes to stderr through `tracing-subscriber`.
+9. **Keeping the token** ([details](#acting-as-an-oauth-app-client-credentials)). A `FileTokenStore` (`--token-file`) keeps the token across restarts, so a restart (or a crash loop) reuses it instead of minting a new one. On Ctrl-C the service finishes the round and exits, keeping the token. Only a permanent shutdown revokes it: `--revoke-on-exit` calls `revoke()`, which also clears the store.
+
+The example takes its arguments by hand (no CLI framework) and builds only with the `tracing` feature. CI compiles and lints it; it isn't run against Linear, since a test can't make a person mention the app.
 
 ## File upload and download
 

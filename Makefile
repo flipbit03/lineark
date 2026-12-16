@@ -16,6 +16,7 @@ check:
 	cargo clippy --workspace -- -D warnings
 	cargo clippy -p lineark --features test-hooks --all-targets -- -D warnings
 	cargo clippy -p lineark-sdk --all-features --all-targets -- -D warnings
+	cargo clippy -p lineark-sdk --examples --features tracing -- -D warnings
 	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --all-features --no-deps
 	cargo build --workspace
 	cargo test --workspace --no-run
