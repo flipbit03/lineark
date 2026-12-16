@@ -188,7 +188,6 @@ pub(crate) fn record_transfer(span: &Span, status: u16, bytes: Option<u64>) {
 /// A `WARN` event for a degraded state outside a request (e.g. a token store that
 /// can't be written), with `error.type` and `error.code`.
 #[inline]
-#[allow(dead_code)] // Used by later features (token stores).
 pub(crate) fn warn(message: &'static str, err: &LinearError) {
     #[cfg(feature = "tracing")]
     {

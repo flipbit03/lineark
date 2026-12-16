@@ -24,7 +24,7 @@ pub use field_selection::FieldCompatible;
 pub use field_selection::GraphQLFields;
 pub use field_update::MaybeUndefined;
 pub use lineark_derive::GraphQLFields;
-pub use oauth::ClientCredentials;
+pub use oauth::{ClientCredentials, FileTokenStore, StoredToken, TokenStore};
 pub use pagination::{Connection, PageInfo};
 pub use rate_limit::RateLimitInfo;
 /// The reqwest version lineark uses, to build a client for [`Client::with_http_client`].

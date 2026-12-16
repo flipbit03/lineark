@@ -71,6 +71,22 @@ auth.revoke().await?; // at shutdown
 - `granted_scopes()` and `expires_at()` report the current token; `revoke()` at shutdown revokes it.
 - Rotating the client secret invalidates the app's tokens at once: restart the service with the new secret.
 
+**Keeping the token across restarts.** Without a store, every start mints a new 30-day token (and a crash-looping service piles them up). Give the provider a `TokenStore`, and a restart reuses the still-valid token:
+
+```rust
+use lineark_sdk::FileTokenStore;
+
+let auth = Arc::new(
+    ClientCredentials::new(client_id, client_secret, ["read", "write"])
+        .with_store(Arc::new(FileTokenStore::new("/var/lib/my-service/linear-token.json"))),
+);
+```
+
+- The token is loaded at the first `credential()` call (used when it's this app's, unexpired, and covers a configured scope set) and every new token is saved, before the one it replaces is revoked. `revoke()` clears the store.
+- The file holds a live token: it's written atomically with mode `0600`, a file readable by others is refused, and it must not be committed or baked into an image. The parent directory must exist.
+- Several instances may share one store: a later instance loads the running one's token; when one renews, the replaced token is revoked and each other instance pays one refused request (renewed and retried at once). Store calls time out after 10 s.
+- A failing store never fails a request: the provider works as without one, and reports it with a `WARN` event (feature `tracing`). Implement `TokenStore` for a database or a secrets manager.
+
 ### Custom token providers
 
 A client asks a `TokenProvider` for its credential before every request; `from_token` and `from_oauth_token` use a fixed one (`StaticToken`). To renew tokens (an OAuth app's token expires, or Linear revokes it early), implement the trait and pass it with `Client::from_token_provider(Arc::new(provider))`:

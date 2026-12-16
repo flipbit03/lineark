@@ -107,7 +107,7 @@ The key trick: `Client` is defined in hand-written `client.rs`, but codegen adds
 
 `auth.rs` holds the token providers: `Client` asks its `TokenProvider` (shared by clones) for a `Credential` before each request, sends it with its scheme (API key as is, OAuth `Bearer`), and retries once after a provider renews a refused credential.
 
-`oauth.rs` is the built-in provider for OAuth apps: `ClientCredentials` fetches app-actor tokens (client credentials grant), renews them before expiry, falls back to narrower scopes, and revokes the tokens it replaces.
+`oauth/` is the built-in provider for OAuth apps (`oauth/store.rs` keeps its token across restarts: `TokenStore`, `FileTokenStore`): `ClientCredentials` fetches app-actor tokens (client credentials grant), renews them before expiry, falls back to narrower scopes, and revokes the tokens it replaces.
 
 `endpoints.rs` holds every URL the SDK talks to (`Endpoints`: GraphQL, OAuth, the file host), and `Client::with_http_client` lets a caller supply its own reqwest client.
 
