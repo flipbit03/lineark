@@ -136,7 +136,7 @@ A query that returns a connection (`nodes` + `pageInfo`) returns `Connection<T>`
 
 Every generated method returns a request value: a small struct, or a builder for an operation with optional arguments. It implements `IntoFuture`, so `client.issue::<T>(id).await` and `builder.send().await` (or just `builder.await`) send it; it can also go into a [batch](#batching) instead. Where a `Future` is required (`tokio::join!`, `futures::join!`, a `Box<dyn Future>`), call `.into_future()` or `.send()`.
 
-Requests are small and their futures boxed, so they are safe to await deep in async code: a builder stores its input-object arguments (filters, inputs) in a `Box`, `.send()` returns a boxed `RequestFuture`, and `.all()` returns a `lineark_sdk::BoxFuture`. Awaiting any lineark call adds only a pointer-sized future to the caller's state, so a long chain of `async fn`s doesn't overflow a thread's stack in a debug build.
+Generated requests are small and their futures boxed, so they are safe to await deep in async code: a builder stores its input-object arguments (filters, inputs) in a `Box`, `.send()` and `.await` use a boxed `RequestFuture`, and `.all()` returns a `lineark_sdk::BoxFuture`. Awaiting a generated query or mutation adds only a pointer-sized future to the caller's state, so a long chain of `async fn`s doesn't overflow a thread's stack in a debug build.
 
 Collection queries take `.first(n)`, `.last(n)`, `.after(cursor)`, `.before(cursor)` and, on most, `.include_archived(bool)`.
 

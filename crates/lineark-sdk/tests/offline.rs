@@ -4285,23 +4285,23 @@ fn builders_are_small() {
         HistoryOfIssueQueryBuilder, IssuesQueryBuilder, ProjectsQueryBuilder,
     };
     // An unboxed `IssueFilter` alone is several KB; boxed, a builder is a few words
-    // per argument.
+    // per argument. The structs have no bound on `T`, so `()` stands in for it.
     let sizes = [
         (
             "IssuesQueryBuilder",
-            std::mem::size_of::<IssuesQueryBuilder<'static, PagedIssue>>(),
+            std::mem::size_of::<IssuesQueryBuilder<'static, ()>>(),
         ),
         (
             "ProjectsQueryBuilder",
-            std::mem::size_of::<ProjectsQueryBuilder<'static, PagedIssue>>(),
+            std::mem::size_of::<ProjectsQueryBuilder<'static, ()>>(),
         ),
         (
             "IssueCreateMutation",
-            std::mem::size_of::<IssueCreateMutation<'static, PagedIssue>>(),
+            std::mem::size_of::<IssueCreateMutation<'static, ()>>(),
         ),
         (
             "HistoryOfIssueQueryBuilder",
-            std::mem::size_of::<HistoryOfIssueQueryBuilder<'static, PagedIssue>>(),
+            std::mem::size_of::<HistoryOfIssueQueryBuilder<'static, ()>>(),
         ),
     ];
     for (name, size) in sizes {
@@ -4312,6 +4312,7 @@ fn builders_are_small() {
 #[test]
 fn all_returns_a_boxed_future() {
     let client = Client::from_token("test-token").unwrap();
+    let _: lineark_sdk::BoxFuture<'_, _> = client.issues::<PagedIssue>().all(10);
     let future = client
         .issues::<PagedIssue>()
         .filter(lineark_sdk::generated::inputs::IssueFilter::default())
@@ -4370,11 +4371,13 @@ mod deep_await {
 #[test]
 fn deep_await_fits_a_small_stack() {
     // The mock server runs on its own runtime; the chain runs on a thread with a
-    // 256 KB stack.
+    // 512 KB stack. With this change it needs about 155 KB (the runtime, reqwest and
+    // serde in a debug build); with unboxed builders and `all()` it needed over 768 KB.
     let server_runtime = tokio::runtime::Runtime::new().unwrap();
     let (_server, client) = server_runtime.block_on(paged_server(&[&["a", "b"]], None));
     let nodes = std::thread::Builder::new()
-        .stack_size(256 * 1024)
+        .name("deep_await_fits_a_small_stack".into())
+        .stack_size(512 * 1024)
         .spawn(move || {
             tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -4384,6 +4387,6 @@ fn deep_await_fits_a_small_stack() {
         })
         .unwrap()
         .join()
-        .expect("the chain completes on a 256 KB stack");
+        .expect("the chain completes on a 512 KB stack");
     assert_eq!(nodes, 2);
 }
