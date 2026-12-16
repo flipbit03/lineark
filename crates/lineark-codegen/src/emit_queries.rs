@@ -260,8 +260,10 @@ fn emit_direct_query(
     let query_build = query_build_tokens(field, args, shape, quote! { client });
     let return_type = &shape.return_type;
 
+    let (deprecated, allow_deprecated) = parser::deprecation_tokens(&field.deprecated);
     let standalone_fn = quote! {
         #doc
+        #deprecated
         pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(client: &Client, #(#params),*) -> Result<#return_type, LinearError> {
             #build_variables
             #query_build
@@ -271,7 +273,9 @@ fn emit_direct_query(
 
     let client_method = quote! {
         #doc
+        #deprecated
         pub async fn #method_name<T: DeserializeOwned + GraphQLFields<FullType = super::types::#node_type_ident>>(&self, #(#params),*) -> Result<#return_type, LinearError> {
+            #allow_deprecated
             crate::generated::queries::#method_name::<T>(self, #(#call_args),*).await
         }
     };
@@ -472,8 +476,10 @@ fn emit_builder_query(
     let builder_tokens = quote! { #builder_tokens #paging_tokens };
 
     // ── Standalone factory function ──
+    let (deprecated, allow_deprecated) = parser::deprecation_tokens(&field.deprecated);
     let standalone_fn = quote! {
         #doc
+        #deprecated
         pub fn #method_name<'a, T>(client: &'a Client, #(#constructor_params),*) -> #builder_name<'a, T> {
             #builder_name {
                 client,
@@ -486,7 +492,9 @@ fn emit_builder_query(
     // ── Client delegation method ──
     let client_method = quote! {
         #doc
+        #deprecated
         pub fn #method_name<T>(&self, #(#constructor_params),*) -> #builder_name<'_, T> {
+            #allow_deprecated
             crate::generated::queries::#method_name(self, #(#call_args),*)
         }
     };

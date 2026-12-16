@@ -1864,6 +1864,262 @@ mod online {
         })
     }
 
+    // ── Operations for apps (#221) ──────────────────────────────────────────
+
+    /// A team and an issue in it, both guarded: the issue (and everything on it,
+    /// comments, reactions, attachments) goes before the team.
+    async fn team_with_issue(client: &Client, what: &str) -> (TestTeam, String, IssueGuard) {
+        use lineark_sdk::generated::inputs::IssueCreateInput;
+
+        let team = create_test_team(client).await;
+        let input = IssueCreateInput {
+            title: Some(format!(
+                "[test] SDK {what} {}",
+                &uuid::Uuid::new_v4().to_string()[..8]
+            ))
+            .into(),
+            team_id: team.id.clone(),
+            priority: Some(4).into(),
+            ..Default::default()
+        };
+        let issue = retry_create(|| {
+            let input = input.clone();
+            async { client.issue_create::<Issue>(input).await }
+        })
+        .await;
+        let issue_id = issue.id.clone().unwrap();
+        let guard = IssueGuard {
+            token: test_token(),
+            id: issue_id.clone(),
+        };
+        (team, issue_id, guard)
+    }
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn reaction_create_and_delete_on_comment() {
+        block_on(async {
+            use lineark_sdk::generated::inputs::{CommentCreateInput, ReactionCreateInput};
+            use lineark_sdk::GraphQLFields;
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Reaction)]
+            struct ReactionRow {
+                id: String,
+                emoji: String,
+            }
+
+            let client = test_client();
+            // Guards drop in reverse order: the issue (with its comment and
+            // reaction) before the team.
+            let (_team, issue_id, _issue_guard) =
+                team_with_issue(&client, "reaction_create_and_delete_on_comment").await;
+
+            let comment_input = CommentCreateInput {
+                body: Some("[test] a comment to react to".to_string()).into(),
+                issue_id: Some(issue_id).into(),
+                ..Default::default()
+            };
+            let comment = retry_create(|| {
+                let mut input = comment_input.clone();
+                input.id = Some(uuid::Uuid::new_v4().to_string()).into();
+                async { client.comment_create::<Comment>(input).await }
+            })
+            .await;
+            let comment_id = comment.id.expect("comment id");
+
+            // A fresh client-chosen id per attempt (pillar 2).
+            let reaction = retry_create(|| {
+                let input = ReactionCreateInput {
+                    id: Some(uuid::Uuid::new_v4().to_string()).into(),
+                    emoji: "eyes".to_string(),
+                    comment_id: Some(comment_id.clone()).into(),
+                    ..Default::default()
+                };
+                async { client.reaction_create::<ReactionRow>(input).await }
+            })
+            .await;
+            assert_eq!(reaction.emoji, "eyes");
+
+            // Retried on transient errors (pillar 3).
+            let deleted = retry_search(
+                || client.reaction_delete(reaction.id.clone()),
+                |p| p.success.unwrap_or(false),
+            )
+            .await;
+            assert!(deleted.is_some(), "reactionDelete never succeeded");
+        })
+    }
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn attachment_link_url_then_delete() {
+        block_on(async {
+            use lineark_sdk::GraphQLFields;
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Attachment)]
+            struct AttachmentRow {
+                id: String,
+                url: String,
+            }
+
+            let client = test_client();
+            let (_team, issue_id, _issue_guard) =
+                team_with_issue(&client, "attachment_link_url_then_delete").await;
+
+            // A URL no other test links, and a fresh id per attempt (pillar 2).
+            let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+            let url = format!("https://example.com/lineark-test/{suffix}");
+            let attachment = retry_create(|| {
+                client
+                    .attachment_link_url::<AttachmentRow>(url.clone(), issue_id.clone())
+                    .title(format!("[test] link {suffix}"))
+                    .id(uuid::Uuid::new_v4().to_string())
+                    .send()
+            })
+            .await;
+            assert_eq!(attachment.url, url);
+
+            // Looked up by URL, once Linear has indexed it.
+            let found = retry_search(
+                || {
+                    client
+                        .attachments_for_url::<AttachmentRow>(url.clone())
+                        .first(10)
+                        .send()
+                },
+                |page| page.nodes.iter().any(|a| a.id == attachment.id),
+            )
+            .await;
+            assert!(found.is_some(), "attachmentsForURL never returned {url}");
+
+            // Retried on transient errors (pillar 3).
+            let deleted = retry_search(
+                || client.attachment_delete(attachment.id.clone()),
+                |p| p.success.unwrap_or(false),
+            )
+            .await;
+            assert!(deleted.is_some(), "attachmentDelete never succeeded");
+        })
+    }
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn project_update_create_and_read() {
+        block_on(async {
+            use lineark_sdk::generated::inputs::{ProjectCreateInput, ProjectUpdateCreateInput};
+            use lineark_sdk::GraphQLFields;
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = Project)]
+            struct ProjectRow {
+                id: String,
+            }
+
+            #[derive(Debug, serde::Deserialize, GraphQLFields)]
+            #[graphql(full_type = ProjectUpdate)]
+            struct ProjectUpdateRow {
+                id: String,
+                body: String,
+            }
+
+            let client = test_client();
+            let team = create_test_team(&client).await;
+
+            let input = ProjectCreateInput {
+                name: format!(
+                    "[test] SDK project_update_create_and_read {}",
+                    &uuid::Uuid::new_v4().to_string()[..8]
+                ),
+                team_ids: vec![team.id.clone()],
+                ..Default::default()
+            };
+            let project = retry_create(|| {
+                let mut input = input.clone();
+                input.id = Some(uuid::Uuid::new_v4().to_string()).into();
+                client.project_create::<ProjectRow>(input).send()
+            })
+            .await;
+            // Deleting the project takes its updates with it.
+            let _project_guard = ProjectGuard {
+                token: test_token(),
+                id: project.id.clone(),
+            };
+
+            let body = format!(
+                "[test] status update {}",
+                &uuid::Uuid::new_v4().to_string()[..8]
+            );
+            let update = retry_create(|| {
+                let input = ProjectUpdateCreateInput {
+                    id: Some(uuid::Uuid::new_v4().to_string()).into(),
+                    body: Some(body.clone()).into(),
+                    project_id: project.id.clone(),
+                    ..Default::default()
+                };
+                async {
+                    client
+                        .project_update_create::<ProjectUpdateRow>(input)
+                        .await
+                }
+            })
+            .await;
+            assert_eq!(update.body, body);
+
+            // The `projectUpdate` query, renamed to keep `project_update` for the mutation.
+            let read = retry_search(
+                || {
+                    client
+                        .project_update_by_id::<ProjectUpdateRow>(update.id.clone())
+                        .send()
+                },
+                |_| true,
+            )
+            .await
+            .expect("projectUpdate never returned the update");
+            assert_eq!(read.id, update.id);
+            assert_eq!(read.body, body);
+
+            // And in the project's updates (`project(id) { projectUpdates }`).
+            let listed = retry_search(
+                || {
+                    client
+                        .project_updates_of_project::<ProjectUpdateRow>(project.id.clone())
+                        .first(50)
+                        .send()
+                },
+                |page| page.nodes.iter().any(|u| u.id == update.id),
+            )
+            .await;
+            assert!(
+                listed.is_some(),
+                "project.projectUpdates never listed {}",
+                update.id
+            );
+        })
+    }
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn notifications_inbox_reads() {
+        block_on(async {
+            // Read-only: the inbox may be empty.
+            let client = test_client();
+            let page = client
+                .notifications::<Notification>()
+                .first(10)
+                .send()
+                .await
+                .unwrap();
+            assert!(page.nodes.len() <= 10);
+            if let Some(id) = page.nodes.first().and_then(|n| n.id.clone()) {
+                let one = client
+                    .notification::<Notification>(id.clone())
+                    .await
+                    .unwrap();
+                assert_eq!(one.id.as_deref(), Some(id.as_str()));
+                assert!(one.typename.is_some(), "{one:?}");
+            }
+        })
+    }
+
     // ── Error classification ─────────────────────────────────────────────────
 
     #[test_with::runtime_ignore_if(no_online_test_token)]

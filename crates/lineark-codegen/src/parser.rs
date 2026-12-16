@@ -407,6 +407,26 @@ fn extract_input(i: &cst::InputObjectTypeDefinition) -> InputDef {
     }
 }
 
+/// The attributes of an `@deprecated` field's generated items:
+/// `#[deprecated(note = "<reason>")]` (bare `#[deprecated]` without a reason) for
+/// the items themselves, and `#[allow(deprecated)]` for generated code that calls
+/// them. Both empty when the field isn't deprecated.
+pub fn deprecation_tokens(
+    deprecated: &Option<String>,
+) -> (proc_macro2::TokenStream, proc_macro2::TokenStream) {
+    match deprecated.as_deref() {
+        None => Default::default(),
+        Some("") => (
+            quote::quote! { #[deprecated] },
+            quote::quote! { #[allow(deprecated)] },
+        ),
+        Some(reason) => (
+            quote::quote! { #[deprecated(note = #reason)] },
+            quote::quote! { #[allow(deprecated)] },
+        ),
+    }
+}
+
 /// Emit `/// ...` doc comment tokens from an optional description string.
 /// Multi-line descriptions produce multiple `/// ` lines.
 /// Sanitizes the description to avoid rustdoc warnings (unresolved links,

@@ -13,7 +13,7 @@ lineark is four crates that form a clean pipeline:
 graph TD
     subgraph "Schema Sources"
         Schema["schema.graphql<br/><i>Linear's GraphQL SDL</i>"]
-        Ops["operations.toml<br/><i>allowlist</i>"]
+        Ops["operations.toml<br/><i>renames + exclude</i>"]
     end
 
     Codegen["lineark-codegen"]
@@ -43,30 +43,30 @@ The codegen crate parses Linear's GraphQL schema (vendored as `schema.graphql`) 
 ```mermaid
 graph TD
     SDL["schema.graphql<br/><i>Linear's GraphQL SDL</i>"]
-    TOML["operations.toml<br/><i>allowlist</i>"]
+    TOML["operations.toml<br/><i>renames + exclude</i>"]
 
     SDL & TOML --> Parse["parser::parse()<br/><i>apollo-parser CST → simplified structs</i>"]
 
-    Parse --> Always & Gated
+    Parse --> Always & Ops
 
-    subgraph "Always generated (full schema)"
+    subgraph "Types (full schema)"
         Always["emit_scalars · emit_enums<br/>emit_types · emit_inputs<br/>emit_field_args"]
     end
 
-    subgraph "Gated by operations.toml"
-        Gated["emit_queries · emit_mutations"]
+    subgraph "Operations (every root field, minus [exclude])"
+        Ops["emit_queries · emit_mutations<br/>emit_nested"]
     end
 
     Always --> Out1["scalars.rs · enums.rs<br/>types.rs · inputs.rs<br/>args.rs"]
-    Gated --> Out2["queries.rs · mutations.rs<br/>client_impl.rs"]
+    Ops --> Out2["queries.rs · mutations.rs<br/>client_impl.rs"]
 
     Out1 & Out2 --> FMT["prettyplease + cargo fmt"]
     FMT --> Dir["lineark-sdk/src/generated/"]
 ```
 
-Types, enums, scalars, and inputs are **always fully generated** from the schema. Queries and mutations are **gated by `operations.toml`** — only explicitly listed operations get code emitted. This keeps the SDK surface incremental and intentional. Any root query or mutation can be enabled: codegen picks the result shape from the schema (a connection when the object has `nodes` and `pageInfo`, `Vec<T>` for a list, `T` otherwise) and refuses, with a message naming the operation, what it can't express yet (non-object mutation results, results with no scalar fields to select). An interface or union result is generic over that type (`notifications` → `T: GraphQLFields<FullType = Notification>`), and a mutation payload's interface-typed field is its entity, like an object-typed one. It also checks the generated method names: two operations that would produce the same `Client` method, or one that would reuse a hand-written `Client` method name, make codegen panic, and the fix is a rename in `operations.toml`. `scripts/check-all-operations.sh` enables every root operation and checks that the result compiles.
+Everything is generated from the schema: types, enums, scalars, inputs, and **every root query and mutation**. `operations.toml` holds only exceptions, and `operations::resolve` checks each key against the schema: `[queries]`/`[mutations]` rename a method (`viewer = "whoami"`, and `projectUpdate = "project_update_by_id"` / `initiativeUpdate = "initiative_update_by_id"`, whose default names the mutations own), and `[exclude]` lists operations codegen can't express, each with its reason (today `issueRepositorySuggestions`, whose payload has nothing scalar to select). A key that names no root field, or one both renamed and excluded, is an error. Codegen picks each result shape from the schema (a connection when the object has `nodes` and `pageInfo`, `Vec<T>` for a list, `T` otherwise) and refuses what it can't express yet (non-object mutation results, results with no scalar fields to select): a refused operation that isn't in `[exclude]` fails codegen with the refusal's message. An interface or union result is generic over that type (`notifications` → `T: GraphQLFields<FullType = Notification>`), and a mutation payload's interface-typed field is its entity, like an object-typed one. An operation Linear marks `@deprecated` gets `#[deprecated(note = "<reason>")]` on its standalone function (or builder constructor) and its `Client` method, which calls the function under `#[allow(deprecated)]`; fields of generated types are not marked. Codegen also checks the generated method names across the whole schema: two operations that would produce the same `Client` method, or one that would reuse a hand-written `Client` method name, make codegen panic, and the fix is a rename in `operations.toml`.
 
-`emit_nested` adds, without any allowlist, one builder per (root lookup, connection field) pair: `history_of_issue(id)` for `issue(id) { history(…) }`. A pair is eligible when the root query returns a single object, is not `@deprecated`, and takes only required arguments (or none), and the field returns a connection taking `first` and `after` (interface and union nodes included); a deprecated field gets `#[deprecated]`. Roots with optional arguments and deprecated roots are skipped, and codegen prints the skipped pairs. The method is `<field>_of_<root>`; `operations.toml`'s `[nested]` table only renames (`"issue.history" = "issue_history"` or `{ rename = "…" }`), and a key that names no generated pair makes codegen panic. The builder keeps the field's arguments in its `args.rs` struct (setters write `self.args.<arg>`), sends them under their own names through `field_selection::own_arguments` (codegen asserts the root and the field share no argument name), declares `T::arguments()` like every operation, implements `PageSource` for `all()`/`pages()`, and sends every page through `Client::execute_at` with the two-segment path `[root, field]`. Its method names go through the same duplicate checks as root operations.
+`emit_nested` adds one builder per (root lookup, connection field) pair: `history_of_issue(id)` for `issue(id) { history(…) }`. A pair is eligible when the root query returns a single object, is not `@deprecated`, and takes only required arguments (or none), and the field returns a connection taking `first` and `after` (interface and union nodes included); a deprecated field gets `#[deprecated]`. Roots with optional arguments, deprecated roots and roots in `[exclude]` are skipped, and codegen prints the skipped pairs. The method is `<field>_of_<root>`; `operations.toml`'s `[nested]` table only renames (`"issue.history" = "issue_history"` or `{ rename = "…" }`), and a key that names no generated pair makes codegen panic. The builder keeps the field's arguments in its `args.rs` struct (setters write `self.args.<arg>`), sends them under their own names through `field_selection::own_arguments` (codegen asserts the root and the field share no argument name), declares `T::arguments()` like every operation, implements `PageSource` for `all()`/`pages()`, and sends every page through `Client::execute_at` with the two-segment path `[root, field]`. Its method names go through the same duplicate checks as root operations.
 
 `emit_types` emits interfaces and unions too. An interface becomes a struct like an object type, plus `typename: Option<String>` (`__typename`); its full selection is `__typename` and its scalar fields. A union becomes an enum tagged by `__typename` (`#[serde(tag = "__typename")]`), one newtype variant per member and `#[serde(other)] Unknown`; its full selection is `__typename ... on M { <M's scalars> }` per member. Fields typed as an interface or union are included in structs, and the `Box` analysis treats interfaces and unions as nodes (a union has an edge to each member; a variant is `Box<M>` when `M` reaches the union). For every `implements` entry (inherited interfaces included) and every union member, it emits `impl PossibleType<Abstract> for Possible { const TYPE_NAME: &'static str = "Possible"; }`: the derive's `#[graphql(on = X)]` uses `<X as PossibleType<FullType>>::TYPE_NAME` both as the compile-time check and as the name in `... on X { … }`.
 
@@ -131,7 +131,7 @@ All query/mutation methods are generic over `T: DeserializeOwned + GraphQLFields
 
 ## How the CLI Plugs In
 
-The CLI is a pure consumer of the SDK. It has **zero GraphQL strings** and uses custom lean types with `#[derive(GraphQLFields)]` to fetch only the fields it needs. Name resolution (`--team`, `--labels`, `me`, …) never selects a full generated type, so a field Linear removes can only break the command that prints it. Display commands that print a whole entity (`cycles list/read`, `users list`, `teams list`, `documents read`, `project-milestones read`) deliberately keep their full types so nothing is hidden. The `no_full_types_outside_display` test in [`crates/lineark/tests/offline.rs`](../crates/lineark/tests/offline.rs) enforces this with an explicit allowlist:
+The CLI is a pure consumer of the SDK. It has **zero GraphQL strings**: it calls generated methods only, never `Client::execute*`, and no command or flag takes GraphQL text (the `cli_never_sends_raw_graphql` offline test enforces it). It uses custom lean types with `#[derive(GraphQLFields)]` to fetch only the fields it needs. Name resolution (`--team`, `--labels`, `me`, …) never selects a full generated type, so a field Linear removes can only break the command that prints it. Display commands that print a whole entity (`cycles list/read`, `users list`, `teams list`, `documents read`, `project-milestones read`) deliberately keep their full types so nothing is hidden. The `no_full_types_outside_display` test in [`crates/lineark/tests/offline.rs`](../crates/lineark/tests/offline.rs) enforces this with an explicit allowlist:
 
 ```mermaid
 sequenceDiagram

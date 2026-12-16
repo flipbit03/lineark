@@ -15,6 +15,1081 @@ use super::enums::*;
 use super::inputs::*;
 use crate::client::Client;
 use crate::error::LinearError;
+/// Mutation builder: Links a URL to an issue and, when recognized, uses the workspace’s matching integration to fetch richer details. Supported integrations can add behaviors such as status updates. If no matching integration can enrich the link, Linear creates a basic URL attachment.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkUrlMutationBuilder<'a, T> {
+    client: &'a Client,
+    url: String,
+    issue_id: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkUrlMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("url".to_string(), serde_json::json!(self.url));
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $url: String!, $issueId: String!, $id: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkURL");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkURL(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, url: $url, issueId: $issueId, id: $id) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkURL",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Links a GitLab merge request to an issue. Supply the merge-request URL, number, and full project path including any groups. Linear uses a matching integration when available and otherwise creates a basic URL attachment.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkGitLabMrMutationBuilder<'a, T> {
+    client: &'a Client,
+    issue_id: String,
+    url: String,
+    project_path_with_namespace: String,
+    number: f64,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkGitLabMrMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        map.insert("url".to_string(), serde_json::json!(self.url));
+        map.insert(
+            "projectPathWithNamespace".to_string(),
+            serde_json::json!(self.project_path_with_namespace),
+        );
+        map.insert("number".to_string(), serde_json::json!(self.number));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $issueId: String!, $id: String, $url: String!, $projectPathWithNamespace: String!, $number: Float!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkGitLabMR");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkGitLabMR(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, issueId: $issueId, id: $id, url: $url, projectPathWithNamespace: $projectPathWithNamespace, number: $number) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkGitLabMR",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Link a GitHub issue to a Linear issue. Uses the matching GitHub integration and sync mapping when available; may fall back to a URL attachment.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkGitHubIssueMutationBuilder<'a, T> {
+    client: &'a Client,
+    issue_id: String,
+    url: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkGitHubIssueMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        map.insert("url".to_string(), serde_json::json!(self.url));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $issueId: String!, $id: String, $url: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkGitHubIssue");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkGitHubIssue(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, issueId: $issueId, id: $id, url: $url) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkGitHubIssue",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Link a GitHub pull request to an issue. Uses the matching GitHub integration when available; may fall back to a URL attachment.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkGitHubPrMutationBuilder<'a, T> {
+    client: &'a Client,
+    issue_id: String,
+    url: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    link_kind: Option<GitLinkKind>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkGitHubPrMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub fn link_kind(mut self, value: GitLinkKind) -> Self {
+        self.link_kind = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        map.insert("url".to_string(), serde_json::json!(self.url));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.link_kind {
+            map.insert("linkKind".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $issueId: String!, $id: String, $url: String!, $linkKind: GitLinkKind",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkGitHubPR");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkGitHubPR(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, issueId: $issueId, id: $id, url: $url, linkKind: $linkKind) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkGitHubPR",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Link a Zendesk ticket to an issue. Requires a connected Zendesk integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkZendeskMutationBuilder<'a, T> {
+    client: &'a Client,
+    ticket_id: String,
+    issue_id: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    url: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkZendeskMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub fn url(mut self, value: impl Into<String>) -> Self {
+        self.url = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("ticketId".to_string(), serde_json::json!(self.ticket_id));
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.url {
+            map.insert("url".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $ticketId: String!, $issueId: String!, $id: String, $url: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkZendesk");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkZendesk(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, ticketId: $ticketId, issueId: $issueId, id: $id, url: $url) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkZendesk",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Link a Discord message to an issue. Requires a connected Discord integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkDiscordMutationBuilder<'a, T> {
+    client: &'a Client,
+    issue_id: String,
+    channel_id: String,
+    message_id: String,
+    url: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkDiscordMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        map.insert("channelId".to_string(), serde_json::json!(self.channel_id));
+        map.insert("messageId".to_string(), serde_json::json!(self.message_id));
+        map.insert("url".to_string(), serde_json::json!(self.url));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $issueId: String!, $id: String, $channelId: String!, $messageId: String!, $url: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkDiscord");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkDiscord(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, issueId: $issueId, id: $id, channelId: $channelId, messageId: $messageId, url: $url) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkDiscord",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Link an existing Slack message to an issue. This creates a rich attachment using the workspace's Slack integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkSlackMutationBuilder<'a, T> {
+    client: &'a Client,
+    issue_id: String,
+    url: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    sync_to_comment_thread: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkSlackMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub fn sync_to_comment_thread(mut self, value: bool) -> Self {
+        self.sync_to_comment_thread = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        map.insert("url".to_string(), serde_json::json!(self.url));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.sync_to_comment_thread {
+            map.insert("syncToCommentThread".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $issueId: String!, $url: String!, $id: String, $syncToCommentThread: Boolean",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkSlack");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkSlack(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, issueId: $issueId, url: $url, id: $id, syncToCommentThread: $syncToCommentThread) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkSlack",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Link a Front conversation to an issue. Requires a connected Front integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkFrontMutationBuilder<'a, T> {
+    client: &'a Client,
+    conversation_id: String,
+    issue_id: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkFrontMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "conversationId".to_string(),
+            serde_json::json!(self.conversation_id),
+        );
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $conversationId: String!, $issueId: String!, $id: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkFront");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkFront(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, conversationId: $conversationId, issueId: $issueId, id: $id) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkFront",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Link an Intercom conversation to an issue. Requires a connected Intercom integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkIntercomMutationBuilder<'a, T> {
+    client: &'a Client,
+    conversation_id: String,
+    issue_id: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    part_id: Option<String>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkIntercomMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn part_id(mut self, value: impl Into<String>) -> Self {
+        self.part_id = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "conversationId".to_string(),
+            serde_json::json!(self.conversation_id),
+        );
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.part_id {
+            map.insert("partId".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $conversationId: String!, $partId: String, $id: String, $issueId: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkIntercom");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkIntercom(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, conversationId: $conversationId, partId: $partId, id: $id, issueId: $issueId) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkIntercom",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Links a Jira issue to a Linear issue. The URL selects a connected Jira site; if it identifies no connected site, Linear uses the workspace’s sole Jira integration. With multiple Jira integrations, provide a URL for the intended site.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkJiraIssueMutationBuilder<'a, T> {
+    client: &'a Client,
+    issue_id: String,
+    jira_issue_id: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    url: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkJiraIssueMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub fn url(mut self, value: impl Into<String>) -> Self {
+        self.url = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        map.insert(
+            "jiraIssueId".to_string(),
+            serde_json::json!(self.jira_issue_id),
+        );
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.url {
+            map.insert("url".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $issueId: String!, $jiraIssueId: String!, $id: String, $url: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkJiraIssue");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkJiraIssue(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, issueId: $issueId, jiraIssueId: $jiraIssueId, id: $id, url: $url) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkJiraIssue",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Link a Salesforce case to an issue. Requires a connected Salesforce integration and a valid case URL.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct AttachmentLinkSalesforceMutationBuilder<'a, T> {
+    client: &'a Client,
+    issue_id: String,
+    url: String,
+    create_as_user: Option<String>,
+    display_icon_url: Option<String>,
+    title: Option<String>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+    > AttachmentLinkSalesforceMutationBuilder<'a, T>
+{
+    pub fn create_as_user(mut self, value: impl Into<String>) -> Self {
+        self.create_as_user = Some(value.into());
+        self
+    }
+    pub fn display_icon_url(mut self, value: impl Into<String>) -> Self {
+        self.display_icon_url = Some(value.into());
+        self
+    }
+    pub fn title(mut self, value: impl Into<String>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("issueId".to_string(), serde_json::json!(self.issue_id));
+        map.insert("url".to_string(), serde_json::json!(self.url));
+        if let Some(ref v) = self.create_as_user {
+            map.insert("createAsUser".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.display_icon_url {
+            map.insert("displayIconUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.title {
+            map.insert("title".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$createAsUser: String, $displayIconUrl: String, $title: String, $issueId: String!, $id: String, $url: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("AttachmentLinkSalesforce");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { attachmentLinkSalesforce(createAsUser: $createAsUser, displayIconUrl: $displayIconUrl, title: $title, issueId: $issueId, id: $id, url: $url) { success attachment { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "attachmentLinkSalesforce",
+                "attachment",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Signs out the current session and clears authentication cookies. If the token has no session ID, signs out all sessions for the account.
+///
+/// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct LogoutMutationBuilder<'a> {
+    client: &'a Client,
+    reason: Option<String>,
+}
+impl<'a> LogoutMutationBuilder<'a> {
+    pub fn reason(mut self, value: impl Into<String>) -> Self {
+        self.reason = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<super::types::LogoutResponse, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.reason {
+            map.insert("reason".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::LogoutResponse as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions("$reason: String", &nested);
+        let client = self.client;
+        let name = client.op_name_plain("Logout");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { logout(reason: $reason) { "
+            + &<super::types::LogoutResponse as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::LogoutResponse>(&name, &query, variables, "logout")
+            .await
+    }
+}
+/// Mutation builder: Signs out all sessions for the account, including the current session, and clears authentication cookies.
+///
+/// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct LogoutAllSessionsMutationBuilder<'a> {
+    client: &'a Client,
+    reason: Option<String>,
+}
+impl<'a> LogoutAllSessionsMutationBuilder<'a> {
+    pub fn reason(mut self, value: impl Into<String>) -> Self {
+        self.reason = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<super::types::LogoutResponse, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.reason {
+            map.insert("reason".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::LogoutResponse as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions("$reason: String", &nested);
+        let client = self.client;
+        let name = client.op_name_plain("LogoutAllSessions");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { logoutAllSessions(reason: $reason) { "
+            + &<super::types::LogoutResponse as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::LogoutResponse>(
+                &name,
+                &query,
+                variables,
+                "logoutAllSessions",
+            )
+            .await
+    }
+}
+/// Mutation builder: Signs out every other session for the authenticated account while keeping the current session active.
+///
+/// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct LogoutOtherSessionsMutationBuilder<'a> {
+    client: &'a Client,
+    reason: Option<String>,
+}
+impl<'a> LogoutOtherSessionsMutationBuilder<'a> {
+    pub fn reason(mut self, value: impl Into<String>) -> Self {
+        self.reason = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<super::types::LogoutResponse, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.reason {
+            map.insert("reason".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::LogoutResponse as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions("$reason: String", &nested);
+        let client = self.client;
+        let name = client.op_name_plain("LogoutOtherSessions");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { logoutOtherSessions(reason: $reason) { "
+            + &<super::types::LogoutResponse as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::LogoutResponse>(
+                &name,
+                &query,
+                variables,
+                "logoutOtherSessions",
+            )
+            .await
+    }
+}
 /// Mutation builder: Replaces a comment’s Markdown body and records an edit time. Content edits are restricted to an authorized author or acting user; comments originating in synced Slack messages or Intercom cannot be edited here. Omit body to keep the existing message.
 ///
 /// Full type: [`Comment`](super::types::Comment)
@@ -177,6 +1252,219 @@ impl<
             .await
     }
 }
+/// Mutation builder: Archives a project.
+///
+/// Full type: [`Project`](super::types::Project)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct ProjectArchiveMutationBuilder<'a, T> {
+    client: &'a Client,
+    id: String,
+    trash: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
+    > ProjectArchiveMutationBuilder<'a, T>
+{
+    pub fn trash(mut self, value: bool) -> Self {
+        self.trash = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.trash {
+            map.insert("trash".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions =
+            crate::field_selection::variable_definitions("$trash: Boolean, $id: String!", &nested);
+        let client = self.client;
+        let name = client.op_name::<T>("ProjectArchive");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { projectArchive(trash: $trash, id: $id) { success entity { "
+            + &T::selection()
+            + " } } }";
+        client
+            .execute_mutation::<T>(&name, &query, variables, "projectArchive", "entity", true)
+            .await
+    }
+}
+/// Mutation builder: Updates a customer request, including its feedback, customer, priority, or issue association. Only manually added source attachments can be replaced or removed. Use clearAttachment to remove such a source; moving the request to another issue also moves its source attachment.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct CustomerNeedUpdateMutationBuilder<'a, T> {
+    client: &'a Client,
+    input: CustomerNeedUpdateInput,
+    id: String,
+    clear_attachment: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::CustomerNeed>,
+    > CustomerNeedUpdateMutationBuilder<'a, T>
+{
+    pub fn clear_attachment(mut self, value: bool) -> Self {
+        self.clear_attachment = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("input".to_string(), serde_json::json!(self.input));
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.clear_attachment {
+            map.insert("clearAttachment".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$clearAttachment: Boolean, $input: CustomerNeedUpdateInput!, $id: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("CustomerNeedUpdate");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { customerNeedUpdate(clearAttachment: $clearAttachment, input: $input, id: $id) { success need { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(&name, &query, variables, "customerNeedUpdate", "need", true)
+            .await
+    }
+}
+/// Mutation builder: Permanently deletes a customer need. By default, its associated issue or project attachment is also deleted. Set keepAttachment to true to retain that source attachment; the linked issue or project is kept.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct CustomerNeedDeleteMutationBuilder<'a> {
+    client: &'a Client,
+    id: String,
+    keep_attachment: Option<bool>,
+}
+impl<'a> CustomerNeedDeleteMutationBuilder<'a> {
+    pub fn keep_attachment(mut self, value: bool) -> Self {
+        self.keep_attachment = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<super::types::DeletePayload, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.keep_attachment {
+            map.insert("keepAttachment".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$keepAttachment: Boolean, $id: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name_plain("CustomerNeedDelete");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { customerNeedDelete(keepAttachment: $keepAttachment, id: $id) { "
+            + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::DeletePayload>(
+                &name,
+                &query,
+                variables,
+                "customerNeedDelete",
+            )
+            .await
+    }
+}
+/// Mutation builder: `Internal` Changes what people outside a document's teams can do with a document in a public team or in a project with a public team: edit, comment, or view. It can't be above the document's general access. Only the owner of the document, an owner of one of its teams, or a workspace admin can change it. Comment and view need an owner who can access the document.
+///
+/// Full type: [`Document`](super::types::Document)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct DocumentUpdateWorkspaceAccessMutationBuilder<'a, T> {
+    client: &'a Client,
+    workspace_access: String,
+    id: String,
+    previous_workspace_access: Option<String>,
+    apply_to_sub_documents: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Document>,
+    > DocumentUpdateWorkspaceAccessMutationBuilder<'a, T>
+{
+    pub fn previous_workspace_access(mut self, value: impl Into<String>) -> Self {
+        self.previous_workspace_access = Some(value.into());
+        self
+    }
+    pub fn apply_to_sub_documents(mut self, value: bool) -> Self {
+        self.apply_to_sub_documents = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "workspaceAccess".to_string(),
+            serde_json::json!(self.workspace_access),
+        );
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.previous_workspace_access {
+            map.insert("previousWorkspaceAccess".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.apply_to_sub_documents {
+            map.insert("applyToSubDocuments".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$previousWorkspaceAccess: String, $applyToSubDocuments: Boolean, $workspaceAccess: String!, $id: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("DocumentUpdateWorkspaceAccess");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { documentUpdateWorkspaceAccess(previousWorkspaceAccess: $previousWorkspaceAccess, applyToSubDocuments: $applyToSubDocuments, workspaceAccess: $workspaceAccess, id: $id) { success document { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "documentUpdateWorkspaceAccess",
+                "document",
+                true,
+            )
+            .await
+    }
+}
 /// Mutation builder: Moves a document to the trash and archives it, including the sub-documents covered by its archive cascade. It is not permanently removed by this mutation. You must be allowed to manage the document; use documentUnarchive to restore it.
 ///
 /// Full type: [`Document`](super::types::Document)
@@ -285,6 +1573,1414 @@ impl<
             + &T::selection() + " } } }";
         client
             .execute_mutation::<T>(&name, &query, variables, "fileUpload", "uploadFile", true)
+            .await
+    }
+}
+/// Mutation builder: Prepares a file in Linear’s import storage. Upload the raw bytes with HTTP PUT to the returned uploadUrl, using all returned headers and the matching Content-Type. The upload must start within one minute and contain exactly the declared number of bytes. Success prepares the destination; it does not upload the bytes or start an import.
+///
+/// Full type: [`UploadFile`](super::types::UploadFile)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct ImportFileUploadMutationBuilder<'a, T> {
+    client: &'a Client,
+    size: i64,
+    content_type: String,
+    filename: String,
+    meta_data: Option<serde_json::Value>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::UploadFile>,
+    > ImportFileUploadMutationBuilder<'a, T>
+{
+    pub fn meta_data(mut self, value: serde_json::Value) -> Self {
+        self.meta_data = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("size".to_string(), serde_json::json!(self.size));
+        map.insert(
+            "contentType".to_string(),
+            serde_json::json!(self.content_type),
+        );
+        map.insert("filename".to_string(), serde_json::json!(self.filename));
+        if let Some(ref v) = self.meta_data {
+            map.insert("metaData".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$metaData: JSON, $size: Int!, $contentType: String!, $filename: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("ImportFileUpload");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { importFileUpload(metaData: $metaData, size: $size, contentType: $contentType, filename: $filename) { success uploadFile { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "importFileUpload",
+                "uploadFile",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Create a notification to remind a user about an initiative update.
+///
+/// Returns [`InitiativeUpdateReminderPayload`](super::types::InitiativeUpdateReminderPayload); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct CreateInitiativeUpdateReminderMutationBuilder<'a> {
+    client: &'a Client,
+    initiative_id: String,
+    user_id: Option<String>,
+}
+impl<'a> CreateInitiativeUpdateReminderMutationBuilder<'a> {
+    pub fn user_id(mut self, value: impl Into<String>) -> Self {
+        self.user_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<super::types::InitiativeUpdateReminderPayload, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "initiativeId".to_string(),
+            serde_json::json!(self.initiative_id),
+        );
+        if let Some(ref v) = self.user_id {
+            map.insert("userId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::InitiativeUpdateReminderPayload as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$userId: String, $initiativeId: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name_plain("CreateInitiativeUpdateReminder");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { createInitiativeUpdateReminder(userId: $userId, initiativeId: $initiativeId) { "
+            + &<super::types::InitiativeUpdateReminderPayload as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::InitiativeUpdateReminderPayload>(
+                &name,
+                &query,
+                variables,
+                "createInitiativeUpdateReminder",
+            )
+            .await
+    }
+}
+/// Mutation builder: Connects a GitHub App installation to the workspace using its installation ID and OAuth grant. If replacing a connection would make repositories used by GitHub Issues sync inaccessible, the call stops and returns gitHub.lostRepositoryNames. Review that list, then repeat with confirmReplace set to true to accept the change. GitHub Enterprise Cloud connections require the corresponding workspace plan feature.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationGithubConnectMutationBuilder<'a, T> {
+    client: &'a Client,
+    code: String,
+    installation_id: String,
+    confirm_replace: Option<bool>,
+    github_host: Option<String>,
+    code_access: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationGithubConnectMutationBuilder<'a, T>
+{
+    pub fn confirm_replace(mut self, value: bool) -> Self {
+        self.confirm_replace = Some(value);
+        self
+    }
+    pub fn github_host(mut self, value: impl Into<String>) -> Self {
+        self.github_host = Some(value.into());
+        self
+    }
+    pub fn code_access(mut self, value: bool) -> Self {
+        self.code_access = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("code".to_string(), serde_json::json!(self.code));
+        map.insert(
+            "installationId".to_string(),
+            serde_json::json!(self.installation_id),
+        );
+        if let Some(ref v) = self.confirm_replace {
+            map.insert("confirmReplace".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.github_host {
+            map.insert("githubHost".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.code_access {
+            map.insert("codeAccess".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$confirmReplace: Boolean, $githubHost: String, $codeAccess: Boolean, $code: String!, $installationId: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationGithubConnect");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationGithubConnect(confirmReplace: $confirmReplace, githubHost: $githubHost, codeAccess: $codeAccess, code: $code, installationId: $installationId) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationGithubConnect",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Connects a GitLab instance after checking its access token. Configure the GitLab webhook with the returned webhookSecret after a successful response. Only one GitLab connection is allowed per workspace. Token or connectivity failures return success=false and diagnostic error fields instead of creating a connection.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationGitlabConnectMutationBuilder<'a, T> {
+    client: &'a Client,
+    access_token: String,
+    gitlab_url: String,
+    validation_project_path: Option<String>,
+    readonly: Option<bool>,
+    expires_at: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationGitlabConnectMutationBuilder<'a, T>
+{
+    pub fn validation_project_path(mut self, value: impl Into<String>) -> Self {
+        self.validation_project_path = Some(value.into());
+        self
+    }
+    pub fn readonly(mut self, value: bool) -> Self {
+        self.readonly = Some(value);
+        self
+    }
+    pub fn expires_at(mut self, value: impl Into<String>) -> Self {
+        self.expires_at = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "accessToken".to_string(),
+            serde_json::json!(self.access_token),
+        );
+        map.insert("gitlabUrl".to_string(), serde_json::json!(self.gitlab_url));
+        if let Some(ref v) = self.validation_project_path {
+            map.insert("validationProjectPath".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.readonly {
+            map.insert("readonly".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.expires_at {
+            map.insert("expiresAt".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$accessToken: String!, $gitlabUrl: String!, $validationProjectPath: String, $readonly: Boolean, $expiresAt: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationGitlabConnect");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationGitlabConnect(accessToken: $accessToken, gitlabUrl: $gitlabUrl, validationProjectPath: $validationProjectPath, readonly: $readonly, expiresAt: $expiresAt) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationGitlabConnect",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Replaces a GitLab integration's access token after validating the replacement against its existing host and validation project. The connection and webhook stay in place. Supply readonly and expiresAt when the instance cannot report that token information.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationGitlabUpdateTokenMutationBuilder<'a, T> {
+    client: &'a Client,
+    access_token: String,
+    integration_id: String,
+    expires_at: Option<chrono::DateTime<chrono::Utc>>,
+    readonly: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationGitlabUpdateTokenMutationBuilder<'a, T>
+{
+    pub fn expires_at(mut self, value: chrono::DateTime<chrono::Utc>) -> Self {
+        self.expires_at = Some(value);
+        self
+    }
+    pub fn readonly(mut self, value: bool) -> Self {
+        self.readonly = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "accessToken".to_string(),
+            serde_json::json!(self.access_token),
+        );
+        map.insert(
+            "integrationId".to_string(),
+            serde_json::json!(self.integration_id),
+        );
+        if let Some(ref v) = self.expires_at {
+            map.insert("expiresAt".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.readonly {
+            map.insert("readonly".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$expiresAt: DateTime, $readonly: Boolean, $accessToken: String!, $integrationId: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationGitlabUpdateToken");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationGitlabUpdateToken(expiresAt: $expiresAt, readonly: $readonly, accessToken: $accessToken, integrationId: $integrationId) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationGitlabUpdateToken",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Links your Jira account to an existing workspace Jira integration. Supply either the OAuth authorization code for Jira Cloud or a personal access token for Jira Server. When the workspace has more than one possible Jira connection, supply workspaceIntegrationId to choose which one to link.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationJiraPersonalMutationBuilder<'a, T> {
+    client: &'a Client,
+    workspace_integration_id: Option<String>,
+    code: Option<String>,
+    access_token: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationJiraPersonalMutationBuilder<'a, T>
+{
+    pub fn workspace_integration_id(mut self, value: impl Into<String>) -> Self {
+        self.workspace_integration_id = Some(value.into());
+        self
+    }
+    pub fn code(mut self, value: impl Into<String>) -> Self {
+        self.code = Some(value.into());
+        self
+    }
+    pub fn access_token(mut self, value: impl Into<String>) -> Self {
+        self.access_token = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.workspace_integration_id {
+            map.insert("workspaceIntegrationId".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.code {
+            map.insert("code".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.access_token {
+            map.insert("accessToken".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$workspaceIntegrationId: String, $code: String, $accessToken: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationJiraPersonal");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationJiraPersonal(workspaceIntegrationId: $workspaceIntegrationId, code: $code, accessToken: $accessToken) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationJiraPersonal",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Links your GitHub account using an OAuth code from Linear's GitHub App authorization flow. codeAccess selects the app with repository code access and defaults to false. This is a personal account connection; connecting a workspace's GitHub App installation uses integrationGithubConnect.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationGitHubPersonalMutationBuilder<'a, T> {
+    client: &'a Client,
+    code: String,
+    enterprise_url: Option<String>,
+    code_access: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationGitHubPersonalMutationBuilder<'a, T>
+{
+    pub fn enterprise_url(mut self, value: impl Into<String>) -> Self {
+        self.enterprise_url = Some(value.into());
+        self
+    }
+    pub fn code_access(mut self, value: bool) -> Self {
+        self.code_access = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("code".to_string(), serde_json::json!(self.code));
+        if let Some(ref v) = self.enterprise_url {
+            map.insert("enterpriseUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.code_access {
+            map.insert("codeAccess".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$enterpriseUrl: String, $codeAccess: Boolean, $code: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationGitHubPersonal");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationGitHubPersonal(enterpriseUrl: $enterpriseUrl, codeAccess: $codeAccess, code: $code) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationGitHubPersonal",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Connects an Intercom workspace using an OAuth code and the redirect URI used during authorization. The workspace needs access to the support integration plan feature. Reconnecting the same Intercom workspace refreshes credentials and keeps its settings; disconnect first to switch to a different Intercom workspace. An Intercom workspace cannot be connected to another Linear workspace at the same time.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationIntercomMutationBuilder<'a, T> {
+    client: &'a Client,
+    redirect_uri: String,
+    code: String,
+    domain_url: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationIntercomMutationBuilder<'a, T>
+{
+    pub fn domain_url(mut self, value: impl Into<String>) -> Self {
+        self.domain_url = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "redirectUri".to_string(),
+            serde_json::json!(self.redirect_uri),
+        );
+        map.insert("code".to_string(), serde_json::json!(self.code));
+        if let Some(ref v) = self.domain_url {
+            map.insert("domainUrl".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$domainUrl: String, $redirectUri: String!, $code: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationIntercom");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationIntercom(domainUrl: $domainUrl, redirectUri: $redirectUri, code: $code) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationIntercom",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Connects a Slack workspace to the main Linear Slack app using an OAuth grant. Reconnecting an archived connection restores it with fresh credentials. Connecting multiple Slack workspaces requires the corresponding plan feature; the same Slack workspace cannot have two active connections or belong to another Linear workspace's connection.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationSlackMutationBuilder<'a, T> {
+    client: &'a Client,
+    redirect_uri: String,
+    code: String,
+    requested_scopes: Option<Vec<String>>,
+    should_use_v2_auth: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationSlackMutationBuilder<'a, T>
+{
+    pub fn requested_scopes(mut self, value: impl Into<Vec<String>>) -> Self {
+        self.requested_scopes = Some(value.into());
+        self
+    }
+    pub fn should_use_v2_auth(mut self, value: bool) -> Self {
+        self.should_use_v2_auth = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "redirectUri".to_string(),
+            serde_json::json!(self.redirect_uri),
+        );
+        map.insert("code".to_string(), serde_json::json!(self.code));
+        if let Some(ref v) = self.requested_scopes {
+            map.insert("requestedScopes".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.should_use_v2_auth {
+            map.insert("shouldUseV2Auth".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$requestedScopes: [String!], $shouldUseV2Auth: Boolean, $redirectUri: String!, $code: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationSlack");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationSlack(requestedScopes: $requestedScopes, shouldUseV2Auth: $shouldUseV2Auth, redirectUri: $redirectUri, code: $code) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationSlack",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Connects a Slack workspace to the Linear Asks app for issue intake. Requires a workspace plan with Asks access. An archived connection to the same Slack workspace is restored with fresh credentials. Multiple Slack workspaces require the corresponding plan feature, and each Slack workspace can be connected to Asks in only one Linear workspace.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationSlackAsksMutationBuilder<'a, T> {
+    client: &'a Client,
+    redirect_uri: String,
+    code: String,
+    requested_scopes: Option<Vec<String>>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationSlackAsksMutationBuilder<'a, T>
+{
+    pub fn requested_scopes(mut self, value: impl Into<Vec<String>>) -> Self {
+        self.requested_scopes = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "redirectUri".to_string(),
+            serde_json::json!(self.redirect_uri),
+        );
+        map.insert("code".to_string(), serde_json::json!(self.code));
+        if let Some(ref v) = self.requested_scopes {
+            map.insert("requestedScopes".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$requestedScopes: [String!], $redirectUri: String!, $code: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationSlackAsks");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationSlackAsks(requestedScopes: $requestedScopes, redirectUri: $redirectUri, code: $code) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationSlackAsks",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Connects the Slack channel selected during OAuth to a Linear team and creates its default notification settings if needed. Requires permission to manage the team, and each team can have one such connection. Direct messages are not supported. Check addBot and the nudge fields in the response for any remaining Slack setup.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationSlackPostMutationBuilder<'a, T> {
+    client: &'a Client,
+    redirect_uri: String,
+    team_id: String,
+    code: String,
+    should_use_v2_auth: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationSlackPostMutationBuilder<'a, T>
+{
+    pub fn should_use_v2_auth(mut self, value: bool) -> Self {
+        self.should_use_v2_auth = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "redirectUri".to_string(),
+            serde_json::json!(self.redirect_uri),
+        );
+        map.insert("teamId".to_string(), serde_json::json!(self.team_id));
+        map.insert("code".to_string(), serde_json::json!(self.code));
+        if let Some(ref v) = self.should_use_v2_auth {
+            map.insert("shouldUseV2Auth".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$shouldUseV2Auth: Boolean, $redirectUri: String!, $teamId: String!, $code: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationSlackPost");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationSlackPost(shouldUseV2Auth: $shouldUseV2Auth, redirectUri: $redirectUri, teamId: $teamId, code: $code) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationSlackPost",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Queues a Google Sheets export refresh. Success confirms scheduling; the returned integration may still contain the previous export state.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct RefreshGoogleSheetsDataMutationBuilder<'a, T> {
+    client: &'a Client,
+    id: String,
+    r#type: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > RefreshGoogleSheetsDataMutationBuilder<'a, T>
+{
+    pub fn r#type(mut self, value: impl Into<String>) -> Self {
+        self.r#type = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.r#type {
+            map.insert("type".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions =
+            crate::field_selection::variable_definitions("$type: String, $id: String!", &nested);
+        let client = self.client;
+        let name = client.op_name::<T>("RefreshGoogleSheetsData");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { refreshGoogleSheetsData(type: $type, id: $id) { success integration { "
+            + &T::selection()
+            + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "refreshGoogleSheetsData",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Connects Zendesk using an OAuth grant and creates or selects the user that authors internal notes. Requires the workspace's support integration plan feature. Reconnecting the same subdomain refreshes credentials and keeps existing settings; an archived connection is restored. Disconnect the current integration before switching to a different Zendesk subdomain.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationZendeskMutationBuilder<'a, T> {
+    client: &'a Client,
+    subdomain: String,
+    code: Option<String>,
+    scope: Option<String>,
+    redirect_uri: Option<String>,
+    bot_user_role: Option<String>,
+    bot_user_id: Option<String>,
+    custom_api_url: Option<String>,
+    access_token: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+    > IntegrationZendeskMutationBuilder<'a, T>
+{
+    pub fn code(mut self, value: impl Into<String>) -> Self {
+        self.code = Some(value.into());
+        self
+    }
+    pub fn scope(mut self, value: impl Into<String>) -> Self {
+        self.scope = Some(value.into());
+        self
+    }
+    pub fn redirect_uri(mut self, value: impl Into<String>) -> Self {
+        self.redirect_uri = Some(value.into());
+        self
+    }
+    pub fn bot_user_role(mut self, value: impl Into<String>) -> Self {
+        self.bot_user_role = Some(value.into());
+        self
+    }
+    pub fn bot_user_id(mut self, value: impl Into<String>) -> Self {
+        self.bot_user_id = Some(value.into());
+        self
+    }
+    pub fn custom_api_url(mut self, value: impl Into<String>) -> Self {
+        self.custom_api_url = Some(value.into());
+        self
+    }
+    pub fn access_token(mut self, value: impl Into<String>) -> Self {
+        self.access_token = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("subdomain".to_string(), serde_json::json!(self.subdomain));
+        if let Some(ref v) = self.code {
+            map.insert("code".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.scope {
+            map.insert("scope".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.redirect_uri {
+            map.insert("redirectUri".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.bot_user_role {
+            map.insert("botUserRole".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.bot_user_id {
+            map.insert("botUserId".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.custom_api_url {
+            map.insert("customApiUrl".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.access_token {
+            map.insert("accessToken".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$subdomain: String!, $code: String, $scope: String, $redirectUri: String, $botUserRole: String, $botUserId: String, $customApiUrl: String, $accessToken: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IntegrationZendesk");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationZendesk(subdomain: $subdomain, code: $code, scope: $scope, redirectUri: $redirectUri, botUserRole: $botUserRole, botUserId: $botUserId, customApiUrl: $customApiUrl, accessToken: $accessToken) { success integration { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "integrationZendesk",
+                "integration",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Disconnects an integration that supports deletion and removes its connection record. You can remove your own personal connection; workspace connections require integration-creation permission, and team, project, or view connections follow the permissions for that resource. Some services finish external cleanup in the background, so success does not guarantee that cleanup has finished. Services that retain a record for reconnecting must use integrationArchive instead.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IntegrationDeleteMutationBuilder<'a> {
+    client: &'a Client,
+    id: String,
+    skip_installation_deletion: Option<bool>,
+}
+impl<'a> IntegrationDeleteMutationBuilder<'a> {
+    pub fn skip_installation_deletion(mut self, value: bool) -> Self {
+        self.skip_installation_deletion = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<super::types::DeletePayload, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.skip_installation_deletion {
+            map.insert("skipInstallationDeletion".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$skipInstallationDeletion: Boolean, $id: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name_plain("IntegrationDelete");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { integrationDelete(skipInstallationDeletion: $skipInstallationDeletion, id: $id) { "
+            + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::DeletePayload>(
+                &name,
+                &query,
+                variables,
+                "integrationDelete",
+            )
+            .await
+    }
+}
+/// Mutation builder: Starts fetching GitHub issues into an asynchronous import job. Choose an existing destination team or provide a name for a new one, and repositories the workspace can import from. After fetching and configuration, use issueImportProcess to create the Linear records. Requires workspace import permission.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IssueImportCreateGithubMutationBuilder<'a, T> {
+    client: &'a Client,
+    team_id: Option<String>,
+    team_name: Option<String>,
+    github_repo_ids: Option<Vec<i64>>,
+    github_labels: Option<Vec<String>>,
+    instant_process: Option<bool>,
+    include_closed_issues: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+    > IssueImportCreateGithubMutationBuilder<'a, T>
+{
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub fn team_name(mut self, value: impl Into<String>) -> Self {
+        self.team_name = Some(value.into());
+        self
+    }
+    pub fn github_repo_ids(mut self, value: Vec<i64>) -> Self {
+        self.github_repo_ids = Some(value);
+        self
+    }
+    pub fn github_labels(mut self, value: impl Into<Vec<String>>) -> Self {
+        self.github_labels = Some(value.into());
+        self
+    }
+    pub fn instant_process(mut self, value: bool) -> Self {
+        self.instant_process = Some(value);
+        self
+    }
+    pub fn include_closed_issues(mut self, value: bool) -> Self {
+        self.include_closed_issues = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.team_name {
+            map.insert("teamName".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.github_repo_ids {
+            map.insert("githubRepoIds".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.github_labels {
+            map.insert("githubLabels".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.instant_process {
+            map.insert("instantProcess".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_closed_issues {
+            map.insert("includeClosedIssues".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$teamId: String, $teamName: String, $githubRepoIds: [Int!], $githubLabels: [String!], $instantProcess: Boolean, $includeClosedIssues: Boolean",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IssueImportCreateGithub");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueImportCreateGithub(teamId: $teamId, teamName: $teamName, githubRepoIds: $githubRepoIds, githubLabels: $githubLabels, instantProcess: $instantProcess, includeClosedIssues: $includeClosedIssues) { success issueImport { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "issueImportCreateGithub",
+                "issueImport",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Starts fetching Jira issues into an asynchronous import job. Choose an existing destination team or a new team name and the source Jira project. After fetching and configuration, use issueImportProcess to create the Linear records. Requires workspace import permission.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IssueImportCreateJiraMutationBuilder<'a, T> {
+    client: &'a Client,
+    jira_token: String,
+    jira_project: String,
+    jira_email: String,
+    jira_hostname: String,
+    team_id: Option<String>,
+    team_name: Option<String>,
+    jql: Option<String>,
+    instant_process: Option<bool>,
+    include_closed_issues: Option<bool>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+    > IssueImportCreateJiraMutationBuilder<'a, T>
+{
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub fn team_name(mut self, value: impl Into<String>) -> Self {
+        self.team_name = Some(value.into());
+        self
+    }
+    pub fn jql(mut self, value: impl Into<String>) -> Self {
+        self.jql = Some(value.into());
+        self
+    }
+    pub fn instant_process(mut self, value: bool) -> Self {
+        self.instant_process = Some(value);
+        self
+    }
+    pub fn include_closed_issues(mut self, value: bool) -> Self {
+        self.include_closed_issues = Some(value);
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("jiraToken".to_string(), serde_json::json!(self.jira_token));
+        map.insert(
+            "jiraProject".to_string(),
+            serde_json::json!(self.jira_project),
+        );
+        map.insert("jiraEmail".to_string(), serde_json::json!(self.jira_email));
+        map.insert(
+            "jiraHostname".to_string(),
+            serde_json::json!(self.jira_hostname),
+        );
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.team_name {
+            map.insert("teamName".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.jql {
+            map.insert("jql".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.instant_process {
+            map.insert("instantProcess".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_closed_issues {
+            map.insert("includeClosedIssues".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$teamId: String, $teamName: String, $jiraToken: String!, $jiraProject: String!, $jiraEmail: String!, $jiraHostname: String!, $jql: String, $instantProcess: Boolean, $includeClosedIssues: Boolean, $id: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IssueImportCreateJira");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueImportCreateJira(teamId: $teamId, teamName: $teamName, jiraToken: $jiraToken, jiraProject: $jiraProject, jiraEmail: $jiraEmail, jiraHostname: $jiraHostname, jql: $jql, instantProcess: $instantProcess, includeClosedIssues: $includeClosedIssues, id: $id) { success issueImport { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "issueImportCreateJira",
+                "issueImport",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Creates an asynchronous import from a Jira CSV already uploaded to the workspace’s import storage. Choose an existing destination team or a new team name. The response accepts the job; it does not mean the imported records are ready.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IssueImportCreateCsvJiraMutationBuilder<'a, T> {
+    client: &'a Client,
+    csv_url: String,
+    team_id: Option<String>,
+    team_name: Option<String>,
+    jira_hostname: Option<String>,
+    jira_token: Option<String>,
+    jira_email: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+    > IssueImportCreateCsvJiraMutationBuilder<'a, T>
+{
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub fn team_name(mut self, value: impl Into<String>) -> Self {
+        self.team_name = Some(value.into());
+        self
+    }
+    pub fn jira_hostname(mut self, value: impl Into<String>) -> Self {
+        self.jira_hostname = Some(value.into());
+        self
+    }
+    pub fn jira_token(mut self, value: impl Into<String>) -> Self {
+        self.jira_token = Some(value.into());
+        self
+    }
+    pub fn jira_email(mut self, value: impl Into<String>) -> Self {
+        self.jira_email = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("csvUrl".to_string(), serde_json::json!(self.csv_url));
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.team_name {
+            map.insert("teamName".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.jira_hostname {
+            map.insert("jiraHostname".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.jira_token {
+            map.insert("jiraToken".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.jira_email {
+            map.insert("jiraEmail".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$teamId: String, $teamName: String, $csvUrl: String!, $jiraHostname: String, $jiraToken: String, $jiraEmail: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IssueImportCreateCSVJira");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueImportCreateCSVJira(teamId: $teamId, teamName: $teamName, csvUrl: $csvUrl, jiraHostname: $jiraHostname, jiraToken: $jiraToken, jiraEmail: $jiraEmail) { success issueImport { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "issueImportCreateCSVJira",
+                "issueImport",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Starts fetching stories from Shortcut, whose legacy API name is clubhouse, into an asynchronous import job. Choose an existing destination team or a new team name. Configure the fetched data and call issueImportProcess to create Linear records.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IssueImportCreateClubhouseMutationBuilder<'a, T> {
+    client: &'a Client,
+    clubhouse_token: String,
+    clubhouse_group_name: String,
+    team_id: Option<String>,
+    team_name: Option<String>,
+    instant_process: Option<bool>,
+    include_closed_issues: Option<bool>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+    > IssueImportCreateClubhouseMutationBuilder<'a, T>
+{
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub fn team_name(mut self, value: impl Into<String>) -> Self {
+        self.team_name = Some(value.into());
+        self
+    }
+    pub fn instant_process(mut self, value: bool) -> Self {
+        self.instant_process = Some(value);
+        self
+    }
+    pub fn include_closed_issues(mut self, value: bool) -> Self {
+        self.include_closed_issues = Some(value);
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "clubhouseToken".to_string(),
+            serde_json::json!(self.clubhouse_token),
+        );
+        map.insert(
+            "clubhouseGroupName".to_string(),
+            serde_json::json!(self.clubhouse_group_name),
+        );
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.team_name {
+            map.insert("teamName".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.instant_process {
+            map.insert("instantProcess".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_closed_issues {
+            map.insert("includeClosedIssues".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$teamId: String, $teamName: String, $clubhouseToken: String!, $clubhouseGroupName: String!, $instantProcess: Boolean, $includeClosedIssues: Boolean, $id: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IssueImportCreateClubhouse");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueImportCreateClubhouse(teamId: $teamId, teamName: $teamName, clubhouseToken: $clubhouseToken, clubhouseGroupName: $clubhouseGroupName, instantProcess: $instantProcess, includeClosedIssues: $includeClosedIssues, id: $id) { success issueImport { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "issueImportCreateClubhouse",
+                "issueImport",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Starts fetching Asana tasks into an asynchronous import job. Choose an existing destination team or a new team name. Configure the fetched data and call issueImportProcess to create Linear records.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IssueImportCreateAsanaMutationBuilder<'a, T> {
+    client: &'a Client,
+    asana_token: String,
+    asana_team_name: String,
+    team_id: Option<String>,
+    team_name: Option<String>,
+    asana_project_names: Option<Vec<String>>,
+    instant_process: Option<bool>,
+    include_closed_issues: Option<bool>,
+    id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+    > IssueImportCreateAsanaMutationBuilder<'a, T>
+{
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub fn team_name(mut self, value: impl Into<String>) -> Self {
+        self.team_name = Some(value.into());
+        self
+    }
+    pub fn asana_project_names(mut self, value: impl Into<Vec<String>>) -> Self {
+        self.asana_project_names = Some(value.into());
+        self
+    }
+    pub fn instant_process(mut self, value: bool) -> Self {
+        self.instant_process = Some(value);
+        self
+    }
+    pub fn include_closed_issues(mut self, value: bool) -> Self {
+        self.include_closed_issues = Some(value);
+        self
+    }
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert(
+            "asanaToken".to_string(),
+            serde_json::json!(self.asana_token),
+        );
+        map.insert(
+            "asanaTeamName".to_string(),
+            serde_json::json!(self.asana_team_name),
+        );
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.team_name {
+            map.insert("teamName".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.asana_project_names {
+            map.insert("asanaProjectNames".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.instant_process {
+            map.insert("instantProcess".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_closed_issues {
+            map.insert("includeClosedIssues".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$teamId: String, $teamName: String, $asanaToken: String!, $asanaTeamName: String!, $asanaProjectNames: [String!], $instantProcess: Boolean, $includeClosedIssues: Boolean, $id: String",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IssueImportCreateAsana");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueImportCreateAsana(teamId: $teamId, teamName: $teamName, asanaToken: $asanaToken, asanaTeamName: $asanaTeamName, asanaProjectNames: $asanaProjectNames, instantProcess: $instantProcess, includeClosedIssues: $includeClosedIssues, id: $id) { success issueImport { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "issueImportCreateAsana",
+                "issueImport",
+                true,
+            )
             .await
     }
 }
@@ -551,6 +3247,332 @@ impl<
             .await
     }
 }
+/// Mutation builder: Subscribes a user to issue updates. Omit both userId and userEmail to subscribe yourself, or provide one of them to choose another workspace user. Subscribing an existing subscriber leaves the subscription in place.
+///
+/// Full type: [`Issue`](super::types::Issue)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IssueSubscribeMutationBuilder<'a, T> {
+    client: &'a Client,
+    id: String,
+    user_email: Option<String>,
+    user_id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+    > IssueSubscribeMutationBuilder<'a, T>
+{
+    pub fn user_email(mut self, value: impl Into<String>) -> Self {
+        self.user_email = Some(value.into());
+        self
+    }
+    pub fn user_id(mut self, value: impl Into<String>) -> Self {
+        self.user_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.user_email {
+            map.insert("userEmail".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.user_id {
+            map.insert("userId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$userEmail: String, $userId: String, $id: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IssueSubscribe");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueSubscribe(userEmail: $userEmail, userId: $userId, id: $id) { success issue { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(&name, &query, variables, "issueSubscribe", "issue", true)
+            .await
+    }
+}
+/// Mutation builder: Removes a user’s subscription to issue updates. Omit both userId and userEmail to unsubscribe yourself, or provide one of them to choose another workspace user.
+///
+/// Full type: [`Issue`](super::types::Issue)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct IssueUnsubscribeMutationBuilder<'a, T> {
+    client: &'a Client,
+    id: String,
+    user_email: Option<String>,
+    user_id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+    > IssueUnsubscribeMutationBuilder<'a, T>
+{
+    pub fn user_email(mut self, value: impl Into<String>) -> Self {
+        self.user_email = Some(value.into());
+        self
+    }
+    pub fn user_id(mut self, value: impl Into<String>) -> Self {
+        self.user_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.user_email {
+            map.insert("userEmail".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.user_id {
+            map.insert("userId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$userEmail: String, $userId: String, $id: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("IssueUnsubscribe");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { issueUnsubscribe(userEmail: $userEmail, userId: $userId, id: $id) { success issue { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(&name, &query, variables, "issueUnsubscribe", "issue", true)
+            .await
+    }
+}
+/// Mutation builder: Creates a label or label group for projects. Workspace labels require workspace label-management permission; team labels require label-management permission in that team and a plan that supports team project labels. replaceTeamLabels can migrate matching labels into the new scope.
+///
+/// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct ProjectLabelCreateMutationBuilder<'a, T> {
+    client: &'a Client,
+    input: ProjectLabelCreateInput,
+    replace_team_labels: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectLabel>,
+    > ProjectLabelCreateMutationBuilder<'a, T>
+{
+    pub fn replace_team_labels(mut self, value: bool) -> Self {
+        self.replace_team_labels = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("input".to_string(), serde_json::json!(self.input));
+        if let Some(ref v) = self.replace_team_labels {
+            map.insert("replaceTeamLabels".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$replaceTeamLabels: Boolean, $input: ProjectLabelCreateInput!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("ProjectLabelCreate");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { projectLabelCreate(replaceTeamLabels: $replaceTeamLabels, input: $input) { success projectLabel { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "projectLabelCreate",
+                "projectLabel",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Updates the supplied project-label fields and propagates changes to inherited copies. Requires label-management permission for the label’s workspace or team. Update the source label rather than an inherited copy.
+///
+/// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct ProjectLabelUpdateMutationBuilder<'a, T> {
+    client: &'a Client,
+    input: ProjectLabelUpdateInput,
+    id: String,
+    replace_team_labels: Option<bool>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::ProjectLabel>,
+    > ProjectLabelUpdateMutationBuilder<'a, T>
+{
+    pub fn replace_team_labels(mut self, value: bool) -> Self {
+        self.replace_team_labels = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("input".to_string(), serde_json::json!(self.input));
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.replace_team_labels {
+            map.insert("replaceTeamLabels".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$replaceTeamLabels: Boolean, $input: ProjectLabelUpdateInput!, $id: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("ProjectLabelUpdate");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { projectLabelUpdate(replaceTeamLabels: $replaceTeamLabels, input: $input, id: $id) { success projectLabel { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "projectLabelUpdate",
+                "projectLabel",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Create a notification to remind a user about a project update.
+///
+/// Returns [`ProjectUpdateReminderPayload`](super::types::ProjectUpdateReminderPayload); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct CreateProjectUpdateReminderMutationBuilder<'a> {
+    client: &'a Client,
+    project_id: String,
+    user_id: Option<String>,
+}
+impl<'a> CreateProjectUpdateReminderMutationBuilder<'a> {
+    pub fn user_id(mut self, value: impl Into<String>) -> Self {
+        self.user_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<super::types::ProjectUpdateReminderPayload, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("projectId".to_string(), serde_json::json!(self.project_id));
+        if let Some(ref v) = self.user_id {
+            map.insert("userId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::ProjectUpdateReminderPayload as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$userId: String, $projectId: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name_plain("CreateProjectUpdateReminder");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { createProjectUpdateReminder(userId: $userId, projectId: $projectId) { "
+            + &<super::types::ProjectUpdateReminderPayload as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::ProjectUpdateReminderPayload>(
+                &name,
+                &query,
+                variables,
+                "createProjectUpdateReminder",
+            )
+            .await
+    }
+}
+/// Mutation builder: Queues a workspace CSV export and emails the requesting user a download link when it is ready. Success confirms scheduling, not completion. Private and restricted teams are excluded unless explicitly selected by their UUIDs. Requires workspace export permission, which permits selecting eligible teams even when the requester is not a member.
+///
+/// Returns [`CreateCsvExportReportPayload`](super::types::CreateCsvExportReportPayload); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct CreateCsvExportReportMutationBuilder<'a> {
+    client: &'a Client,
+    include_private_team_ids: Option<Vec<String>>,
+    include_restricted_team_ids: Option<Vec<String>>,
+}
+impl<'a> CreateCsvExportReportMutationBuilder<'a> {
+    pub fn include_private_team_ids(mut self, value: impl Into<Vec<String>>) -> Self {
+        self.include_private_team_ids = Some(value.into());
+        self
+    }
+    pub fn include_restricted_team_ids(mut self, value: impl Into<Vec<String>>) -> Self {
+        self.include_restricted_team_ids = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<super::types::CreateCsvExportReportPayload, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.include_private_team_ids {
+            map.insert("includePrivateTeamIds".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_restricted_team_ids {
+            map.insert("includeRestrictedTeamIds".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::CreateCsvExportReportPayload as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$includePrivateTeamIds: [String!], $includeRestrictedTeamIds: [String!]",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name_plain("CreateCsvExportReport");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { createCsvExportReport(includePrivateTeamIds: $includePrivateTeamIds, includeRestrictedTeamIds: $includeRestrictedTeamIds) { "
+            + &<super::types::CreateCsvExportReportPayload as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::CreateCsvExportReportPayload>(
+                &name,
+                &query,
+                variables,
+                "createCsvExportReport",
+            )
+            .await
+    }
+}
 /// Mutation builder: Removes a user from a team after checking removal permissions and membership restrictions. Leaving cannot remove the user’s last active team, and SCIM-managed memberships must be managed through the identity provider. alsoLeaveParentTeams can extend the removal to parent teams.
 ///
 /// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
@@ -698,6 +3720,1223 @@ impl<
             .await
     }
 }
+/// Mutation builder: Disconnects the external user from this Linear account.
+///
+/// Full type: [`User`](super::types::User)
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct UserExternalUserDisconnectMutationBuilder<'a, T> {
+    client: &'a Client,
+    service: String,
+    workspace_integration_id: Option<String>,
+    _marker: std::marker::PhantomData<T>,
+}
+impl<
+        'a,
+        T: serde::de::DeserializeOwned
+            + crate::field_selection::GraphQLFields<FullType = super::types::User>,
+    > UserExternalUserDisconnectMutationBuilder<'a, T>
+{
+    pub fn workspace_integration_id(mut self, value: impl Into<String>) -> Self {
+        self.workspace_integration_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("service".to_string(), serde_json::json!(self.service));
+        if let Some(ref v) = self.workspace_integration_id {
+            map.insert("workspaceIntegrationId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$workspaceIntegrationId: String, $service: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name::<T>("UserExternalUserDisconnect");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { userExternalUserDisconnect(workspaceIntegrationId: $workspaceIntegrationId, service: $service) { success user { "
+            + &T::selection() + " } } }";
+        client
+            .execute_mutation::<T>(
+                &name,
+                &query,
+                variables,
+                "userExternalUserDisconnect",
+                "user",
+                true,
+            )
+            .await
+    }
+}
+/// Mutation builder: Suspends a user, deactivating their account and revoking access to the workspace. The suspended user's sessions are invalidated. Can only be called by a workspace admin or owner.
+///
+/// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct UserSuspendMutationBuilder<'a> {
+    client: &'a Client,
+    id: String,
+    force_bypass_scim_restrictions: Option<bool>,
+}
+impl<'a> UserSuspendMutationBuilder<'a> {
+    pub fn force_bypass_scim_restrictions(mut self, value: bool) -> Self {
+        self.force_bypass_scim_restrictions = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<super::types::UserAdminPayload, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.force_bypass_scim_restrictions {
+            map.insert(
+                "forceBypassScimRestrictions".to_string(),
+                serde_json::json!(v),
+            );
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$forceBypassScimRestrictions: Boolean, $id: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name_plain("UserSuspend");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { userSuspend(forceBypassScimRestrictions: $forceBypassScimRestrictions, id: $id) { "
+            + &<super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::UserAdminPayload>(
+                &name,
+                &query,
+                variables,
+                "userSuspend",
+            )
+            .await
+    }
+}
+/// Mutation builder: Re-activates a suspended user, restoring their access to the workspace. Can only be called by a workspace admin or owner.
+///
+/// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct UserUnsuspendMutationBuilder<'a> {
+    client: &'a Client,
+    id: String,
+    force_bypass_scim_restrictions: Option<bool>,
+}
+impl<'a> UserUnsuspendMutationBuilder<'a> {
+    pub fn force_bypass_scim_restrictions(mut self, value: bool) -> Self {
+        self.force_bypass_scim_restrictions = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<super::types::UserAdminPayload, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.force_bypass_scim_restrictions {
+            map.insert(
+                "forceBypassScimRestrictions".to_string(),
+                serde_json::json!(v),
+            );
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$forceBypassScimRestrictions: Boolean, $id: String!",
+            &nested,
+        );
+        let client = self.client;
+        let name = client.op_name_plain("UserUnsuspend");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { userUnsuspend(forceBypassScimRestrictions: $forceBypassScimRestrictions, id: $id) { "
+            + &<super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::UserAdminPayload>(
+                &name,
+                &query,
+                variables,
+                "userUnsuspend",
+            )
+            .await
+    }
+}
+/// Mutation builder: Resets one or more of the user's setting flags. If no specific flags are provided, all flags are reset.
+///
+/// Returns [`UserSettingsFlagsResetPayload`](super::types::UserSettingsFlagsResetPayload); `success: false` is [`LinearError::MutationFailed`].
+///
+/// Use setter methods to set optional arguments, then call
+/// [`.send()`](Self::send) to run the mutation.
+#[must_use]
+pub struct UserSettingsFlagsResetMutationBuilder<'a> {
+    client: &'a Client,
+    flags: Option<Vec<UserFlagType>>,
+}
+impl<'a> UserSettingsFlagsResetMutationBuilder<'a> {
+    pub fn flags(mut self, value: Vec<UserFlagType>) -> Self {
+        self.flags = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<super::types::UserSettingsFlagsResetPayload, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.flags {
+            map.insert("flags".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <super::types::UserSettingsFlagsResetPayload as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions =
+            crate::field_selection::variable_definitions("$flags: [UserFlagType!]", &nested);
+        let client = self.client;
+        let name = client.op_name_plain("UserSettingsFlagsReset");
+        let query = format!("mutation {}{}", name, definitions)
+            + " { userSettingsFlagsReset(flags: $flags) { "
+            + &<super::types::UserSettingsFlagsResetPayload as crate::field_selection::GraphQLFields>::selection()
+            + " } }";
+        client
+            .execute_payload::<super::types::UserSettingsFlagsResetPayload>(
+                &name,
+                &query,
+                variables,
+                "userSettingsFlagsReset",
+            )
+            .await
+    }
+}
+/// Updates the workspace associated with your credentials. Omitted fields keep their current values. Most changes require workspace-settings permission; project and initiative reminder schedules require schedule-management permission. Some settings also depend on the workspace’s plan.
+///
+/// Full type: [`Organization`](super::types::Organization)
+pub async fn organization_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Organization>,
+>(
+    client: &Client,
+    input: OrganizationUpdateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: OrganizationUpdateInput!", &nested);
+    let name = client.op_name::<T>("OrganizationUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationUpdate(input: $input) { success organization { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "organizationUpdate",
+            "organization",
+            true,
+        )
+        .await
+}
+/// Requests a deletion confirmation code for the workspace. The code is sent to the requesting user's email and must be used with the organizationDelete mutation to confirm deletion.
+///
+/// Returns [`OrganizationDeletePayload`](super::types::OrganizationDeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn organization_delete_challenge(
+    client: &Client,
+) -> Result<super::types::OrganizationDeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <super::types::OrganizationDeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name_plain("OrganizationDeleteChallenge");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationDeleteChallenge { "
+        + &<super::types::OrganizationDeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::OrganizationDeletePayload>(
+            &name,
+            &query,
+            variables,
+            "organizationDeleteChallenge",
+        )
+        .await
+}
+/// Schedules deletion of the workspace and its data after validating the code from organizationDeleteChallenge. This does not finish the deletion during the request. Use organizationCancelDelete while cancellation is still available.
+///
+/// Returns [`OrganizationDeletePayload`](super::types::OrganizationDeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn organization_delete(
+    client: &Client,
+    input: DeleteOrganizationInput,
+) -> Result<super::types::OrganizationDeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <super::types::OrganizationDeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: DeleteOrganizationInput!", &nested);
+    let name = client.op_name_plain("OrganizationDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationDelete(input: $input) { "
+        + &<super::types::OrganizationDeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::OrganizationDeletePayload>(
+            &name,
+            &query,
+            variables,
+            "organizationDelete",
+        )
+        .await
+}
+/// Cancels a scheduled workspace deletion while the deletion process still permits cancellation. Requires workspace-settings permission.
+///
+/// Returns [`OrganizationCancelDeletePayload`](super::types::OrganizationCancelDeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn organization_cancel_delete(
+    client: &Client,
+) -> Result<super::types::OrganizationCancelDeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <super::types::OrganizationCancelDeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name_plain("OrganizationCancelDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationCancelDelete { "
+        + &<super::types::OrganizationCancelDeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::OrganizationCancelDeletePayload>(
+            &name,
+            &query,
+            variables,
+            "organizationCancelDelete",
+        )
+        .await
+}
+/// Starts a trial for the workspace on the specified plan type. The workspace must not already be on a paid plan or in an active trial.
+///
+/// Returns [`OrganizationStartTrialPayload`](super::types::OrganizationStartTrialPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn organization_start_trial_for_plan(
+    client: &Client,
+    input: OrganizationStartTrialInput,
+) -> Result<super::types::OrganizationStartTrialPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <super::types::OrganizationStartTrialPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: OrganizationStartTrialInput!",
+        &nested,
+    );
+    let name = client.op_name_plain("OrganizationStartTrialForPlan");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationStartTrialForPlan(input: $input) { "
+        + &<super::types::OrganizationStartTrialPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::OrganizationStartTrialPayload>(
+            &name,
+            &query,
+            variables,
+            "organizationStartTrialForPlan",
+        )
+        .await
+}
+/// `DEPRECATED` Starts a trial for the workspace.
+///
+/// Returns [`OrganizationStartTrialPayload`](super::types::OrganizationStartTrialPayload); `success: false` is [`LinearError::MutationFailed`].
+#[deprecated(note = "Use organizationStartTrialForPlan")]
+pub async fn organization_start_trial(
+    client: &Client,
+) -> Result<super::types::OrganizationStartTrialPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <super::types::OrganizationStartTrialPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name_plain("OrganizationStartTrial");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationStartTrial { "
+        + &<super::types::OrganizationStartTrialPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::OrganizationStartTrialPayload>(
+            &name,
+            &query,
+            variables,
+            "organizationStartTrial",
+        )
+        .await
+}
+/// Publishes an activity to your agent’s session and updates its lifecycle. Thoughts and actions report ongoing work; a response completes the turn unless it has the continue signal, an elicitation waits for user input, and an error records a failed turn. The session must be unarchived and owned by the authenticated app user. Use the agent app’s OAuth or workload identity token; personal API keys cannot publish agent activities.
+///
+/// Full type: [`AgentActivity`](super::types::AgentActivity)
+pub async fn agent_activity_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AgentActivity>,
+>(
+    client: &Client,
+    input: AgentActivityCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: AgentActivityCreateInput!", &nested);
+    let name = client.op_name::<T>("AgentActivityCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { agentActivityCreate(input: $input) { success agentActivity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "agentActivityCreate",
+            "agentActivity",
+            true,
+        )
+        .await
+}
+/// Starts an active session for your authenticated agent app on an existing issue comment thread. Supply the UUID of an unarchived root comment; replies and threads that already have a session are rejected. The caller must have access to the issue. Use the returned session ID when publishing activities.
+///
+/// Full type: [`AgentSession`](super::types::AgentSession)
+pub async fn agent_session_create_on_comment<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AgentSession>,
+>(
+    client: &Client,
+    input: AgentSessionCreateOnComment,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: AgentSessionCreateOnComment!",
+        &nested,
+    );
+    let name = client.op_name::<T>("AgentSessionCreateOnComment");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { agentSessionCreateOnComment(input: $input) { success agentSession { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "agentSessionCreateOnComment",
+            "agentSession",
+            true,
+        )
+        .await
+}
+/// Starts an active session for your authenticated agent app and creates its comment thread on the issue. The issue must be accessible and writable. Supply its UUID or identifier, then use the returned session ID to publish progress and results with agentActivityCreate.
+///
+/// Full type: [`AgentSession`](super::types::AgentSession)
+pub async fn agent_session_create_on_issue<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AgentSession>,
+>(
+    client: &Client,
+    input: AgentSessionCreateOnIssue,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: AgentSessionCreateOnIssue!", &nested);
+    let name = client.op_name::<T>("AgentSessionCreateOnIssue");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { agentSessionCreateOnIssue(input: $input) { success agentSession { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "agentSessionCreateOnIssue",
+            "agentSession",
+            true,
+        )
+        .await
+}
+/// Updates external links on a session owned by the authenticated agent app. A pending or stale session becomes active.
+///
+/// Full type: [`AgentSession`](super::types::AgentSession)
+pub async fn agent_session_update_external_url<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AgentSession>,
+>(
+    client: &Client,
+    input: AgentSessionUpdateExternalUrlInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: AgentSessionUpdateExternalUrlInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("AgentSessionUpdateExternalUrl");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { agentSessionUpdateExternalUrl(input: $input, id: $id) { success agentSession { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "agentSessionUpdateExternalUrl",
+            "agentSession",
+            true,
+        )
+        .await
+}
+/// Updates your agent’s session title, external links, or plan. Only the app user that owns the session can change these fields. Omitted fields remain unchanged, while each supplied plan or externalUrls list replaces that value. Updates other than a title-only change acknowledge a pending or stale session by making it active; publishing an activity still determines the next turn status.
+///
+/// Full type: [`AgentSession`](super::types::AgentSession)
+pub async fn agent_session_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AgentSession>,
+>(
+    client: &Client,
+    input: AgentSessionUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: AgentSessionUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("AgentSessionUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { agentSessionUpdate(input: $input, id: $id) { success agentSession { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "agentSessionUpdate",
+            "agentSession",
+            true,
+        )
+        .await
+}
+/// Creates reusable Markdown instructions for the Linear Agent, owned by the authenticated user. Omit teamId for a personal skill, or provide a team UUID to share it with that team. Creating a team skill requires permission to manage the team’s agent skills. The returned skill contains the saved instructions and display details.
+///
+/// Full type: [`AgentSkill`](super::types::AgentSkill)
+pub async fn agent_skill_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AgentSkill>,
+>(
+    client: &Client,
+    input: AgentSkillCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: AgentSkillCreateInput!", &nested);
+    let name = client.op_name::<T>("AgentSkillCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { agentSkillCreate(input: $input) { success agentSkill { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "agentSkillCreate",
+            "agentSkill",
+            true,
+        )
+        .await
+}
+/// Updates a skill the caller can manage. Omitted fields remain unchanged, and a supplied body replaces the full instruction text. For a team skill, the caller needs agent skill management permission; moving it also requires that permission in the destination team. Inherited copies cannot be edited directly—update their source skill instead.
+///
+/// Full type: [`AgentSkill`](super::types::AgentSkill)
+pub async fn agent_skill_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AgentSkill>,
+>(
+    client: &Client,
+    input: AgentSkillUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: AgentSkillUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("AgentSkillUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { agentSkillUpdate(input: $input, id: $id) { success agentSkill { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "agentSkillUpdate",
+            "agentSkill",
+            true,
+        )
+        .await
+}
+/// Deletes an agent skill and its inherited copies. Inherited skills must be deleted from the team that owns the source skill.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn agent_skill_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("AgentSkillDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { agentSkillDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "agentSkillDelete",
+        )
+        .await
+}
+/// Creates an attachment, or updates the existing attachment with the same URL on the same issue. This is useful for links and metadata managed by your integration. Use attachmentLinkURL or a service-specific link mutation when you want Linear to fetch integration metadata and apply its supported link behavior.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub async fn attachment_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+>(
+    client: &Client,
+    input: AttachmentCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: AttachmentCreateInput!", &nested);
+    let name = client.op_name::<T>("AttachmentCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { attachmentCreate(input: $input) { success attachment { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "attachmentCreate",
+            "attachment",
+            true,
+        )
+        .await
+}
+/// Updates an existing attachment’s title, subtitle, metadata, or icon. title is required even when changing another field, and metadata replaces the full stored object. This mutation does not move the attachment or change its URL.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub async fn attachment_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+>(
+    client: &Client,
+    input: AttachmentUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: AttachmentUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("AttachmentUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { attachmentUpdate(input: $input, id: $id) { success attachment { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "attachmentUpdate",
+            "attachment",
+            true,
+        )
+        .await
+}
+/// Links a URL to an issue and, when recognized, uses the workspace’s matching integration to fetch richer details. Supported integrations can add behaviors such as status updates. If no matching integration can enrich the link, Linear creates a basic URL attachment.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_url<'a, T>(
+    client: &'a Client,
+    url: impl Into<String>,
+    issue_id: impl Into<String>,
+) -> AttachmentLinkUrlMutationBuilder<'a, T> {
+    AttachmentLinkUrlMutationBuilder {
+        client,
+        url: url.into(),
+        issue_id: issue_id.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Links a GitLab merge request to an issue. Supply the merge-request URL, number, and full project path including any groups. Linear uses a matching integration when available and otherwise creates a basic URL attachment.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_git_lab_mr<'a, T>(
+    client: &'a Client,
+    issue_id: impl Into<String>,
+    url: impl Into<String>,
+    project_path_with_namespace: impl Into<String>,
+    number: f64,
+) -> AttachmentLinkGitLabMrMutationBuilder<'a, T> {
+    AttachmentLinkGitLabMrMutationBuilder {
+        client,
+        issue_id: issue_id.into(),
+        url: url.into(),
+        project_path_with_namespace: project_path_with_namespace.into(),
+        number,
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Link a GitHub issue to a Linear issue. Uses the matching GitHub integration and sync mapping when available; may fall back to a URL attachment.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_git_hub_issue<'a, T>(
+    client: &'a Client,
+    issue_id: impl Into<String>,
+    url: impl Into<String>,
+) -> AttachmentLinkGitHubIssueMutationBuilder<'a, T> {
+    AttachmentLinkGitHubIssueMutationBuilder {
+        client,
+        issue_id: issue_id.into(),
+        url: url.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Link a GitHub pull request to an issue. Uses the matching GitHub integration when available; may fall back to a URL attachment.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_git_hub_pr<'a, T>(
+    client: &'a Client,
+    issue_id: impl Into<String>,
+    url: impl Into<String>,
+) -> AttachmentLinkGitHubPrMutationBuilder<'a, T> {
+    AttachmentLinkGitHubPrMutationBuilder {
+        client,
+        issue_id: issue_id.into(),
+        url: url.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        link_kind: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Link a Zendesk ticket to an issue. Requires a connected Zendesk integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_zendesk<'a, T>(
+    client: &'a Client,
+    ticket_id: impl Into<String>,
+    issue_id: impl Into<String>,
+) -> AttachmentLinkZendeskMutationBuilder<'a, T> {
+    AttachmentLinkZendeskMutationBuilder {
+        client,
+        ticket_id: ticket_id.into(),
+        issue_id: issue_id.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        url: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Link a Discord message to an issue. Requires a connected Discord integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_discord<'a, T>(
+    client: &'a Client,
+    issue_id: impl Into<String>,
+    channel_id: impl Into<String>,
+    message_id: impl Into<String>,
+    url: impl Into<String>,
+) -> AttachmentLinkDiscordMutationBuilder<'a, T> {
+    AttachmentLinkDiscordMutationBuilder {
+        client,
+        issue_id: issue_id.into(),
+        channel_id: channel_id.into(),
+        message_id: message_id.into(),
+        url: url.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Sync an existing Slack attachment with an issue comment thread and import existing replies. Requires a connected Slack integration whose bot can post in the channel; the Slack thread cannot already be synced elsewhere.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub async fn attachment_sync_to_slack<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Attachment>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("AttachmentSyncToSlack");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { attachmentSyncToSlack(id: $id) { success attachment { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "attachmentSyncToSlack",
+            "attachment",
+            true,
+        )
+        .await
+}
+/// Link an existing Slack message to an issue. This creates a rich attachment using the workspace's Slack integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_slack<'a, T>(
+    client: &'a Client,
+    issue_id: impl Into<String>,
+    url: impl Into<String>,
+) -> AttachmentLinkSlackMutationBuilder<'a, T> {
+    AttachmentLinkSlackMutationBuilder {
+        client,
+        issue_id: issue_id.into(),
+        url: url.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        sync_to_comment_thread: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Link a Front conversation to an issue. Requires a connected Front integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_front<'a, T>(
+    client: &'a Client,
+    conversation_id: impl Into<String>,
+    issue_id: impl Into<String>,
+) -> AttachmentLinkFrontMutationBuilder<'a, T> {
+    AttachmentLinkFrontMutationBuilder {
+        client,
+        conversation_id: conversation_id.into(),
+        issue_id: issue_id.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Link an Intercom conversation to an issue. Requires a connected Intercom integration.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_intercom<'a, T>(
+    client: &'a Client,
+    conversation_id: impl Into<String>,
+    issue_id: impl Into<String>,
+) -> AttachmentLinkIntercomMutationBuilder<'a, T> {
+    AttachmentLinkIntercomMutationBuilder {
+        client,
+        conversation_id: conversation_id.into(),
+        issue_id: issue_id.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        part_id: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Links a Jira issue to a Linear issue. The URL selects a connected Jira site; if it identifies no connected site, Linear uses the workspace’s sole Jira integration. With multiple Jira integrations, provide a URL for the intended site.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_jira_issue<'a, T>(
+    client: &'a Client,
+    issue_id: impl Into<String>,
+    jira_issue_id: impl Into<String>,
+) -> AttachmentLinkJiraIssueMutationBuilder<'a, T> {
+    AttachmentLinkJiraIssueMutationBuilder {
+        client,
+        issue_id: issue_id.into(),
+        jira_issue_id: jira_issue_id.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        url: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Link a Salesforce case to an issue. Requires a connected Salesforce integration and a valid case URL.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachment_link_salesforce<'a, T>(
+    client: &'a Client,
+    issue_id: impl Into<String>,
+    url: impl Into<String>,
+) -> AttachmentLinkSalesforceMutationBuilder<'a, T> {
+    AttachmentLinkSalesforceMutationBuilder {
+        client,
+        issue_id: issue_id.into(),
+        url: url.into(),
+        create_as_user: None,
+        display_icon_url: None,
+        title: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Deletes the attachment record from its issue. This removes the link in Linear; it does not delete the external resource.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn attachment_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("AttachmentDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { attachmentDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "attachmentDelete",
+        )
+        .await
+}
+/// Starts email sign-in and sends a one-time token to the supplied address. Generate and retain a clientAuthCode UUID, then pass it with the emailed token to emailTokenUserAccountAuth within ten minutes. Requesting another challenge replaces the stored client binding for that email. When login challenge verification is enabled, challengeResponse is also required. Success confirms the challenge was accepted; email delivery may finish in the background.
+///
+/// Returns [`EmailUserAccountAuthChallengeResponse`](super::types::EmailUserAccountAuthChallengeResponse); `success: false` is [`LinearError::MutationFailed`].
+pub async fn email_user_account_auth_challenge(
+    client: &Client,
+    input: EmailUserAccountAuthChallengeInput,
+) -> Result<super::types::EmailUserAccountAuthChallengeResponse, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <super::types::EmailUserAccountAuthChallengeResponse as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: EmailUserAccountAuthChallengeInput!",
+        &nested,
+    );
+    let name = client.op_name_plain("EmailUserAccountAuthChallenge");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emailUserAccountAuthChallenge(input: $input) { "
+        + &<super::types::EmailUserAccountAuthChallengeResponse as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::EmailUserAccountAuthChallengeResponse>(
+            &name,
+            &query,
+            variables,
+            "emailUserAccountAuthChallenge",
+        )
+        .await
+}
+/// Completes email sign-in using the emailed token and the same clientAuthCode sent with emailUserAccountAuthChallenge. Successful authentication consumes the client binding and sets a session cookie. Use the returned memberships and available or locked workspaces to continue into a workspace; the deprecated token field is not populated. An expired token or a code from a different client cannot complete this flow.
+///
+/// Full type: [`AuthUser`](super::types::AuthUser)
+pub async fn email_token_user_account_auth<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AuthUser>,
+>(
+    client: &Client,
+    input: TokenUserAccountAuthInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: TokenUserAccountAuthInput!", &nested);
+    let name = client.op_name::<T>("EmailTokenUserAccountAuth");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emailTokenUserAccountAuth(input: $input) { users { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(
+            &name,
+            &query,
+            variables,
+            "emailTokenUserAccountAuth",
+            "users",
+            false,
+        )
+        .await
+}
+/// Completes SAML sign-in with the email and token issued by the SAML flow, then sets the authentication cookie. The response identifies workspace memberships and any workspaces that require a different sign-in method. Unlike email token sign-in, this operation does not require clientAuthCode.
+///
+/// Full type: [`AuthUser`](super::types::AuthUser)
+pub async fn saml_token_user_account_auth<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AuthUser>,
+>(
+    client: &Client,
+    input: TokenUserAccountAuthInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: TokenUserAccountAuthInput!", &nested);
+    let name = client.op_name::<T>("SamlTokenUserAccountAuth");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { samlTokenUserAccountAuth(input: $input) { users { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(
+            &name,
+            &query,
+            variables,
+            "samlTokenUserAccountAuth",
+            "users",
+            false,
+        )
+        .await
+}
+/// Exchanges a Google OAuth code, sets the authentication cookie, and returns workspace access details. May create an account unless disallowSignup is true.
+///
+/// Full type: [`AuthUser`](super::types::AuthUser)
+pub async fn google_user_account_auth<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AuthUser>,
+>(
+    client: &Client,
+    input: GoogleUserAccountAuthInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: GoogleUserAccountAuthInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("GoogleUserAccountAuth");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { googleUserAccountAuth(input: $input) { users { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(
+            &name,
+            &query,
+            variables,
+            "googleUserAccountAuth",
+            "users",
+            false,
+        )
+        .await
+}
+/// Signs out the current session and clears authentication cookies. If the token has no session ID, signs out all sessions for the account.
+///
+/// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+pub fn logout<'a>(client: &'a Client) -> LogoutMutationBuilder<'a> {
+    LogoutMutationBuilder {
+        client,
+        reason: None,
+    }
+}
+/// Revokes one sign-in session belonging to the authenticated account. Use an ID returned by authenticationSessions; it may be the current session or another device's session. Requires session JWT authentication.
+///
+/// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+pub async fn logout_session(
+    client: &Client,
+    session_id: String,
+) -> Result<super::types::LogoutResponse, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("sessionId".to_string(), serde_json::json!(session_id));
+    let nested = crate::field_selection::declare(
+        <super::types::LogoutResponse as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$sessionId: String!", &nested);
+    let name = client.op_name_plain("LogoutSession");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { logoutSession(sessionId: $sessionId) { "
+        + &<super::types::LogoutResponse as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::LogoutResponse>(&name, &query, variables, "logoutSession")
+        .await
+}
+/// Signs out all sessions for the account, including the current session, and clears authentication cookies.
+///
+/// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+pub fn logout_all_sessions<'a>(client: &'a Client) -> LogoutAllSessionsMutationBuilder<'a> {
+    LogoutAllSessionsMutationBuilder {
+        client,
+        reason: None,
+    }
+}
+/// Signs out every other session for the authenticated account while keeping the current session active.
+///
+/// Returns [`LogoutResponse`](super::types::LogoutResponse); `success: false` is [`LinearError::MutationFailed`].
+pub fn logout_other_sessions<'a>(client: &'a Client) -> LogoutOtherSessionsMutationBuilder<'a> {
+    LogoutOtherSessionsMutationBuilder {
+        client,
+        reason: None,
+    }
+}
 /// Creates a comment on one resource, or a reply when parentId is supplied. You must be allowed to comment on that resource. For issue comments, the author is subscribed to the issue unless doNotSubscribeToIssue is true.
 ///
 /// Full type: [`Comment`](super::types::Comment)
@@ -814,6 +5053,31 @@ pub async fn comment_unresolve<
         )
         .await
 }
+/// Submits a message to Linear support on behalf of the authenticated user. Delivery happens after the request succeeds.
+///
+/// Returns [`ContactPayload`](super::types::ContactPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn contact_create(
+    client: &Client,
+    input: ContactCreateInput,
+) -> Result<super::types::ContactPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <super::types::ContactPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ContactCreateInput!", &nested);
+    let name = client.op_name_plain("ContactCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { contactCreate(input: $input) { "
+        + &<super::types::ContactPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::ContactPayload>(&name, &query, variables, "contactCreate")
+        .await
+}
 /// Creates a project in the supplied teams. You can apply a project template to fill in defaults and create its milestones, initial issues, and initiative associations. The new project must have at least one accessible team.
 ///
 /// Full type: [`Project`](super::types::Project)
@@ -889,6 +5153,21 @@ pub async fn project_delete<
         .execute_mutation::<T>(&name, &query, variables, "projectDelete", "entity", true)
         .await
 }
+/// Archives a project.
+///
+/// Full type: [`Project`](super::types::Project)
+#[deprecated(note = "Deprecated in favor of projectDelete.")]
+pub fn project_archive<'a, T>(
+    client: &'a Client,
+    id: impl Into<String>,
+) -> ProjectArchiveMutationBuilder<'a, T> {
+    ProjectArchiveMutationBuilder {
+        client,
+        id: id.into(),
+        trash: None,
+        _marker: std::marker::PhantomData,
+    }
+}
 /// Restores an archived or trashed project. The operation checks the project quota of each associated team before restoring it.
 ///
 /// Full type: [`Project`](super::types::Project)
@@ -914,6 +5193,894 @@ pub async fn project_unarchive<
         + " } } }";
     client
         .execute_mutation::<T>(&name, &query, variables, "projectUnarchive", "entity", true)
+        .await
+}
+/// Adds a project label while keeping the project’s other labels. The label must be available to the project; label-group and team-scoping rules still apply.
+///
+/// Full type: [`Project`](super::types::Project)
+pub async fn project_add_label<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
+>(
+    client: &Client,
+    label_id: String,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("labelId".to_string(), serde_json::json!(label_id));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$labelId: String!, $id: String!", &nested);
+    let name = client.op_name::<T>("ProjectAddLabel");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectAddLabel(labelId: $labelId, id: $id) { success project { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "projectAddLabel", "project", true)
+        .await
+}
+/// Removes a project label while keeping the project’s other labels. The label itself is not deleted.
+///
+/// Full type: [`Project`](super::types::Project)
+pub async fn project_remove_label<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
+>(
+    client: &Client,
+    label_id: String,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("labelId".to_string(), serde_json::json!(label_id));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$labelId: String!, $id: String!", &nested);
+    let name = client.op_name::<T>("ProjectRemoveLabel");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectRemoveLabel(labelId: $labelId, id: $id) { success project { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectRemoveLabel",
+            "project",
+            true,
+        )
+        .await
+}
+/// Disables external sync on a project.
+///
+/// Full type: [`Project`](super::types::Project)
+pub async fn project_external_sync_disable<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Project>,
+>(
+    client: &Client,
+    sync_source: ExternalSyncService,
+    project_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("syncSource".to_string(), serde_json::json!(sync_source));
+    map.insert("projectId".to_string(), serde_json::json!(project_id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$syncSource: ExternalSyncService!, $projectId: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ProjectExternalSyncDisable");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectExternalSyncDisable(syncSource: $syncSource, projectId: $projectId) { success project { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectExternalSyncDisable",
+            "project",
+            true,
+        )
+        .await
+}
+/// Creates a saved view owned by you. Choose an issue, project, initiative, or update filter and set shared if others in its scope should use it. Display settings can be saved separately with viewPreferencesCreate.
+///
+/// Full type: [`CustomView`](super::types::CustomView)
+pub async fn custom_view_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomView>,
+>(
+    client: &Client,
+    input: CustomViewCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: CustomViewCreateInput!", &nested);
+    let name = client.op_name::<T>("CustomViewCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customViewCreate(input: $input) { success customView { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "customViewCreate",
+            "customView",
+            true,
+        )
+        .await
+}
+/// Updates a saved view’s metadata, scope, or filter configuration. Omitted fields are unchanged. Only workspace members can change views shared with the whole workspace; editing a view used in a pinned tab also requires permission to edit that tab.
+///
+/// Full type: [`CustomView`](super::types::CustomView)
+pub async fn custom_view_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomView>,
+>(
+    client: &Client,
+    input: CustomViewUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: CustomViewUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("CustomViewUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customViewUpdate(input: $input, id: $id) { success customView { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "customViewUpdate",
+            "customView",
+            true,
+        )
+        .await
+}
+/// Deletes a saved view without deleting the items it displayed. Only workspace members can delete views shared with the whole workspace; deleting a view used in a pinned tab also requires permission to edit that tab. Use customViewHasSubscribers to check whether other people receive notifications from the view.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn custom_view_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("CustomViewDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customViewDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "customViewDelete",
+        )
+        .await
+}
+/// Records customer feedback, optionally linked to an issue. Unlinked requests require Customer Signals to be enabled. You can identify the customer, add Markdown feedback, or link a source attachment. Multiple requests can be recorded for the same customer and issue.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+pub async fn customer_need_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomerNeed>,
+>(
+    client: &Client,
+    input: CustomerNeedCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: CustomerNeedCreateInput!", &nested);
+    let name = client.op_name::<T>("CustomerNeedCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerNeedCreate(input: $input) { success need { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "customerNeedCreate", "need", true)
+        .await
+}
+/// Creates a customer need from an existing issue attachment. If that attachment already has an archived need, the need is restored and follows the attachment’s current issue. An existing active need is not duplicated.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+pub async fn customer_need_create_from_attachment<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomerNeed>,
+>(
+    client: &Client,
+    input: CustomerNeedCreateFromAttachmentInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: CustomerNeedCreateFromAttachmentInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("CustomerNeedCreateFromAttachment");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerNeedCreateFromAttachment(input: $input) { success need { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "customerNeedCreateFromAttachment",
+            "need",
+            true,
+        )
+        .await
+}
+/// Updates a customer request, including its feedback, customer, priority, or issue association. Only manually added source attachments can be replaced or removed. Use clearAttachment to remove such a source; moving the request to another issue also moves its source attachment.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+pub fn customer_need_update<'a, T>(
+    client: &'a Client,
+    input: CustomerNeedUpdateInput,
+    id: impl Into<String>,
+) -> CustomerNeedUpdateMutationBuilder<'a, T> {
+    CustomerNeedUpdateMutationBuilder {
+        client,
+        input,
+        id: id.into(),
+        clear_attachment: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Permanently deletes a customer need. By default, its associated issue or project attachment is also deleted. Set keepAttachment to true to retain that source attachment; the linked issue or project is kept.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub fn customer_need_delete<'a>(
+    client: &'a Client,
+    id: impl Into<String>,
+) -> CustomerNeedDeleteMutationBuilder<'a> {
+    CustomerNeedDeleteMutationBuilder {
+        client,
+        id: id.into(),
+        keep_attachment: None,
+    }
+}
+/// Archives a customer need so it can be removed from active request lists without permanently deleting it. Use customerNeedUnarchive to restore the saved need.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+pub async fn customer_need_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomerNeed>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("CustomerNeedArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerNeedArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "customerNeedArchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Restores an archived customer need. The need must currently be archived; its saved feedback and associations are kept.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+pub async fn customer_need_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomerNeed>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("CustomerNeedUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerNeedUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "customerNeedUnarchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Creates a customer when the Customers feature is available and enabled in the workspace. Business domains and external IDs must not belong to another customer, including archived customers. If no status is supplied, the first customer status by position is used.
+///
+/// Full type: [`Customer`](super::types::Customer)
+pub async fn customer_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+>(
+    client: &Client,
+    input: CustomerCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: CustomerCreateInput!", &nested);
+    let name = client.op_name::<T>("CustomerCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerCreate(input: $input) { success customer { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "customerCreate", "customer", true)
+        .await
+}
+/// Updates the supplied customer fields, leaving omitted fields unchanged. For a customer managed by an integration, only fields that are editable in Linear are applied; managed fields are ignored. The request fails if none of the supplied fields are editable.
+///
+/// Full type: [`Customer`](super::types::Customer)
+pub async fn customer_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+>(
+    client: &Client,
+    input: CustomerUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: CustomerUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("CustomerUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerUpdate(input: $input, id: $id) { success customer { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "customerUpdate", "customer", true)
+        .await
+}
+/// Permanently deletes a customer, including an archived customer. Use customerMerge when you want to preserve its requests by transferring them to another customer.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn customer_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("CustomerDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(&name, &query, variables, "customerDelete")
+        .await
+}
+/// Merges two customers by transferring all needs from the source customer to the target customer. The source customer is archived after the merge. Domains, external IDs, and metadata are combined on the target customer.
+///
+/// Full type: [`Customer`](super::types::Customer)
+pub async fn customer_merge<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+>(
+    client: &Client,
+    source_customer_id: String,
+    target_customer_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "sourceCustomerId".to_string(),
+        serde_json::json!(source_customer_id),
+    );
+    map.insert(
+        "targetCustomerId".to_string(),
+        serde_json::json!(target_customer_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$sourceCustomerId: String!, $targetCustomerId: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("CustomerMerge");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerMerge(sourceCustomerId: $sourceCustomerId, targetCustomerId: $targetCustomerId) { success customer { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "customerMerge", "customer", true)
+        .await
+}
+/// Finds a customer using the supplied UUID, external ID, Slack channel, or domains, and updates it; otherwise creates one. A name is required when no customer matches. Unlike customerUpdate, this operation can override integration-managed fields, and a tierName can create a new customer tier.
+///
+/// Full type: [`Customer`](super::types::Customer)
+pub async fn customer_upsert<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+>(
+    client: &Client,
+    input: CustomerUpsertInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: CustomerUpsertInput!", &nested);
+    let name = client.op_name::<T>("CustomerUpsert");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerUpsert(input: $input) { success customer { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "customerUpsert", "customer", true)
+        .await
+}
+/// Disconnects a customer from its configured data source integration so the integration no longer updates it. External IDs belonging to that source are cleared. Requires permission to manage workspace customer settings.
+///
+/// Full type: [`Customer`](super::types::Customer)
+pub async fn customer_unsync<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Customer>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("CustomerUnsync");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerUnsync(id: $id) { success customer { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "customerUnsync", "customer", true)
+        .await
+}
+/// Creates a workspace customer status. Requires permission to manage customer settings and rejects a name or display name already used by another active status.
+///
+/// Full type: [`CustomerStatus`](super::types::CustomerStatus)
+pub async fn customer_status_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomerStatus>,
+>(
+    client: &Client,
+    input: CustomerStatusCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: CustomerStatusCreateInput!", &nested);
+    let name = client.op_name::<T>("CustomerStatusCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerStatusCreate(input: $input) { success status { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "customerStatusCreate",
+            "status",
+            true,
+        )
+        .await
+}
+/// Updates a workspace customer status. Requires permission to manage customer settings. Customers using the status retain their association with it.
+///
+/// Full type: [`CustomerStatus`](super::types::CustomerStatus)
+pub async fn customer_status_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomerStatus>,
+>(
+    client: &Client,
+    input: CustomerStatusUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: CustomerStatusUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("CustomerStatusUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerStatusUpdate(input: $input, id: $id) { success status { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "customerStatusUpdate",
+            "status",
+            true,
+        )
+        .await
+}
+/// Deletes a customer status. Cannot delete the last remaining status in a workspace, and the status must not be in use by any customers.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn customer_status_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("CustomerStatusDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerStatusDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "customerStatusDelete",
+        )
+        .await
+}
+/// Creates a workspace customer tier. Requires permission to manage customer settings and rejects a name or display name already used by another active tier.
+///
+/// Full type: [`CustomerTier`](super::types::CustomerTier)
+pub async fn customer_tier_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomerTier>,
+>(
+    client: &Client,
+    input: CustomerTierCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: CustomerTierCreateInput!", &nested);
+    let name = client.op_name::<T>("CustomerTierCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerTierCreate(input: $input) { success tier { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "customerTierCreate", "tier", true)
+        .await
+}
+/// Updates a workspace customer tier. Requires permission to manage customer settings. Customers using the tier retain their association with it.
+///
+/// Full type: [`CustomerTier`](super::types::CustomerTier)
+pub async fn customer_tier_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::CustomerTier>,
+>(
+    client: &Client,
+    input: CustomerTierUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: CustomerTierUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("CustomerTierUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerTierUpdate(input: $input, id: $id) { success tier { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "customerTierUpdate", "tier", true)
+        .await
+}
+/// Deletes a customer tier. The tier must not be in use by any customers.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn customer_tier_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("CustomerTierDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { customerTierDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "customerTierDelete",
+        )
+        .await
+}
+/// Unsupported. This mutation always returns an error; cycles are generated from the team’s cycle settings.
+///
+/// Full type: [`Cycle`](super::types::Cycle)
+#[deprecated(note = "Cycle creation is not supported.")]
+pub async fn cycle_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+>(
+    client: &Client,
+    input: CycleCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: CycleCreateInput!", &nested);
+    let name = client.op_name::<T>("CycleCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { cycleCreate(input: $input) { success cycle { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "cycleCreate", "cycle", true)
+        .await
+}
+/// Updates a cycle’s name, description, or schedule and returns the resulting cycle. Date changes can shorten adjacent cycles to prevent overlap. You cannot change an active cycle’s start or a completed cycle’s dates, or edit inherited cycles directly. Requires permission to manage the team.
+///
+/// Full type: [`Cycle`](super::types::Cycle)
+pub async fn cycle_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+>(
+    client: &Client,
+    input: CycleUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: CycleUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("CycleUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { cycleUpdate(input: $input, id: $id) { success cycle { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "cycleUpdate", "cycle", true)
+        .await
+}
+/// Archives a cycle and removes its current issues from it. The issues themselves are not archived. An inherited cycle must be managed through its parent team. Requires permission to manage the team.
+///
+/// Full type: [`Cycle`](super::types::Cycle)
+pub async fn cycle_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("CycleArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { cycleArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "cycleArchive", "entity", true)
+        .await
+}
+/// Shifts an upcoming cycle and every later cycle in the team by the same number of days. Local times are preserved in the team’s time zone, and the team’s cycle start day is updated. Use this when moving the schedule as a whole; it requires permission to manage the team.
+///
+/// Full type: [`Cycle`](super::types::Cycle)
+pub async fn cycle_shift_all<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+>(
+    client: &Client,
+    input: CycleShiftAllInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: CycleShiftAllInput!", &nested);
+    let name = client.op_name::<T>("CycleShiftAll");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { cycleShiftAll(input: $input) { success cycle { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "cycleShiftAll", "cycle", true)
+        .await
+}
+/// Starts the upcoming cycle as of midnight today. Completes the previous cycle if it has not yet ended. Only the next upcoming (not yet started) cycle for the team can be started. Requires permission to manage the team.
+///
+/// Full type: [`Cycle`](super::types::Cycle)
+pub async fn cycle_start_upcoming_cycle_today<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Cycle>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("CycleStartUpcomingCycleToday");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { cycleStartUpcomingCycleToday(id: $id) { success cycle { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "cycleStartUpcomingCycleToday",
+            "cycle",
+            true,
+        )
         .await
 }
 /// Creates a document in a project, issue, or release, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
@@ -976,6 +6143,23 @@ pub async fn document_update<
         .execute_mutation::<T>(&name, &query, variables, "documentUpdate", "document", true)
         .await
 }
+/// `Internal` Changes what people outside a document's teams can do with a document in a public team or in a project with a public team: edit, comment, or view. It can't be above the document's general access. Only the owner of the document, an owner of one of its teams, or a workspace admin can change it. Comment and view need an owner who can access the document.
+///
+/// Full type: [`Document`](super::types::Document)
+pub fn document_update_workspace_access<'a, T>(
+    client: &'a Client,
+    workspace_access: impl Into<String>,
+    id: impl Into<String>,
+) -> DocumentUpdateWorkspaceAccessMutationBuilder<'a, T> {
+    DocumentUpdateWorkspaceAccessMutationBuilder {
+        client,
+        workspace_access: workspace_access.into(),
+        id: id.into(),
+        previous_workspace_access: None,
+        apply_to_sub_documents: None,
+        _marker: std::marker::PhantomData,
+    }
+}
 /// Moves a document to the trash and archives it, including the sub-documents covered by its archive cascade. It is not permanently removed by this mutation. You must be allowed to manage the document; use documentUnarchive to restore it.
 ///
 /// Full type: [`Document`](super::types::Document)
@@ -989,6 +6173,511 @@ pub fn document_delete<'a, T>(
         if_parent_document_id: None,
         _marker: std::marker::PhantomData,
     }
+}
+/// Restores a trashed document and its eligible sub-documents. You must be allowed to manage the restored documents. If the containing resource is archived, restore that resource first.
+///
+/// Full type: [`Document`](super::types::Document)
+pub async fn document_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Document>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("DocumentUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { documentUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "documentUnarchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Creates an address that accepts email for one team or issue template. For team and template types, an existing active address for that destination is returned instead of creating another. Use the returned emailAddress as the forwarding destination in your mail provider. Asks creation requires the appropriate plan and integration management permission; team and template addresses require permission to manage their destination. Form templates cannot be used for template intake.
+///
+/// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+pub async fn email_intake_address_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::EmailIntakeAddress>,
+>(
+    client: &Client,
+    input: EmailIntakeAddressCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: EmailIntakeAddressCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("EmailIntakeAddressCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emailIntakeAddressCreate(input: $input) { success emailIntakeAddress { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "emailIntakeAddressCreate",
+            "emailIntakeAddress",
+            true,
+        )
+        .await
+}
+/// Generates a new email address for an existing team or template intake configuration. The old address no longer routes incoming mail, so update any forwarding rules or places where you published it. The intake record and its settings are retained. Asks and Asks web addresses do not support rotation through this mutation.
+///
+/// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+pub async fn email_intake_address_rotate<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::EmailIntakeAddress>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("EmailIntakeAddressRotate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emailIntakeAddressRotate(id: $id) { success emailIntakeAddress { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "emailIntakeAddressRotate",
+            "emailIntakeAddress",
+            true,
+        )
+        .await
+}
+/// Updates an existing email intake address.
+///
+/// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+pub async fn email_intake_address_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::EmailIntakeAddress>,
+>(
+    client: &Client,
+    input: EmailIntakeAddressUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: EmailIntakeAddressUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("EmailIntakeAddressUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emailIntakeAddressUpdate(input: $input, id: $id) { success emailIntakeAddress { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "emailIntakeAddressUpdate",
+            "emailIntakeAddress",
+            true,
+        )
+        .await
+}
+/// Requests a check of the intake address’s custom sending domain after you update its DNS records. The check runs asynchronously: success means a check was requested, not that the domain passed verification. Query sesDomainIdentity.canSendFromCustomDomain and dnsRecords for the result. Returns success=false when no custom domain is configured or the domain is already fully verified.
+///
+/// Returns [`EmailIntakeAddressRefreshSesDomainStatusPayload`](super::types::EmailIntakeAddressRefreshSesDomainStatusPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn email_intake_address_refresh_ses_domain_status(
+    client: &Client,
+    id: String,
+) -> Result<super::types::EmailIntakeAddressRefreshSesDomainStatusPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::EmailIntakeAddressRefreshSesDomainStatusPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("EmailIntakeAddressRefreshSesDomainStatus");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emailIntakeAddressRefreshSesDomainStatus(id: $id) { "
+        + &<super::types::EmailIntakeAddressRefreshSesDomainStatusPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::EmailIntakeAddressRefreshSesDomainStatusPayload>(
+            &name,
+            &query,
+            variables,
+            "emailIntakeAddressRefreshSesDomainStatus",
+        )
+        .await
+}
+/// Deletes an email intake address object.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn email_intake_address_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("EmailIntakeAddressDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emailIntakeAddressDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "emailIntakeAddressDelete",
+        )
+        .await
+}
+/// Unsubscribes a user from the selected email category using the user ID and token from a Linear email. No sign-in is required because the token authorizes the change. An invalid token returns success=false; other email categories and notification channels are unchanged.
+///
+/// Returns [`EmailUnsubscribePayload`](super::types::EmailUnsubscribePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn email_unsubscribe(
+    client: &Client,
+    input: EmailUnsubscribeInput,
+) -> Result<super::types::EmailUnsubscribePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <super::types::EmailUnsubscribePayload as crate::field_selection::GraphQLFields>::arguments(
+        ),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: EmailUnsubscribeInput!", &nested);
+    let name = client.op_name_plain("EmailUnsubscribe");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emailUnsubscribe(input: $input) { "
+        + &<super::types::EmailUnsubscribePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::EmailUnsubscribePayload>(
+            &name,
+            &query,
+            variables,
+            "emailUnsubscribe",
+        )
+        .await
+}
+/// Creates a custom emoji from an image already uploaded to Linear. Its name must be unique in the workspace. The current user is recorded as the creator, and the source is user.
+///
+/// Full type: [`Emoji`](super::types::Emoji)
+pub async fn emoji_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Emoji>,
+>(
+    client: &Client,
+    input: EmojiCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: EmojiCreateInput!", &nested);
+    let name = client.op_name::<T>("EmojiCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emojiCreate(input: $input) { success emoji { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "emojiCreate", "emoji", true)
+        .await
+}
+/// Deletes an emoji.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn emoji_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("EmojiDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { emojiDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(&name, &query, variables, "emojiDelete")
+        .await
+}
+/// Adds an external resource to an initiative, project, or release the caller can access and write to. Provide exactly one parent, a destination URL, and the label to show in Linear. Omit sortOrder to place the link last among the parent’s resources. This stores a reference to the URL; it does not upload or copy the destination content.
+///
+/// Full type: [`EntityExternalLink`](super::types::EntityExternalLink)
+pub async fn entity_external_link_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::EntityExternalLink>,
+>(
+    client: &Client,
+    input: EntityExternalLinkCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: EntityExternalLinkCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("EntityExternalLinkCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { entityExternalLinkCreate(input: $input) { success entityExternalLink { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "entityExternalLinkCreate",
+            "entityExternalLink",
+            true,
+        )
+        .await
+}
+/// Changes an unarchived resource link’s URL, display label, or position within its parent’s resources. Omitted fields remain unchanged, and the parent cannot be changed. The link must be writable and within the caller’s permitted scope.
+///
+/// Full type: [`EntityExternalLink`](super::types::EntityExternalLink)
+pub async fn entity_external_link_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::EntityExternalLink>,
+>(
+    client: &Client,
+    input: EntityExternalLinkUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: EntityExternalLinkUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("EntityExternalLinkUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { entityExternalLinkUpdate(input: $input, id: $id) { success entityExternalLink { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "entityExternalLinkUpdate",
+            "entityExternalLink",
+            true,
+        )
+        .await
+}
+/// Removes a resource link from Linear and clears any team pins that refer to it. The external URL’s content is unchanged. The caller must have access to the link’s parent scope; archived links can also be deleted.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn entity_external_link_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("EntityExternalLinkDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { entityExternalLinkDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "entityExternalLinkDelete",
+        )
+        .await
+}
+/// Submits an anonymous $pageview or $pageleave analytics event, with optional properties and session correlation. Unsupported event names return success=false. A successful response means tracking accepted the event, not that analytics delivery has completed. Limited to 30 requests per hour.
+///
+/// Returns [`EventTrackingPayload`](super::types::EventTrackingPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn track_anonymous_event(
+    client: &Client,
+    input: EventTrackingInput,
+) -> Result<super::types::EventTrackingPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <super::types::EventTrackingPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: EventTrackingInput!", &nested);
+    let name = client.op_name_plain("TrackAnonymousEvent");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { trackAnonymousEvent(input: $input) { "
+        + &<super::types::EventTrackingPayload as crate::field_selection::GraphQLFields>::selection(
+        )
+        + " } }";
+    client
+        .execute_payload::<super::types::EventTrackingPayload>(
+            &name,
+            &query,
+            variables,
+            "trackAnonymousEvent",
+        )
+        .await
+}
+/// Creates a sidebar favorite for the authenticated user. If it already exists, updates its position and supplied folder instead.
+///
+/// Full type: [`Favorite`](super::types::Favorite)
+pub async fn favorite_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Favorite>,
+>(
+    client: &Client,
+    input: FavoriteCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: FavoriteCreateInput!", &nested);
+    let name = client.op_name::<T>("FavoriteCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { favoriteCreate(input: $input) { success favorite { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "favoriteCreate", "favorite", true)
+        .await
+}
+/// Changes the position, parent folder, or name of one of your favorites. Omitted fields stay unchanged. The target entity cannot be changed, and predefined live folders cannot be renamed.
+///
+/// Full type: [`Favorite`](super::types::Favorite)
+pub async fn favorite_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Favorite>,
+>(
+    client: &Client,
+    input: FavoriteUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: FavoriteUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("FavoriteUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { favoriteUpdate(input: $input, id: $id) { success favorite { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "favoriteUpdate", "favorite", true)
+        .await
+}
+/// Removes a favorite from your sidebar. Deleting a custom folder also removes the favorites inside it; the bookmarked entities are unaffected. The mutation succeeds if the favorite no longer exists.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn favorite_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("FavoriteDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { favoriteDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(&name, &query, variables, "favoriteDelete")
+        .await
 }
 /// Prepares a file upload and returns a signed destination. Upload the raw bytes with HTTP PUT to uploadFile.uploadUrl, using its headers and the supplied Content-Type; start the request within one minute and send exactly size bytes. Once the PUT succeeds, reference uploadFile.assetUrl in an issue description, comment, or attachment. This mutation does not create that reference for you. Workspace file-type restrictions and plan upload limits apply.
 ///
@@ -1006,6 +6695,24 @@ pub fn file_upload<'a, T>(
         filename: filename.into(),
         meta_data: None,
         make_public: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Prepares a file in Linear’s import storage. Upload the raw bytes with HTTP PUT to the returned uploadUrl, using all returned headers and the matching Content-Type. The upload must start within one minute and contain exactly the declared number of bytes. Success prepares the destination; it does not upload the bytes or start an import.
+///
+/// Full type: [`UploadFile`](super::types::UploadFile)
+pub fn import_file_upload<'a, T>(
+    client: &'a Client,
+    size: i64,
+    content_type: impl Into<String>,
+    filename: impl Into<String>,
+) -> ImportFileUploadMutationBuilder<'a, T> {
+    ImportFileUploadMutationBuilder {
+        client,
+        size,
+        content_type: content_type.into(),
+        filename: filename.into(),
+        meta_data: None,
         _marker: std::marker::PhantomData,
     }
 }
@@ -1035,6 +6742,2735 @@ pub async fn image_upload_from_url(
             &query,
             variables,
             "imageUploadFromUrl",
+        )
+        .await
+}
+/// Permanently delete an uploaded file by asset URL. This should be used as a last resort and will break comments and documents that reference the asset.
+///
+/// Returns [`FileUploadDeletePayload`](super::types::FileUploadDeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn file_upload_dangerously_delete(
+    client: &Client,
+    asset_url: String,
+) -> Result<super::types::FileUploadDeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("assetUrl".to_string(), serde_json::json!(asset_url));
+    let nested = crate::field_selection::declare(
+        <super::types::FileUploadDeletePayload as crate::field_selection::GraphQLFields>::arguments(
+        ),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$assetUrl: String!", &nested);
+    let name = client.op_name_plain("FileUploadDangerouslyDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { fileUploadDangerouslyDelete(assetUrl: $assetUrl) { "
+        + &<super::types::FileUploadDeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::FileUploadDeletePayload>(
+            &name,
+            &query,
+            variables,
+            "fileUploadDangerouslyDelete",
+        )
+        .await
+}
+/// Creates a rule that maps a Git event to an issue status for a team. Requires permission to manage that team. Rules cannot be created for retired teams.
+///
+/// Full type: [`GitAutomationState`](super::types::GitAutomationState)
+pub async fn git_automation_state_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::GitAutomationState>,
+>(
+    client: &Client,
+    input: GitAutomationStateCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: GitAutomationStateCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("GitAutomationStateCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { gitAutomationStateCreate(input: $input) { success gitAutomationState { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "gitAutomationStateCreate",
+            "gitAutomationState",
+            true,
+        )
+        .await
+}
+/// Updates the status, branch scope, or event of an existing rule. Requires permission to manage its team, and the team must not be retired. Omitted fields keep their values.
+///
+/// Full type: [`GitAutomationState`](super::types::GitAutomationState)
+pub async fn git_automation_state_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::GitAutomationState>,
+>(
+    client: &Client,
+    input: GitAutomationStateUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: GitAutomationStateUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("GitAutomationStateUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { gitAutomationStateUpdate(input: $input, id: $id) { success gitAutomationState { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "gitAutomationStateUpdate",
+            "gitAutomationState",
+            true,
+        )
+        .await
+}
+/// Permanently deletes a Git automation rule. Requires permission to manage its team. Removing a branch-specific rule allows the team’s default for that event to apply again.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn git_automation_state_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("GitAutomationStateDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { gitAutomationStateDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "gitAutomationStateDelete",
+        )
+        .await
+}
+/// Creates a team’s target-branch pattern for Git automation. Add automation rules that reference the returned definition to choose the status changes. Requires team-management permission and an active, non-retired team.
+///
+/// Full type: [`GitAutomationTargetBranch`](super::types::GitAutomationTargetBranch)
+pub async fn git_automation_target_branch_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::GitAutomationTargetBranch>,
+>(
+    client: &Client,
+    input: GitAutomationTargetBranchCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: GitAutomationTargetBranchCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("GitAutomationTargetBranchCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { gitAutomationTargetBranchCreate(input: $input) { success targetBranch { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "gitAutomationTargetBranchCreate",
+            "targetBranch",
+            true,
+        )
+        .await
+}
+/// Changes the pattern or matching mode used by every automation rule linked to this definition. Omitted fields stay unchanged. Requires team-management permission; definitions in retired teams cannot be updated.
+///
+/// Full type: [`GitAutomationTargetBranch`](super::types::GitAutomationTargetBranch)
+pub async fn git_automation_target_branch_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::GitAutomationTargetBranch>,
+>(
+    client: &Client,
+    input: GitAutomationTargetBranchUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: GitAutomationTargetBranchUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("GitAutomationTargetBranchUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { gitAutomationTargetBranchUpdate(input: $input, id: $id) { success targetBranch { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "gitAutomationTargetBranchUpdate",
+            "targetBranch",
+            true,
+        )
+        .await
+}
+/// Deletes a target-branch definition and its associated automation rules. Future matching events use any remaining applicable rules, including team defaults. Requires team-management permission.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn git_automation_target_branch_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("GitAutomationTargetBranchDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { gitAutomationTargetBranchDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "gitAutomationTargetBranchDelete",
+        )
+        .await
+}
+/// Creates an initiative in a workspace where initiatives are enabled. You can assign an owner and lead team at creation. Add projects separately with initiativeToProjectCreate, and build a hierarchy with initiativeRelationCreate.
+///
+/// Full type: [`Initiative`](super::types::Initiative)
+pub async fn initiative_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+>(
+    client: &Client,
+    input: InitiativeCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: InitiativeCreateInput!", &nested);
+    let name = client.op_name::<T>("InitiativeCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeCreate(input: $input) { success initiative { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeCreate",
+            "initiative",
+            true,
+        )
+        .await
+}
+/// Updates the supplied fields of an initiative you can access. Omitted fields keep their current values. Changing the lead team can change who can see the initiative, and the owner must be able to access the new team.
+///
+/// Full type: [`Initiative`](super::types::Initiative)
+pub async fn initiative_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+>(
+    client: &Client,
+    input: InitiativeUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InitiativeUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InitiativeUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeUpdate(input: $input, id: $id) { success initiative { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeUpdate",
+            "initiative",
+            true,
+        )
+        .await
+}
+/// Archives an initiative.
+///
+/// Full type: [`Initiative`](super::types::Initiative)
+pub async fn initiative_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeArchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Restores an archived or trashed initiative. This makes the existing initiative available again with its saved properties and associations.
+///
+/// Full type: [`Initiative`](super::types::Initiative)
+pub async fn initiative_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeUnarchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Moves an initiative to the trash instead of immediately deleting it permanently. You can restore it with initiativeUnarchive while it remains available.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn initiative_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("InitiativeDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "initiativeDelete",
+        )
+        .await
+}
+/// Adds an initiative label while keeping the other labels. Label groups themselves cannot be applied, and the group’s selection rules still apply.
+///
+/// Full type: [`Initiative`](super::types::Initiative)
+pub async fn initiative_add_label<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+>(
+    client: &Client,
+    label_id: String,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("labelId".to_string(), serde_json::json!(label_id));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$labelId: String!, $id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeAddLabel");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeAddLabel(labelId: $labelId, id: $id) { success initiative { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeAddLabel",
+            "initiative",
+            true,
+        )
+        .await
+}
+/// Removes a label from the initiative while keeping its other labels. The label itself is not deleted.
+///
+/// Full type: [`Initiative`](super::types::Initiative)
+pub async fn initiative_remove_label<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Initiative>,
+>(
+    client: &Client,
+    label_id: String,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("labelId".to_string(), serde_json::json!(label_id));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$labelId: String!, $id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeRemoveLabel");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeRemoveLabel(labelId: $labelId, id: $id) { success initiative { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeRemoveLabel",
+            "initiative",
+            true,
+        )
+        .await
+}
+/// Creates a workspace label or label group for initiatives. Requires workspace label-management permission. Use parentId to place a label in a group.
+///
+/// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+pub async fn initiative_label_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeLabel>,
+>(
+    client: &Client,
+    input: InitiativeLabelCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InitiativeLabelCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InitiativeLabelCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeLabelCreate(input: $input) { success initiativeLabel { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeLabelCreate",
+            "initiativeLabel",
+            true,
+        )
+        .await
+}
+/// Changes the supplied label fields. Omitted fields stay unchanged. Requires workspace label-management permission.
+///
+/// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+pub async fn initiative_label_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeLabel>,
+>(
+    client: &Client,
+    input: InitiativeLabelUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InitiativeLabelUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InitiativeLabelUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeLabelUpdate(input: $input, id: $id) { success initiativeLabel { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeLabelUpdate",
+            "initiativeLabel",
+            true,
+        )
+        .await
+}
+/// Deletes an initiative label and its children, removing their assignments from initiatives.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn initiative_label_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("InitiativeLabelDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeLabelDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "initiativeLabelDelete",
+        )
+        .await
+}
+/// Retires an initiative label. Retired labels remain on existing initiatives but cannot be applied to new ones.
+///
+/// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+pub async fn initiative_label_retire<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeLabel>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeLabelRetire");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeLabelRetire(id: $id) { success initiativeLabel { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeLabelRetire",
+            "initiativeLabel",
+            true,
+        )
+        .await
+}
+/// Restores a previously retired initiative label, making it available for use on new initiatives.
+///
+/// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+pub async fn initiative_label_restore<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeLabel>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeLabelRestore");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeLabelRestore(id: $id) { success initiativeLabel { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeLabelRestore",
+            "initiativeLabel",
+            true,
+        )
+        .await
+}
+/// Adds a child initiative to a parent. Both must be accessible and unarchived, and the workspace must support sub-initiatives. When the new parent overlaps the child’s existing hierarchy, the overlapping parent links are removed as part of the move. Cycles and excessive nesting are rejected.
+///
+/// Full type: [`InitiativeRelation`](super::types::InitiativeRelation)
+pub async fn initiative_relation_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeRelation>,
+>(
+    client: &Client,
+    input: InitiativeRelationCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InitiativeRelationCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InitiativeRelationCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeRelationCreate(input: $input) { success initiativeRelation { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeRelationCreate",
+            "initiativeRelation",
+            true,
+        )
+        .await
+}
+/// Changes a child initiative’s ordering within its parent. The relation’s endpoints remain unchanged. Both initiatives must be visible to you.
+///
+/// Full type: [`InitiativeRelation`](super::types::InitiativeRelation)
+pub async fn initiative_relation_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeRelation>,
+>(
+    client: &Client,
+    input: InitiativeRelationUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InitiativeRelationUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InitiativeRelationUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeRelationUpdate(input: $input, id: $id) { success initiativeRelation { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeRelationUpdate",
+            "initiativeRelation",
+            true,
+        )
+        .await
+}
+/// Removes a parent-child link without deleting either initiative. Deleting a link that no longer exists succeeds without making changes; an existing link still requires access to both initiatives.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn initiative_relation_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("InitiativeRelationDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeRelationDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "initiativeRelationDelete",
+        )
+        .await
+}
+/// Links an accessible, active project to an accessible, active initiative. Neither may be read-only. The link is rejected if the project is already in that initiative or one of its ancestors or descendants. App users need initiative:write scope.
+///
+/// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+pub async fn initiative_to_project_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeToProject>,
+>(
+    client: &Client,
+    input: InitiativeToProjectCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InitiativeToProjectCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InitiativeToProjectCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeToProjectCreate(input: $input) { success initiativeToProject { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeToProjectCreate",
+            "initiativeToProject",
+            true,
+        )
+        .await
+}
+/// Changes the project’s sort order within the initiative. The initiative and project endpoints cannot be changed through this mutation.
+///
+/// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+pub async fn initiative_to_project_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeToProject>,
+>(
+    client: &Client,
+    input: InitiativeToProjectUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InitiativeToProjectUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InitiativeToProjectUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeToProjectUpdate(input: $input, id: $id) { success initiativeToProject { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeToProjectUpdate",
+            "initiativeToProject",
+            true,
+        )
+        .await
+}
+/// Removes an active project-to-initiative link without deleting either entity. Requires access to the association; app users need initiative:write scope.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn initiative_to_project_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("InitiativeToProjectDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeToProjectDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "initiativeToProjectDelete",
+        )
+        .await
+}
+/// Publishes an update, records the current user as author, captures the initiative’s projects, and refreshes its health. Provide the written message in input.body.
+///
+/// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+pub async fn initiative_update_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeUpdate>,
+>(
+    client: &Client,
+    input: InitiativeUpdateCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InitiativeUpdateCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InitiativeUpdateCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeUpdateCreate(input: $input) { success initiativeUpdate { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeUpdateCreate",
+            "initiativeUpdate",
+            true,
+        )
+        .await
+}
+/// Edits an update’s message or health. You must be the author or have permission to manage workspace entities. Editing the latest update while it is less than one hour old also refreshes its project snapshots.
+///
+/// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+pub async fn initiative_update_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeUpdate>,
+>(
+    client: &Client,
+    input: InitiativeUpdateUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InitiativeUpdateUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InitiativeUpdateUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeUpdateUpdate(input: $input, id: $id) { success initiativeUpdate { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeUpdateUpdate",
+            "initiativeUpdate",
+            true,
+        )
+        .await
+}
+/// Archives an update and recalculates the initiative’s health from the remaining updates. You must be the author or have permission to manage workspace entities. Use initiativeUpdateUnarchive to restore it.
+///
+/// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+pub async fn initiative_update_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeUpdate>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeUpdateArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeUpdateArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeUpdateArchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Create a notification to remind a user about an initiative update.
+///
+/// Returns [`InitiativeUpdateReminderPayload`](super::types::InitiativeUpdateReminderPayload); `success: false` is [`LinearError::MutationFailed`].
+pub fn create_initiative_update_reminder<'a>(
+    client: &'a Client,
+    initiative_id: impl Into<String>,
+) -> CreateInitiativeUpdateReminderMutationBuilder<'a> {
+    CreateInitiativeUpdateReminderMutationBuilder {
+        client,
+        initiative_id: initiative_id.into(),
+        user_id: None,
+    }
+}
+/// Restores an archived update and recalculates the initiative’s health. You must be the author or have permission to manage workspace entities.
+///
+/// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+pub async fn initiative_update_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::InitiativeUpdate>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeUpdateUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { initiativeUpdateUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "initiativeUpdateUnarchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Records interest in an integration that is not currently available. No authentication is required, and this does not create an integration or start an installation. Success means the request was accepted for analytics; it does not promise that the integration will be built.
+///
+/// Returns [`IntegrationRequestPayload`](super::types::IntegrationRequestPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn integration_request(
+    client: &Client,
+    input: IntegrationRequestInput,
+) -> Result<super::types::IntegrationRequestPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <super::types::IntegrationRequestPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: IntegrationRequestInput!", &nested);
+    let name = client.op_name_plain("IntegrationRequest");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationRequest(input: $input) { "
+        + &<super::types::IntegrationRequestPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::IntegrationRequestPayload>(
+            &name,
+            &query,
+            variables,
+            "integrationRequest",
+        )
+        .await
+}
+/// Creates the workspace's GitHub commit integration and returns its webhook secret. Use the secret when configuring the webhook in GitHub; creating this record alone does not configure GitHub to send events.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_github_commit_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("IntegrationGithubCommitCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGithubCommitCreate { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationGithubCommitCreate",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects a GitHub App installation to the workspace using its installation ID and OAuth grant. If replacing a connection would make repositories used by GitHub Issues sync inaccessible, the call stops and returns gitHub.lostRepositoryNames. Review that list, then repeat with confirmReplace set to true to accept the change. GitHub Enterprise Cloud connections require the corresponding workspace plan feature.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_github_connect<'a, T>(
+    client: &'a Client,
+    code: impl Into<String>,
+    installation_id: impl Into<String>,
+) -> IntegrationGithubConnectMutationBuilder<'a, T> {
+    IntegrationGithubConnectMutationBuilder {
+        client,
+        code: code.into(),
+        installation_id: installation_id.into(),
+        confirm_replace: None,
+        github_host: None,
+        code_access: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Removes repository code access from a GitHub connection. Check action in the response: Done means the change is complete, while InstallBasicApp means you need to finish installing the basic GitHub App before setup is complete.
+///
+/// Returns [`IntegrationGithubRemoveCodeAccessPayload`](super::types::IntegrationGithubRemoveCodeAccessPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn integration_github_remove_code_access(
+    client: &Client,
+    integration_id: String,
+) -> Result<super::types::IntegrationGithubRemoveCodeAccessPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "integrationId".to_string(),
+        serde_json::json!(integration_id),
+    );
+    let nested = crate::field_selection::declare(
+        <super::types::IntegrationGithubRemoveCodeAccessPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$integrationId: String!", &nested);
+    let name = client.op_name_plain("IntegrationGithubRemoveCodeAccess");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGithubRemoveCodeAccess(integrationId: $integrationId) { "
+        + &<super::types::IntegrationGithubRemoveCodeAccessPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::IntegrationGithubRemoveCodeAccessPayload>(
+            &name,
+            &query,
+            variables,
+            "integrationGithubRemoveCodeAccess",
+        )
+        .await
+}
+/// Connects the GitHub Import App installation authorized by the supplied OAuth code. This creates the connection used to discover repositories for import; it does not import issues by itself.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_github_import_connect<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    code: String,
+    installation_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("code".to_string(), serde_json::json!(code));
+    map.insert(
+        "installationId".to_string(),
+        serde_json::json!(installation_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$code: String!, $installationId: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationGithubImportConnect");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGithubImportConnect(code: $code, installationId: $installationId) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationGithubImportConnect",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Queues a refresh of repositories and labels available to a GitHub import integration. Success confirms scheduling.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_github_import_refresh<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("IntegrationGithubImportRefresh");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGithubImportRefresh(id: $id) { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationGithubImportRefresh",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Starts a GitHub Enterprise Server connection for a GitHub organization or personal account. Open setupUrl to register the app, configure it with webhookSecret, then use installUrl to install it. Call verifyGitHubEnterpriseServerInstallation to check that the app has connected. Success here means the setup record was saved, not that installation is complete. An archived connection for the same organization is reused.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_git_hub_enterprise_server_connect<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    organization_name: String,
+    github_url: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "organizationName".to_string(),
+        serde_json::json!(organization_name),
+    );
+    map.insert("githubUrl".to_string(), serde_json::json!(github_url));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$organizationName: String!, $githubUrl: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationGitHubEnterpriseServerConnect");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGitHubEnterpriseServerConnect(organizationName: $organizationName, githubUrl: $githubUrl) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationGitHubEnterpriseServerConnect",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects a GitLab instance after checking its access token. Configure the GitLab webhook with the returned webhookSecret after a successful response. Only one GitLab connection is allowed per workspace. Token or connectivity failures return success=false and diagnostic error fields instead of creating a connection.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_gitlab_connect<'a, T>(
+    client: &'a Client,
+    access_token: impl Into<String>,
+    gitlab_url: impl Into<String>,
+) -> IntegrationGitlabConnectMutationBuilder<'a, T> {
+    IntegrationGitlabConnectMutationBuilder {
+        client,
+        access_token: access_token.into(),
+        gitlab_url: gitlab_url.into(),
+        validation_project_path: None,
+        readonly: None,
+        expires_at: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Replaces a GitLab integration's access token after validating the replacement against its existing host and validation project. The connection and webhook stay in place. Supply readonly and expiresAt when the instance cannot report that token information.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_gitlab_update_token<'a, T>(
+    client: &'a Client,
+    access_token: impl Into<String>,
+    integration_id: impl Into<String>,
+) -> IntegrationGitlabUpdateTokenMutationBuilder<'a, T> {
+    IntegrationGitlabUpdateTokenMutationBuilder {
+        client,
+        access_token: access_token.into(),
+        integration_id: integration_id.into(),
+        expires_at: None,
+        readonly: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Enables or disables automatic self-rotation of the GitLab token.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_gitlab_update_rotation_settings<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    enabled: bool,
+    integration_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("enabled".to_string(), serde_json::json!(enabled));
+    map.insert(
+        "integrationId".to_string(),
+        serde_json::json!(integration_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$enabled: Boolean!, $integrationId: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationGitlabUpdateRotationSettings");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGitlabUpdateRotationSettings(enabled: $enabled, integrationId: $integrationId) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationGitlabUpdateRotationSettings",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Rotates the GitLab token, revoking the previous token and saving its replacement.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_gitlab_rotate<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    integration_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "integrationId".to_string(),
+        serde_json::json!(integration_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$integrationId: String!", &nested);
+    let name = client.op_name::<T>("IntegrationGitlabRotate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGitlabRotate(integrationId: $integrationId) { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationGitlabRotate",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Tests the stored access token against a self-hosted GitLab instance, using the validation project when one is configured. A successful check clears the connection's authentication and transient failure state. On failure, inspect success and the error fields for provider or proxy diagnostics. This mutation does not support the GitLab.com OAuth connection.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_gitlab_test_connection<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    integration_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "integrationId".to_string(),
+        serde_json::json!(integration_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$integrationId: String!", &nested);
+    let name = client.op_name::<T>("IntegrationGitlabTestConnection");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGitlabTestConnection(integrationId: $integrationId) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationGitlabTestConnection",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Registers an export key for Airbyte. Requires integration-creation and export permissions and a plan with data export. The key can read private-team data.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn airbyte_integration_connect<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    input: AirbyteConfigurationInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: AirbyteConfigurationInput!", &nested);
+    let name = client.op_name::<T>("AirbyteIntegrationConnect");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { airbyteIntegrationConnect(input: $input) { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "airbyteIntegrationConnect",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Links your Jira account to an existing workspace Jira integration. Supply either the OAuth authorization code for Jira Cloud or a personal access token for Jira Server. When the workspace has more than one possible Jira connection, supply workspaceIntegrationId to choose which one to link.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_jira_personal<'a, T>(
+    client: &'a Client,
+) -> IntegrationJiraPersonalMutationBuilder<'a, T> {
+    IntegrationJiraPersonalMutationBuilder {
+        client,
+        workspace_integration_id: None,
+        code: None,
+        access_token: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Links your GitHub account using an OAuth code from Linear's GitHub App authorization flow. codeAccess selects the app with repository code access and defaults to false. This is a personal account connection; connecting a workspace's GitHub App installation uses integrationGithubConnect.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_git_hub_personal<'a, T>(
+    client: &'a Client,
+    code: impl Into<String>,
+) -> IntegrationGitHubPersonalMutationBuilder<'a, T> {
+    IntegrationGitHubPersonalMutationBuilder {
+        client,
+        code: code.into(),
+        enterprise_url: None,
+        code_access: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Connects an Intercom workspace using an OAuth code and the redirect URI used during authorization. The workspace needs access to the support integration plan feature. Reconnecting the same Intercom workspace refreshes credentials and keeps its settings; disconnect first to switch to a different Intercom workspace. An Intercom workspace cannot be connected to another Linear workspace at the same time.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_intercom<'a, T>(
+    client: &'a Client,
+    redirect_uri: impl Into<String>,
+    code: impl Into<String>,
+) -> IntegrationIntercomMutationBuilder<'a, T> {
+    IntegrationIntercomMutationBuilder {
+        client,
+        redirect_uri: redirect_uri.into(),
+        code: code.into(),
+        domain_url: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Uninstalls the Intercom connection and removes its Linear record. It also completes local cleanup when access was already revoked in Intercom. Calling this after the Linear connection has been removed returns an error.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_intercom_delete<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("IntegrationIntercomDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationIntercomDelete { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationIntercomDelete",
+            "integration",
+            true,
+        )
+        .await
+}
+/// `DEPRECATED` Updates settings on the Intercom integration.
+///
+/// Full type: [`Integration`](super::types::Integration)
+#[deprecated(note = "Manage Intercom integration settings in Linear workspace settings.")]
+pub async fn integration_intercom_settings_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    input: IntercomSettingsInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: IntercomSettingsInput!", &nested);
+    let name = client.op_name::<T>("IntegrationIntercomSettingsUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationIntercomSettingsUpdate(input: $input) { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationIntercomSettingsUpdate",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects a Discord server using the OAuth code and redirect URI from its authorization flow, and links the authorizing Discord user to your Linear account. A Linear workspace can have one Discord connection, and the Discord server cannot already belong to another Linear workspace's connection.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_discord<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationDiscord");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationDiscord(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationDiscord",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects a Slack workspace to the main Linear Slack app using an OAuth grant. Reconnecting an archived connection restores it with fresh credentials. Connecting multiple Slack workspaces requires the corresponding plan feature; the same Slack workspace cannot have two active connections or belong to another Linear workspace's connection.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_slack<'a, T>(
+    client: &'a Client,
+    redirect_uri: impl Into<String>,
+    code: impl Into<String>,
+) -> IntegrationSlackMutationBuilder<'a, T> {
+    IntegrationSlackMutationBuilder {
+        client,
+        redirect_uri: redirect_uri.into(),
+        code: code.into(),
+        requested_scopes: None,
+        should_use_v2_auth: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Connects a Slack workspace to the Linear Asks app for issue intake. Requires a workspace plan with Asks access. An archived connection to the same Slack workspace is restored with fresh credentials. Multiple Slack workspaces require the corresponding plan feature, and each Slack workspace can be connected to Asks in only one Linear workspace.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_slack_asks<'a, T>(
+    client: &'a Client,
+    redirect_uri: impl Into<String>,
+    code: impl Into<String>,
+) -> IntegrationSlackAsksMutationBuilder<'a, T> {
+    IntegrationSlackAsksMutationBuilder {
+        client,
+        redirect_uri: redirect_uri.into(),
+        code: code.into(),
+        requested_scopes: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Fetches the current Slack workspace name and updates the name stored on an active Slack or Asks integration. This refreshes Linear's display name; it does not rename the workspace in Slack. A valid integration token is required.
+///
+/// Returns [`IntegrationSlackWorkspaceNamePayload`](super::types::IntegrationSlackWorkspaceNamePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn integration_slack_or_asks_update_slack_team_name(
+    client: &Client,
+    integration_id: String,
+) -> Result<super::types::IntegrationSlackWorkspaceNamePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "integrationId".to_string(),
+        serde_json::json!(integration_id),
+    );
+    let nested = crate::field_selection::declare(
+        <super::types::IntegrationSlackWorkspaceNamePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$integrationId: String!", &nested);
+    let name = client.op_name_plain("IntegrationSlackOrAsksUpdateSlackTeamName");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationSlackOrAsksUpdateSlackTeamName(integrationId: $integrationId) { "
+        + &<super::types::IntegrationSlackWorkspaceNamePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::IntegrationSlackWorkspaceNamePayload>(
+            &name,
+            &query,
+            variables,
+            "integrationSlackOrAsksUpdateSlackTeamName",
+        )
+        .await
+}
+/// Links your Slack account for personal notifications and opens a direct message with the Linear app. The Slack workspace must already have a Slack or Asks connection. You can have one active personal Slack connection, and the same Slack account cannot be linked to another user in this Linear workspace. An archived connection owned by you can be restored.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_slack_personal<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationSlackPersonal");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationSlackPersonal(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationSlackPersonal",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects the public or private Slack channel selected during OAuth to an existing Asks integration. The channel must be in that integration's Slack workspace and must not already be connected. Individual channel connections require full Asks access and permission to manage Asks settings. Check addBot after success and invite the bot manually when true. Direct messages work with Asks without this setup.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_asks_connect_channel<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationAsksConnectChannel");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationAsksConnectChannel(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationAsksConnectChannel",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects the Slack channel selected during OAuth to a Linear team and creates its default notification settings if needed. Requires permission to manage the team, and each team can have one such connection. Direct messages are not supported. Check addBot and the nudge fields in the response for any remaining Slack setup.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_slack_post<'a, T>(
+    client: &'a Client,
+    redirect_uri: impl Into<String>,
+    team_id: impl Into<String>,
+    code: impl Into<String>,
+) -> IntegrationSlackPostMutationBuilder<'a, T> {
+    IntegrationSlackPostMutationBuilder {
+        client,
+        redirect_uri: redirect_uri.into(),
+        team_id: team_id.into(),
+        code: code.into(),
+        should_use_v2_auth: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Connects the Slack channel selected during OAuth to a project you can access. Choose notifications for project notifications or updates for project updates; each service can have one connection per project. The call also links the channel to the project and creates default notification settings if needed. Check the response for remaining bot or workspace setup.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_slack_project_post<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    service: String,
+    redirect_uri: String,
+    project_id: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("service".to_string(), serde_json::json!(service));
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("projectId".to_string(), serde_json::json!(project_id));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$service: String!, $redirectUri: String!, $projectId: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationSlackProjectPost");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationSlackProjectPost(service: $service, redirectUri: $redirectUri, projectId: $projectId, code: $code) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationSlackProjectPost",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects the Slack channel selected during OAuth to a custom view and creates default notification settings if needed. You must be able to edit the view, and the view cannot already have this type of Slack connection. Check the response for remaining bot or workspace setup.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_slack_custom_view_notifications<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    custom_view_id: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert(
+        "customViewId".to_string(),
+        serde_json::json!(custom_view_id),
+    );
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $customViewId: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationSlackCustomViewNotifications");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationSlackCustomViewNotifications(redirectUri: $redirectUri, customViewId: $customViewId, code: $code) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationSlackCustomViewNotifications",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Links a customer to a public or private Slack channel in a connected Asks workspace. Both the customer and channel must be unlinked.
+///
+/// Returns [`SuccessPayload`](super::types::SuccessPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn integration_slack_customer_channel_link(
+    client: &Client,
+    redirect_uri: String,
+    customer_id: String,
+    code: String,
+) -> Result<super::types::SuccessPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("customerId".to_string(), serde_json::json!(customer_id));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <super::types::SuccessPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $customerId: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name_plain("IntegrationSlackCustomerChannelLink");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationSlackCustomerChannelLink(redirectUri: $redirectUri, customerId: $customerId, code: $code) { "
+        + &<super::types::SuccessPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::SuccessPayload>(
+            &name,
+            &query,
+            variables,
+            "integrationSlackCustomerChannelLink",
+        )
+        .await
+}
+/// Connects the Slack channel selected during OAuth to receive project updates from across the workspace. Requires integration-management permission. Check addBot and the nudge fields in the response for any remaining Slack setup.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_slack_org_project_updates_post<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationSlackOrgProjectUpdatesPost");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationSlackOrgProjectUpdatesPost(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationSlackOrgProjectUpdatesPost",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Queues an import of custom emoji from Slack using the OAuth grant. Success confirms scheduling.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_slack_import_emojis<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationSlackImportEmojis");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationSlackImportEmojis(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationSlackImportEmojis",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects Figma using an OAuth authorization code and its redirect URI, storing the credentials needed for the workspace integration. The workspace cannot already have an active Figma connection.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_figma<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationFigma");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationFigma(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationFigma",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects Gong using an OAuth authorization code and its redirect URI. Requires the workspace's Gong integration plan feature and integration-creation permission. The workspace cannot already have an active Gong connection.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_gong<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationGong");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGong(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationGong",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects the Microsoft tenant identified by the OAuth grant to this Linear workspace. An archived connection to the same tenant is restored. Multiple tenants require the corresponding plan feature, and a tenant cannot be actively connected to another Linear workspace. Personal Microsoft accounts are linked separately with integrationMicrosoftPersonalConnect.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_microsoft_teams<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationMicrosoftTeams");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationMicrosoftTeams(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationMicrosoftTeams",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Links your Microsoft account to Linear. Its tenant must already be connected through a workspace Microsoft Teams integration. Reconnecting the same account refreshes credentials when the existing personal connection has an authentication error; otherwise, disconnect the existing personal connection before linking another account.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_microsoft_personal_connect<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationMicrosoftPersonalConnect");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationMicrosoftPersonalConnect(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationMicrosoftPersonalConnect",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects Google Sheets using an OAuth grant that includes both access and refresh tokens. The workspace can have one active Google Sheets connection. This call saves the connection; use refreshGoogleSheetsData to request an export refresh.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_google_sheets<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$code: String!", &nested);
+    let name = client.op_name::<T>("IntegrationGoogleSheets");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationGoogleSheets(code: $code) { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationGoogleSheets",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Queues a Google Sheets export refresh. Success confirms scheduling; the returned integration may still contain the previous export state.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn refresh_google_sheets_data<'a, T>(
+    client: &'a Client,
+    id: impl Into<String>,
+) -> RefreshGoogleSheetsDataMutationBuilder<'a, T> {
+    RefreshGoogleSheetsDataMutationBuilder {
+        client,
+        id: id.into(),
+        r#type: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Connects a Sentry installation by exchanging its grant code and confirming installation with Sentry. The workspace can have one active Sentry connection. The new connection initially enables completing linked Linear issues when Sentry issues are resolved and reopening them when Sentry issues are unresolved.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_sentry_connect<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    code: String,
+    installation_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("code".to_string(), serde_json::json!(code));
+    map.insert(
+        "installationId".to_string(),
+        serde_json::json!(installation_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$code: String!, $installationId: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationSentryConnect");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationSentryConnect(code: $code, installationId: $installationId) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationSentryConnect",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects Front using an OAuth grant. Requires the workspace's support integration plan feature and no existing Front connection. New connections initially reopen linked Front conversations when a Linear issue is completed or canceled; comments do not trigger reopening by default.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_front<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationFront");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationFront(redirectUri: $redirectUri, code: $code) { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationFront",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects Zendesk using an OAuth grant and creates or selects the user that authors internal notes. Requires the workspace's support integration plan feature. Reconnecting the same subdomain refreshes credentials and keeps existing settings; an archived connection is restored. Disconnect the current integration before switching to a different Zendesk subdomain.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integration_zendesk<'a, T>(
+    client: &'a Client,
+    subdomain: impl Into<String>,
+) -> IntegrationZendeskMutationBuilder<'a, T> {
+    IntegrationZendeskMutationBuilder {
+        client,
+        subdomain: subdomain.into(),
+        code: None,
+        scope: None,
+        redirect_uri: None,
+        bot_user_role: None,
+        bot_user_id: None,
+        custom_api_url: None,
+        access_token: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Enables Loom integration for the workspace.
+///
+/// Full type: [`Integration`](super::types::Integration)
+#[deprecated(note = "Not available.")]
+pub async fn integration_loom<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("IntegrationLoom");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationLoom { success integration { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationLoom",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Connects Salesforce using an OAuth grant and verifies that the authorizing user can access the Linear managed package, including its required license. Requires the workspace's enterprise integration plan feature. Reconnecting an active connection to the same subdomain refreshes credentials while keeping settings and templates; restoring an archived connection runs setup again. Disconnect first to switch to a different Salesforce subdomain.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration_salesforce<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    code: String,
+    subdomain: String,
+    redirect_uri: String,
+    code_verifier: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("code".to_string(), serde_json::json!(code));
+    map.insert("subdomain".to_string(), serde_json::json!(subdomain));
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("codeVerifier".to_string(), serde_json::json!(code_verifier));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$code: String!, $subdomain: String!, $redirectUri: String!, $codeVerifier: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationSalesforce");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationSalesforce(code: $code, subdomain: $subdomain, redirectUri: $redirectUri, codeVerifier: $codeVerifier) { success integration { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationSalesforce",
+            "integration",
+            true,
+        )
+        .await
+}
+/// Disconnects an integration that supports deletion and removes its connection record. You can remove your own personal connection; workspace connections require integration-creation permission, and team, project, or view connections follow the permissions for that resource. Some services finish external cleanup in the background, so success does not guarantee that cleanup has finished. Services that retain a record for reconnecting must use integrationArchive instead.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub fn integration_delete<'a>(
+    client: &'a Client,
+    id: impl Into<String>,
+) -> IntegrationDeleteMutationBuilder<'a> {
+    IntegrationDeleteMutationBuilder {
+        client,
+        id: id.into(),
+        skip_installation_deletion: None,
+    }
+}
+/// Disconnects an integration that supports archiving while retaining its record for a later reconnect. You can archive your own personal connection; workspace connections generally require integration-creation permission. GitHub installation removal and Jira webhook cleanup run in the background, so a successful response can precede the completed disconnection. Services that do not support archiving must use integrationDelete instead.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn integration_archive(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("IntegrationArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationArchive(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "integrationArchive",
+        )
+        .await
+}
+/// Makes an issue template available through Slack Asks, Slack, Intercom, Zendesk, or Salesforce. Slack Asks requires permission to manage Asks, a connected intake destination, and a team template; linking the template enables triage for that team. Other supported integrations require integration-management permission and accept up to ten templates. Private-team templates are supported only by Slack Asks.
+///
+/// Full type: [`IntegrationTemplate`](super::types::IntegrationTemplate)
+pub async fn integration_template_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IntegrationTemplate>,
+>(
+    client: &Client,
+    input: IntegrationTemplateCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: IntegrationTemplateCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationTemplateCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationTemplateCreate(input: $input) { success integrationTemplate { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationTemplateCreate",
+            "integrationTemplate",
+            true,
+        )
+        .await
+}
+/// Removes a template's link to an integration or intake destination. The template itself and the integration remain available. Requires permission to manage the Asks integration for Slack Asks, or integration-management permission for other services.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn integration_template_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("IntegrationTemplateDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationTemplateDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "integrationTemplateDelete",
+        )
+        .await
+}
+/// Creates notification preferences for a destination you can access, with edit permission required for custom views. Supply exactly one team, project, initiative, or view. Settings must not already exist for that destination and, for team settings, context view; use integrationsSettingsUpdate when they do. An app writing initiative preferences also needs initiative:write scope.
+///
+/// Full type: [`IntegrationsSettings`](super::types::IntegrationsSettings)
+pub async fn integrations_settings_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IntegrationsSettings>,
+>(
+    client: &Client,
+    input: IntegrationsSettingsCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: IntegrationsSettingsCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationsSettingsCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationsSettingsCreate(input: $input) { success integrationsSettings { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationsSettingsCreate",
+            "integrationsSettings",
+            true,
+        )
+        .await
+}
+/// Updates the event preferences on an existing integration settings record. Only supplied booleans change, and the destination stays the same. Custom-view settings require permission to edit the view; apps changing initiative settings need initiative:write scope. For older settings that combined update and comment notifications, the first edit preserves the previous comment preference independently.
+///
+/// Full type: [`IntegrationsSettings`](super::types::IntegrationsSettings)
+pub async fn integrations_settings_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IntegrationsSettings>,
+>(
+    client: &Client,
+    input: IntegrationsSettingsUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: IntegrationsSettingsUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationsSettingsUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { integrationsSettingsUpdate(input: $input, id: $id) { success integrationsSettings { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "integrationsSettingsUpdate",
+            "integrationsSettings",
+            true,
+        )
+        .await
+}
+/// Starts fetching GitHub issues into an asynchronous import job. Choose an existing destination team or provide a name for a new one, and repositories the workspace can import from. After fetching and configuration, use issueImportProcess to create the Linear records. Requires workspace import permission.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+pub fn issue_import_create_github<'a, T>(
+    client: &'a Client,
+) -> IssueImportCreateGithubMutationBuilder<'a, T> {
+    IssueImportCreateGithubMutationBuilder {
+        client,
+        team_id: None,
+        team_name: None,
+        github_repo_ids: None,
+        github_labels: None,
+        instant_process: None,
+        include_closed_issues: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Starts fetching Jira issues into an asynchronous import job. Choose an existing destination team or a new team name and the source Jira project. After fetching and configuration, use issueImportProcess to create the Linear records. Requires workspace import permission.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+pub fn issue_import_create_jira<'a, T>(
+    client: &'a Client,
+    jira_token: impl Into<String>,
+    jira_project: impl Into<String>,
+    jira_email: impl Into<String>,
+    jira_hostname: impl Into<String>,
+) -> IssueImportCreateJiraMutationBuilder<'a, T> {
+    IssueImportCreateJiraMutationBuilder {
+        client,
+        jira_token: jira_token.into(),
+        jira_project: jira_project.into(),
+        jira_email: jira_email.into(),
+        jira_hostname: jira_hostname.into(),
+        team_id: None,
+        team_name: None,
+        jql: None,
+        instant_process: None,
+        include_closed_issues: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Creates an asynchronous import from a Jira CSV already uploaded to the workspace’s import storage. Choose an existing destination team or a new team name. The response accepts the job; it does not mean the imported records are ready.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+pub fn issue_import_create_csv_jira<'a, T>(
+    client: &'a Client,
+    csv_url: impl Into<String>,
+) -> IssueImportCreateCsvJiraMutationBuilder<'a, T> {
+    IssueImportCreateCsvJiraMutationBuilder {
+        client,
+        csv_url: csv_url.into(),
+        team_id: None,
+        team_name: None,
+        jira_hostname: None,
+        jira_token: None,
+        jira_email: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Starts fetching stories from Shortcut, whose legacy API name is clubhouse, into an asynchronous import job. Choose an existing destination team or a new team name. Configure the fetched data and call issueImportProcess to create Linear records.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+pub fn issue_import_create_clubhouse<'a, T>(
+    client: &'a Client,
+    clubhouse_token: impl Into<String>,
+    clubhouse_group_name: impl Into<String>,
+) -> IssueImportCreateClubhouseMutationBuilder<'a, T> {
+    IssueImportCreateClubhouseMutationBuilder {
+        client,
+        clubhouse_token: clubhouse_token.into(),
+        clubhouse_group_name: clubhouse_group_name.into(),
+        team_id: None,
+        team_name: None,
+        instant_process: None,
+        include_closed_issues: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Starts fetching Asana tasks into an asynchronous import job. Choose an existing destination team or a new team name. Configure the fetched data and call issueImportProcess to create Linear records.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+pub fn issue_import_create_asana<'a, T>(
+    client: &'a Client,
+    asana_token: impl Into<String>,
+    asana_team_name: impl Into<String>,
+) -> IssueImportCreateAsanaMutationBuilder<'a, T> {
+    IssueImportCreateAsanaMutationBuilder {
+        client,
+        asana_token: asana_token.into(),
+        asana_team_name: asana_team_name.into(),
+        team_id: None,
+        team_name: None,
+        asana_project_names: None,
+        instant_process: None,
+        include_closed_issues: None,
+        id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Schedules deletion of an import and the data it created, then returns the job with status deleting. This is available within 14 days for eligible imports awaiting configuration, completed imports, or failed imports. You must be the creator or an admin with the destination team’s deletion permission, and another import from the same service must not be processing.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+pub async fn issue_import_delete<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+>(
+    client: &Client,
+    issue_import_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "issueImportId".to_string(),
+        serde_json::json!(issue_import_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$issueImportId: String!", &nested);
+    let name = client.op_name::<T>("IssueImportDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueImportDelete(issueImportId: $issueImportId) { success issueImport { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "issueImportDelete",
+            "issueImport",
+            true,
+        )
+        .await
+}
+/// Saves the supplied mappings and schedules creation of Linear records from the fetched source data. The import must be inProgress; otherwise the mappings are saved but success is false. A successful response means processing was accepted, not that it has finished. Linear-to-Linear migrations can only be managed from the Linear app.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+pub async fn issue_import_process<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+>(
+    client: &Client,
+    mapping: serde_json::Value,
+    issue_import_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("mapping".to_string(), serde_json::json!(mapping));
+    map.insert(
+        "issueImportId".to_string(),
+        serde_json::json!(issue_import_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$mapping: JSONObject!, $issueImportId: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IssueImportProcess");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueImportProcess(mapping: $mapping, issueImportId: $issueImportId) { success issueImport { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "issueImportProcess",
+            "issueImport",
+            true,
+        )
+        .await
+}
+/// Saves mapping choices without starting the import. For external-service imports, supply the full replacement mapping. Requires workspace import permission; Linear-to-Linear migrations can only be managed from the Linear app.
+///
+/// Full type: [`IssueImport`](super::types::IssueImport)
+pub async fn issue_import_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IssueImport>,
+>(
+    client: &Client,
+    input: IssueImportUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: IssueImportUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IssueImportUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueImportUpdate(input: $input, id: $id) { success issueImport { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "issueImportUpdate",
+            "issueImport",
+            true,
         )
         .await
 }
@@ -1097,6 +9533,74 @@ pub async fn issue_label_delete(
         )
         .await
 }
+/// Retires a label so it cannot be newly assigned, while keeping it on issues that already use it. Retiring a group also retires its children. Use issueLabelRestore to make the label available again.
+///
+/// Full type: [`IssueLabel`](super::types::IssueLabel)
+pub async fn issue_label_retire<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IssueLabel>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("IssueLabelRetire");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueLabelRetire(id: $id) { success issueLabel { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "issueLabelRetire",
+            "issueLabel",
+            true,
+        )
+        .await
+}
+/// Makes a retired label available for new assignments again. Existing issue assignments are preserved. Restoring a group also restores its child labels.
+///
+/// Full type: [`IssueLabel`](super::types::IssueLabel)
+pub async fn issue_label_restore<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IssueLabel>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("IssueLabelRestore");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueLabelRestore(id: $id) { success issueLabel { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "issueLabelRestore",
+            "issueLabel",
+            true,
+        )
+        .await
+}
 /// Creates a relationship between two issues, replacing any conflicting relation between the pair and reusing an identical one. A duplicate relation closes the source as a duplicate of the target and can move linked customer requests to the target. You must have access to both issues and any permissions required for the merge.
 ///
 /// Full type: [`IssueRelation`](super::types::IssueRelation)
@@ -1110,6 +9614,45 @@ pub fn issue_relation_create<'a, T>(
         override_created_at: None,
         _marker: std::marker::PhantomData,
     }
+}
+/// Changes a relation’s type or the issues it connects. Omitted fields are unchanged, and an issue cannot relate to itself. Changing to or from duplicate also applies the corresponding merge or unmerge behavior.
+///
+/// Full type: [`IssueRelation`](super::types::IssueRelation)
+pub async fn issue_relation_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IssueRelation>,
+>(
+    client: &Client,
+    input: IssueRelationUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: IssueRelationUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IssueRelationUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueRelationUpdate(input: $input, id: $id) { success issueRelation { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "issueRelationUpdate",
+            "issueRelation",
+            true,
+        )
+        .await
 }
 /// Removes a relation by its UUID. Removing a duplicate relation also runs the unmerge behavior, including moving customer requests back to the original issue when applicable.
 ///
@@ -1166,6 +9709,34 @@ pub async fn issue_create<
         + " } } }";
     client
         .execute_mutation::<T>(&name, &query, variables, "issueCreate", "issue", true)
+        .await
+}
+/// Creates one to 50 issues in a single batch. If any creation fails, none of the issues in the batch are saved. Put parent inputs before their sub-issues and supply parent UUIDs to connect issues created in the same batch.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub async fn issue_batch_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+>(
+    client: &Client,
+    input: IssueBatchCreateInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: IssueBatchCreateInput!", &nested);
+    let name = client.op_name::<T>("IssueBatchCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueBatchCreate(input: $input) { success issues { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(&name, &query, variables, "issueBatchCreate", "issues", true)
         .await
 }
 /// Updates an issue by UUID or human-readable identifier and returns its resulting values. Omitted fields keep their values; list inputs replace their existing lists unless an add/remove field is used. Changes can also trigger team workflow behavior, such as automatic cycle assignment.
@@ -1287,6 +9858,1279 @@ pub fn issue_delete<'a, T>(
         _marker: std::marker::PhantomData,
     }
 }
+/// Add a label without replacing the issue’s existing labels. The label must be available to the issue’s team.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub async fn issue_add_label<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+>(
+    client: &Client,
+    label_id: String,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("labelId".to_string(), serde_json::json!(label_id));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$labelId: String!, $id: String!", &nested);
+    let name = client.op_name::<T>("IssueAddLabel");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueAddLabel(labelId: $labelId, id: $id) { success issue { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "issueAddLabel", "issue", true)
+        .await
+}
+/// Remove one label while keeping the issue’s other labels.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub async fn issue_remove_label<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+>(
+    client: &Client,
+    label_id: String,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("labelId".to_string(), serde_json::json!(label_id));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$labelId: String!, $id: String!", &nested);
+    let name = client.op_name::<T>("IssueRemoveLabel");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueRemoveLabel(labelId: $labelId, id: $id) { success issue { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "issueRemoveLabel", "issue", true)
+        .await
+}
+/// Shares an issue with a user who would not otherwise be able to access it. The viewer must have native access to the issue's full sub-issue tree and permission to share issues in the issue's team. Issues that inherit sharing from a parent issue cannot be shared directly.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub async fn issue_share<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+>(
+    client: &Client,
+    user_id: String,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("userId".to_string(), serde_json::json!(user_id));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$userId: String!, $id: String!", &nested);
+    let name = client.op_name::<T>("IssueShare");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueShare(userId: $userId, id: $id) { success issue { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "issueShare", "issue", true)
+        .await
+}
+/// Stops sharing an issue with a user. The viewer must have native access to the issue's full sub-issue tree and permission to share issues in the issue's team. Issues that inherit sharing from a parent issue cannot be unshared directly.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub async fn issue_unshare<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+>(
+    client: &Client,
+    user_id: String,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("userId".to_string(), serde_json::json!(user_id));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$userId: String!, $id: String!", &nested);
+    let name = client.op_name::<T>("IssueUnshare");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueUnshare(userId: $userId, id: $id) { success issue { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "issueUnshare", "issue", true)
+        .await
+}
+/// Creates a reminder notification for you at reminderAt. The time must be in the future, and existing reminders for this issue are replaced. The payload returns success without an issue object.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub async fn issue_reminder<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+>(
+    client: &Client,
+    reminder_at: chrono::DateTime<chrono::Utc>,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("reminderAt".to_string(), serde_json::json!(reminder_at));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$reminderAt: DateTime!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IssueReminder");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueReminder(reminderAt: $reminderAt, id: $id) { success issue { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "issueReminder", "issue", true)
+        .await
+}
+/// Subscribes a user to issue updates. Omit both userId and userEmail to subscribe yourself, or provide one of them to choose another workspace user. Subscribing an existing subscriber leaves the subscription in place.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub fn issue_subscribe<'a, T>(
+    client: &'a Client,
+    id: impl Into<String>,
+) -> IssueSubscribeMutationBuilder<'a, T> {
+    IssueSubscribeMutationBuilder {
+        client,
+        id: id.into(),
+        user_email: None,
+        user_id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Removes a user’s subscription to issue updates. Omit both userId and userEmail to unsubscribe yourself, or provide one of them to choose another workspace user.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub fn issue_unsubscribe<'a, T>(
+    client: &'a Client,
+    id: impl Into<String>,
+) -> IssueUnsubscribeMutationBuilder<'a, T> {
+    IssueUnsubscribeMutationBuilder {
+        client,
+        id: id.into(),
+        user_email: None,
+        user_id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Stop syncing an issue with the Jira or GitHub integration identified by its sync attachment.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub async fn issue_external_sync_disable<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Issue>,
+>(
+    client: &Client,
+    attachment_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("attachmentId".to_string(), serde_json::json!(attachment_id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$attachmentId: String!", &nested);
+    let name = client.op_name::<T>("IssueExternalSyncDisable");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueExternalSyncDisable(attachmentId: $attachmentId) { success issue { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "issueExternalSyncDisable",
+            "issue",
+            true,
+        )
+        .await
+}
+/// Associates an issue with a release and returns the link. The issue must be editable and both resources accessible; release management must be available in the workspace. If the association already exists, the mutation returns an error rather than reusing it.
+///
+/// Full type: [`IssueToRelease`](super::types::IssueToRelease)
+pub async fn issue_to_release_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::IssueToRelease>,
+>(
+    client: &Client,
+    input: IssueToReleaseCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: IssueToReleaseCreateInput!", &nested);
+    let name = client.op_name::<T>("IssueToReleaseCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueToReleaseCreate(input: $input) { success issueToRelease { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "issueToReleaseCreate",
+            "issueToRelease",
+            true,
+        )
+        .await
+}
+/// Removes the association between the specified issue and release, keeping both resources. The issue must be editable and the release accessible. Returns an error when the association does not exist.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn issue_to_release_delete_by_issue_and_release(
+    client: &Client,
+    release_id: String,
+    issue_id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("releaseId".to_string(), serde_json::json!(release_id));
+    map.insert("issueId".to_string(), serde_json::json!(issue_id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$releaseId: String!, $issueId: String!",
+        &nested,
+    );
+    let name = client.op_name_plain("IssueToReleaseDeleteByIssueAndRelease");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueToReleaseDeleteByIssueAndRelease(releaseId: $releaseId, issueId: $issueId) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "issueToReleaseDeleteByIssueAndRelease",
+        )
+        .await
+}
+/// Removes an issue-to-release association by the link’s UUID, keeping the issue and release. The issue must be editable and the release accessible. Returns an error when the link does not exist.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn issue_to_release_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("IssueToReleaseDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { issueToReleaseDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "issueToReleaseDelete",
+        )
+        .await
+}
+/// Imports or syncs up to 50 projects from one connected Jira site. When both are requested, sync starts after import. Projects are checked independently; retry failed projects only. Repeating an unchanged, running migration returns its existing records. Imports into one team run sequentially. Requires the `admin` scope, access to destination teams, and import permission when importing.
+///
+/// Full type: [`JiraProjectMigrationResult`](super::types::JiraProjectMigrationResult)
+pub async fn jira_project_batch_migrate<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::JiraProjectMigrationResult>,
+>(
+    client: &Client,
+    input: JiraProjectBatchMigrateInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: JiraProjectBatchMigrateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("JiraProjectBatchMigrate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { jiraProjectBatchMigrate(input: $input) { success projects { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(
+            &name,
+            &query,
+            variables,
+            "jiraProjectBatchMigrate",
+            "projects",
+            true,
+        )
+        .await
+}
+/// Updates one of the authenticated user’s notifications. Related notifications are unchanged.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub async fn notification_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+>(
+    client: &Client,
+    input: NotificationUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: NotificationUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("NotificationUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationUpdate(input: $input, id: $id) { success notification { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "notificationUpdate",
+            "notification",
+            true,
+        )
+        .await
+}
+/// Changes read or snooze state for the authenticated user’s group of related inbox notifications. Supply a notification UUID from the group and at least one state change. The response includes the requested notification and all notifications changed.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub async fn inbox_notification_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+>(
+    client: &Client,
+    input: InboxNotificationUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: InboxNotificationUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("InboxNotificationUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { inboxNotificationUpdate(input: $input, id: $id) { success notification { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "inboxNotificationUpdate",
+            "notification",
+            true,
+        )
+        .await
+}
+/// Marks the authenticated user’s active notifications for the selected entity or notification group as read.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub async fn notification_mark_read_all<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+>(
+    client: &Client,
+    read_at: chrono::DateTime<chrono::Utc>,
+    input: NotificationEntityInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("readAt".to_string(), serde_json::json!(read_at));
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$readAt: DateTime!, $input: NotificationEntityInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("NotificationMarkReadAll");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationMarkReadAll(readAt: $readAt, input: $input) { success notifications { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(
+            &name,
+            &query,
+            variables,
+            "notificationMarkReadAll",
+            "notifications",
+            true,
+        )
+        .await
+}
+/// Marks the authenticated user’s active notifications for the selected entity or notification group as unread.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub async fn notification_mark_unread_all<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+>(
+    client: &Client,
+    input: NotificationEntityInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: NotificationEntityInput!", &nested);
+    let name = client.op_name::<T>("NotificationMarkUnreadAll");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationMarkUnreadAll(input: $input) { success notifications { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(
+            &name,
+            &query,
+            variables,
+            "notificationMarkUnreadAll",
+            "notifications",
+            true,
+        )
+        .await
+}
+/// Snoozes the authenticated user’s active notifications for the selected entity or notification group.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub async fn notification_snooze_all<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+>(
+    client: &Client,
+    snoozed_until_at: chrono::DateTime<chrono::Utc>,
+    input: NotificationEntityInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "snoozedUntilAt".to_string(),
+        serde_json::json!(snoozed_until_at),
+    );
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$snoozedUntilAt: DateTime!, $input: NotificationEntityInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("NotificationSnoozeAll");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationSnoozeAll(snoozedUntilAt: $snoozedUntilAt, input: $input) { success notifications { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(
+            &name,
+            &query,
+            variables,
+            "notificationSnoozeAll",
+            "notifications",
+            true,
+        )
+        .await
+}
+/// Unsnoozes the authenticated user’s active notifications for the selected entity or notification group.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub async fn notification_unsnooze_all<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+>(
+    client: &Client,
+    unsnoozed_at: chrono::DateTime<chrono::Utc>,
+    input: NotificationEntityInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("unsnoozedAt".to_string(), serde_json::json!(unsnoozed_at));
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$unsnoozedAt: DateTime!, $input: NotificationEntityInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("NotificationUnsnoozeAll");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationUnsnoozeAll(unsnoozedAt: $unsnoozedAt, input: $input) { success notifications { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(
+            &name,
+            &query,
+            variables,
+            "notificationUnsnoozeAll",
+            "notifications",
+            true,
+        )
+        .await
+}
+/// Archives one of your notifications, removing it from the active inbox. Other notifications in the same group remain unchanged. Use notificationArchiveAll to archive the group.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub async fn notification_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("NotificationArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "notificationArchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Archives the authenticated user’s active notifications for the selected entity or notification group.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub async fn notification_archive_all<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+>(
+    client: &Client,
+    input: NotificationEntityInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: NotificationEntityInput!", &nested);
+    let name = client.op_name::<T>("NotificationArchiveAll");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationArchiveAll(input: $input) { success notifications { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<Vec<T>>(
+            &name,
+            &query,
+            variables,
+            "notificationArchiveAll",
+            "notifications",
+            true,
+        )
+        .await
+}
+/// Restores one of your archived notifications. Its read and snooze states are preserved, so a snoozed notification may still be absent from the visible inbox.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub async fn notification_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Notification>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("NotificationUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "notificationUnarchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Subscribes the authenticated user to one target and its requested notification types. Rejects an existing subscription to the same target and view.
+///
+/// Full type: [`NotificationSubscription`](super::types::NotificationSubscription)
+pub async fn notification_subscription_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::NotificationSubscription>,
+>(
+    client: &Client,
+    input: NotificationSubscriptionCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: NotificationSubscriptionCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("NotificationSubscriptionCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationSubscriptionCreate(input: $input) { success notificationSubscription { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "notificationSubscriptionCreate",
+            "notificationSubscription",
+            true,
+        )
+        .await
+}
+/// Updates a subscription owned by the authenticated user. Use active: false to pause it without deleting its configuration, or replace notificationSubscriptionTypes to change the events you follow. Subscriptions to read-only projects cannot be changed.
+///
+/// Full type: [`NotificationSubscription`](super::types::NotificationSubscription)
+pub async fn notification_subscription_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::NotificationSubscription>,
+>(
+    client: &Client,
+    input: NotificationSubscriptionUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: NotificationSubscriptionUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("NotificationSubscriptionUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationSubscriptionUpdate(input: $input, id: $id) { success notificationSubscription { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "notificationSubscriptionUpdate",
+            "notificationSubscription",
+            true,
+        )
+        .await
+}
+/// Deletes a notification subscription reference.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+#[deprecated(note = "Update `notificationSubscription.active` to `false` instead.")]
+pub async fn notification_subscription_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("NotificationSubscriptionDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationSubscriptionDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "notificationSubscriptionDelete",
+        )
+        .await
+}
+/// `ALPHA` Creates an OAuth application private to the current workspace and managed by the calling OAuth application. The caller needs workspace API management permission. Save clientSecret and any webhookSecret from the first successful response. Retrying with the same idempotency key returns the existing unarchived application without updating it and with secrets omitted. Use the application’s id for later management operations and clientId for OAuth flows.
+///
+/// Full type: [`OAuthApplication`](super::types::OAuthApplication)
+pub async fn oauth_application_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::OAuthApplication>,
+>(
+    client: &Client,
+    input: OAuthApplicationCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: OAuthApplicationCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("OauthApplicationCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { oauthApplicationCreate(input: $input) { success application { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "oauthApplicationCreate",
+            "application",
+            true,
+        )
+        .await
+}
+/// `ALPHA` Updates an unarchived application created by the calling OAuth application in this workspace. Omitted fields keep their current values. Enabling client_credentials or changing the webhook destination requires access to every private team available to the app, or workspace owner permission; an app with access to all private teams requires an owner. Workspace API management permission is required for every update.
+///
+/// Full type: [`OAuthApplication`](super::types::OAuthApplication)
+pub async fn oauth_application_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::OAuthApplication>,
+>(
+    client: &Client,
+    input: OAuthApplicationUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: OAuthApplicationUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("OauthApplicationUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { oauthApplicationUpdate(input: $input, id: $id) { success application { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "oauthApplicationUpdate",
+            "application",
+            true,
+        )
+        .await
+}
+/// `ALPHA` Archives an OAuth application created by the calling OAuth application.
+///
+/// Returns [`OAuthApplicationArchivePayload`](super::types::OAuthApplicationArchivePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn oauth_application_archive(
+    client: &Client,
+    id: String,
+) -> Result<super::types::OAuthApplicationArchivePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::OAuthApplicationArchivePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("OauthApplicationArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { oauthApplicationArchive(id: $id) { "
+        + &<super::types::OAuthApplicationArchivePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::OAuthApplicationArchivePayload>(
+            &name,
+            &query,
+            variables,
+            "oauthApplicationArchive",
+        )
+        .await
+}
+/// `ALPHA` Replaces the client secret for an application created by the caller and returns the new secret. Store it before discarding the response; it cannot be retrieved later. Tokens issued through client_credentials are revoked, while tokens from the authorization-code flow remain valid. The caller must be able to manage the application’s credentials, including its private-team access, as well as have workspace API management permission.
+///
+/// Returns [`OAuthApplicationRotateSecretPayload`](super::types::OAuthApplicationRotateSecretPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn oauth_application_rotate_secret(
+    client: &Client,
+    id: String,
+) -> Result<super::types::OAuthApplicationRotateSecretPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::OAuthApplicationRotateSecretPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("OauthApplicationRotateSecret");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { oauthApplicationRotateSecret(id: $id) { "
+        + &<super::types::OAuthApplicationRotateSecretPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::OAuthApplicationRotateSecretPayload>(
+            &name,
+            &query,
+            variables,
+            "oauthApplicationRotateSecret",
+        )
+        .await
+}
+/// `ALPHA` Rotates the webhook signing secret for an OAuth application created by the calling OAuth application.
+///
+/// Returns [`OAuthApplicationRotateWebhookSecretPayload`](super::types::OAuthApplicationRotateWebhookSecretPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn oauth_application_rotate_webhook_secret(
+    client: &Client,
+    id: String,
+) -> Result<super::types::OAuthApplicationRotateWebhookSecretPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::OAuthApplicationRotateWebhookSecretPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("OauthApplicationRotateWebhookSecret");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { oauthApplicationRotateWebhookSecret(id: $id) { "
+        + &<super::types::OAuthApplicationRotateWebhookSecretPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::OAuthApplicationRotateWebhookSecretPayload>(
+            &name,
+            &query,
+            variables,
+            "oauthApplicationRotateWebhookSecret",
+        )
+        .await
+}
+/// Removes a domain configuration from the workspace and its authentication settings. Requires workspace-settings permission. Other domain configurations for the workspace are unchanged.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn organization_domain_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("OrganizationDomainDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationDomainDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "organizationDomainDelete",
+        )
+        .await
+}
+/// Invites an email address to the workspace and sends an invitation email. Your role and workspace invitation settings must allow the requested role and teams. Guest invitations require teams; an existing user or unexpired invitation for the address causes an error.
+///
+/// Full type: [`OrganizationInvite`](super::types::OrganizationInvite)
+pub async fn organization_invite_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::OrganizationInvite>,
+>(
+    client: &Client,
+    input: OrganizationInviteCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: OrganizationInviteCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("OrganizationInviteCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationInviteCreate(input: $input) { success organizationInvite { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "organizationInviteCreate",
+            "organizationInvite",
+            true,
+        )
+        .await
+}
+/// Replaces the teams an invitee will join on acceptance. Requires permission to manage invitations, and the selected teams must be valid for the invite’s role. This does not change the invitee’s email or role.
+///
+/// Full type: [`OrganizationInvite`](super::types::OrganizationInvite)
+pub async fn organization_invite_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::OrganizationInvite>,
+>(
+    client: &Client,
+    input: OrganizationInviteUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: OrganizationInviteUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("OrganizationInviteUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationInviteUpdate(input: $input, id: $id) { success organizationInvite { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "organizationInviteUpdate",
+            "organizationInvite",
+            true,
+        )
+        .await
+}
+/// Re-sends a workspace invitation email for the specified invite ID.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn resend_organization_invite(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("ResendOrganizationInvite");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { resendOrganizationInvite(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "resendOrganizationInvite",
+        )
+        .await
+}
+/// Re-sends a workspace invitation email to the specified email address, if an outstanding invite exists for that address.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn resend_organization_invite_by_email(
+    client: &Client,
+    email: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("email".to_string(), serde_json::json!(email));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$email: String!", &nested);
+    let name = client.op_name_plain("ResendOrganizationInviteByEmail");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { resendOrganizationInviteByEmail(email: $email) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "resendOrganizationInviteByEmail",
+        )
+        .await
+}
+/// Deletes (archives) a workspace invite, preventing it from being accepted.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn organization_invite_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("OrganizationInviteDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { organizationInviteDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "organizationInviteDelete",
+        )
+        .await
+}
+/// Creates a label or label group for projects. Workspace labels require workspace label-management permission; team labels require label-management permission in that team and a plan that supports team project labels. replaceTeamLabels can migrate matching labels into the new scope.
+///
+/// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+pub fn project_label_create<'a, T>(
+    client: &'a Client,
+    input: ProjectLabelCreateInput,
+) -> ProjectLabelCreateMutationBuilder<'a, T> {
+    ProjectLabelCreateMutationBuilder {
+        client,
+        input,
+        replace_team_labels: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Updates the supplied project-label fields and propagates changes to inherited copies. Requires label-management permission for the label’s workspace or team. Update the source label rather than an inherited copy.
+///
+/// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+pub fn project_label_update<'a, T>(
+    client: &'a Client,
+    input: ProjectLabelUpdateInput,
+    id: impl Into<String>,
+) -> ProjectLabelUpdateMutationBuilder<'a, T> {
+    ProjectLabelUpdateMutationBuilder {
+        client,
+        input,
+        id: id.into(),
+        replace_team_labels: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Deletes a project label, its children, and inherited copies, removing their assignments from projects.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn project_label_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("ProjectLabelDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectLabelDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "projectLabelDelete",
+        )
+        .await
+}
+/// Retires a project label. Retired labels remain on existing projects but cannot be applied to new ones.
+///
+/// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+pub async fn project_label_retire<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectLabel>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ProjectLabelRetire");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectLabelRetire(id: $id) { success projectLabel { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectLabelRetire",
+            "projectLabel",
+            true,
+        )
+        .await
+}
+/// Restores a previously retired project label, making it available for use on new projects.
+///
+/// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+pub async fn project_label_restore<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectLabel>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ProjectLabelRestore");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectLabelRestore(id: $id) { success projectLabel { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectLabelRestore",
+            "projectLabel",
+            true,
+        )
+        .await
+}
 /// Creates a milestone in a project you can edit. Its name must be unique among the project’s active milestones. A milestone starts without issues; assign issues to it separately.
 ///
 /// Full type: [`ProjectMilestone`](super::types::ProjectMilestone)
@@ -1392,6 +11236,1648 @@ pub async fn project_milestone_delete(
         )
         .await
 }
+/// Moves a milestone and its issues to another project, including archived issues. The caller must have access to every issue in the milestone, and the milestone and destination project must be writable. If an issue's team is not part of the destination project, provide newIssueTeamId or addIssueTeamToProject. The returned team snapshots can be passed to the undo inputs when moving the milestone back to its original project.
+///
+/// Full type: [`ProjectMilestone`](super::types::ProjectMilestone)
+pub async fn project_milestone_move<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectMilestone>,
+>(
+    client: &Client,
+    input: ProjectMilestoneMoveInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ProjectMilestoneMoveInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ProjectMilestoneMove");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectMilestoneMove(input: $input, id: $id) { success projectMilestone { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectMilestoneMove",
+            "projectMilestone",
+            true,
+        )
+        .await
+}
+/// Creates a dependency between two different projects using date or milestone anchors.
+///
+/// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+pub async fn project_relation_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectRelation>,
+>(
+    client: &Client,
+    input: ProjectRelationCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ProjectRelationCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ProjectRelationCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectRelationCreate(input: $input) { success projectRelation { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectRelationCreate",
+            "projectRelation",
+            true,
+        )
+        .await
+}
+/// Updates the supplied dependency fields and validates both project endpoints.
+///
+/// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+pub async fn project_relation_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectRelation>,
+>(
+    client: &Client,
+    input: ProjectRelationUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ProjectRelationUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ProjectRelationUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectRelationUpdate(input: $input, id: $id) { success projectRelation { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectRelationUpdate",
+            "projectRelation",
+            true,
+        )
+        .await
+}
+/// Deletes the dependency without deleting either project or milestone.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn project_relation_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("ProjectRelationDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectRelationDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "projectRelationDelete",
+        )
+        .await
+}
+/// Creates a new project status.
+///
+/// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+pub async fn project_status_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectStatus>,
+>(
+    client: &Client,
+    input: ProjectStatusCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ProjectStatusCreateInput!", &nested);
+    let name = client.op_name::<T>("ProjectStatusCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectStatusCreate(input: $input) { success status { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectStatusCreate",
+            "status",
+            true,
+        )
+        .await
+}
+/// Updates a project status.
+///
+/// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+pub async fn project_status_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectStatus>,
+>(
+    client: &Client,
+    input: ProjectStatusUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ProjectStatusUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ProjectStatusUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectStatusUpdate(input: $input, id: $id) { success status { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectStatusUpdate",
+            "status",
+            true,
+        )
+        .await
+}
+/// Archives a project status. The status must not have any active projects assigned to it and must not be the last status of its type.
+///
+/// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+pub async fn project_status_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectStatus>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ProjectStatusArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectStatusArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectStatusArchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Unarchives a project status.
+///
+/// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+pub async fn project_status_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectStatus>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ProjectStatusUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectStatusUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectStatusUnarchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Publishes a status update for a project you can edit. The update records the current user as author, captures project progress, and refreshes the project’s health. Provide the message in input.body.
+///
+/// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+pub async fn project_update_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectUpdate>,
+>(
+    client: &Client,
+    input: ProjectUpdateCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ProjectUpdateCreateInput!", &nested);
+    let name = client.op_name::<T>("ProjectUpdateCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectUpdateCreate(input: $input) { success projectUpdate { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectUpdateCreate",
+            "projectUpdate",
+            true,
+        )
+        .await
+}
+/// Edits an update’s message or health. You must be its author or have permission to manage workspace entities. Editing the latest update while it is less than one hour old also refreshes its progress snapshot.
+///
+/// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+pub async fn project_update_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectUpdate>,
+>(
+    client: &Client,
+    input: ProjectUpdateUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ProjectUpdateUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ProjectUpdateUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectUpdateUpdate(input: $input, id: $id) { success projectUpdate { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectUpdateUpdate",
+            "projectUpdate",
+            true,
+        )
+        .await
+}
+/// Archives an update and recalculates the project’s health from the remaining updates. You must be the author or have permission to manage workspace entities. Use projectUpdateUnarchive to restore it.
+///
+/// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+pub async fn project_update_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectUpdate>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ProjectUpdateArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectUpdateArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectUpdateArchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Restores an archived update and recalculates the project’s health. The update must currently be archived, and you must be its author or have permission to manage workspace entities.
+///
+/// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+pub async fn project_update_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ProjectUpdate>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ProjectUpdateUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectUpdateUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "projectUpdateUnarchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Archives a project update and recalculates project health. Use projectUpdateUnarchive to restore it.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+#[deprecated(note = "Use `projectUpdateArchive` instead.")]
+pub async fn project_update_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("ProjectUpdateDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { projectUpdateDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "projectUpdateDelete",
+        )
+        .await
+}
+/// Create a notification to remind a user about a project update.
+///
+/// Returns [`ProjectUpdateReminderPayload`](super::types::ProjectUpdateReminderPayload); `success: false` is [`LinearError::MutationFailed`].
+pub fn create_project_update_reminder<'a>(
+    client: &'a Client,
+    project_id: impl Into<String>,
+) -> CreateProjectUpdateReminderMutationBuilder<'a> {
+    CreateProjectUpdateReminderMutationBuilder {
+        client,
+        project_id: project_id.into(),
+        user_id: None,
+    }
+}
+/// Registers a browser or device to receive push notifications for the authenticated user. If the same subscription data is already registered, returns that record; otherwise replaces the subscription associated with the current sign-in session. userId in the input is ignored. Successful registration does not guarantee notification delivery; use pushSubscriptionTest to request a test notification.
+///
+/// Full type: [`PushSubscription`](super::types::PushSubscription)
+pub async fn push_subscription_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::PushSubscription>,
+>(
+    client: &Client,
+    input: PushSubscriptionCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: PushSubscriptionCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("PushSubscriptionCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { pushSubscriptionCreate(input: $input) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "pushSubscriptionCreate",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Deletes a push subscription to stop sending notifications through it. Select success to confirm deletion. This operation does not populate entity, so selecting that field produces a GraphQL error.
+///
+/// Full type: [`PushSubscription`](super::types::PushSubscription)
+pub async fn push_subscription_delete<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::PushSubscription>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("PushSubscriptionDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { pushSubscriptionDelete(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "pushSubscriptionDelete",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Adds an emoji reaction as you to one issue, comment, or update. If you already used that emoji on the same resource, the existing reaction is returned. You must be allowed to comment on the target.
+///
+/// Full type: [`Reaction`](super::types::Reaction)
+pub async fn reaction_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Reaction>,
+>(
+    client: &Client,
+    input: ReactionCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ReactionCreateInput!", &nested);
+    let name = client.op_name::<T>("ReactionCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { reactionCreate(input: $input) { success reaction { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "reactionCreate", "reaction", true)
+        .await
+}
+/// Removes a reaction by its UUID and updates the target’s reaction summary. You must be its creator or have workspace permission to manage entities, and you must be allowed to comment on the target.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn reaction_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("ReactionDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { reactionDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(&name, &query, variables, "reactionDelete")
+        .await
+}
+/// Creates a note covering releases from one pipeline. Supply explicit release IDs or an inclusive range, plus an optional title and Markdown body. A scheduled pipeline’s note must cover exactly one release.
+///
+/// Full type: [`ReleaseNote`](super::types::ReleaseNote)
+pub async fn release_note_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseNote>,
+>(
+    client: &Client,
+    input: ReleaseNoteCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ReleaseNoteCreateInput!", &nested);
+    let name = client.op_name::<T>("ReleaseNoteCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseNoteCreate(input: $input) { success releaseNote { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseNoteCreate",
+            "releaseNote",
+            true,
+        )
+        .await
+}
+/// Updates a release note’s title, body, or covered releases. Omitted fields remain unchanged, and a new release selection replaces the old one. The note stays in its original pipeline.
+///
+/// Full type: [`ReleaseNote`](super::types::ReleaseNote)
+pub async fn release_note_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseNote>,
+>(
+    client: &Client,
+    input: ReleaseNoteUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ReleaseNoteUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ReleaseNoteUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseNoteUpdate(input: $input, id: $id) { success releaseNote { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseNoteUpdate",
+            "releaseNote",
+            true,
+        )
+        .await
+}
+/// Permanently deletes a release note and its body. The covered releases remain.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn release_note_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("ReleaseNoteDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseNoteDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "releaseNoteDelete",
+        )
+        .await
+}
+/// Creates a release pipeline with default stages, subject to your workspace’s plan and quota. Requires workspace team-management permission or ownership of every team associated with the pipeline.
+///
+/// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+pub async fn release_pipeline_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+>(
+    client: &Client,
+    input: ReleasePipelineCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ReleasePipelineCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ReleasePipelineCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releasePipelineCreate(input: $input) { success releasePipeline { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releasePipelineCreate",
+            "releasePipeline",
+            true,
+        )
+        .await
+}
+/// Updates an existing release pipeline. Supports updating name, slug, type, production flag, path patterns, and team associations. Private teams that the current user cannot access are preserved in the team list.
+///
+/// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+pub async fn release_pipeline_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+>(
+    client: &Client,
+    input: ReleasePipelineUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ReleasePipelineUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ReleasePipelineUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releasePipelineUpdate(input: $input, id: $id) { success releasePipeline { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releasePipelineUpdate",
+            "releasePipeline",
+            true,
+        )
+        .await
+}
+/// Archives a pipeline and schedules archival of its releases. The release changes run in the background, so they may not be complete when this mutation returns. Requires workspace team-management permission or ownership of every associated team.
+///
+/// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+pub async fn release_pipeline_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleasePipelineArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releasePipelineArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releasePipelineArchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Restores a pipeline and schedules restoration of its archived releases. Individually trashed releases are left in the trash. The release changes run in the background, and the same pipeline administration permissions apply.
+///
+/// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+pub async fn release_pipeline_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleasePipelineUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releasePipelineUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releasePipelineUnarchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Moves a pipeline and its releases to the trash for permanent deletion after the retention period. Repeating the operation does not extend that period. Requires workspace team-management permission or ownership of every associated team.
+///
+/// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+pub async fn release_pipeline_delete<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleasePipeline>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleasePipelineDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releasePipelineDelete(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releasePipelineDelete",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Associates issues found in issue or pull request references with a release. Continuous pipelines create completed releases and reuse an existing version only when its commit SHA matches. Scheduled pipelines accumulate issues in an open release or use the supplied version. Existing issue associations are kept unless explicitly reverted in a scheduled pipeline.
+///
+/// Full type: [`Release`](super::types::Release)
+pub async fn release_sync<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+>(
+    client: &Client,
+    input: ReleaseSyncInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ReleaseSyncInput!", &nested);
+    let name = client.op_name::<T>("ReleaseSync");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseSync(input: $input) { success release { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "releaseSync", "release", true)
+        .await
+}
+/// Creates a new release in a pipeline. If no stage is specified, defaults to the first completed stage for continuous pipelines or the first started stage for scheduled pipelines.
+///
+/// Full type: [`Release`](super::types::Release)
+pub async fn release_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+>(
+    client: &Client,
+    input: ReleaseCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ReleaseCreateInput!", &nested);
+    let name = client.op_name::<T>("ReleaseCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseCreate(input: $input) { success release { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "releaseCreate", "release", true)
+        .await
+}
+/// Updates a release by ID. Omitted fields remain unchanged. A release cannot move to another pipeline.
+///
+/// Full type: [`Release`](super::types::Release)
+pub async fn release_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+>(
+    client: &Client,
+    input: ReleaseUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ReleaseUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ReleaseUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseUpdate(input: $input, id: $id) { success release { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "releaseUpdate", "release", true)
+        .await
+}
+/// Completes the release identified by pipeline and version, or the latest started release when version is omitted. Completing a scheduled release may move its open issues to the next release, according to the pipeline’s rollover setting.
+///
+/// Full type: [`Release`](super::types::Release)
+pub async fn release_complete<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+>(
+    client: &Client,
+    input: ReleaseCompleteInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ReleaseCompleteInput!", &nested);
+    let name = client.op_name::<T>("ReleaseComplete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseComplete(input: $input) { success release { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "releaseComplete", "release", true)
+        .await
+}
+/// Updates a release by pipeline identifier. Finds the release by version, otherwise the latest started release or else the planned release with the earliest target date, and optionally transitions it to a new stage by name.
+///
+/// Full type: [`Release`](super::types::Release)
+pub async fn release_update_by_pipeline<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+>(
+    client: &Client,
+    input: ReleaseUpdateByPipelineInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ReleaseUpdateByPipelineInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ReleaseUpdateByPipeline");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseUpdateByPipeline(input: $input) { success release { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseUpdateByPipeline",
+            "release",
+            true,
+        )
+        .await
+}
+/// Moves a release to trash for permanent deletion after the retention period. Use releaseUnarchive to restore it before deletion.
+///
+/// Full type: [`Release`](super::types::Release)
+pub async fn release_delete<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleaseDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseDelete(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "releaseDelete", "entity", true)
+        .await
+}
+/// Archives a release.
+///
+/// Full type: [`Release`](super::types::Release)
+pub async fn release_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleaseArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "releaseArchive", "entity", true)
+        .await
+}
+/// Restores an archived or trashed release before it is permanently deleted. The release keeps its pipeline and saved issue associations.
+///
+/// Full type: [`Release`](super::types::Release)
+pub async fn release_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Release>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleaseUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "releaseUnarchive", "entity", true)
+        .await
+}
+/// Syncs release data using an access key for CI/CD integration. The pipeline is automatically inferred from the access key's configured resources, so no pipeline ID is needed in the input.
+///
+/// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+pub async fn release_sync_by_access_key<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AccessKeyRelease>,
+>(
+    client: &Client,
+    input: ReleaseSyncInputBase,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ReleaseSyncInputBase!", &nested);
+    let name = client.op_name::<T>("ReleaseSyncByAccessKey");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseSyncByAccessKey(input: $input) { success release { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseSyncByAccessKey",
+            "release",
+            true,
+        )
+        .await
+}
+/// Marks a release as completed using an access key. If version is provided, completes that specific release; otherwise completes the most recent started release. The pipeline is inferred from the access key.
+///
+/// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+pub async fn release_complete_by_access_key<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AccessKeyRelease>,
+>(
+    client: &Client,
+    input: ReleaseCompleteInputBase,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ReleaseCompleteInputBase!", &nested);
+    let name = client.op_name::<T>("ReleaseCompleteByAccessKey");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseCompleteByAccessKey(input: $input) { success release { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseCompleteByAccessKey",
+            "release",
+            true,
+        )
+        .await
+}
+/// Updates a release by pipeline using an access key.
+///
+/// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+pub async fn release_update_by_pipeline_by_access_key<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::AccessKeyRelease>,
+>(
+    client: &Client,
+    input: ReleaseUpdateByPipelineInputBase,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ReleaseUpdateByPipelineInputBase!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ReleaseUpdateByPipelineByAccessKey");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseUpdateByPipelineByAccessKey(input: $input) { success release { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseUpdateByPipelineByAccessKey",
+            "release",
+            true,
+        )
+        .await
+}
+/// Creates a new release stage in a pipeline. Non-started stages must use default names and colors and are unique by type; creating a canonical duplicate returns the existing stage. Started stages can optionally be frozen, but at least one non-frozen started stage must remain.
+///
+/// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+pub async fn release_stage_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseStage>,
+>(
+    client: &Client,
+    input: ReleaseStageCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: ReleaseStageCreateInput!", &nested);
+    let name = client.op_name::<T>("ReleaseStageCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseStageCreate(input: $input) { success releaseStage { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseStageCreate",
+            "releaseStage",
+            true,
+        )
+        .await
+}
+/// Updates an existing release stage. Only started-type stages can be edited. Supports updating name, color, position, and frozen status.
+///
+/// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+pub async fn release_stage_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseStage>,
+>(
+    client: &Client,
+    input: ReleaseStageUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ReleaseStageUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ReleaseStageUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseStageUpdate(input: $input, id: $id) { success releaseStage { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseStageUpdate",
+            "releaseStage",
+            true,
+        )
+        .await
+}
+/// Archives a release stage. Only started-type stages can be archived, and only if they have no active releases and at least one other stage of the same type remains. Cannot archive the last non-frozen started stage.
+///
+/// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+pub async fn release_stage_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseStage>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleaseStageArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseStageArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseStageArchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Unarchives a release stage.
+///
+/// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+pub async fn release_stage_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ReleaseStage>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleaseStageUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { releaseStageUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "releaseStageUnarchive",
+            "entity",
+            true,
+        )
+        .await
+}
+/// Queues a workspace CSV export and emails the requesting user a download link when it is ready. Success confirms scheduling, not completion. Private and restricted teams are excluded unless explicitly selected by their UUIDs. Requires workspace export permission, which permits selecting eligible teams even when the requester is not a member.
+///
+/// Returns [`CreateCsvExportReportPayload`](super::types::CreateCsvExportReportPayload); `success: false` is [`LinearError::MutationFailed`].
+pub fn create_csv_export_report<'a>(
+    client: &'a Client,
+) -> CreateCsvExportReportMutationBuilder<'a> {
+    CreateCsvExportReportMutationBuilder {
+        client,
+        include_private_team_ids: None,
+        include_restricted_team_ids: None,
+    }
+}
+/// No longer supported and returns an error. Use initiativeCreate.
+///
+/// Full type: [`Roadmap`](super::types::Roadmap)
+#[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+pub async fn roadmap_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Roadmap>,
+>(
+    client: &Client,
+    input: RoadmapCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: RoadmapCreateInput!", &nested);
+    let name = client.op_name::<T>("RoadmapCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { roadmapCreate(input: $input) { success roadmap { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "roadmapCreate", "roadmap", true)
+        .await
+}
+/// No longer supported and returns an error. Use initiativeUpdate.
+///
+/// Full type: [`Roadmap`](super::types::Roadmap)
+#[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+pub async fn roadmap_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Roadmap>,
+>(
+    client: &Client,
+    input: RoadmapUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: RoadmapUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("RoadmapUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { roadmapUpdate(input: $input, id: $id) { success roadmap { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "roadmapUpdate", "roadmap", true)
+        .await
+}
+/// No longer supported and returns an error. Use initiativeArchive.
+///
+/// Full type: [`Roadmap`](super::types::Roadmap)
+#[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+pub async fn roadmap_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Roadmap>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("RoadmapArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { roadmapArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "roadmapArchive", "entity", true)
+        .await
+}
+/// No longer supported and returns an error. Use initiativeUnarchive.
+///
+/// Full type: [`Roadmap`](super::types::Roadmap)
+#[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+pub async fn roadmap_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Roadmap>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("RoadmapUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { roadmapUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "roadmapUnarchive", "entity", true)
+        .await
+}
+/// No longer supported and returns an error. Use initiativeDelete.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+#[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+pub async fn roadmap_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("RoadmapDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { roadmapDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(&name, &query, variables, "roadmapDelete")
+        .await
+}
+/// No longer supported and returns an error. Use initiativeToProjectCreate.
+///
+/// Full type: [`RoadmapToProject`](super::types::RoadmapToProject)
+pub async fn roadmap_to_project_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::RoadmapToProject>,
+>(
+    client: &Client,
+    input: RoadmapToProjectCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: RoadmapToProjectCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("RoadmapToProjectCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { roadmapToProjectCreate(input: $input) { success roadmapToProject { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "roadmapToProjectCreate",
+            "roadmapToProject",
+            true,
+        )
+        .await
+}
+/// No longer supported and returns an error. Use initiativeToProjectUpdate.
+///
+/// Full type: [`RoadmapToProject`](super::types::RoadmapToProject)
+pub async fn roadmap_to_project_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::RoadmapToProject>,
+>(
+    client: &Client,
+    input: RoadmapToProjectUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: RoadmapToProjectUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("RoadmapToProjectUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { roadmapToProjectUpdate(input: $input, id: $id) { success roadmapToProject { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "roadmapToProjectUpdate",
+            "roadmapToProject",
+            true,
+        )
+        .await
+}
+/// No longer supported and returns an error. Use initiativeToProjectDelete.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn roadmap_to_project_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("RoadmapToProjectDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { roadmapToProjectDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "roadmapToProjectDelete",
+        )
+        .await
+}
+/// Deletes a previously used team key. The active team key (the team's current key) cannot be deleted.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn team_key_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("TeamKeyDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { teamKeyDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(&name, &query, variables, "teamKeyDelete")
+        .await
+}
 /// Adds a user to an active team after checking permission and membership limits. Regular workspace members also join ancestor teams. The operation fails if the user is already a member or if the team is archived, retired, or managed through SCIM.
 ///
 /// Full type: [`TeamMembership`](super::types::TeamMembership)
@@ -1422,6 +12908,45 @@ pub async fn team_membership_create<
             &query,
             variables,
             "teamMembershipCreate",
+            "teamMembership",
+            true,
+        )
+        .await
+}
+/// Updates the team’s position in the member’s team list.
+///
+/// Full type: [`TeamMembership`](super::types::TeamMembership)
+pub async fn team_membership_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::TeamMembership>,
+>(
+    client: &Client,
+    input: TeamMembershipUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: TeamMembershipUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("TeamMembershipUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { teamMembershipUpdate(input: $input, id: $id) { success teamMembership { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "teamMembershipUpdate",
             "teamMembership",
             true,
         )
@@ -1492,5 +13017,1100 @@ pub async fn team_delete(
         + " } }";
     client
         .execute_payload::<super::types::DeletePayload>(&name, &query, variables, "teamDelete")
+        .await
+}
+/// Restores an archived team and cancels its scheduled deletion while the grace period still permits cancellation. Requires workspace team-management permission, access to the team, and capacity for another active team on the workspace’s plan.
+///
+/// Full type: [`Team`](super::types::Team)
+pub async fn team_unarchive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Team>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("TeamUnarchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { teamUnarchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "teamUnarchive", "entity", true)
+        .await
+}
+/// Permanently deletes all cycles for a team and disables cycles. Issues are kept, but their cycle associations are removed. Requires permission to manage the team.
+///
+/// Full type: [`Team`](super::types::Team)
+pub async fn team_cycles_delete<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Team>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("TeamCyclesDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { teamCyclesDelete(id: $id) { success team { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "teamCyclesDelete", "team", true)
+        .await
+}
+/// Create a template. Requires permission to manage templates in the workspace, team, or release pipeline that owns it.
+///
+/// Full type: [`Template`](super::types::Template)
+pub async fn template_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Template>,
+>(
+    client: &Client,
+    input: TemplateCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: TemplateCreateInput!", &nested);
+    let name = client.op_name::<T>("TemplateCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { templateCreate(input: $input) { success template { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "templateCreate", "template", true)
+        .await
+}
+/// Changes a template’s metadata, saved defaults, or team scope. Update an inherited template at its source, and supply the full templateData when replacing its configuration. Changing a template does not rewrite resources already created from it.
+///
+/// Full type: [`Template`](super::types::Template)
+pub async fn template_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Template>,
+>(
+    client: &Client,
+    input: TemplateUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: TemplateUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("TemplateUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { templateUpdate(input: $input, id: $id) { success template { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "templateUpdate", "template", true)
+        .await
+}
+/// Deletes a template and its inherited copies. Requires permission to manage templates in its scope; inherited copies must be deleted at their source. Resources already created from the template remain.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn template_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("TemplateDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { templateDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(&name, &query, variables, "templateDelete")
+        .await
+}
+/// Creates an API-managed on-call schedule in the workspace. Provide a name and the complete list of shifts, then reference the returned schedule ID from a triage responsibility to use it for a team. An OAuth-created schedule is owned by that application for later updates and deletion. Duplicate IDs or external IDs are rejected.
+///
+/// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+pub async fn time_schedule_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::TimeSchedule>,
+>(
+    client: &Client,
+    input: TimeScheduleCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: TimeScheduleCreateInput!", &nested);
+    let name = client.op_name::<T>("TimeScheduleCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { timeScheduleCreate(input: $input) { success timeSchedule { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "timeScheduleCreate",
+            "timeSchedule",
+            true,
+        )
+        .await
+}
+/// Updates an unarchived, API-managed schedule. Omitted fields remain unchanged; entries replaces every existing shift. OAuth callers can update only schedules created by the same application. Other callers need management permission for every team using the schedule, or workspace team management permission if no team uses it. Integration-synced schedules cannot be edited here.
+///
+/// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+pub async fn time_schedule_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::TimeSchedule>,
+>(
+    client: &Client,
+    input: TimeScheduleUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: TimeScheduleUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("TimeScheduleUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { timeScheduleUpdate(input: $input, id: $id) { success timeSchedule { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "timeScheduleUpdate",
+            "timeSchedule",
+            true,
+        )
+        .await
+}
+/// Finds an unarchived schedule by its workspace-unique externalId and updates it, or creates one if none exists. For a new schedule, include name and the same externalId inside input; the lookup argument is not copied into input automatically. A supplied entries list replaces the old shifts. Email references without userId are matched to workspace users when possible; unmatched references remain external. The same ownership rules as timeScheduleUpdate apply to an existing schedule.
+///
+/// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+pub async fn time_schedule_upsert_external<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::TimeSchedule>,
+>(
+    client: &Client,
+    input: TimeScheduleUpdateInput,
+    external_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("externalId".to_string(), serde_json::json!(external_id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: TimeScheduleUpdateInput!, $externalId: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("TimeScheduleUpsertExternal");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { timeScheduleUpsertExternal(input: $input, externalId: $externalId) { success timeSchedule { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "timeScheduleUpsertExternal",
+            "timeSchedule",
+            true,
+        )
+        .await
+}
+/// Deletes an API-managed schedule and replaces linked triage responsibilities with available fallback users. The same ownership and team-management requirements as timeScheduleUpdate apply. Integration-synced schedules cannot be deleted here.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn time_schedule_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("TimeScheduleDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { timeScheduleDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "timeScheduleDelete",
+        )
+        .await
+}
+/// Requests a refresh of a schedule managed by an integration. The schedule must have an associated integration. Success means the refresh was queued; the returned timeSchedule may still contain its previous shifts. Query the schedule again to read the refreshed entries.
+///
+/// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+pub async fn time_schedule_refresh_integration_schedule<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::TimeSchedule>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("TimeScheduleRefreshIntegrationSchedule");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { timeScheduleRefreshIntegrationSchedule(id: $id) { success timeSchedule { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "timeScheduleRefreshIntegrationSchedule",
+            "timeSchedule",
+            true,
+        )
+        .await
+}
+/// Creates the team’s triage responsibility using a manual user selection or an on-call schedule. The team must be writable, the workspace plan must support triage responsibility, and the caller needs team management permission. A team can have only one rule. Selecting an integration-managed schedule also queues a refresh of its shifts.
+///
+/// Full type: [`TriageResponsibility`](super::types::TriageResponsibility)
+pub async fn triage_responsibility_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::TriageResponsibility>,
+>(
+    client: &Client,
+    input: TriageResponsibilityCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: TriageResponsibilityCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("TriageResponsibilityCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { triageResponsibilityCreate(input: $input) { success triageResponsibility { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "triageResponsibilityCreate",
+            "triageResponsibility",
+            true,
+        )
+        .await
+}
+/// Updates the action or responsible users for a writable team’s existing rule. Changing to a manual selection clears its schedule, and changing to a schedule clears its manual selection. Omitted fields remain unchanged. Requires team management permission; selecting a different integration-managed schedule queues a refresh.
+///
+/// Full type: [`TriageResponsibility`](super::types::TriageResponsibility)
+pub async fn triage_responsibility_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::TriageResponsibility>,
+>(
+    client: &Client,
+    input: TriageResponsibilityUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: TriageResponsibilityUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("TriageResponsibilityUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { triageResponsibilityUpdate(input: $input, id: $id) { success triageResponsibility { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "triageResponsibilityUpdate",
+            "triageResponsibility",
+            true,
+        )
+        .await
+}
+/// Deletes a triage responsibility.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn triage_responsibility_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("TriageResponsibilityDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { triageResponsibilityDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "triageResponsibilityDelete",
+        )
+        .await
+}
+/// Updates a user’s profile. Use the user UUID or me for your own account. Updating another user requires member-management permission; identity-provider rules may block name changes, and application accounts only accept name and displayName.
+///
+/// Full type: [`User`](super::types::User)
+pub async fn user_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::User>,
+>(
+    client: &Client,
+    input: UserUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: UserUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("UserUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { userUpdate(input: $input, id: $id) { success user { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "userUpdate", "user", true)
+        .await
+}
+/// Connects the Discord user to this Linear account via OAuth2.
+///
+/// Full type: [`User`](super::types::User)
+pub async fn user_discord_connect<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::User>,
+>(
+    client: &Client,
+    redirect_uri: String,
+    code: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("redirectUri".to_string(), serde_json::json!(redirect_uri));
+    map.insert("code".to_string(), serde_json::json!(code));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$redirectUri: String!, $code: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("UserDiscordConnect");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { userDiscordConnect(redirectUri: $redirectUri, code: $code) { success user { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "userDiscordConnect", "user", true)
+        .await
+}
+/// Disconnects the external user from this Linear account.
+///
+/// Full type: [`User`](super::types::User)
+pub fn user_external_user_disconnect<'a, T>(
+    client: &'a Client,
+    service: impl Into<String>,
+) -> UserExternalUserDisconnectMutationBuilder<'a, T> {
+    UserExternalUserDisconnectMutationBuilder {
+        client,
+        service: service.into(),
+        workspace_integration_id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Changes the workspace role of a user. The requesting user must have a role equal to or higher than the target role. Requires workspace admin permissions.
+///
+/// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn user_change_role(
+    client: &Client,
+    role: UserRoleType,
+    id: String,
+) -> Result<super::types::UserAdminPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("role".to_string(), serde_json::json!(role));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$role: UserRoleType!, $id: String!", &nested);
+    let name = client.op_name_plain("UserChangeRole");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { userChangeRole(role: $role, id: $id) { "
+        + &<super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::UserAdminPayload>(
+            &name,
+            &query,
+            variables,
+            "userChangeRole",
+        )
+        .await
+}
+/// Suspends a user, deactivating their account and revoking access to the workspace. The suspended user's sessions are invalidated. Can only be called by a workspace admin or owner.
+///
+/// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+pub fn user_suspend<'a>(
+    client: &'a Client,
+    id: impl Into<String>,
+) -> UserSuspendMutationBuilder<'a> {
+    UserSuspendMutationBuilder {
+        client,
+        id: id.into(),
+        force_bypass_scim_restrictions: None,
+    }
+}
+/// Revokes all active sessions for a user, forcing them to re-authenticate. Can only be called by a workspace admin or owner.
+///
+/// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn user_revoke_all_sessions(
+    client: &Client,
+    id: String,
+) -> Result<super::types::UserAdminPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("UserRevokeAllSessions");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { userRevokeAllSessions(id: $id) { "
+        + &<super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::UserAdminPayload>(
+            &name,
+            &query,
+            variables,
+            "userRevokeAllSessions",
+        )
+        .await
+}
+/// Revokes a specific authentication session for a user. The admin cannot revoke their own sessions with this mutation. Can only be called by a workspace admin or owner.
+///
+/// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn user_revoke_session(
+    client: &Client,
+    session_id: String,
+    id: String,
+) -> Result<super::types::UserAdminPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("sessionId".to_string(), serde_json::json!(session_id));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$sessionId: String!, $id: String!", &nested);
+    let name = client.op_name_plain("UserRevokeSession");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { userRevokeSession(sessionId: $sessionId, id: $id) { "
+        + &<super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::UserAdminPayload>(
+            &name,
+            &query,
+            variables,
+            "userRevokeSession",
+        )
+        .await
+}
+/// Re-activates a suspended user, restoring their access to the workspace. Can only be called by a workspace admin or owner.
+///
+/// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+pub fn user_unsuspend<'a>(
+    client: &'a Client,
+    id: impl Into<String>,
+) -> UserUnsuspendMutationBuilder<'a> {
+    UserUnsuspendMutationBuilder {
+        client,
+        id: id.into(),
+        force_bypass_scim_restrictions: None,
+    }
+}
+/// Unlinks a guest user from their identity provider. Can only be called by an admin when SCIM is enabled.
+///
+/// Returns [`UserAdminPayload`](super::types::UserAdminPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn user_unlink_from_identity_provider(
+    client: &Client,
+    id: String,
+) -> Result<super::types::UserAdminPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("UserUnlinkFromIdentityProvider");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { userUnlinkFromIdentityProvider(id: $id) { "
+        + &<super::types::UserAdminPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::UserAdminPayload>(
+            &name,
+            &query,
+            variables,
+            "userUnlinkFromIdentityProvider",
+        )
+        .await
+}
+/// Updates the settings record identified by id. You must own that record or have permission to manage workspace entities. General settings and notification category or channel preferences merge with existing values. See notificationDeliveryPreferences for its schedule replacement and mobile-channel effects.
+///
+/// Full type: [`UserSettings`](super::types::UserSettings)
+pub async fn user_settings_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::UserSettings>,
+>(
+    client: &Client,
+    input: UserSettingsUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: UserSettingsUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("UserSettingsUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { userSettingsUpdate(input: $input, id: $id) { success userSettings { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "userSettingsUpdate",
+            "userSettings",
+            true,
+        )
+        .await
+}
+/// Resets one or more of the user's setting flags. If no specific flags are provided, all flags are reset.
+///
+/// Returns [`UserSettingsFlagsResetPayload`](super::types::UserSettingsFlagsResetPayload); `success: false` is [`LinearError::MutationFailed`].
+pub fn user_settings_flags_reset<'a>(
+    client: &'a Client,
+) -> UserSettingsFlagsResetMutationBuilder<'a> {
+    UserSettingsFlagsResetMutationBuilder {
+        client,
+        flags: None,
+    }
+}
+/// Updates a specific user settings flag by performing an operation (e.g., increment or clear) on it.
+///
+/// Returns [`UserSettingsFlagPayload`](super::types::UserSettingsFlagPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn user_flag_update(
+    client: &Client,
+    operation: UserFlagUpdateOperation,
+    flag: UserFlagType,
+) -> Result<super::types::UserSettingsFlagPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("operation".to_string(), serde_json::json!(operation));
+    map.insert("flag".to_string(), serde_json::json!(flag));
+    let nested = crate::field_selection::declare(
+        <super::types::UserSettingsFlagPayload as crate::field_selection::GraphQLFields>::arguments(
+        ),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$operation: UserFlagUpdateOperation!, $flag: UserFlagType!",
+        &nested,
+    );
+    let name = client.op_name_plain("UserFlagUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { userFlagUpdate(operation: $operation, flag: $flag) { "
+        + &<super::types::UserSettingsFlagPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::UserSettingsFlagPayload>(
+            &name,
+            &query,
+            variables,
+            "userFlagUpdate",
+        )
+        .await
+}
+/// Subscribes to or unsubscribes from a specific notification category for a given notification channel. For example, subscribe to 'issueAssignment' notifications via the 'email' channel.
+///
+/// Full type: [`UserSettings`](super::types::UserSettings)
+pub async fn notification_category_channel_subscription_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::UserSettings>,
+>(
+    client: &Client,
+    channel: NotificationChannel,
+    category: NotificationCategory,
+    subscribe: bool,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("channel".to_string(), serde_json::json!(channel));
+    map.insert("category".to_string(), serde_json::json!(category));
+    map.insert("subscribe".to_string(), serde_json::json!(subscribe));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$channel: NotificationChannel!, $category: NotificationCategory!, $subscribe: Boolean!",
+        &nested,
+    );
+    let name = client.op_name::<T>("NotificationCategoryChannelSubscriptionUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { notificationCategoryChannelSubscriptionUpdate(channel: $channel, category: $category, subscribe: $subscribe) { success userSettings { "
+        + &T::selection() + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "notificationCategoryChannelSubscriptionUpdate",
+            "userSettings",
+            true,
+        )
+        .await
+}
+/// Saves display settings for a view and scope. Existing records that conflict with the supplied type, view type, and scope are deleted and replaced, so supply the settings you want to retain. Personal preferences are owned by the current user.
+///
+/// Full type: [`ViewPreferences`](super::types::ViewPreferences)
+pub async fn view_preferences_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ViewPreferences>,
+>(
+    client: &Client,
+    input: ViewPreferencesCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ViewPreferencesCreateInput!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ViewPreferencesCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { viewPreferencesCreate(input: $input) { success viewPreferences { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "viewPreferencesCreate",
+            "viewPreferences",
+            true,
+        )
+        .await
+}
+/// Replaces the supplied settings objects on a saved preferences record. You can update only your own user-type preferences; changing workspace defaults for a custom view also requires permission to edit that view.
+///
+/// Full type: [`ViewPreferences`](super::types::ViewPreferences)
+pub async fn view_preferences_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::ViewPreferences>,
+>(
+    client: &Client,
+    input: ViewPreferencesUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: ViewPreferencesUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("ViewPreferencesUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { viewPreferencesUpdate(input: $input, id: $id) { success viewPreferences { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "viewPreferencesUpdate",
+            "viewPreferences",
+            true,
+        )
+        .await
+}
+/// Deletes a saved preferences record, allowing the view to use its fallback defaults. You can delete only your own user-type preferences. If the record is already absent, the mutation still succeeds.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn view_preferences_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("ViewPreferencesDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { viewPreferencesDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(
+            &name,
+            &query,
+            variables,
+            "viewPreferencesDelete",
+        )
+        .await
+}
+/// Creates a webhook subscription and returns its configuration, including the signing secret. Choose one team or all public teams, and provide a public HTTPS destination with the resource types you want to receive. The destination must not already be registered for the same team scope. Requires workspace API management permission; a team-specific webhook also requires that team’s management permission. AuditEntry subscriptions have separate audit log access requirements.
+///
+/// Full type: [`Webhook`](super::types::Webhook)
+pub async fn webhook_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Webhook>,
+>(
+    client: &Client,
+    input: WebhookCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: WebhookCreateInput!", &nested);
+    let name = client.op_name::<T>("WebhookCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { webhookCreate(input: $input) { success webhook { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "webhookCreate", "webhook", true)
+        .await
+}
+/// Updates an existing webhook without changing its team scope. Omitted properties remain unchanged, and resourceTypes replaces the complete list of event streams. Setting enabled to false pauses delivery while retaining the subscription. Changing secret changes the key your receiver must use for later deliveries. Requires workspace API management permission and access to the subscribed resource types.
+///
+/// Full type: [`Webhook`](super::types::Webhook)
+pub async fn webhook_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::Webhook>,
+>(
+    client: &Client,
+    input: WebhookUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: WebhookUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("WebhookUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { webhookUpdate(input: $input, id: $id) { success webhook { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(&name, &query, variables, "webhookUpdate", "webhook", true)
+        .await
+}
+/// Deletes a webhook subscription and stops future deliveries.
+///
+/// Returns [`DeletePayload`](super::types::DeletePayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn webhook_delete(
+    client: &Client,
+    id: String,
+) -> Result<super::types::DeletePayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::DeletePayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("WebhookDelete");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { webhookDelete(id: $id) { "
+        + &<super::types::DeletePayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::DeletePayload>(&name, &query, variables, "webhookDelete")
+        .await
+}
+/// Generates and returns a new HMAC-SHA256 signing secret for the webhook. Update your receiver to verify later deliveries with the returned key; the previous key is replaced rather than kept as a second active key. This changes webhook signatures, not the endpoint or subscribed event streams.
+///
+/// Returns [`WebhookRotateSecretPayload`](super::types::WebhookRotateSecretPayload); `success: false` is [`LinearError::MutationFailed`].
+pub async fn webhook_rotate_secret(
+    client: &Client,
+    id: String,
+) -> Result<super::types::WebhookRotateSecretPayload, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <super::types::WebhookRotateSecretPayload as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name_plain("WebhookRotateSecret");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { webhookRotateSecret(id: $id) { "
+        + &<super::types::WebhookRotateSecretPayload as crate::field_selection::GraphQLFields>::selection()
+        + " } }";
+    client
+        .execute_payload::<super::types::WebhookRotateSecretPayload>(
+            &name,
+            &query,
+            variables,
+            "webhookRotateSecret",
+        )
+        .await
+}
+/// Add an issue status to a team. Requires permission to manage the team; inherited workflows cannot be edited directly.
+///
+/// Full type: [`WorkflowState`](super::types::WorkflowState)
+pub async fn workflow_state_create<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::WorkflowState>,
+>(
+    client: &Client,
+    input: WorkflowStateCreateInput,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$input: WorkflowStateCreateInput!", &nested);
+    let name = client.op_name::<T>("WorkflowStateCreate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { workflowStateCreate(input: $input) { success workflowState { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "workflowStateCreate",
+            "workflowState",
+            true,
+        )
+        .await
+}
+/// Update a status’s name, color, description, or position. Requires permission to manage the team. Reserved and inherited statuses cannot be changed.
+///
+/// Full type: [`WorkflowState`](super::types::WorkflowState)
+pub async fn workflow_state_update<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::WorkflowState>,
+>(
+    client: &Client,
+    input: WorkflowStateUpdateInput,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("input".to_string(), serde_json::json!(input));
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$input: WorkflowStateUpdateInput!, $id: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("WorkflowStateUpdate");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { workflowStateUpdate(input: $input, id: $id) { success workflowState { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "workflowStateUpdate",
+            "workflowState",
+            true,
+        )
+        .await
+}
+/// Archives an unused status so it is no longer available for new issues. First move or archive every active issue in that status. You must be able to manage the team, and cannot archive reserved or inherited statuses or the last active status of a type.
+///
+/// Full type: [`WorkflowState`](super::types::WorkflowState)
+pub async fn workflow_state_archive<
+    T: serde::de::DeserializeOwned
+        + crate::field_selection::GraphQLFields<FullType = super::types::WorkflowState>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("WorkflowStateArchive");
+    let query = format!("mutation {}{}", name, definitions)
+        + " { workflowStateArchive(id: $id) { success entity { "
+        + &T::selection()
+        + " } } }";
+    client
+        .execute_mutation::<T>(
+            &name,
+            &query,
+            variables,
+            "workflowStateArchive",
+            "entity",
+            true,
+        )
         .await
 }

@@ -12,6 +12,968 @@ use crate::error::LinearError;
 use crate::field_selection::GraphQLFields;
 use crate::pagination::{Collected, Connection, Pages};
 use serde::de::DeserializeOwned;
+/// Query builder: Accessible agent activities, with filters and cursor-based pagination.
+///
+/// Full type: [`AgentActivity`](super::types::AgentActivity)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct AgentActivitiesQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<AgentActivityFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActivity>>
+    AgentActivitiesQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: AgentActivityFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActivity>>
+    AgentActivitiesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: AgentActivityFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("AgentActivities");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "agentActivities(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["agentActivities"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActivity> + Send>
+    AgentActivitiesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActivity> + Send>
+    crate::pagination::PageSource for AgentActivitiesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Accessible agent sessions, with cursor-based pagination.
+///
+/// Full type: [`AgentSession`](super::types::AgentSession)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct AgentSessionsQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSession>>
+    AgentSessionsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSession>>
+    AgentSessionsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("AgentSessions");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "agentSessions(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["agentSessions"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSession> + Send>
+    AgentSessionsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSession> + Send>
+    crate::pagination::PageSource for AgentSessionsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Returns the skills the caller can access, including personal skills and shared team or workspace skills. Use filter to narrow the result and the connection arguments to paginate. Inherited team skills can appear as separate records; their inheritance fields identify the source.
+///
+/// Full type: [`AgentSkill`](super::types::AgentSkill)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct AgentSkillsQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<AgentSkillFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSkill>>
+    AgentSkillsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: AgentSkillFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSkill>>
+    AgentSkillsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: AgentSkillFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("AgentSkills");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "agentSkills(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["agentSkills"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSkill> + Send>
+    AgentSkillsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSkill> + Send>
+    crate::pagination::PageSource for AgentSkillsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Issue attachments the caller can access, with cursor pagination. Use attachmentsForURL to look up a resource URL.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct AttachmentsQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<AttachmentFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>>
+    AttachmentsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: AttachmentFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>>
+    AttachmentsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: AttachmentFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Attachments");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "attachments(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["attachments"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment> + Send>
+    AttachmentsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment> + Send>
+    crate::pagination::PageSource for AttachmentsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Finds the attachments for a resource URL across issues you can access. A URL can appear on several issues, so use this connection and select each attachment’s issue to find all linked issues.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct AttachmentsForUrlQueryBuilder<'a, T> {
+    client: &'a Client,
+    url: String,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>>
+    AttachmentsForUrlQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>>
+    AttachmentsForUrlQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("url".to_string(), serde_json::json!(self.url));
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $url: String!",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("AttachmentsForUrl");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "attachmentsForURL(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, url: $url)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["attachmentsForURL"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment> + Send>
+    AttachmentsForUrlQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment> + Send>
+    crate::pagination::PageSource for AttachmentsForUrlQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Lists distinct sources on accessible, non-archived issue attachments. API and OAuth attachment sources are grouped by URL domain; other sources are grouped by type. Each group includes the oldest attachment's source metadata. Results may be cached for up to one hour.
+///
+/// Full type: [`AttachmentSourcesPayload`](super::types::AttachmentSourcesPayload)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct AttachmentSourcesQueryBuilder<'a, T> {
+    client: &'a Client,
+    team_id: Option<String>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::AttachmentSourcesPayload>,
+    > AttachmentSourcesQueryBuilder<'a, T>
+{
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions("$teamId: String", &nested);
+        let name = self.client.op_name::<T>("AttachmentSources");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name, definitions, "attachmentSources(teamId: $teamId)", selection
+        );
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["attachmentSources"],
+            )
+            .await
+    }
+}
+/// Query builder: Lists recorded events from the workspace audit log, such as sign-ins, permission changes, and exports. Filter by action type, actor, request details, or time to find events of interest. Requires audit-log access; event metadata depends on the action and may outlive the user or resource it describes.
+///
+/// Full type: [`AuditEntry`](super::types::AuditEntry)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct AuditEntriesQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<AuditEntryFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AuditEntry>>
+    AuditEntriesQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: AuditEntryFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AuditEntry>>
+    AuditEntriesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: AuditEntryFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("AuditEntries");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "auditEntries(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["auditEntries"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AuditEntry> + Send>
+    AuditEntriesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AuditEntry> + Send>
+    crate::pagination::PageSource for AuditEntriesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Returns a SAML sign-in URL for an existing membership or a matching email domain. Errors if no SSO-enabled workspace is found.
+///
+/// Full type: [`SsoUrlFromEmailResponse`](super::types::SsoUrlFromEmailResponse)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct SsoUrlFromEmailQueryBuilder<'a, T> {
+    client: &'a Client,
+    r#type: IdentityProviderType,
+    email: String,
+    is_desktop: Option<bool>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::SsoUrlFromEmailResponse>>
+    SsoUrlFromEmailQueryBuilder<'a, T>
+{
+    pub fn is_desktop(mut self, value: bool) -> Self {
+        self.is_desktop = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("type".to_string(), serde_json::json!(self.r#type));
+        map.insert("email".to_string(), serde_json::json!(self.email));
+        if let Some(ref v) = self.is_desktop {
+            map.insert("isDesktop".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$isDesktop: Boolean, $type: IdentityProviderType!, $email: String!",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("SsoUrlFromEmail");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name,
+            definitions,
+            "ssoUrlFromEmail(isDesktop: $isDesktop, type: $type, email: $email)",
+            selection
+        );
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["ssoUrlFromEmail"],
+            )
+            .await
+    }
+}
 /// Query builder: All comments the user has access to in the workspace.
 ///
 /// Full type: [`Comment`](super::types::Comment)
@@ -366,6 +1328,844 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Project> +
         self.fetch(after)
     }
 }
+/// Query builder: Suggests filters for a project view based on a text prompt.
+///
+/// Full type: [`ProjectFilterSuggestionPayload`](super::types::ProjectFilterSuggestionPayload)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct ProjectFilterSuggestionQueryBuilder<'a, T> {
+    client: &'a Client,
+    prompt: String,
+    team_id: Option<String>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectFilterSuggestionPayload>,
+    > ProjectFilterSuggestionQueryBuilder<'a, T>
+{
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("prompt".to_string(), serde_json::json!(self.prompt));
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$teamId: String, $prompt: String!",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("ProjectFilterSuggestion");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name,
+            definitions,
+            "projectFilterSuggestion(teamId: $teamId, prompt: $prompt)",
+            selection
+        );
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["projectFilterSuggestion"],
+            )
+            .await
+    }
+}
+/// Query builder: All custom views accessible to the user, including personal views and shared workspace views. Excludes views scoped to a specific project or initiative.
+///
+/// Full type: [`CustomView`](super::types::CustomView)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct CustomViewsQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<CustomViewFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    sort: Option<CustomViewSortInput>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomView>>
+    CustomViewsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: CustomViewFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub fn sort(mut self, value: CustomViewSortInput) -> Self {
+        self.sort = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomView>>
+    CustomViewsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.sort {
+            map.insert("sort".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: CustomViewFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [CustomViewSortInput!]",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("CustomViews");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "customViews(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["customViews"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomView> + Send>
+    CustomViewsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomView> + Send>
+    crate::pagination::PageSource for CustomViewsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: All customer needs in the workspace, with optional filtering.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct CustomerNeedsQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<CustomerNeedFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed>>
+    CustomerNeedsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: CustomerNeedFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed>>
+    CustomerNeedsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: CustomerNeedFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("CustomerNeeds");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "customerNeeds(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["customerNeeds"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed> + Send>
+    CustomerNeedsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed> + Send>
+    crate::pagination::PageSource for CustomerNeedsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Retrieves a single customer need by ID or hash.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct CustomerNeedQueryBuilder<'a, T> {
+    client: &'a Client,
+    id: Option<String>,
+    hash: Option<String>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerNeed>>
+    CustomerNeedQueryBuilder<'a, T>
+{
+    pub fn id(mut self, value: impl Into<String>) -> Self {
+        self.id = Some(value.into());
+        self
+    }
+    pub fn hash(mut self, value: impl Into<String>) -> Self {
+        self.hash = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.id {
+            map.insert("id".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.hash {
+            map.insert("hash".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions =
+            crate::field_selection::variable_definitions("$id: String, $hash: String", &nested);
+        let name = self.client.op_name::<T>("CustomerNeed");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name, definitions, "customerNeed(id: $id, hash: $hash)", selection
+        );
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["customerNeed"],
+            )
+            .await
+    }
+}
+/// Query builder: All customers in the workspace, with optional filtering and sorting.
+///
+/// Full type: [`Customer`](super::types::Customer)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct CustomersQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<CustomerFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    sorts: Option<CustomerSortInput>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Customer>>
+    CustomersQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: CustomerFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub fn sorts(mut self, value: CustomerSortInput) -> Self {
+        self.sorts = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Customer>>
+    CustomersQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.sorts {
+            map.insert("sorts".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: CustomerFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sorts: [CustomerSortInput!]",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Customers");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "customers(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sorts: $sorts)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["customers"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Customer> + Send>
+    CustomersQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Customer> + Send>
+    crate::pagination::PageSource for CustomersQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: All customer statuses defined in the workspace.
+///
+/// Full type: [`CustomerStatus`](super::types::CustomerStatus)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct CustomerStatusesQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerStatus>>
+    CustomerStatusesQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerStatus>>
+    CustomerStatusesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("CustomerStatuses");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "customerStatuses(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["customerStatuses"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerStatus> + Send>
+    CustomerStatusesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerStatus> + Send>
+    crate::pagination::PageSource for CustomerStatusesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: All customer tiers defined in the workspace.
+///
+/// Full type: [`CustomerTier`](super::types::CustomerTier)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct CustomerTiersQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerTier>>
+    CustomerTiersQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerTier>>
+    CustomerTiersQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("CustomerTiers");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "customerTiers(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["customerTiers"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerTier> + Send>
+    CustomerTiersQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerTier> + Send>
+    crate::pagination::PageSource for CustomerTiersQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: All cycles accessible to the user.
 ///
 /// Full type: [`Cycle`](super::types::Cycle)
@@ -649,6 +2449,1635 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> 
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Document> + Send>
     crate::pagination::PageSource for DocumentsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Email intake addresses accessible to the user in the workspace.
+///
+/// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct EmailIntakeAddressesQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::EmailIntakeAddress>>
+    EmailIntakeAddressesQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::EmailIntakeAddress>>
+    EmailIntakeAddressesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("EmailIntakeAddresses");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "emailIntakeAddresses(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["emailIntakeAddresses"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::EmailIntakeAddress> + Send,
+    > EmailIntakeAddressesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::EmailIntakeAddress> + Send,
+    > crate::pagination::PageSource for EmailIntakeAddressesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: All custom emojis in the workspace.
+///
+/// Full type: [`Emoji`](super::types::Emoji)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct EmojisQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<EmojiFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    sort: Option<EmojiSortInput>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Emoji>>
+    EmojisQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: EmojiFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub fn sort(mut self, value: EmojiSortInput) -> Self {
+        self.sort = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Emoji>>
+    EmojisQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.sort {
+            map.insert("sort".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: EmojiFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [EmojiSortInput!]",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Emojis");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "emojis(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["emojis"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Emoji> + Send>
+    EmojisQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Emoji> + Send>
+    crate::pagination::PageSource for EmojisQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: External users and bots recorded by integrations in the workspace, with cursor-based pagination.
+///
+/// Full type: [`ExternalUser`](super::types::ExternalUser)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct ExternalUsersQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ExternalUser>>
+    ExternalUsersQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ExternalUser>>
+    ExternalUsersQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("ExternalUsers");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "externalUsers(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["externalUsers"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ExternalUser> + Send>
+    ExternalUsersQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ExternalUser> + Send>
+    crate::pagination::PageSource for ExternalUsersQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: The authenticated user's favorites. Returns all bookmarked items that appear in the user's sidebar.
+///
+/// Full type: [`Favorite`](super::types::Favorite)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct FavoritesQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite>>
+    FavoritesQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite>>
+    FavoritesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Favorites");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "favorites(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["favorites"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite> + Send>
+    FavoritesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite> + Send>
+    crate::pagination::PageSource for FavoritesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Returns initiatives visible to you in the workspace, with optional filtering and sorting. Initiative access follows its lead team when one is assigned.
+///
+/// Full type: [`Initiative`](super::types::Initiative)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct InitiativesQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<InitiativeFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    sort: Option<InitiativeSortInput>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative>>
+    InitiativesQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: InitiativeFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub fn sort(mut self, value: InitiativeSortInput) -> Self {
+        self.sort = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative>>
+    InitiativesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.sort {
+            map.insert("sort".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: InitiativeFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [InitiativeSortInput!]",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Initiatives");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "initiatives(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["initiatives"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative> + Send>
+    InitiativesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative> + Send>
+    crate::pagination::PageSource for InitiativesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Suggests filters for an initiative view based on a text prompt.
+///
+/// Full type: [`InitiativeFilterSuggestionPayload`](super::types::InitiativeFilterSuggestionPayload)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct InitiativeFilterSuggestionQueryBuilder<'a, T> {
+    client: &'a Client,
+    prompt: String,
+    team_id: Option<String>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<
+        'a,
+        T: DeserializeOwned
+            + GraphQLFields<FullType = super::types::InitiativeFilterSuggestionPayload>,
+    > InitiativeFilterSuggestionQueryBuilder<'a, T>
+{
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("prompt".to_string(), serde_json::json!(self.prompt));
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$teamId: String, $prompt: String!",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("InitiativeFilterSuggestion");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name,
+            definitions,
+            "initiativeFilterSuggestion(teamId: $teamId, prompt: $prompt)",
+            selection
+        );
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["initiativeFilterSuggestion"],
+            )
+            .await
+    }
+}
+/// Query builder: Returns all initiative labels in the workspace, with optional filtering.
+///
+/// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct InitiativeLabelsQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<InitiativeLabelFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeLabel>>
+    InitiativeLabelsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: InitiativeLabelFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeLabel>>
+    InitiativeLabelsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: InitiativeLabelFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("InitiativeLabels");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "initiativeLabels(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["initiativeLabels"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeLabel> + Send>
+    InitiativeLabelsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeLabel> + Send>
+    crate::pagination::PageSource for InitiativeLabelsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Returns all initiative parent-child relations in the workspace.
+///
+/// Full type: [`InitiativeRelation`](super::types::InitiativeRelation)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct InitiativeRelationsQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeRelation>>
+    InitiativeRelationsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeRelation>>
+    InitiativeRelationsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("InitiativeRelations");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "initiativeRelations(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["initiativeRelations"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeRelation> + Send,
+    > InitiativeRelationsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeRelation> + Send,
+    > crate::pagination::PageSource for InitiativeRelationsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Returns all initiative-to-project associations in the workspace.
+///
+/// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct InitiativeToProjectsQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeToProject>>
+    InitiativeToProjectsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeToProject>>
+    InitiativeToProjectsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("InitiativeToProjects");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "initiativeToProjects(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["initiativeToProjects"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeToProject> + Send,
+    > InitiativeToProjectsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeToProject> + Send,
+    > crate::pagination::PageSource for InitiativeToProjectsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Returns all initiative status updates in the workspace, with optional filtering.
+///
+/// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct InitiativeUpdatesQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<InitiativeUpdateFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeUpdate>>
+    InitiativeUpdatesQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: InitiativeUpdateFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeUpdate>>
+    InitiativeUpdatesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: InitiativeUpdateFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("InitiativeUpdates");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "initiativeUpdates(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["initiativeUpdates"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeUpdate> + Send>
+    InitiativeUpdatesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeUpdate> + Send>
+    crate::pagination::PageSource for InitiativeUpdatesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Integrations accessible to the caller, with cursor-based pagination.
+///
+/// Full type: [`Integration`](super::types::Integration)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct IntegrationsQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Integration>>
+    IntegrationsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Integration>>
+    IntegrationsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Integrations");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "integrations(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["integrations"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Integration> + Send>
+    IntegrationsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Integration> + Send>
+    crate::pagination::PageSource for IntegrationsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: All integration template connections for the workspace, linking templates to integrations.
+///
+/// Full type: [`IntegrationTemplate`](super::types::IntegrationTemplate)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct IntegrationTemplatesQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationTemplate>>
+    IntegrationTemplatesQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationTemplate>>
+    IntegrationTemplatesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("IntegrationTemplates");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "integrationTemplates(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["integrationTemplates"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationTemplate> + Send,
+    > IntegrationTemplatesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationTemplate> + Send,
+    > crate::pagination::PageSource for IntegrationTemplatesQueryBuilder<'a, T>
 {
     type Node = T;
     fn backward(&self) -> bool {
@@ -1099,6 +4528,645 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + S
         self.fetch(after)
     }
 }
+/// Query builder: `DEPRECATED` Search issues. This endpoint is deprecated and will be removed in the future – use `searchIssues` instead.
+///
+/// Full type: [`Issue`](super::types::Issue)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct IssueSearchQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<IssueFilter>,
+    query: Option<String>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
+    IssueSearchQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: IssueFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn query(mut self, value: impl Into<String>) -> Self {
+        self.query = Some(value.into());
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
+    IssueSearchQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.query {
+            map.insert("query".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: IssueFilter, $query: String, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("IssueSearch");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "issueSearch(filter: $filter, query: $query, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["issueSearch"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + Send>
+    IssueSearchQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + Send>
+    crate::pagination::PageSource for IssueSearchQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Find issues that are related to a given Figma file key.
+///
+/// Full type: [`Issue`](super::types::Issue)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct IssueFigmaFileKeySearchQueryBuilder<'a, T> {
+    client: &'a Client,
+    file_key: String,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
+    IssueFigmaFileKeySearchQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>>
+    IssueFigmaFileKeySearchQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("fileKey".to_string(), serde_json::json!(self.file_key));
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $fileKey: String!",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("IssueFigmaFileKeySearch");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "issueFigmaFileKeySearch(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, fileKey: $fileKey)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["issueFigmaFileKeySearch"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + Send>
+    IssueFigmaFileKeySearchQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue> + Send>
+    crate::pagination::PageSource for IssueFigmaFileKeySearchQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Suggests filters for an issue view based on a text prompt.
+///
+/// Full type: [`IssueFilterSuggestionPayload`](super::types::IssueFilterSuggestionPayload)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct IssueFilterSuggestionQueryBuilder<'a, T> {
+    client: &'a Client,
+    prompt: String,
+    team_id: Option<String>,
+    project_id: Option<String>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueFilterSuggestionPayload>,
+    > IssueFilterSuggestionQueryBuilder<'a, T>
+{
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub fn project_id(mut self, value: impl Into<String>) -> Self {
+        self.project_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("prompt".to_string(), serde_json::json!(self.prompt));
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.project_id {
+            map.insert("projectId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$teamId: String, $projectId: String, $prompt: String!",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("IssueFilterSuggestion");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name,
+            definitions,
+            "issueFilterSuggestion(teamId: $teamId, projectId: $projectId, prompt: $prompt)",
+            selection
+        );
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["issueFilterSuggestion"],
+            )
+            .await
+    }
+}
+/// Query builder: A paginated list of accessible issue-to-release links.
+///
+/// Full type: [`IssueToRelease`](super::types::IssueToRelease)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct IssueToReleasesQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueToRelease>>
+    IssueToReleasesQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueToRelease>>
+    IssueToReleasesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("IssueToReleases");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "issueToReleases(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["issueToReleases"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueToRelease> + Send>
+    IssueToReleasesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueToRelease> + Send>
+    crate::pagination::PageSource for IssueToReleasesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Jira projects synced with teams the caller can administer, plus projects whose imports the caller can access. Supports filters and cursor-based pagination.
+///
+/// Full type: [`JiraProject`](super::types::JiraProject)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct JiraProjectsQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<JiraProjectFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::JiraProject>>
+    JiraProjectsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: JiraProjectFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::JiraProject>>
+    JiraProjectsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: JiraProjectFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("JiraProjects");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "jiraProjects(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["jiraProjects"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::JiraProject> + Send>
+    JiraProjectsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::JiraProject> + Send>
+    crate::pagination::PageSource for JiraProjectsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Returns individual notifications received by the authenticated user, with optional filters. Related activity can produce several notifications; use inboxNotifications for the grouped inbox view.
 ///
 /// Full type: [`Notification`](super::types::Notification)
@@ -1229,6 +5297,541 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notificati
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification> + Send>
     crate::pagination::PageSource for NotificationsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: The authenticated user’s visible inbox, excluding archived and snoozed notifications. Returns one notification per group of related activity.
+///
+/// Full type: [`Notification`](super::types::Notification)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct InboxNotificationsQueryBuilder<'a, T> {
+    client: &'a Client,
+    first: Option<i64>,
+    after: Option<String>,
+    unread_only: Option<bool>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification>>
+    InboxNotificationsQueryBuilder<'a, T>
+{
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn unread_only(mut self, value: bool) -> Self {
+        self.unread_only = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification>>
+    InboxNotificationsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.unread_only {
+            map.insert("unreadOnly".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$first: Int, $after: String, $unreadOnly: Boolean",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("InboxNotifications");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}",
+            name,
+            definitions,
+            "inboxNotifications(first: $first, after: $after, unreadOnly: $unreadOnly)",
+            selection,
+            <crate::pagination::PageInfo as GraphQLFields>::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["inboxNotifications"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification> + Send>
+    InboxNotificationsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Notification> + Send>
+    crate::pagination::PageSource for InboxNotificationsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        false
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: The authenticated user's subscriptions to entity notifications.
+///
+/// Full type: [`NotificationSubscription`](super::types::NotificationSubscription)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct NotificationSubscriptionsQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::NotificationSubscription>,
+    > NotificationSubscriptionsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::NotificationSubscription>,
+    > NotificationSubscriptionsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("NotificationSubscriptions");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "notificationSubscriptions(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["notificationSubscriptions"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::NotificationSubscription> + Send,
+    > NotificationSubscriptionsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::NotificationSubscription> + Send,
+    > crate::pagination::PageSource for NotificationSubscriptionsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: All pending and accepted invites for the workspace.
+///
+/// Full type: [`OrganizationInvite`](super::types::OrganizationInvite)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct OrganizationInvitesQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationInvite>>
+    OrganizationInvitesQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationInvite>>
+    OrganizationInvitesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("OrganizationInvites");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "organizationInvites(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["organizationInvites"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationInvite> + Send,
+    > OrganizationInvitesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationInvite> + Send,
+    > crate::pagination::PageSource for OrganizationInvitesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Public resource quotas for the authenticated workspace. These are not subscription limits.
+///
+/// Full type: [`OrganizationQuota`](super::types::OrganizationQuota)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct QuotasQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<OrganizationQuotaFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationQuota>>
+    QuotasQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: OrganizationQuotaFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationQuota>>
+    QuotasQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: OrganizationQuotaFilter, $before: String, $after: String, $first: Int, $last: Int",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Quotas");
+        let selection = T::selection();
+        let query =
+            format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "quotas(filter: $filter, before: $before, after: $after, first: $first, last: $last)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["quotas"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationQuota> + Send,
+    > QuotasQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationQuota> + Send,
+    > crate::pagination::PageSource for QuotasQueryBuilder<'a, T>
 {
     type Node = T;
     fn backward(&self) -> bool {
@@ -1534,6 +6137,143 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectMil
         self.fetch(after)
     }
 }
+/// Query builder: Returns all project dependency relations in the workspace.
+///
+/// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct ProjectRelationsQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRelation>>
+    ProjectRelationsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRelation>>
+    ProjectRelationsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("ProjectRelations");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "projectRelations(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["projectRelations"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRelation> + Send>
+    ProjectRelationsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRelation> + Send>
+    crate::pagination::PageSource for ProjectRelationsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Returns all project statuses in the workspace.
 ///
 /// Full type: [`ProjectStatus`](super::types::ProjectStatus)
@@ -1656,6 +6396,1598 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSta
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectStatus> + Send>
     crate::pagination::PageSource for ProjectStatusesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Returns all project status updates in the workspace, with optional filtering.
+///
+/// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct ProjectUpdatesQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<ProjectUpdateFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpdate>>
+    ProjectUpdatesQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: ProjectUpdateFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpdate>>
+    ProjectUpdatesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: ProjectUpdateFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("ProjectUpdates");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "projectUpdates(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["projectUpdates"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpdate> + Send>
+    ProjectUpdatesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpdate> + Send>
+    crate::pagination::PageSource for ProjectUpdatesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Returns a single project update by its identifier.
+///
+/// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct ProjectUpdateByIdQueryBuilder<'a, T> {
+    client: &'a Client,
+    id: String,
+    project_id: Option<String>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectUpdate>>
+    ProjectUpdateByIdQueryBuilder<'a, T>
+{
+    pub fn project_id(mut self, value: impl Into<String>) -> Self {
+        self.project_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("id".to_string(), serde_json::json!(self.id));
+        if let Some(ref v) = self.project_id {
+            map.insert("projectId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$projectId: String, $id: String!",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("ProjectUpdate");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name, definitions, "projectUpdate(projectId: $projectId, id: $id)", selection
+        );
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["projectUpdate"],
+            )
+            .await
+    }
+}
+/// Query builder: Queues a test notification for the authenticated user. Limited to three requests per minute; success confirms scheduling, not delivery.
+///
+/// Full type: [`PushSubscriptionTestPayload`](super::types::PushSubscriptionTestPayload)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct PushSubscriptionTestQueryBuilder<'a, T> {
+    client: &'a Client,
+    target_mobile: Option<bool>,
+    send_strategy: Option<SendStrategy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::PushSubscriptionTestPayload>,
+    > PushSubscriptionTestQueryBuilder<'a, T>
+{
+    pub fn target_mobile(mut self, value: bool) -> Self {
+        self.target_mobile = Some(value);
+        self
+    }
+    pub fn send_strategy(mut self, value: SendStrategy) -> Self {
+        self.send_strategy = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.target_mobile {
+            map.insert("targetMobile".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.send_strategy {
+            map.insert("sendStrategy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$targetMobile: Boolean, $sendStrategy: SendStrategy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("PushSubscriptionTest");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name,
+            definitions,
+            "pushSubscriptionTest(targetMobile: $targetMobile, sendStrategy: $sendStrategy)",
+            selection
+        );
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["pushSubscriptionTest"],
+            )
+            .await
+    }
+}
+/// Query builder: Release notes in the workspace.
+///
+/// Full type: [`ReleaseNote`](super::types::ReleaseNote)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct ReleaseNotesQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<ReleaseNoteFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseNote>>
+    ReleaseNotesQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: ReleaseNoteFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseNote>>
+    ReleaseNotesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: ReleaseNoteFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("ReleaseNotes");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "releaseNotes(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["releaseNotes"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseNote> + Send>
+    ReleaseNotesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseNote> + Send>
+    crate::pagination::PageSource for ReleaseNotesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: All release pipelines in the workspace, with optional filtering and sorting.
+///
+/// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct ReleasePipelinesQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<ReleasePipelineFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    sort: Option<ReleasePipelineSortInput>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePipeline>>
+    ReleasePipelinesQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: ReleasePipelineFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub fn sort(mut self, value: ReleasePipelineSortInput) -> Self {
+        self.sort = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePipeline>>
+    ReleasePipelinesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.sort {
+            map.insert("sort".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: ReleasePipelineFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [ReleasePipelineSortInput!]",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("ReleasePipelines");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "releasePipelines(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["releasePipelines"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePipeline> + Send>
+    ReleasePipelinesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePipeline> + Send>
+    crate::pagination::PageSource for ReleasePipelinesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Returns releases for the pipeline associated with the access key, ordered with the most recently completed or updated first.
+///
+/// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct RecentReleasesByAccessKeyQueryBuilder<'a, T> {
+    client: &'a Client,
+    after: Option<String>,
+    include_archived: Option<bool>,
+    limit: Option<i64>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::AccessKeyRelease>>
+    RecentReleasesByAccessKeyQueryBuilder<'a, T>
+{
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn limit(mut self, value: i64) -> Self {
+        self.limit = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Vec<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.limit {
+            map.insert("limit".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$after: String, $includeArchived: Boolean, $limit: Int",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("RecentReleasesByAccessKey");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}", name, definitions,
+            "recentReleasesByAccessKey(after: $after, includeArchived: $includeArchived, limit: $limit)",
+            selection
+        );
+        self.client
+            .execute_at::<Vec<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["recentReleasesByAccessKey"],
+            )
+            .await
+    }
+}
+/// Query builder: All releases in the workspace, with optional filtering and sorting.
+///
+/// Full type: [`Release`](super::types::Release)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct ReleasesQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<ReleaseFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    sort: Option<ReleaseSortInput>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
+    ReleasesQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: ReleaseFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub fn sort(mut self, value: ReleaseSortInput) -> Self {
+        self.sort = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
+    ReleasesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.sort {
+            map.insert("sort".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: ReleaseFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $sort: [ReleaseSortInput!]",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Releases");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "releases(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, sort: $sort)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["releases"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release> + Send>
+    ReleasesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release> + Send>
+    crate::pagination::PageSource for ReleasesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Search releases with optional text matching against name, version, and pipeline name. When no search term is provided, returns releases ordered by stage priority (started > planned > completed > canceled).
+///
+/// Full type: [`Release`](super::types::Release)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct ReleaseSearchQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<ReleaseFilter>,
+    first: Option<i64>,
+    term: Option<String>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>
+    ReleaseSearchQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: ReleaseFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn term(mut self, value: impl Into<String>) -> Self {
+        self.term = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<Vec<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.term {
+            map.insert("term".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: ReleaseFilter, $first: Int, $term: String",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("ReleaseSearch");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name,
+            definitions,
+            "releaseSearch(filter: $filter, first: $first, term: $term)",
+            selection
+        );
+        self.client
+            .execute_at::<Vec<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["releaseSearch"],
+            )
+            .await
+    }
+}
+/// Query builder: All release stages in the workspace, with optional filtering.
+///
+/// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct ReleaseStagesQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<ReleaseStageFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseStage>>
+    ReleaseStagesQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: ReleaseStageFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseStage>>
+    ReleaseStagesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: ReleaseStageFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("ReleaseStages");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "releaseStages(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["releaseStages"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseStage> + Send>
+    ReleaseStagesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseStage> + Send>
+    crate::pagination::PageSource for ReleaseStagesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Deprecated. Always returns an empty connection. Use initiatives.
+///
+/// Full type: [`Roadmap`](super::types::Roadmap)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct RoadmapsQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Roadmap>>
+    RoadmapsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Roadmap>>
+    RoadmapsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Roadmaps");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "roadmaps(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["roadmaps"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Roadmap> + Send>
+    RoadmapsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Roadmap> + Send>
+    crate::pagination::PageSource for RoadmapsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Deprecated. Always returns an empty connection. Use initiativeToProjects.
+///
+/// Full type: [`RoadmapToProject`](super::types::RoadmapToProject)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct RoadmapToProjectsQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::RoadmapToProject>>
+    RoadmapToProjectsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::RoadmapToProject>>
+    RoadmapToProjectsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("RoadmapToProjects");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "roadmapToProjects(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["roadmapToProjects"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::RoadmapToProject> + Send>
+    RoadmapToProjectsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::RoadmapToProject> + Send>
+    crate::pagination::PageSource for RoadmapToProjectsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Searches accessible documents using text matching and meaning. Use teamId to narrow the search, and includeArchived to include archived documents. Results are ordered by relevance unless orderBy is supplied and use cursor pagination. Limited to 30 requests per minute.
+///
+/// Full type: [`DocumentSearchResult`](super::types::DocumentSearchResult)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct SearchDocumentsQueryBuilder<'a, T> {
+    client: &'a Client,
+    term: String,
+    filter: Option<DocumentFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    include_comments: Option<bool>,
+    team_id: Option<String>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::DocumentSearchResult>>
+    SearchDocumentsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: DocumentFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub fn include_comments(mut self, value: bool) -> Self {
+        self.include_comments = Some(value);
+        self
+    }
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::DocumentSearchResult>>
+    SearchDocumentsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("term".to_string(), serde_json::json!(self.term));
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_comments {
+            map.insert("includeComments".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: DocumentFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $term: String!, $includeComments: Boolean, $teamId: String",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("SearchDocuments");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "searchDocuments(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, term: $term, includeComments: $includeComments, teamId: $teamId)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["searchDocuments"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::DocumentSearchResult> + Send,
+    > SearchDocumentsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::DocumentSearchResult> + Send,
+    > crate::pagination::PageSource for SearchDocumentsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Searches accessible projects using text matching and meaning. Use teamId to narrow the search, and includeArchived to include archived projects. Results are ordered by relevance unless orderBy is supplied and use cursor pagination. Limited to 30 requests per minute.
+///
+/// Full type: [`ProjectSearchResult`](super::types::ProjectSearchResult)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct SearchProjectsQueryBuilder<'a, T> {
+    client: &'a Client,
+    term: String,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    include_comments: Option<bool>,
+    team_id: Option<String>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSearchResult>>
+    SearchProjectsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub fn include_comments(mut self, value: bool) -> Self {
+        self.include_comments = Some(value);
+        self
+    }
+    pub fn team_id(mut self, value: impl Into<String>) -> Self {
+        self.team_id = Some(value.into());
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSearchResult>>
+    SearchProjectsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("term".to_string(), serde_json::json!(self.term));
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_comments {
+            map.insert("includeComments".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.team_id {
+            map.insert("teamId".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy, $term: String!, $includeComments: Boolean, $teamId: String",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("SearchProjects");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "searchProjects(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy, term: $term, includeComments: $includeComments, teamId: $teamId)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["searchProjects"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSearchResult> + Send,
+    > SearchProjectsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectSearchResult> + Send,
+    > crate::pagination::PageSource for SearchProjectsQueryBuilder<'a, T>
 {
     type Node = T;
     fn backward(&self) -> bool {
@@ -1838,6 +8170,220 @@ impl<
         self.fetch(after)
     }
 }
+/// Query builder: Searches accessible issues, projects, initiatives, and documents together using a natural-language query. Use types to choose resource types and filters to narrow each type separately. Returns ranked results without cursor pagination; maxResults controls the requested count, with extra exact matches or original issues possible. Limited to 30 requests per minute.
+///
+/// Full type: [`SemanticSearchPayload`](super::types::SemanticSearchPayload)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct SemanticSearchQueryBuilder<'a, T> {
+    client: &'a Client,
+    query: String,
+    types: Option<SemanticSearchResultType>,
+    max_results: Option<i64>,
+    include_archived: Option<bool>,
+    filters: Option<SemanticSearchFilters>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::SemanticSearchPayload>>
+    SemanticSearchQueryBuilder<'a, T>
+{
+    pub fn types(mut self, value: SemanticSearchResultType) -> Self {
+        self.types = Some(value);
+        self
+    }
+    pub fn max_results(mut self, value: i64) -> Self {
+        self.max_results = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn filters(mut self, value: SemanticSearchFilters) -> Self {
+        self.filters = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<T, LinearError> {
+        let mut map = serde_json::Map::new();
+        map.insert("query".to_string(), serde_json::json!(self.query));
+        if let Some(ref v) = self.types {
+            map.insert("types".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.max_results {
+            map.insert("maxResults".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.filters {
+            map.insert("filters".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$query: String!, $types: [SemanticSearchResultType!], $maxResults: Int, $includeArchived: Boolean, $filters: SemanticSearchFilters",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("SemanticSearch");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}", name, definitions,
+            "semanticSearch(query: $query, types: $types, maxResults: $maxResults, includeArchived: $includeArchived, filters: $filters)",
+            selection
+        );
+        self.client
+            .execute_at::<T>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["semanticSearch"],
+            )
+            .await
+    }
+}
+/// Query builder: All team memberships in the workspace.
+///
+/// Full type: [`TeamMembership`](super::types::TeamMembership)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct TeamMembershipsQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMembership>>
+    TeamMembershipsQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMembership>>
+    TeamMembershipsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("TeamMemberships");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "teamMemberships(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["teamMemberships"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMembership> + Send>
+    TeamMembershipsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMembership> + Send>
+    crate::pagination::PageSource for TeamMembershipsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: All teams whose issues the user can access. This includes public teams and private teams the user is a member of. This may differ from `administrableTeams`, which returns teams whose settings the user can change but whose issues they don't necessarily have access to.
 ///
 /// Full type: [`Team`](super::types::Team)
@@ -1968,6 +8514,643 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Se
 }
 impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Send>
     crate::pagination::PageSource for TeamsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: All teams whose settings the user can administer. This includes teams the user can change settings for, but whose issues they may not have direct access to. This differs from the `teams` query which returns teams based on issue access.
+///
+/// Full type: [`Team`](super::types::Team)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct AdministrableTeamsQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<TeamFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
+    AdministrableTeamsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: TeamFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team>>
+    AdministrableTeamsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: TeamFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("AdministrableTeams");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "administrableTeams(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["administrableTeams"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Send>
+    AdministrableTeamsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Team> + Send>
+    crate::pagination::PageSource for AdministrableTeamsQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: Finds templates matching a filter, ordered as they appear in Linear. Unlike templates, this excludes archived templates by default and supports a result limit. A null-team filter selects templates without a team, including pipeline-scoped release-note templates.
+///
+/// Full type: [`Template`](super::types::Template)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+#[must_use]
+pub struct TemplateSearchQueryBuilder<'a, T> {
+    client: &'a Client,
+    include_archived: Option<bool>,
+    first: Option<i64>,
+    filter: Option<TemplateFilter>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>>
+    TemplateSearchQueryBuilder<'a, T>
+{
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn filter(mut self, value: TemplateFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Vec<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$includeArchived: Boolean, $first: Int, $filter: TemplateFilter",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("TemplateSearch");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ {} }} }}",
+            name,
+            definitions,
+            "templateSearch(includeArchived: $includeArchived, first: $first, filter: $filter)",
+            selection
+        );
+        self.client
+            .execute_at::<Vec<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["templateSearch"],
+            )
+            .await
+    }
+}
+/// Query builder: Returns the on-call schedules the caller can access, including API-managed and integration-managed schedules. Use the connection arguments to paginate. The integration and externalId fields identify where a schedule comes from.
+///
+/// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct TimeSchedulesQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TimeSchedule>>
+    TimeSchedulesQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TimeSchedule>>
+    TimeSchedulesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("TimeSchedules");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "timeSchedules(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["timeSchedules"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TimeSchedule> + Send>
+    TimeSchedulesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TimeSchedule> + Send>
+    crate::pagination::PageSource for TimeSchedulesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: All triage responsibilities.
+///
+/// Full type: [`TriageResponsibility`](super::types::TriageResponsibility)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct TriageResponsibilitiesQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TriageResponsibility>>
+    TriageResponsibilitiesQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::TriageResponsibility>>
+    TriageResponsibilitiesQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("TriageResponsibilities");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "triageResponsibilities(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["triageResponsibilities"],
+            )
+            .await
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::TriageResponsibility> + Send,
+    > TriageResponsibilitiesQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<
+        'a,
+        T: DeserializeOwned + GraphQLFields<FullType = super::types::TriageResponsibility> + Send,
+    > crate::pagination::PageSource for TriageResponsibilitiesQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
+/// Query builder: The workspace's usage-based billing alerts, such as a low or exhausted usage credit balance. Alerts for expired promotional credits are archived and excluded unless archived resources are requested. Use resolvedAt to tell an open alert from one whose condition has since cleared. Requires workspace billing permission.
+///
+/// Full type: [`UsageAlert`](super::types::UsageAlert)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct UsageAlertsQueryBuilder<'a, T> {
+    client: &'a Client,
+    filter: Option<UsageAlertFilter>,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::UsageAlert>>
+    UsageAlertsQueryBuilder<'a, T>
+{
+    pub fn filter(mut self, value: UsageAlertFilter) -> Self {
+        self.filter = Some(value);
+        self
+    }
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::UsageAlert>>
+    UsageAlertsQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.filter {
+            map.insert("filter".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$filter: UsageAlertFilter, $before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("UsageAlerts");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "usageAlerts(filter: $filter, before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["usageAlerts"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::UsageAlert> + Send>
+    UsageAlertsQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::UsageAlert> + Send>
+    crate::pagination::PageSource for UsageAlertsQueryBuilder<'a, T>
 {
     type Node = T;
     fn backward(&self) -> bool {
@@ -2144,6 +9327,143 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::User> + Se
         self.fetch(after)
     }
 }
+/// Query builder: Webhook subscriptions in the workspace, with cursor-based pagination. Requires permission to manage the workspace API.
+///
+/// Full type: [`Webhook`](super::types::Webhook)
+///
+/// Use setter methods to configure optional parameters, then call
+/// [`.send()`](Self::send) to execute the query.
+///
+/// [`.send()`](Self::send) returns one page; [`.all(cap)`](Self::all) follows
+/// the cursors and returns every node up to `cap`, and
+/// [`.pages()`](Self::pages) returns the pages one at a time.
+#[must_use]
+pub struct WebhooksQueryBuilder<'a, T> {
+    client: &'a Client,
+    before: Option<String>,
+    after: Option<String>,
+    first: Option<i64>,
+    last: Option<i64>,
+    include_archived: Option<bool>,
+    order_by: Option<PaginationOrderBy>,
+    _marker: std::marker::PhantomData<fn() -> T>,
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook>>
+    WebhooksQueryBuilder<'a, T>
+{
+    pub fn before(mut self, value: impl Into<String>) -> Self {
+        self.before = Some(value.into());
+        self
+    }
+    pub fn after(mut self, value: impl Into<String>) -> Self {
+        self.after = Some(value.into());
+        self
+    }
+    pub fn first(mut self, value: i64) -> Self {
+        self.first = Some(value);
+        self
+    }
+    pub fn last(mut self, value: i64) -> Self {
+        self.last = Some(value);
+        self
+    }
+    pub fn include_archived(mut self, value: bool) -> Self {
+        self.include_archived = Some(value);
+        self
+    }
+    pub fn order_by(mut self, value: PaginationOrderBy) -> Self {
+        self.order_by = Some(value);
+        self
+    }
+    pub async fn send(self) -> Result<Connection<T>, LinearError> {
+        self.fetch(self.after.clone()).await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook>>
+    WebhooksQueryBuilder<'a, T>
+{
+    /// One page: the builder's arguments, with `after` in place of its own.
+    async fn fetch(&self, after: Option<String>) -> Result<Connection<T>, LinearError> {
+        let mut map = serde_json::Map::new();
+        if let Some(ref v) = self.before {
+            map.insert("before".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = after {
+            map.insert("after".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.first {
+            map.insert("first".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.last {
+            map.insert("last".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.include_archived {
+            map.insert("includeArchived".to_string(), serde_json::json!(v));
+        }
+        if let Some(ref v) = self.order_by {
+            map.insert("orderBy".to_string(), serde_json::json!(v));
+        }
+        let nested = crate::field_selection::declare(
+            <T as crate::field_selection::GraphQLFields>::arguments(),
+            &mut map,
+        );
+        let variables = serde_json::Value::Object(map);
+        let definitions = crate::field_selection::variable_definitions(
+            "$before: String, $after: String, $first: Int, $last: Int, $includeArchived: Boolean, $orderBy: PaginationOrderBy",
+            &nested,
+        );
+        let name = self.client.op_name::<T>("Webhooks");
+        let selection = T::selection();
+        let query = format!(
+            "query {}{} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}", name,
+            definitions,
+            "webhooks(before: $before, after: $after, first: $first, last: $last, includeArchived: $includeArchived, orderBy: $orderBy)",
+            selection, < crate ::pagination::PageInfo as GraphQLFields > ::selection()
+        );
+        self.client
+            .execute_at::<Connection<T>>(
+                crate::document::OperationKind::Query,
+                Some(&name),
+                &query,
+                variables,
+                &["webhooks"],
+            )
+            .await
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook> + Send>
+    WebhooksQueryBuilder<'a, T>
+{
+    /// Every node, following cursors from the builder's `after`, up to
+    /// `cap` nodes. Each request asks for the builder's `first` (else
+    /// Linear's default, 50); `truncated` is true when it stopped at `cap`
+    /// while more nodes existed. Forward only: with `last` or `before`
+    /// set it returns [`LinearError::Internal`] without a request.
+    pub async fn all(self, cap: usize) -> Result<Collected<T>, LinearError> {
+        crate::pagination::collect_all(self, cap).await
+    }
+    /// The pages one at a time, from the builder's `after`; see [`Pages`].
+    pub fn pages(self) -> Pages<Self> {
+        Pages::new(self)
+    }
+}
+impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook> + Send>
+    crate::pagination::PageSource for WebhooksQueryBuilder<'a, T>
+{
+    type Node = T;
+    fn backward(&self) -> bool {
+        self.before.is_some() || self.last.is_some()
+    }
+    fn start_cursor(&self) -> Option<String> {
+        self.after.clone()
+    }
+    fn fetch_page(
+        &self,
+        after: Option<String>,
+    ) -> impl std::future::Future<Output = Result<Connection<T>, LinearError>> + Send + '_ {
+        self.fetch(after)
+    }
+}
 /// Query builder: Issue statuses from teams the caller can access, with cursor pagination and optional filters.
 ///
 /// Full type: [`WorkflowState`](super::types::WorkflowState)
@@ -2289,6 +9609,520 @@ impl<'a, T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowSt
         self.fetch(after)
     }
 }
+/// Returns the workspace associated with the credentials used for this request. Its ID and URL key identify the workspace, and its fields expose shared settings and resources.
+///
+/// Full type: [`Organization`](super::types::Organization)
+pub async fn organization<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::Organization>,
+>(
+    client: &Client,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("Organization");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "organization", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["organization"],
+        )
+        .await
+}
+/// Checks whether a workspace with the given URL key exists.
+///
+/// Full type: [`OrganizationExistsPayload`](super::types::OrganizationExistsPayload)
+pub async fn organization_exists<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationExistsPayload>,
+>(
+    client: &Client,
+    url_key: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("urlKey".to_string(), serde_json::json!(url_key));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$urlKey: String!", &nested);
+    let name = client.op_name::<T>("OrganizationExists");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "organizationExists(urlKey: $urlKey)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["organizationExists"],
+        )
+        .await
+}
+/// Accessible agent activities, with filters and cursor-based pagination.
+///
+/// Full type: [`AgentActivity`](super::types::AgentActivity)
+pub fn agent_activities<'a, T>(client: &'a Client) -> AgentActivitiesQueryBuilder<'a, T> {
+    AgentActivitiesQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves an unarchived agent activity by UUID.
+///
+/// Full type: [`AgentActivity`](super::types::AgentActivity)
+pub async fn agent_activity<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentActivity>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("AgentActivity");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "agentActivity(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["agentActivity"],
+        )
+        .await
+}
+/// Accessible agent sessions, with cursor-based pagination.
+///
+/// Full type: [`AgentSession`](super::types::AgentSession)
+pub fn agent_sessions<'a, T>(client: &'a Client) -> AgentSessionsQueryBuilder<'a, T> {
+    AgentSessionsQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves an unarchived agent session by UUID or URL slug.
+///
+/// Full type: [`AgentSession`](super::types::AgentSession)
+pub async fn agent_session<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSession>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("AgentSession");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "agentSession(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["agentSession"],
+        )
+        .await
+}
+/// Returns the skills the caller can access, including personal skills and shared team or workspace skills. Use filter to narrow the result and the connection arguments to paginate. Inherited team skills can appear as separate records; their inheritance fields identify the source.
+///
+/// Full type: [`AgentSkill`](super::types::AgentSkill)
+pub fn agent_skills<'a, T>(client: &'a Client) -> AgentSkillsQueryBuilder<'a, T> {
+    AgentSkillsQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves an accessible, unarchived agent skill by UUID.
+///
+/// Full type: [`AgentSkill`](super::types::AgentSkill)
+pub async fn agent_skill<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::AgentSkill>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("AgentSkill");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "agentSkill(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["agentSkill"],
+        )
+        .await
+}
+/// Looks up an OAuth application's name, developer, and branding using its OAuth clientId. Use this to identify an application before authorization. Private applications can be read only from their owning workspace; this lookup does not grant or install the application.
+///
+/// Full type: [`Application`](super::types::Application)
+pub async fn application_info<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::Application>,
+>(
+    client: &Client,
+    client_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("clientId".to_string(), serde_json::json!(client_id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$clientId: String!", &nested);
+    let name = client.op_name::<T>("ApplicationInfo");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "applicationInfo(clientId: $clientId)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["applicationInfo"],
+        )
+        .await
+}
+/// Returns the authenticated OAuth application's trusted-source status for Coding Sessions in the workspace. Requires an OAuth access token with the `read` scope.
+///
+/// Full type: [`OAuthApplicationCodingSessionTrustedSource`](super::types::OAuthApplicationCodingSessionTrustedSource)
+pub async fn oauth_application_coding_session_trusted_source<
+    T: DeserializeOwned
+        + GraphQLFields<FullType = super::types::OAuthApplicationCodingSessionTrustedSource>,
+>(
+    client: &Client,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("OauthApplicationCodingSessionTrustedSource");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "oauthApplicationCodingSessionTrustedSource", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["oauthApplicationCodingSessionTrustedSource"],
+        )
+        .await
+}
+/// Issue attachments the caller can access, with cursor pagination. Use attachmentsForURL to look up a resource URL.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachments<'a, T>(client: &'a Client) -> AttachmentsQueryBuilder<'a, T> {
+    AttachmentsQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// An attachment by UUID or URL. A URL returns one matching attachment; use attachmentsForURL to retrieve all matches.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub async fn attachment<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::Attachment>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Attachment");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "attachment(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["attachment"],
+        )
+        .await
+}
+/// Finds the attachments for a resource URL across issues you can access. A URL can appear on several issues, so use this connection and select each attachment’s issue to find all linked issues.
+///
+/// Full type: [`Attachment`](super::types::Attachment)
+pub fn attachments_for_url<'a, T>(
+    client: &'a Client,
+    url: impl Into<String>,
+) -> AttachmentsForUrlQueryBuilder<'a, T> {
+    AttachmentsForUrlQueryBuilder {
+        client,
+        url: url.into(),
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// The issue linked to an attachment. Deprecated; use attachmentsForURL and select each attachment’s issue.
+///
+/// Full type: [`Issue`](super::types::Issue)
+#[deprecated(
+    note = "Will be removed in near future, please use `attachmentsForURL` to get attachments and their issues instead."
+)]
+pub async fn attachment_issue<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::Issue>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("AttachmentIssue");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "attachmentIssue(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["attachmentIssue"],
+        )
+        .await
+}
+/// Lists distinct sources on accessible, non-archived issue attachments. API and OAuth attachment sources are grouped by URL domain; other sources are grouped by type. Each group includes the oldest attachment's source metadata. Results may be cached for up to one hour.
+///
+/// Full type: [`AttachmentSourcesPayload`](super::types::AttachmentSourcesPayload)
+pub fn attachment_sources<'a, T>(client: &'a Client) -> AttachmentSourcesQueryBuilder<'a, T> {
+    AttachmentSourcesQueryBuilder {
+        client,
+        team_id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Lists supported audit action identifiers and a description of each action. Use the returned type values to interpret AuditEntry.type or filter auditEntries. Requires permission to view the workspace audit log.
+///
+/// Full type: [`AuditEntryType`](super::types::AuditEntryType)
+pub async fn audit_entry_types<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::AuditEntryType>,
+>(
+    client: &Client,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("AuditEntryTypes");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "auditEntryTypes", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["auditEntryTypes"],
+        )
+        .await
+}
+/// Lists recorded events from the workspace audit log, such as sign-ins, permission changes, and exports. Filter by action type, actor, request details, or time to find events of interest. Requires audit-log access; event metadata depends on the action and may outlive the user or resource it describes.
+///
+/// Full type: [`AuditEntry`](super::types::AuditEntry)
+pub fn audit_entries<'a, T>(client: &'a Client) -> AuditEntriesQueryBuilder<'a, T> {
+    AuditEntriesQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Lists the signed-in account's workspace access. users contains memberships available with the current sign-in method; availableOrganizations contains workspaces the account may join. lockedUsers and lockedOrganizations identify workspaces that require another sign-in method, such as SAML. Each workspace membership has a different user ID even when it belongs to the same account.
+///
+/// Full type: [`AuthResolverResponse`](super::types::AuthResolverResponse)
+pub async fn available_users<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::AuthResolverResponse>,
+>(
+    client: &Client,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("AvailableUsers");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "availableUsers", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["availableUsers"],
+        )
+        .await
+}
+/// Lists active browser, desktop, and mobile sign-in sessions for the authenticated account. isCurrentSession identifies the session making this request. Use a returned session ID with logoutSession to revoke a specific session. Requires session JWT authentication; API keys and OAuth access tokens do not provide this session list.
+///
+/// Full type: [`AuthenticationSessionResponse`](super::types::AuthenticationSessionResponse)
+pub async fn authentication_sessions<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::AuthenticationSessionResponse>,
+>(
+    client: &Client,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("AuthenticationSessions");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "authenticationSessions", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["authenticationSessions"],
+        )
+        .await
+}
+/// Returns a SAML sign-in URL for an existing membership or a matching email domain. Errors if no SSO-enabled workspace is found.
+///
+/// Full type: [`SsoUrlFromEmailResponse`](super::types::SsoUrlFromEmailResponse)
+pub fn sso_url_from_email<'a, T>(
+    client: &'a Client,
+    r#type: IdentityProviderType,
+    email: impl Into<String>,
+) -> SsoUrlFromEmailQueryBuilder<'a, T> {
+    SsoUrlFromEmailQueryBuilder {
+        client,
+        r#type,
+        email: email.into(),
+        is_desktop: None,
+        _marker: std::marker::PhantomData,
+    }
+}
 /// All comments the user has access to in the workspace.
 ///
 /// Full type: [`Comment`](super::types::Comment)
@@ -2364,6 +10198,308 @@ pub async fn project<T: DeserializeOwned + GraphQLFields<FullType = super::types
         )
         .await
 }
+/// Suggests filters for a project view based on a text prompt.
+///
+/// Full type: [`ProjectFilterSuggestionPayload`](super::types::ProjectFilterSuggestionPayload)
+pub fn project_filter_suggestion<'a, T>(
+    client: &'a Client,
+    prompt: impl Into<String>,
+) -> ProjectFilterSuggestionQueryBuilder<'a, T> {
+    ProjectFilterSuggestionQueryBuilder {
+        client,
+        prompt: prompt.into(),
+        team_id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// All custom views accessible to the user, including personal views and shared workspace views. Excludes views scoped to a specific project or initiative.
+///
+/// Full type: [`CustomView`](super::types::CustomView)
+pub fn custom_views<'a, T>(client: &'a Client) -> CustomViewsQueryBuilder<'a, T> {
+    CustomViewsQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        sort: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// One specific custom view, looked up by ID or slug.
+///
+/// Full type: [`CustomView`](super::types::CustomView)
+pub async fn custom_view<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomView>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("CustomView");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "customView(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["customView"],
+        )
+        .await
+}
+/// Whether a custom view has active notification subscribers other than the current user. Useful for warning before deleting a shared view.
+///
+/// Full type: [`CustomViewHasSubscribersPayload`](super::types::CustomViewHasSubscribersPayload)
+pub async fn custom_view_has_subscribers<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomViewHasSubscribersPayload>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("CustomViewHasSubscribers");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "customViewHasSubscribers(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["customViewHasSubscribers"],
+        )
+        .await
+}
+/// All customer needs in the workspace, with optional filtering.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+pub fn customer_needs<'a, T>(client: &'a Client) -> CustomerNeedsQueryBuilder<'a, T> {
+    CustomerNeedsQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves a single customer need by ID or hash.
+///
+/// Full type: [`CustomerNeed`](super::types::CustomerNeed)
+pub fn customer_need<'a, T>(client: &'a Client) -> CustomerNeedQueryBuilder<'a, T> {
+    CustomerNeedQueryBuilder {
+        client,
+        id: None,
+        hash: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Suggests an issue title based on a customer request message using AI summarization.
+///
+/// Full type: [`IssueTitleSuggestionFromCustomerRequestPayload`](super::types::IssueTitleSuggestionFromCustomerRequestPayload)
+pub async fn issue_title_suggestion_from_customer_request<
+    T: DeserializeOwned
+        + GraphQLFields<FullType = super::types::IssueTitleSuggestionFromCustomerRequestPayload>,
+>(
+    client: &Client,
+    request: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("request".to_string(), serde_json::json!(request));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$request: String!", &nested);
+    let name = client.op_name::<T>("IssueTitleSuggestionFromCustomerRequest");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "issueTitleSuggestionFromCustomerRequest(request: $request)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["issueTitleSuggestionFromCustomerRequest"],
+        )
+        .await
+}
+/// All customers in the workspace, with optional filtering and sorting.
+///
+/// Full type: [`Customer`](super::types::Customer)
+pub fn customers<'a, T>(client: &'a Client) -> CustomersQueryBuilder<'a, T> {
+    CustomersQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        sorts: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves a single customer by ID or slug.
+///
+/// Full type: [`Customer`](super::types::Customer)
+pub async fn customer<T: DeserializeOwned + GraphQLFields<FullType = super::types::Customer>>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Customer");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "customer(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["customer"],
+        )
+        .await
+}
+/// All customer statuses defined in the workspace.
+///
+/// Full type: [`CustomerStatus`](super::types::CustomerStatus)
+pub fn customer_statuses<'a, T>(client: &'a Client) -> CustomerStatusesQueryBuilder<'a, T> {
+    CustomerStatusesQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// One specific customer status.
+///
+/// Full type: [`CustomerStatus`](super::types::CustomerStatus)
+pub async fn customer_status<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerStatus>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("CustomerStatus");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "customerStatus(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["customerStatus"],
+        )
+        .await
+}
+/// All customer tiers defined in the workspace.
+///
+/// Full type: [`CustomerTier`](super::types::CustomerTier)
+pub fn customer_tiers<'a, T>(client: &'a Client) -> CustomerTiersQueryBuilder<'a, T> {
+    CustomerTiersQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// One specific customer tier.
+///
+/// Full type: [`CustomerTier`](super::types::CustomerTier)
+pub async fn customer_tier<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::CustomerTier>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("CustomerTier");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "customerTier(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["customerTier"],
+        )
+        .await
+}
 /// All cycles accessible to the user.
 ///
 /// Full type: [`Cycle`](super::types::Cycle)
@@ -2408,6 +10544,75 @@ pub async fn cycle<T: DeserializeOwned + GraphQLFields<FullType = super::types::
             &query,
             variables,
             &["cycle"],
+        )
+        .await
+}
+/// Looks up license, publication time, and package-wide weekly downloads for up to 500 exact package versions. Currently supports the public npm registry. Results preserve request order, but missing versions, invalid package names, and failed registry lookups are omitted, so match by name and version rather than array index. Version facts and download counts are cached and may not reflect the latest registry changes.
+///
+/// Full type: [`DependencyPackageMetadataResult`](super::types::DependencyPackageMetadataResult)
+pub async fn dependency_package_metadata<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::DependencyPackageMetadataResult>,
+>(
+    client: &Client,
+    packages: DependencyPackageInput,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("packages".to_string(), serde_json::json!(packages));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$packages: [DependencyPackageInput!]!",
+        &nested,
+    );
+    let name = client.op_name::<T>("DependencyPackageMetadata");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "dependencyPackageMetadata(packages: $packages)", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["dependencyPackageMetadata"],
+        )
+        .await
+}
+/// Lists saved-version metadata for a DocumentContent UUID, newest first. Use the content record’s ID, such as Document.documentContentId, rather than the enclosing document’s UUID. The public result includes capture times and contributors, not historical body content.
+///
+/// Full type: [`DocumentContentHistoryPayload`](super::types::DocumentContentHistoryPayload)
+pub async fn document_content_history<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::DocumentContentHistoryPayload>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("DocumentContentHistory");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "documentContentHistory(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["documentContentHistory"],
         )
         .await
 }
@@ -2459,6 +10664,856 @@ pub async fn document<T: DeserializeOwned + GraphQLFields<FullType = super::type
         )
         .await
 }
+/// An accessible intake address by ID, including archived addresses.
+///
+/// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+pub async fn email_intake_address<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::EmailIntakeAddress>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("EmailIntakeAddress");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "emailIntakeAddress(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["emailIntakeAddress"],
+        )
+        .await
+}
+/// Email intake addresses accessible to the user in the workspace.
+///
+/// Full type: [`EmailIntakeAddress`](super::types::EmailIntakeAddress)
+pub fn email_intake_addresses<'a, T>(
+    client: &'a Client,
+) -> EmailIntakeAddressesQueryBuilder<'a, T> {
+    EmailIntakeAddressesQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// All custom emojis in the workspace.
+///
+/// Full type: [`Emoji`](super::types::Emoji)
+pub fn emojis<'a, T>(client: &'a Client) -> EmojisQueryBuilder<'a, T> {
+    EmojisQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        sort: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Finds a custom emoji by UUID or exact name. UUID lookup can return archived records, while name lookup returns an active emoji. Use emojis to list the workspace’s custom emoji.
+///
+/// Full type: [`Emoji`](super::types::Emoji)
+pub async fn emoji<T: DeserializeOwned + GraphQLFields<FullType = super::types::Emoji>>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Emoji");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "emoji(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["emoji"],
+        )
+        .await
+}
+/// Retrieves a single entity external link by its identifier.
+///
+/// Full type: [`EntityExternalLink`](super::types::EntityExternalLink)
+pub async fn entity_external_link<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::EntityExternalLink>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("EntityExternalLink");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "entityExternalLink(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["entityExternalLink"],
+        )
+        .await
+}
+/// External users and bots recorded by integrations in the workspace, with cursor-based pagination.
+///
+/// Full type: [`ExternalUser`](super::types::ExternalUser)
+pub fn external_users<'a, T>(client: &'a Client) -> ExternalUsersQueryBuilder<'a, T> {
+    ExternalUsersQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves an external user by its Linear UUID, including archived records. Use the ExternalUser ID recorded on Linear content, not the person's ID in Slack, GitHub, or another external service.
+///
+/// Full type: [`ExternalUser`](super::types::ExternalUser)
+pub async fn external_user<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::ExternalUser>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ExternalUser");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "externalUser(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["externalUser"],
+        )
+        .await
+}
+/// The authenticated user's favorites. Returns all bookmarked items that appear in the user's sidebar.
+///
+/// Full type: [`Favorite`](super::types::Favorite)
+pub fn favorites<'a, T>(client: &'a Client) -> FavoritesQueryBuilder<'a, T> {
+    FavoritesQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// A specific favorite by ID.
+///
+/// Full type: [`Favorite`](super::types::Favorite)
+pub async fn favorite<T: DeserializeOwned + GraphQLFields<FullType = super::types::Favorite>>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Favorite");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "favorite(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["favorite"],
+        )
+        .await
+}
+/// Returns initiatives visible to you in the workspace, with optional filtering and sorting. Initiative access follows its lead team when one is assigned.
+///
+/// Full type: [`Initiative`](super::types::Initiative)
+pub fn initiatives<'a, T>(client: &'a Client) -> InitiativesQueryBuilder<'a, T> {
+    InitiativesQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        sort: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns an initiative you can access by UUID, URL slug, or human-readable initiative identifier. Archived initiatives can also be retrieved.
+///
+/// Full type: [`Initiative`](super::types::Initiative)
+pub async fn initiative<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::Initiative>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Initiative");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "initiative(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["initiative"],
+        )
+        .await
+}
+/// Suggests filters for an initiative view based on a text prompt.
+///
+/// Full type: [`InitiativeFilterSuggestionPayload`](super::types::InitiativeFilterSuggestionPayload)
+pub fn initiative_filter_suggestion<'a, T>(
+    client: &'a Client,
+    prompt: impl Into<String>,
+) -> InitiativeFilterSuggestionQueryBuilder<'a, T> {
+    InitiativeFilterSuggestionQueryBuilder {
+        client,
+        prompt: prompt.into(),
+        team_id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns all initiative labels in the workspace, with optional filtering.
+///
+/// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+pub fn initiative_labels<'a, T>(client: &'a Client) -> InitiativeLabelsQueryBuilder<'a, T> {
+    InitiativeLabelsQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns a single initiative label by its identifier.
+///
+/// Full type: [`InitiativeLabel`](super::types::InitiativeLabel)
+pub async fn initiative_label<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeLabel>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeLabel");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "initiativeLabel(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["initiativeLabel"],
+        )
+        .await
+}
+/// Returns all initiative parent-child relations in the workspace.
+///
+/// Full type: [`InitiativeRelation`](super::types::InitiativeRelation)
+pub fn initiative_relations<'a, T>(client: &'a Client) -> InitiativeRelationsQueryBuilder<'a, T> {
+    InitiativeRelationsQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns a single initiative relation by its identifier.
+///
+/// Full type: [`InitiativeRelation`](super::types::InitiativeRelation)
+pub async fn initiative_relation<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeRelation>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeRelation");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "initiativeRelation(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["initiativeRelation"],
+        )
+        .await
+}
+/// Returns all initiative-to-project associations in the workspace.
+///
+/// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+pub fn initiative_to_projects<'a, T>(
+    client: &'a Client,
+) -> InitiativeToProjectsQueryBuilder<'a, T> {
+    InitiativeToProjectsQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns a single initiative-to-project association by its identifier.
+///
+/// Full type: [`InitiativeToProject`](super::types::InitiativeToProject)
+pub async fn initiative_to_project<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeToProject>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeToProject");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "initiativeToProject(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["initiativeToProject"],
+        )
+        .await
+}
+/// Returns all initiative status updates in the workspace, with optional filtering.
+///
+/// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+pub fn initiative_updates<'a, T>(client: &'a Client) -> InitiativeUpdatesQueryBuilder<'a, T> {
+    InitiativeUpdatesQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns a single initiative update by its identifier.
+///
+/// Full type: [`InitiativeUpdate`](super::types::InitiativeUpdate)
+pub async fn initiative_update_by_id<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::InitiativeUpdate>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("InitiativeUpdate");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "initiativeUpdate(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["initiativeUpdate"],
+        )
+        .await
+}
+/// Integrations accessible to the caller, with cursor-based pagination.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub fn integrations<'a, T>(client: &'a Client) -> IntegrationsQueryBuilder<'a, T> {
+    IntegrationsQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves an integration by UUID, including archived integrations.
+///
+/// Full type: [`Integration`](super::types::Integration)
+pub async fn integration<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::Integration>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Integration");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "integration(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["integration"],
+        )
+        .await
+}
+/// GitHub connections archived within the last 30 days, newest first. Connections dismissed from the reconnect list are omitted.
+///
+/// Full type: [`ArchivedIntegrationPayload`](super::types::ArchivedIntegrationPayload)
+pub async fn archived_integrations<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::ArchivedIntegrationPayload>,
+>(
+    client: &Client,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("ArchivedIntegrations");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "archivedIntegrations", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["archivedIntegrations"],
+        )
+        .await
+}
+/// Checks whether Linear has received the first connection from the GitHub Enterprise Server app during this setup attempt.
+///
+/// Full type: [`GitHubEnterpriseServerInstallVerificationPayload`](super::types::GitHubEnterpriseServerInstallVerificationPayload)
+pub async fn verify_git_hub_enterprise_server_installation<
+    T: DeserializeOwned
+        + GraphQLFields<FullType = super::types::GitHubEnterpriseServerInstallVerificationPayload>,
+>(
+    client: &Client,
+    integration_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "integrationId".to_string(),
+        serde_json::json!(integration_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$integrationId: String!", &nested);
+    let name = client.op_name::<T>("VerifyGitHubEnterpriseServerInstallation");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name,
+        definitions,
+        "verifyGitHubEnterpriseServerInstallation(integrationId: $integrationId)",
+        selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["verifyGitHubEnterpriseServerInstallation"],
+        )
+        .await
+}
+/// Checks whether an active integration has every requested OAuth scope recorded on its connection. Use missingScopes to decide whether to request another authorization grant. This does not contact the provider or verify that the current token still works.
+///
+/// Full type: [`IntegrationHasScopesPayload`](super::types::IntegrationHasScopesPayload)
+pub async fn integration_has_scopes<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationHasScopesPayload>,
+>(
+    client: &Client,
+    scopes: Vec<String>,
+    integration_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("scopes".to_string(), serde_json::json!(scopes));
+    map.insert(
+        "integrationId".to_string(),
+        serde_json::json!(integration_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$scopes: [String!]!, $integrationId: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IntegrationHasScopes");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name,
+        definitions,
+        "integrationHasScopes(scopes: $scopes, integrationId: $integrationId)",
+        selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["integrationHasScopes"],
+        )
+        .await
+}
+/// All integration template connections for the workspace, linking templates to integrations.
+///
+/// Full type: [`IntegrationTemplate`](super::types::IntegrationTemplate)
+pub fn integration_templates<'a, T>(client: &'a Client) -> IntegrationTemplatesQueryBuilder<'a, T> {
+    IntegrationTemplatesQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves a single integration template connection by its identifier.
+///
+/// Full type: [`IntegrationTemplate`](super::types::IntegrationTemplate)
+pub async fn integration_template<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationTemplate>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("IntegrationTemplate");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "integrationTemplate(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["integrationTemplate"],
+        )
+        .await
+}
+/// Retrieves a specific integration settings configuration by its identifier.
+///
+/// Full type: [`IntegrationsSettings`](super::types::IntegrationsSettings)
+pub async fn integrations_settings<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::IntegrationsSettings>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("IntegrationsSettings");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "integrationsSettings(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["integrationsSettings"],
+        )
+        .await
+}
+/// Validate a Jira CSV uploaded to the workspace. Invalid files return an error.
+///
+/// Full type: [`IssueImportCheckPayload`](super::types::IssueImportCheckPayload)
+pub async fn issue_import_check_csv<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueImportCheckPayload>,
+>(
+    client: &Client,
+    csv_url: String,
+    service: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("csvUrl".to_string(), serde_json::json!(csv_url));
+    map.insert("service".to_string(), serde_json::json!(service));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$csvUrl: String!, $service: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IssueImportCheckCsv");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "issueImportCheckCSV(csvUrl: $csvUrl, service: $service)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["issueImportCheckCSV"],
+        )
+        .await
+}
+/// Checks whether a GitHub or Jira import can continue syncing with its source after import. A false result includes an explanation when available; other services return canSync: false. This check does not enable sync.
+///
+/// Full type: [`IssueImportSyncCheckPayload`](super::types::IssueImportSyncCheckPayload)
+pub async fn issue_import_check_sync<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueImportSyncCheckPayload>,
+>(
+    client: &Client,
+    issue_import_id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "issueImportId".to_string(),
+        serde_json::json!(issue_import_id),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$issueImportId: String!", &nested);
+    let name = client.op_name::<T>("IssueImportCheckSync");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "issueImportCheckSync(issueImportId: $issueImportId)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["issueImportCheckSync"],
+        )
+        .await
+}
+/// Validate JQL within the specified Jira project and return an approximate match count.
+///
+/// Full type: [`IssueImportJqlCheckPayload`](super::types::IssueImportJqlCheckPayload)
+pub async fn issue_import_jql_check<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueImportJqlCheckPayload>,
+>(
+    client: &Client,
+    jira_hostname: String,
+    jira_token: String,
+    jira_email: String,
+    jira_project: String,
+    jql: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("jiraHostname".to_string(), serde_json::json!(jira_hostname));
+    map.insert("jiraToken".to_string(), serde_json::json!(jira_token));
+    map.insert("jiraEmail".to_string(), serde_json::json!(jira_email));
+    map.insert("jiraProject".to_string(), serde_json::json!(jira_project));
+    map.insert("jql".to_string(), serde_json::json!(jql));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions(
+        "$jiraHostname: String!, $jiraToken: String!, $jiraEmail: String!, $jiraProject: String!, $jql: String!",
+        &nested,
+    );
+    let name = client.op_name::<T>("IssueImportJqlCheck");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}", name, definitions,
+        "issueImportJqlCheck(jiraHostname: $jiraHostname, jiraToken: $jiraToken, jiraEmail: $jiraEmail, jiraProject: $jiraProject, jql: $jql)",
+        selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["issueImportJqlCheck"],
+        )
+        .await
+}
 /// Workspace and team labels the caller can access, with cursor pagination and optional filters.
 ///
 /// Full type: [`IssueLabel`](super::types::IssueLabel)
@@ -2474,6 +11529,39 @@ pub fn issue_labels<'a, T>(client: &'a Client) -> IssueLabelsQueryBuilder<'a, T>
         order_by: None,
         _marker: std::marker::PhantomData,
     }
+}
+/// A label by UUID, including archived labels.
+///
+/// Full type: [`IssueLabel`](super::types::IssueLabel)
+pub async fn issue_label<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueLabel>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("IssueLabel");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "issueLabel(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["issueLabel"],
+        )
+        .await
 }
 /// Issue relations the caller can access, with cursor pagination.
 ///
@@ -2571,6 +11659,23 @@ pub async fn issue<T: DeserializeOwned + GraphQLFields<FullType = super::types::
         )
         .await
 }
+/// `DEPRECATED` Search issues. This endpoint is deprecated and will be removed in the future – use `searchIssues` instead.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub fn issue_search<'a, T>(client: &'a Client) -> IssueSearchQueryBuilder<'a, T> {
+    IssueSearchQueryBuilder {
+        client,
+        filter: None,
+        query: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
 /// Find an accessible issue referenced by a version-control branch name. Null if no issue matches.
 ///
 /// Full type: [`Issue`](super::types::Issue)
@@ -2604,6 +11709,168 @@ pub async fn issue_vcs_branch_search<
         )
         .await
 }
+/// Find issues that are related to a given Figma file key.
+///
+/// Full type: [`Issue`](super::types::Issue)
+pub fn issue_figma_file_key_search<'a, T>(
+    client: &'a Client,
+    file_key: impl Into<String>,
+) -> IssueFigmaFileKeySearchQueryBuilder<'a, T> {
+    IssueFigmaFileKeySearchQueryBuilder {
+        client,
+        file_key: file_key.into(),
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Issue priority values and corresponding labels.
+///
+/// Full type: [`IssuePriorityValue`](super::types::IssuePriorityValue)
+pub async fn issue_priority_values<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::IssuePriorityValue>,
+>(
+    client: &Client,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("IssuePriorityValues");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "issuePriorityValues", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["issuePriorityValues"],
+        )
+        .await
+}
+/// Suggests filters for an issue view based on a text prompt.
+///
+/// Full type: [`IssueFilterSuggestionPayload`](super::types::IssueFilterSuggestionPayload)
+pub fn issue_filter_suggestion<'a, T>(
+    client: &'a Client,
+    prompt: impl Into<String>,
+) -> IssueFilterSuggestionQueryBuilder<'a, T> {
+    IssueFilterSuggestionQueryBuilder {
+        client,
+        prompt: prompt.into(),
+        team_id: None,
+        project_id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// A paginated list of accessible issue-to-release links.
+///
+/// Full type: [`IssueToRelease`](super::types::IssueToRelease)
+pub fn issue_to_releases<'a, T>(client: &'a Client) -> IssueToReleasesQueryBuilder<'a, T> {
+    IssueToReleasesQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Get an active issue-to-release link by its UUID.
+///
+/// Full type: [`IssueToRelease`](super::types::IssueToRelease)
+pub async fn issue_to_release<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::IssueToRelease>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("IssueToRelease");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "issueToRelease(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["issueToRelease"],
+        )
+        .await
+}
+/// Jira projects synced with teams the caller can administer, plus projects whose imports the caller can access. Supports filters and cursor-based pagination.
+///
+/// Full type: [`JiraProject`](super::types::JiraProject)
+pub fn jira_projects<'a, T>(client: &'a Client) -> JiraProjectsQueryBuilder<'a, T> {
+    JiraProjectsQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves an accessible Jira project record by its Linear UUID, including an archived record. This ID is distinct from the project's Jira externalId or key. Read importStatus, syncStatus, and latestImport to track migration progress; a successful migration request can return before this work finishes.
+///
+/// Full type: [`JiraProject`](super::types::JiraProject)
+pub async fn jira_project<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::JiraProject>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("JiraProject");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "jiraProject(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["jiraProject"],
+        )
+        .await
+}
 /// Returns individual notifications received by the authenticated user, with optional filters. Related activity can produce several notifications; use inboxNotifications for the grouped inbox view.
 ///
 /// Full type: [`Notification`](super::types::Notification)
@@ -2617,6 +11884,18 @@ pub fn notifications<'a, T>(client: &'a Client) -> NotificationsQueryBuilder<'a,
         last: None,
         include_archived: None,
         order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// The authenticated user’s visible inbox, excluding archived and snoozed notifications. Returns one notification per group of related activity.
+///
+/// Full type: [`Notification`](super::types::Notification)
+pub fn inbox_notifications<'a, T>(client: &'a Client) -> InboxNotificationsQueryBuilder<'a, T> {
+    InboxNotificationsQueryBuilder {
+        client,
+        first: None,
+        after: None,
+        unread_only: None,
         _marker: std::marker::PhantomData,
     }
 }
@@ -2653,6 +11932,215 @@ pub async fn notification<
         )
         .await
 }
+/// The authenticated user's subscriptions to entity notifications.
+///
+/// Full type: [`NotificationSubscription`](super::types::NotificationSubscription)
+pub fn notification_subscriptions<'a, T>(
+    client: &'a Client,
+) -> NotificationSubscriptionsQueryBuilder<'a, T> {
+    NotificationSubscriptionsQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// A specific notification subscription by ID.
+///
+/// Full type: [`NotificationSubscription`](super::types::NotificationSubscription)
+pub async fn notification_subscription<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::NotificationSubscription>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("NotificationSubscription");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "notificationSubscription(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["notificationSubscription"],
+        )
+        .await
+}
+/// `ALPHA` Lists unarchived applications created by the calling OAuth application in the current workspace. This is not a list of every application installed in the workspace. Requires OAuth authentication and workspace API management permission.
+///
+/// Full type: [`OAuthApplication`](super::types::OAuthApplication)
+pub async fn oauth_applications<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::OAuthApplication>,
+>(
+    client: &Client,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("OauthApplications");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "oauthApplications", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["oauthApplications"],
+        )
+        .await
+}
+/// `ALPHA` A specific OAuth application created by the calling OAuth application through the public API.
+///
+/// Full type: [`OAuthApplication`](super::types::OAuthApplication)
+pub async fn oauth_application<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::OAuthApplication>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("OauthApplication");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "oauthApplication(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["oauthApplication"],
+        )
+        .await
+}
+/// All pending and accepted invites for the workspace.
+///
+/// Full type: [`OrganizationInvite`](super::types::OrganizationInvite)
+pub fn organization_invites<'a, T>(client: &'a Client) -> OrganizationInvitesQueryBuilder<'a, T> {
+    OrganizationInvitesQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Fetches a specific workspace invite by its ID.
+///
+/// Full type: [`OrganizationInvite`](super::types::OrganizationInvite)
+pub async fn organization_invite<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationInvite>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("OrganizationInvite");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "organizationInvite(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["organizationInvite"],
+        )
+        .await
+}
+/// Fetches public details of a specific workspace invite by its ID. This query does not require authentication and is used for invite acceptance flows.
+///
+/// Full type: [`OrganizationInviteDetailsPayload`](super::types::OrganizationInviteDetailsPayload)
+pub async fn organization_invite_details<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::OrganizationInviteDetailsPayload>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("OrganizationInviteDetails");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "organizationInviteDetails(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["organizationInviteDetails"],
+        )
+        .await
+}
+/// Public resource quotas for the authenticated workspace. These are not subscription limits.
+///
+/// Full type: [`OrganizationQuota`](super::types::OrganizationQuota)
+pub fn quotas<'a, T>(client: &'a Client) -> QuotasQueryBuilder<'a, T> {
+    QuotasQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        _marker: std::marker::PhantomData,
+    }
+}
 /// All project labels. Returns a paginated list of labels visible to the authenticated user, including both workspace-level and team-scoped labels, with optional filtering.
 ///
 /// Full type: [`ProjectLabel`](super::types::ProjectLabel)
@@ -2668,6 +12156,39 @@ pub fn project_labels<'a, T>(client: &'a Client) -> ProjectLabelsQueryBuilder<'a
         order_by: None,
         _marker: std::marker::PhantomData,
     }
+}
+/// Returns a single project label by its identifier.
+///
+/// Full type: [`ProjectLabel`](super::types::ProjectLabel)
+pub async fn project_label<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectLabel>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ProjectLabel");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "projectLabel(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["projectLabel"],
+        )
+        .await
 }
 /// Returns all project milestones in the workspace, with optional filtering.
 ///
@@ -2718,6 +12239,54 @@ pub async fn project_milestone<
         )
         .await
 }
+/// Returns all project dependency relations in the workspace.
+///
+/// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+pub fn project_relations<'a, T>(client: &'a Client) -> ProjectRelationsQueryBuilder<'a, T> {
+    ProjectRelationsQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns a single project relation by its identifier.
+///
+/// Full type: [`ProjectRelation`](super::types::ProjectRelation)
+pub async fn project_relation<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectRelation>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ProjectRelation");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "projectRelation(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["projectRelation"],
+        )
+        .await
+}
 /// Returns all project statuses in the workspace.
 ///
 /// Full type: [`ProjectStatus`](super::types::ProjectStatus)
@@ -2730,6 +12299,538 @@ pub fn project_statuses<'a, T>(client: &'a Client) -> ProjectStatusesQueryBuilde
         last: None,
         include_archived: None,
         order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns a single project status by its identifier.
+///
+/// Full type: [`ProjectStatus`](super::types::ProjectStatus)
+pub async fn project_status<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::ProjectStatus>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ProjectStatus");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "projectStatus(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["projectStatus"],
+        )
+        .await
+}
+/// Returns all project status updates in the workspace, with optional filtering.
+///
+/// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+pub fn project_updates<'a, T>(client: &'a Client) -> ProjectUpdatesQueryBuilder<'a, T> {
+    ProjectUpdatesQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns a single project update by its identifier.
+///
+/// Full type: [`ProjectUpdate`](super::types::ProjectUpdate)
+pub fn project_update_by_id<'a, T>(
+    client: &'a Client,
+    id: impl Into<String>,
+) -> ProjectUpdateByIdQueryBuilder<'a, T> {
+    ProjectUpdateByIdQueryBuilder {
+        client,
+        id: id.into(),
+        project_id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Queues a test notification for the authenticated user. Limited to three requests per minute; success confirms scheduling, not delivery.
+///
+/// Full type: [`PushSubscriptionTestPayload`](super::types::PushSubscriptionTestPayload)
+pub fn push_subscription_test<'a, T>(
+    client: &'a Client,
+) -> PushSubscriptionTestQueryBuilder<'a, T> {
+    PushSubscriptionTestQueryBuilder {
+        client,
+        target_mobile: None,
+        send_strategy: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Returns the quota state recorded for this GraphQL request, including both request count and query complexity. This query also consumes quota. Use remainingAmount with period and allowedAmount to pace requests: quota refills gradually, and reset is not a single instant when an exhausted fixed window is cleared. Other requests made with the same limited identity can consume the remaining quota.
+///
+/// Full type: [`RateLimitPayload`](super::types::RateLimitPayload)
+pub async fn rate_limit_status<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::RateLimitPayload>,
+>(
+    client: &Client,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("RateLimitStatus");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "rateLimitStatus", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["rateLimitStatus"],
+        )
+        .await
+}
+/// Release notes in the workspace.
+///
+/// Full type: [`ReleaseNote`](super::types::ReleaseNote)
+pub fn release_notes<'a, T>(client: &'a Client) -> ReleaseNotesQueryBuilder<'a, T> {
+    ReleaseNotesQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Fetch a release note by its UUID or slug identifier.
+///
+/// Full type: [`ReleaseNote`](super::types::ReleaseNote)
+pub async fn release_note<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseNote>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleaseNote");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "releaseNote(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["releaseNote"],
+        )
+        .await
+}
+/// All release pipelines in the workspace, with optional filtering and sorting.
+///
+/// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+pub fn release_pipelines<'a, T>(client: &'a Client) -> ReleasePipelinesQueryBuilder<'a, T> {
+    ReleasePipelinesQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        sort: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Fetch a single release pipeline by its UUID or slug identifier.
+///
+/// Full type: [`ReleasePipeline`](super::types::ReleasePipeline)
+pub async fn release_pipeline<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleasePipeline>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleasePipeline");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "releasePipeline(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["releasePipeline"],
+        )
+        .await
+}
+/// Returns the release pipeline associated with the access key.
+///
+/// Full type: [`AccessKeyReleasePipeline`](super::types::AccessKeyReleasePipeline)
+pub async fn release_pipeline_by_access_key<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::AccessKeyReleasePipeline>,
+>(
+    client: &Client,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("ReleasePipelineByAccessKey");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "releasePipelineByAccessKey", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["releasePipelineByAccessKey"],
+        )
+        .await
+}
+/// Returns the most recently completed or updated release for the pipeline associated with the access key.
+///
+/// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+pub async fn latest_release_by_access_key<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::AccessKeyRelease>,
+>(
+    client: &Client,
+) -> Result<Option<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("LatestReleaseByAccessKey");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "latestReleaseByAccessKey", selection
+    );
+    client
+        .execute_at::<Option<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["latestReleaseByAccessKey"],
+        )
+        .await
+}
+/// Returns releases for the pipeline associated with the access key, ordered with the most recently completed or updated first.
+///
+/// Full type: [`AccessKeyRelease`](super::types::AccessKeyRelease)
+pub fn recent_releases_by_access_key<'a, T>(
+    client: &'a Client,
+) -> RecentReleasesByAccessKeyQueryBuilder<'a, T> {
+    RecentReleasesByAccessKeyQueryBuilder {
+        client,
+        after: None,
+        include_archived: None,
+        limit: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// All releases in the workspace, with optional filtering and sorting.
+///
+/// Full type: [`Release`](super::types::Release)
+pub fn releases<'a, T>(client: &'a Client) -> ReleasesQueryBuilder<'a, T> {
+    ReleasesQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        sort: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Fetch a single release by its UUID or slug identifier.
+///
+/// Full type: [`Release`](super::types::Release)
+pub async fn release<T: DeserializeOwned + GraphQLFields<FullType = super::types::Release>>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Release");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "release(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["release"],
+        )
+        .await
+}
+/// Search releases with optional text matching against name, version, and pipeline name. When no search term is provided, returns releases ordered by stage priority (started > planned > completed > canceled).
+///
+/// Full type: [`Release`](super::types::Release)
+pub fn release_search<'a, T>(client: &'a Client) -> ReleaseSearchQueryBuilder<'a, T> {
+    ReleaseSearchQueryBuilder {
+        client,
+        filter: None,
+        first: None,
+        term: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// All release stages in the workspace, with optional filtering.
+///
+/// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+pub fn release_stages<'a, T>(client: &'a Client) -> ReleaseStagesQueryBuilder<'a, T> {
+    ReleaseStagesQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Fetch a single release stage by its UUID.
+///
+/// Full type: [`ReleaseStage`](super::types::ReleaseStage)
+pub async fn release_stage<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::ReleaseStage>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("ReleaseStage");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "releaseStage(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["releaseStage"],
+        )
+        .await
+}
+/// Deprecated. Always returns an empty connection. Use initiatives.
+///
+/// Full type: [`Roadmap`](super::types::Roadmap)
+#[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+pub fn roadmaps<'a, T>(client: &'a Client) -> RoadmapsQueryBuilder<'a, T> {
+    RoadmapsQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// `Deprecated` Returns a single roadmap by its identifier. Use initiatives instead.
+///
+/// Full type: [`Roadmap`](super::types::Roadmap)
+#[deprecated(note = "Roadmaps are deprecated, use initiatives instead.")]
+pub async fn roadmap<T: DeserializeOwned + GraphQLFields<FullType = super::types::Roadmap>>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Roadmap");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "roadmap(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["roadmap"],
+        )
+        .await
+}
+/// Deprecated. Always returns an empty connection. Use initiativeToProjects.
+///
+/// Full type: [`RoadmapToProject`](super::types::RoadmapToProject)
+#[deprecated(note = "RoadmapToProject is deprecated, use InitiativeToProject instead.")]
+pub fn roadmap_to_projects<'a, T>(client: &'a Client) -> RoadmapToProjectsQueryBuilder<'a, T> {
+    RoadmapToProjectsQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// No longer supported and returns an error. Use initiativeToProject.
+///
+/// Full type: [`RoadmapToProject`](super::types::RoadmapToProject)
+#[deprecated(note = "RoadmapToProject is deprecated, use InitiativeToProject instead.")]
+pub async fn roadmap_to_project<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::RoadmapToProject>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("RoadmapToProject");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "roadmapToProject(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["roadmapToProject"],
+        )
+        .await
+}
+/// Searches accessible documents using text matching and meaning. Use teamId to narrow the search, and includeArchived to include archived documents. Results are ordered by relevance unless orderBy is supplied and use cursor pagination. Limited to 30 requests per minute.
+///
+/// Full type: [`DocumentSearchResult`](super::types::DocumentSearchResult)
+pub fn search_documents<'a, T>(
+    client: &'a Client,
+    term: impl Into<String>,
+) -> SearchDocumentsQueryBuilder<'a, T> {
+    SearchDocumentsQueryBuilder {
+        client,
+        term: term.into(),
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        include_comments: None,
+        team_id: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Searches accessible projects using text matching and meaning. Use teamId to narrow the search, and includeArchived to include archived projects. Results are ordered by relevance unless orderBy is supplied and use cursor pagination. Limited to 30 requests per minute.
+///
+/// Full type: [`ProjectSearchResult`](super::types::ProjectSearchResult)
+pub fn search_projects<'a, T>(
+    client: &'a Client,
+    term: impl Into<String>,
+) -> SearchProjectsQueryBuilder<'a, T> {
+    SearchProjectsQueryBuilder {
+        client,
+        term: term.into(),
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        include_comments: None,
+        team_id: None,
         _marker: std::marker::PhantomData,
     }
 }
@@ -2755,11 +12856,125 @@ pub fn search_issues<'a, T>(
         _marker: std::marker::PhantomData,
     }
 }
+/// Searches accessible issues, projects, initiatives, and documents together using a natural-language query. Use types to choose resource types and filters to narrow each type separately. Returns ranked results without cursor pagination; maxResults controls the requested count, with extra exact matches or original issues possible. Limited to 30 requests per minute.
+///
+/// Full type: [`SemanticSearchPayload`](super::types::SemanticSearchPayload)
+pub fn semantic_search<'a, T>(
+    client: &'a Client,
+    query: impl Into<String>,
+) -> SemanticSearchQueryBuilder<'a, T> {
+    SemanticSearchQueryBuilder {
+        client,
+        query: query.into(),
+        types: None,
+        max_results: None,
+        include_archived: None,
+        filters: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Lists enabled SLA rules from the workspace, the requested team, and its ancestor teams, in rule order. Only rules whose team and status filters could match the team are returned. Other issue conditions still need to be evaluated, so this list does not determine the SLA for a particular issue. Requires access to the requested team's settings.
+///
+/// Full type: [`SlaConfiguration`](super::types::SlaConfiguration)
+pub async fn sla_configurations<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::SlaConfiguration>,
+>(
+    client: &Client,
+    team_id: String,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("teamId".to_string(), serde_json::json!(team_id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$teamId: String!", &nested);
+    let name = client.op_name::<T>("SlaConfigurations");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "slaConfigurations(teamId: $teamId)", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["slaConfigurations"],
+        )
+        .await
+}
+/// All team memberships in the workspace.
+///
+/// Full type: [`TeamMembership`](super::types::TeamMembership)
+pub fn team_memberships<'a, T>(client: &'a Client) -> TeamMembershipsQueryBuilder<'a, T> {
+    TeamMembershipsQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Fetches a specific team membership by its ID.
+///
+/// Full type: [`TeamMembership`](super::types::TeamMembership)
+pub async fn team_membership<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::TeamMembership>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("TeamMembership");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "teamMembership(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["teamMembership"],
+        )
+        .await
+}
 /// All teams whose issues the user can access. This includes public teams and private teams the user is a member of. This may differ from `administrableTeams`, which returns teams whose settings the user can change but whose issues they don't necessarily have access to.
 ///
 /// Full type: [`Team`](super::types::Team)
 pub fn teams<'a, T>(client: &'a Client) -> TeamsQueryBuilder<'a, T> {
     TeamsQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// All teams whose settings the user can administer. This includes teams the user can change settings for, but whose issues they may not have direct access to. This differs from the `teams` query which returns teams based on issue access.
+///
+/// Full type: [`Team`](super::types::Team)
+pub fn administrable_teams<'a, T>(client: &'a Client) -> AdministrableTeamsQueryBuilder<'a, T> {
+    AdministrableTeamsQueryBuilder {
         client,
         filter: None,
         before: None,
@@ -2802,6 +13017,262 @@ pub async fn team<T: DeserializeOwned + GraphQLFields<FullType = super::types::T
         )
         .await
 }
+/// All accessible workspace and team templates, including archived templates. Use templateSearch for filters and a result limit.
+///
+/// Full type: [`Template`](super::types::Template)
+pub async fn templates<T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>>(
+    client: &Client,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("Templates");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "templates", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["templates"],
+        )
+        .await
+}
+/// Finds templates matching a filter, ordered as they appear in Linear. Unlike templates, this excludes archived templates by default and supports a result limit. A null-team filter selects templates without a team, including pipeline-scoped release-note templates.
+///
+/// Full type: [`Template`](super::types::Template)
+pub fn template_search<'a, T>(client: &'a Client) -> TemplateSearchQueryBuilder<'a, T> {
+    TemplateSearchQueryBuilder {
+        client,
+        include_archived: None,
+        first: None,
+        filter: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// A template by UUID, including archived templates.
+///
+/// Full type: [`Template`](super::types::Template)
+pub async fn template<T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Template");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "template(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["template"],
+        )
+        .await
+}
+/// Lists templates enabled for the specified integration service. The returned templateData also includes the body as Markdown for integrations that cannot read Linear’s rich-text format. Unsupported service types return an empty list.
+///
+/// Full type: [`Template`](super::types::Template)
+pub async fn templates_for_integration<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::Template>,
+>(
+    client: &Client,
+    integration_type: String,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert(
+        "integrationType".to_string(),
+        serde_json::json!(integration_type),
+    );
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions =
+        crate::field_selection::variable_definitions("$integrationType: String!", &nested);
+    let name = client.op_name::<T>("TemplatesForIntegration");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "templatesForIntegration(integrationType: $integrationType)", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["templatesForIntegration"],
+        )
+        .await
+}
+/// Returns the on-call schedules the caller can access, including API-managed and integration-managed schedules. Use the connection arguments to paginate. The integration and externalId fields identify where a schedule comes from.
+///
+/// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+pub fn time_schedules<'a, T>(client: &'a Client) -> TimeSchedulesQueryBuilder<'a, T> {
+    TimeSchedulesQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves an accessible time schedule by UUID, including archived schedules.
+///
+/// Full type: [`TimeSchedule`](super::types::TimeSchedule)
+pub async fn time_schedule<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::TimeSchedule>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("TimeSchedule");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "timeSchedule(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["timeSchedule"],
+        )
+        .await
+}
+/// All triage responsibilities.
+///
+/// Full type: [`TriageResponsibility`](super::types::TriageResponsibility)
+pub fn triage_responsibilities<'a, T>(
+    client: &'a Client,
+) -> TriageResponsibilitiesQueryBuilder<'a, T> {
+    TriageResponsibilitiesQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// A specific triage responsibility.
+///
+/// Full type: [`TriageResponsibility`](super::types::TriageResponsibility)
+pub async fn triage_responsibility<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::TriageResponsibility>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("TriageResponsibility");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "triageResponsibility(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["triageResponsibility"],
+        )
+        .await
+}
+/// The workspace's usage-based billing alerts, such as a low or exhausted usage credit balance. Alerts for expired promotional credits are archived and excluded unless archived resources are requested. Use resolvedAt to tell an open alert from one whose condition has since cleared. Requires workspace billing permission.
+///
+/// Full type: [`UsageAlert`](super::types::UsageAlert)
+pub fn usage_alerts<'a, T>(client: &'a Client) -> UsageAlertsQueryBuilder<'a, T> {
+    UsageAlertsQueryBuilder {
+        client,
+        filter: None,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves a usage-based billing alert by UUID, including archived alerts. Requires workspace billing permission.
+///
+/// Full type: [`UsageAlert`](super::types::UsageAlert)
+pub async fn usage_alert<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::UsageAlert>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("UsageAlert");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "usageAlert(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["usageAlert"],
+        )
+        .await
+}
 /// Users in the workspace, with filtering and pagination. Disabled accounts are excluded unless includeDisabled is true.
 ///
 /// Full type: [`User`](super::types::User)
@@ -2819,6 +13290,37 @@ pub fn users<'a, T>(client: &'a Client) -> UsersQueryBuilder<'a, T> {
         sort: None,
         _marker: std::marker::PhantomData,
     }
+}
+/// Fetches a specific user by their ID.
+///
+/// Full type: [`User`](super::types::User)
+pub async fn user<T: DeserializeOwned + GraphQLFields<FullType = super::types::User>>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("User");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "user(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["user"],
+        )
+        .await
 }
 /// The account making this request. For OAuth applications using actor=app, this is the application account.
 ///
@@ -2849,6 +13351,149 @@ pub async fn whoami<T: DeserializeOwned + GraphQLFields<FullType = super::types:
         )
         .await
 }
+/// Lists all active authentication sessions for a user. Can only be called by a workspace admin or owner.
+///
+/// Full type: [`AuthenticationSessionResponse`](super::types::AuthenticationSessionResponse)
+pub async fn user_sessions<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::AuthenticationSessionResponse>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<Vec<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("UserSessions");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "userSessions(id: $id)", selection
+    );
+    client
+        .execute_at::<Vec<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["userSessions"],
+        )
+        .await
+}
+/// The authenticated user's notification and UI settings.
+///
+/// Full type: [`UserSettings`](super::types::UserSettings)
+pub async fn user_settings<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::UserSettings>,
+>(
+    client: &Client,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("", &nested);
+    let name = client.op_name::<T>("UserSettings");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "userSettings", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["userSettings"],
+        )
+        .await
+}
+/// The authenticated user's workspace-level view display preferences for a view type. Returns the user-type preferences that are not scoped to a team, project, or other entity. Null if the user has not customized the view.
+///
+/// Full type: [`ViewPreferences`](super::types::ViewPreferences)
+pub async fn user_view_preferences<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::ViewPreferences>,
+>(
+    client: &Client,
+    view_type: ViewType,
+) -> Result<Option<T>, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("viewType".to_string(), serde_json::json!(view_type));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$viewType: ViewType!", &nested);
+    let name = client.op_name::<T>("UserViewPreferences");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "userViewPreferences(viewType: $viewType)", selection
+    );
+    client
+        .execute_at::<Option<T>>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["userViewPreferences"],
+        )
+        .await
+}
+/// Webhook subscriptions in the workspace, with cursor-based pagination. Requires permission to manage the workspace API.
+///
+/// Full type: [`Webhook`](super::types::Webhook)
+pub fn webhooks<'a, T>(client: &'a Client) -> WebhooksQueryBuilder<'a, T> {
+    WebhooksQueryBuilder {
+        client,
+        before: None,
+        after: None,
+        first: None,
+        last: None,
+        include_archived: None,
+        order_by: None,
+        _marker: std::marker::PhantomData,
+    }
+}
+/// Retrieves a single webhook by its identifier.
+///
+/// Full type: [`Webhook`](super::types::Webhook)
+pub async fn webhook<T: DeserializeOwned + GraphQLFields<FullType = super::types::Webhook>>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("Webhook");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "webhook(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["webhook"],
+        )
+        .await
+}
 /// Issue statuses from teams the caller can access, with cursor pagination and optional filters.
 ///
 /// Full type: [`WorkflowState`](super::types::WorkflowState)
@@ -2864,6 +13509,39 @@ pub fn workflow_states<'a, T>(client: &'a Client) -> WorkflowStatesQueryBuilder<
         order_by: None,
         _marker: std::marker::PhantomData,
     }
+}
+/// An issue status by UUID, including archived statuses.
+///
+/// Full type: [`WorkflowState`](super::types::WorkflowState)
+pub async fn workflow_state<
+    T: DeserializeOwned + GraphQLFields<FullType = super::types::WorkflowState>,
+>(
+    client: &Client,
+    id: String,
+) -> Result<T, LinearError> {
+    let mut map = serde_json::Map::new();
+    map.insert("id".to_string(), serde_json::json!(id));
+    let nested = crate::field_selection::declare(
+        <T as crate::field_selection::GraphQLFields>::arguments(),
+        &mut map,
+    );
+    let variables = serde_json::Value::Object(map);
+    let definitions = crate::field_selection::variable_definitions("$id: String!", &nested);
+    let name = client.op_name::<T>("WorkflowState");
+    let selection = T::selection();
+    let query = format!(
+        "query {}{} {{ {} {{ {} }} }}",
+        name, definitions, "workflowState(id: $id)", selection
+    );
+    client
+        .execute_at::<T>(
+            crate::document::OperationKind::Query,
+            Some(&name),
+            &query,
+            variables,
+            &["workflowState"],
+        )
+        .await
 }
 /// Query builder: the `users` connection of one `Organization` (`organization { users }`).
 ///

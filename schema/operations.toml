@@ -1,75 +1,26 @@
-[queries]
-# Phase 1 — Core reads
-viewer = "whoami"
-teams = true
-team = true
-users = true
-issues = true
-issue = true
-projects = true
-project = true
-cycles = true
-cycle = true
-issueLabels = true
-searchIssues = true
-issueVcsBranchSearch = true
-workflowStates = true
+# Every root query and mutation of schema/schema.graphql is generated, as the
+# snake_case of its field name (`issueCreate` → `issue_create`). This file only
+# holds the exceptions, and codegen checks every key against the schema: a key
+# that names no root field, or one both renamed and excluded, is an error.
+#
+# [queries], [mutations]: renames, `field = "method_name"`. Needed when two
+#   operations would get the same method name (codegen refuses that).
+# [exclude]: operations codegen can't express, `field = "<why>"`. Only for what
+#   can't be expressed, never for what seems unneeded: an operation codegen
+#   refuses that isn't listed here fails codegen with the refusal's message. A
+#   name that is both a query and a mutation is written "Query.x" or "Mutation.x".
+# [nested]: renames of nested connection builders (below).
 
-# Phase 3 — Rich features
-documents = true
-document = true
-issueRelations = true
-issueRelation = true
-projectMilestones = true
-projectMilestone = true
-projectStatuses = true
-projectLabels = true
-comments = true
-comment = true
-notifications = true
-notification = true
+[queries]
+viewer = "whoami"
+# The mutations own `project_update` and `initiative_update`.
+projectUpdate = "project_update_by_id"
+initiativeUpdate = "initiative_update_by_id"
 
 [mutations]
-# Phase 2 — Core writes
-issueCreate = true
-issueUpdate = true
-commentCreate = true
-commentUpdate = true
-commentDelete = true
-commentResolve = true
-commentUnresolve = true
 
-# Phase 3 — Batch operations
-issueBatchUpdate = true
-
-# Phase 3 — Issue lifecycle
-issueArchive = true
-issueUnarchive = true
-issueDelete = true
-
-# Phase 3 — Rich features
-documentCreate = true
-documentUpdate = true
-documentDelete = true
-fileUpload = true
-imageUploadFromUrl = true
-issueRelationCreate = true
-issueRelationDelete = true
-projectMilestoneCreate = true
-projectMilestoneUpdate = true
-projectMilestoneDelete = true
-projectCreate = true
-projectUpdate = true
-projectDelete = true
-projectUnarchive = true
-teamCreate = true
-teamUpdate = true
-teamDelete = true
-issueLabelCreate = true
-issueLabelUpdate = true
-issueLabelDelete = true
-teamMembershipCreate = true
-teamMembershipDelete = true
+[exclude]
+issueRepositorySuggestions = "its payload, RepositorySuggestionsPayload, has only a list of objects (suggestions) and no scalar field to select; codegen selects an object payload's scalar fields"
 
 [nested]
 # Every (root lookup, connection field) pair gets a builder, `<field>_of_<root>`

@@ -16,7 +16,7 @@ So I built a CLI for Linear. The agent calls it via its shell tool, and when it 
 
 A nice side effect is that I now have a proper Linear CLI for personal scripts and quick lookups.
 
-It's also a standalone **Rust SDK** ([lineark-sdk](https://crates.io/crates/lineark-sdk)) if you want to build your own Linear integrations.
+It's also a standalone **Rust SDK** ([lineark-sdk](https://crates.io/crates/lineark-sdk)) that covers the whole Linear API (every query and mutation, typed) if you want to build your own Linear integrations.
 
 ## Quick start
 
@@ -110,14 +110,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-All query methods are generic over `T: DeserializeOwned + GraphQLFields` — define custom lean structs with `#[derive(GraphQLFields)]` to fetch only the fields you need. Interfaces and unions are supported too: notifications (`client.notifications::<T>()`), with `#[graphql(on = IssueNotification)]` inline fragments and `#[graphql(typename)]`, or as an enum with one variant per concrete type; see the [SDK README](crates/lineark-sdk/README.md#interfaces-and-unions).
+Every root query and mutation of Linear's schema has a generated method (deprecated ones carry `#[deprecated]`). All query methods are generic over `T: DeserializeOwned + GraphQLFields` — define custom lean structs with `#[derive(GraphQLFields)]` to fetch only the fields you need. Interfaces and unions are supported too: notifications (`client.notifications::<T>()`), with `#[graphql(on = IssueNotification)]` inline fragments and `#[graphql(typename)]`, or as an enum with one variant per concrete type; see the [SDK README](crates/lineark-sdk/README.md#interfaces-and-unions).
 
 ## Architecture
 
 lineark is four crates:
 
 - **lineark-codegen** — reads Linear's GraphQL schema and generates typed Rust code
-- **lineark-sdk** — generated types + hand-written core (client, auth, pagination)
+- **lineark-sdk** — the whole Linear API: generated types and operations + hand-written core (client, auth, pagination)
 - **lineark-derive** — `#[derive(GraphQLFields)]` for custom lean types with zero overfetching
 - **lineark** — the CLI, a pure SDK consumer with no raw GraphQL
 

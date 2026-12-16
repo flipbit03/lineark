@@ -2638,6 +2638,83 @@ fn cli_filters_are_built_strictly() {
     );
 }
 
+/// The calls that send hand-written GraphQL: `Client::execute*`, and the
+/// string-based `query`/`query_connection` the SDK no longer has.
+const RAW_GRAPHQL_CALLS: &[&str] = &[
+    ".execute(",
+    ".execute::<",
+    ".execute_connection",
+    "::execute(",
+    "::execute::<",
+    "::execute_connection",
+    ".query::<",
+    ".query_connection",
+];
+
+/// Line numbers (1-based) of raw-GraphQL calls outside `#[cfg(test)] mod … { … }`
+/// bodies and comments.
+fn raw_graphql_calls(src: &str) -> Vec<usize> {
+    let in_test = test_module_lines(src);
+    src.lines()
+        .enumerate()
+        .filter(|&(i, _)| !in_test[i])
+        .filter(|(_, l)| !l.trim_start().starts_with("//"))
+        .filter(|(_, l)| RAW_GRAPHQL_CALLS.iter().any(|c| l.contains(c)))
+        .map(|(i, _)| i + 1)
+        .collect()
+}
+
+#[test]
+fn raw_graphql_guard_finds_calls() {
+    let src = r#"
+async fn real(client: &Client) {
+    // client.execute(...) in a comment is fine.
+    let _: Issue = client.execute("query { … }", json!({}), "issue").await?;
+    let _ = client
+        .execute_connection::<Issue>(q, v, "issues")
+        .await?;
+}
+
+#[cfg(test)]
+mod tests {
+    fn t(client: &Client) { client.execute::<Value>(q, v, "x"); }
+}
+
+fn after(client: &Client) { client.query::<Value>(q).await; }
+
+async fn ufcs(client: &Client) {
+    let _: Value = Client::execute(client, q, v, "x").await?;
+    let _ = lineark_sdk::Client::execute::<Value>(client, q, v, "x").await?;
+    let _ = Client::execute_connection::<Issue>(client, q, v, "issues").await?;
+    let _ = execute_issue(client);
+}
+"#;
+    assert_eq!(raw_graphql_calls(src), vec![4, 6, 15, 18, 19, 20]);
+}
+
+/// The CLI sends only generated operations: no command or flag takes GraphQL text,
+/// and nothing calls `Client::execute*`, whose query text nothing checks.
+#[test]
+fn cli_never_sends_raw_graphql() {
+    let mut files = Vec::new();
+    rust_files(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut files,
+    );
+    assert!(files.len() > 10, "found only {files:?}");
+    let mut hits = Vec::new();
+    for path in files {
+        let src = std::fs::read_to_string(&path).unwrap();
+        for line in raw_graphql_calls(&src) {
+            hits.push(format!("{}:{line}", path.display()));
+        }
+    }
+    assert!(
+        hits.is_empty(),
+        "the CLI calls generated SDK methods only, never Client::execute* with GraphQL text: {hits:?}"
+    );
+}
+
 #[test]
 fn help_mentions_lineark_debug() {
     let output = lineark().arg("--help").output().unwrap();

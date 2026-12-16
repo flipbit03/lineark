@@ -14,6 +14,7 @@
 //! (`comment(id: String, hash: String)`), whose optional arguments would have no
 //! place in a builder whose setters belong to the nested field; and deprecated
 //! roots (`attachmentIssue`), where new API on a deprecated entry point is churn.
+//! Roots in `operations.toml`'s `[exclude]` get no builders either.
 //! A deprecated field is generated with `#[deprecated]`.
 //!
 //! The builder keeps the field's arguments in its `generated::args` struct (the
@@ -40,6 +41,8 @@ pub enum SkipReason {
     RootHasOptionalArguments,
     /// The root query is `@deprecated` (`attachmentIssue`).
     DeprecatedRoot,
+    /// The root query is in `operations.toml`'s `[exclude]`.
+    ExcludedRoot,
 }
 
 impl SkipReason {
@@ -47,6 +50,7 @@ impl SkipReason {
         match self {
             SkipReason::RootHasOptionalArguments => "the root query has optional arguments",
             SkipReason::DeprecatedRoot => "the root query is deprecated",
+            SkipReason::ExcludedRoot => "the root query is excluded in operations.toml",
         }
     }
 }
@@ -153,15 +157,26 @@ pub struct NestedEmitResult {
     pub skipped: Vec<(String, SkipReason)>,
 }
 
-/// Emit a builder for every eligible pair. `renames` maps `root.field` to a method
-/// name; a key that names no generated pair panics (a typo must not pass silently).
-pub fn emit(schema: &ParsedSchema, renames: &HashMap<String, String>) -> NestedEmitResult {
+/// Emit a builder for every eligible pair whose root isn't in `excluded_roots`
+/// (root queries in `operations.toml`'s `[exclude]`). `renames` maps `root.field`
+/// to a method name; a key that names no generated pair panics (a typo must not
+/// pass silently).
+pub fn emit(
+    schema: &ParsedSchema,
+    renames: &HashMap<String, String>,
+    excluded_roots: &HashSet<String>,
+) -> NestedEmitResult {
     let object_map: HashMap<&str, &ObjectDef> = schema
         .objects
         .iter()
         .map(|o| (o.name.as_str(), o))
         .collect();
-    let all = pairs(schema);
+    let mut all = pairs(schema);
+    for pair in &mut all {
+        if excluded_roots.contains(&pair.root.name) {
+            pair.skipped = Some(SkipReason::ExcludedRoot);
+        }
+    }
     let generated_keys: HashSet<String> = all
         .iter()
         .filter(|p| p.skipped.is_none())
@@ -306,14 +321,7 @@ fn emit_pair(
         .as_ref()
         .map(|_| quote! { #[doc = ""] });
     let doc = quote! { #base_doc #separator #[doc = #place] #[doc = ""] #[doc = #type_hint] };
-    let deprecated = pair.field.deprecated.as_ref().map(|reason| {
-        if reason.is_empty() {
-            quote! { #[deprecated] }
-        } else {
-            quote! { #[deprecated(note = #reason)] }
-        }
-    });
-    let allow_deprecated = deprecated.as_ref().map(|_| quote! { #[allow(deprecated)] });
+    let (deprecated, allow_deprecated) = parser::deprecation_tokens(&pair.field.deprecated);
 
     // The root's arguments: constructor parameters and struct fields.
     let emit_args::BuilderParts {
@@ -509,7 +517,7 @@ mod tests {
             .iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect();
-        let out = emit(&schema, &renames);
+        let out = emit(&schema, &renames, &HashSet::new());
         let code = format!(
             "{} impl Client {{ {} }}",
             out.queries_tokens, out.client_impl_tokens
@@ -612,6 +620,26 @@ mod tests {
     }
 
     #[test]
+    fn nested_skips_excluded_root() {
+        let schema = parser::parse(SCHEMA);
+        let excluded: HashSet<String> = ["issue".to_string()].into();
+        let out = emit(&schema, &HashMap::new(), &excluded);
+        assert!(out
+            .skipped
+            .contains(&("issue.history".to_string(), SkipReason::ExcludedRoot)));
+        let keys: Vec<&str> = out.methods.iter().map(|m| m.gql_name.as_str()).collect();
+        assert_eq!(keys, ["viewer.comments"]);
+        // A rename of an excluded root's pair names no generated pair.
+        let renames: HashMap<String, String> =
+            [("issue.history".to_string(), "issue_history".to_string())].into();
+        let err = std::panic::catch_unwind(|| emit(&schema, &renames, &excluded))
+            .err()
+            .expect("a rename of an excluded pair panics");
+        let msg = err.downcast_ref::<String>().unwrap();
+        assert!(msg.contains("names no generated nested builder"), "{msg}");
+    }
+
+    #[test]
     fn nested_skips_non_connection_field() {
         let (out, code) = emitted(&[]);
         let keys: Vec<&str> = out.methods.iter().map(|m| m.gql_name.as_str()).collect();
@@ -664,7 +692,7 @@ mod tests {
             type Query { issue(id: String!): Issue! }
             "#,
         );
-        emit(&schema, &HashMap::new());
+        emit(&schema, &HashMap::new(), &HashSet::new());
     }
 
     #[test]
@@ -678,7 +706,7 @@ mod tests {
             type Query { issue(id: String!): Issue! }
             "#,
         );
-        let out = emit(&schema, &HashMap::new());
+        let out = emit(&schema, &HashMap::new(), &HashSet::new());
         let code: String = out
             .client_impl_tokens
             .to_string()
@@ -746,7 +774,7 @@ mod tests {
             }
         }
 
-        let out = emit(&schema, &HashMap::new());
+        let out = emit(&schema, &HashMap::new(), &HashSet::new());
         let generated: Vec<String> = out.methods.iter().map(|m| m.gql_name.clone()).collect();
         assert_eq!(generated, expected, "a pair is missing or extra");
         let skipped: Vec<String> = out.skipped.iter().map(|(k, _)| k.clone()).collect();
