@@ -1,6 +1,6 @@
-use crate::emit_queries::gql_type_string;
+use crate::emit_queries::{gql_type_string, is_list_type};
 use crate::parser::{self, FieldDef, GqlType, ObjectDef, TypeKind};
-use heck::ToSnakeCase;
+use crate::GeneratedMethod;
 use proc_macro2::TokenStream;
 use quote::quote;
 use std::collections::{HashMap, HashSet};
@@ -11,6 +11,8 @@ pub struct MutationEmitResult {
     pub mutations_tokens: TokenStream,
     /// `impl Client` block for `generated/client_impl.rs`.
     pub client_impl_tokens: TokenStream,
+    /// Every `Client` method emitted, for the name-collision check.
+    pub methods: Vec<GeneratedMethod>,
 }
 
 pub fn emit(
@@ -25,15 +27,18 @@ pub fn emit(
 
     let mut standalone_fns: Vec<TokenStream> = Vec::new();
     let mut client_methods: Vec<TokenStream> = Vec::new();
+    let mut methods: Vec<GeneratedMethod> = Vec::new();
 
     for field in mutation_fields.iter().filter(|f| allowed.contains(&f.name)) {
         let rename = renames.get(&field.name).map(|s| s.as_str());
-        if let Some((standalone, delegation)) =
-            emit_mutation(field, rename, &object_map, type_kind_map)
-        {
-            standalone_fns.push(standalone);
-            client_methods.push(delegation);
-        }
+        let (standalone, delegation) = emit_mutation(field, rename, &object_map, type_kind_map);
+        standalone_fns.push(standalone);
+        client_methods.push(delegation);
+        methods.push(GeneratedMethod {
+            rust_name: parser::param_ident(rename.unwrap_or(&field.name)).to_string(),
+            kind: "mutation",
+            gql_name: field.name.clone(),
+        });
     }
 
     let mutations_tokens = if standalone_fns.is_empty() {
@@ -57,6 +62,8 @@ pub fn emit(
             use crate::client::Client;
             use crate::error::LinearError;
             use super::inputs::*;
+            #[allow(unused_imports)]
+            use super::enums::*;
 
             #(#standalone_fns)*
         }
@@ -69,6 +76,7 @@ pub fn emit(
     MutationEmitResult {
         mutations_tokens,
         client_impl_tokens,
+        methods,
     }
 }
 
@@ -78,11 +86,29 @@ fn emit_mutation(
     rename: Option<&str>,
     object_map: &HashMap<&str, &ObjectDef>,
     type_kind_map: &HashMap<String, TypeKind>,
-) -> Option<(TokenStream, TokenStream)> {
-    let method_name =
-        quote::format_ident!("{}", rename.unwrap_or(field.name.as_str()).to_snake_case());
+) -> (TokenStream, TokenStream) {
+    let method_name = parser::param_ident(rename.unwrap_or(field.name.as_str()));
     let payload_type_name = field.ty.base_name();
-    let payload_obj = object_map.get(payload_type_name)?;
+    let Some(payload_obj) = object_map.get(payload_type_name) else {
+        let kind = match type_kind_map.get(payload_type_name) {
+            Some(TypeKind::Interface) => "interface",
+            Some(TypeKind::Union) => "union",
+            Some(TypeKind::Scalar) => "scalar",
+            Some(TypeKind::Enum) => "enum",
+            _ => "unknown type",
+        };
+        panic!(
+            "operation '{}' returns {} '{}', which codegen doesn't emit yet (mutations must return an object)",
+            field.name, kind, payload_type_name
+        );
+    };
+    if is_list_type(&field.ty) {
+        panic!(
+            "operation '{}' returns a list of '{}', which codegen doesn't emit yet (mutations must return an object)",
+            field.name, payload_type_name
+        );
+    }
+    let has_success = payload_obj.fields.iter().any(|f| f.name == "success");
 
     let (params, variables_json, graphql_args, graphql_params) =
         build_mutation_args(&field.arguments, type_kind_map);
@@ -97,7 +123,7 @@ fn emit_mutation(
         .arguments
         .iter()
         .map(|arg| {
-            let param_name = quote::format_ident!("{}", arg.name.to_snake_case());
+            let param_name = parser::param_ident(&arg.name);
             quote! { #param_name }
         })
         .collect();
@@ -137,9 +163,12 @@ fn emit_mutation(
 
         // The operation name is chosen at run time (`Client::op_name`), so the
         // document starts with `mutation ` + name + this.
+        let success = if has_success { "success " } else { "" };
         let query_prefix = format!(
-            "({}) {{ {}({}) {{ success {} {{ ",
-            graphql_params, mutation_name, graphql_args, entity_field_name,
+            "{} {{ {}{} {{ ",
+            mutation_head(&graphql_params, mutation_name, &graphql_args),
+            success,
+            entity_field_name,
         );
         let query_suffix = " } } }";
 
@@ -161,7 +190,7 @@ fn emit_mutation(
                 let variables = serde_json::json!({ #(#variables_json),* });
                 let name = client.op_name::<T>(#operation_name);
                 let query = format!("mutation {}", name) + #query_prefix + &T::selection() + #query_suffix;
-                client.execute_mutation::<#execute_type>(&name, &query, variables, #data_path, #entity_field_lit).await
+                client.execute_mutation::<#execute_type>(&name, &query, variables, #data_path, #entity_field_lit, #has_success).await
             }
         };
 
@@ -174,7 +203,7 @@ fn emit_mutation(
             }
         };
 
-        Some((standalone_fn, client_method))
+        (standalone_fn, client_method)
     } else {
         // ── Non-entity mutation (e.g. file_upload): Value return; `success: false` is an error ──
         let mut entity_selection_exprs: Vec<TokenStream> = Vec::new();
@@ -195,8 +224,8 @@ fn emit_mutation(
         }
 
         let query_prefix = format!(
-            "({}) {{ {}({}) {{ ",
-            graphql_params, mutation_name, graphql_args,
+            "{} {{ ",
+            mutation_head(&graphql_params, mutation_name, &graphql_args)
         );
         let query_suffix = " } }";
 
@@ -226,7 +255,7 @@ fn emit_mutation(
             }
         };
 
-        Some((standalone_fn, client_method))
+        (standalone_fn, client_method)
     }
 }
 
@@ -246,7 +275,7 @@ fn build_mutation_args(
     let mut gql_params = Vec::new();
 
     for arg in arguments {
-        let param_name = quote::format_ident!("{}", arg.name.to_snake_case());
+        let param_name = parser::param_ident(&arg.name);
         let gql_type_str = gql_type_string(&arg.ty);
         let rust_type = resolve_mutation_arg_type(&arg.ty, type_kind_map);
 
@@ -311,12 +340,16 @@ fn resolve_mutation_arg_inner(
     }
 }
 
-/// Check if a GqlType is a list (possibly wrapped in NonNull).
-fn is_list_type(ty: &GqlType) -> bool {
-    match ty {
-        GqlType::List(_) => true,
-        GqlType::NonNull(inner) => is_list_type(inner),
-        GqlType::Named(_) => false,
+/// `($a: T) { field(a: $a)`, or ` { field` for a mutation without arguments
+/// (GraphQL has no empty `()`).
+fn mutation_head(graphql_params: &str, mutation_name: &str, graphql_args: &str) -> String {
+    if graphql_params.is_empty() {
+        format!(" {{ {}", mutation_name)
+    } else {
+        format!(
+            "({}) {{ {}({})",
+            graphql_params, mutation_name, graphql_args
+        )
     }
 }
 
@@ -325,5 +358,80 @@ fn capitalize_first(s: &str) -> String {
     match c.next() {
         None => String::new(),
         Some(f) => f.to_uppercase().to_string() + c.as_str(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SCHEMA: &str = r#"
+        type User { id: ID! name: String }
+        type Issue { id: ID! title: String }
+        type AuthResolverResponse { id: String! email: String users: [User!]! }
+        type IssuePayload { success: Boolean! issue: Issue lastSyncId: Float! }
+        type ChallengePayload { success: Boolean! }
+        type Mutation {
+            googleUserAccountAuth(code: String!): AuthResolverResponse!
+            issueCreate(input: String!): IssuePayload!
+            refreshData(type: String, id: String!): ChallengePayload!
+            challenge: ChallengePayload!
+            ping: Boolean!
+        }
+    "#;
+
+    fn emit_one(name: &str) -> String {
+        let schema = parser::parse(SCHEMA);
+        let allowed: HashSet<String> = [name.to_string()].into();
+        let result = emit(
+            &schema.mutation_fields,
+            &allowed,
+            &HashMap::new(),
+            &schema.objects,
+            &schema.type_kind_map,
+        );
+        let code = result.mutations_tokens.to_string();
+        syn::parse_file(&code).expect("emitted mutations parse");
+        code
+    }
+
+    #[test]
+    fn mutation_without_success_does_not_select_it() {
+        let code = emit_one("googleUserAccountAuth");
+        assert!(!code.contains("success"), "{code}");
+        assert!(
+            code.contains("{ googleUserAccountAuth(code: $code) { users { "),
+            "{code}"
+        );
+        assert!(code.contains("\"users\" , false)"), "{code}");
+    }
+
+    #[test]
+    fn mutation_with_success_selects_and_checks_it() {
+        let code = emit_one("issueCreate");
+        assert!(code.contains("{ success issue { "), "{code}");
+        assert!(code.contains("\"issue\" , true)"), "{code}");
+    }
+
+    #[test]
+    fn keyword_argument_is_a_raw_ident() {
+        let code = emit_one("refreshData");
+        assert!(code.contains("r#type : Option < String >"), "{code}");
+        assert!(code.contains("\"type\" : r#type"), "{code}");
+        assert!(code.contains("$type: String"), "{code}");
+    }
+
+    #[test]
+    fn mutation_without_arguments_has_no_empty_parens() {
+        let code = emit_one("challenge");
+        assert!(code.contains("\" { challenge { \""), "{code}");
+        assert!(!code.contains("\"() {"), "{code}");
+        assert!(!code.contains("challenge()"), "{code}");
+    }
+
+    #[test]
+    #[should_panic(expected = "operation 'ping' returns scalar 'Boolean'")]
+    fn non_object_result_panics_with_operation_name() {
+        emit_one("ping");
     }
 }
