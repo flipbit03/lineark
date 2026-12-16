@@ -118,9 +118,13 @@ COMMANDS:
     [--field all|manual|priority|sub-issue]        Order fields to set (default: all)
     [--parent ID] [--set-priority LEVEL]           Top of the parent's sub-issues; one priority
   lineark issues archive|unarchive|delete ...      Lifecycle ops (--help for flags)
+  lineark issues link|unlink <ID> <URL>            Attach a URL (PR, doc) to an issue, or detach it
+    [--title T]                                    Link title (updated if it differs)
   lineark comments list <ISSUE-ID> [--all]         All comments, flat, with thread parent
   lineark comments create <ISSUE-ID> --body TEXT   Comment on an issue
   lineark comments update|resolve|unresolve|delete Manage comments (--help for flags)
+  lineark reactions add|remove <EMOJI>             React to a comment/issue
+    --comment ID|--issue ID                        Exactly one target
   lineark relations create|delete ...              Issue relations (--help for flags)
   lineark documents list [--limit N]               List documents (lean output)
     [--project NAME-OR-ID] [--issue ID]            Filter by project or issue

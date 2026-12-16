@@ -63,8 +63,9 @@ That's it! Your agent is ready to use lineark.
 
 | Area | Commands |
 |------|----------|
-| **Issues** | `list`, `read`, `search`, `find-branch`, `history`, `create`, `update`, `edit`, `batch-update`, `reorder`, `archive`, `unarchive`, `delete` |
+| **Issues** | `list`, `read`, `search`, `find-branch`, `history`, `create`, `update`, `edit`, `batch-update`, `reorder`, `link`, `unlink`, `archive`, `unarchive`, `delete` |
 | **Comments** | `list`, `create`, `update`, `resolve`, `unresolve`, `delete` |
+| **Reactions** | `add`, `remove` (on comments and issues; idempotent) |
 | **Relations** | `create` (blocks, blocked-by, related, duplicate, similar), `delete` |
 | **Labels** | `list`, `create`, `update`, `delete` (groups, parent labels, team-scoped) |
 | **Projects** | `list`, `read`, `create`, `update`, `delete`, `unarchive` |

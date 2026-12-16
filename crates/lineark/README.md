@@ -144,6 +144,9 @@ lineark issues reorder ID ID [ID ...]            Put issues in this order, top f
 lineark issues archive <IDENTIFIER>              Archive an issue
 lineark issues unarchive <IDENTIFIER>            Unarchive an issue
 lineark issues delete <IDENTIFIER>               Delete (trash) an issue
+lineark issues link <IDENTIFIER> <URL>           Attach a URL (PR, doc) to an issue (idempotent)
+  [--title TEXT]                                 Attachment title (updated if it differs)
+lineark issues unlink <IDENTIFIER> <URL>         Remove that URL's attachments from the issue
 lineark comments list <ISSUE-ID> [--all]         All comments, flat, with thread parent
 lineark comments create <ISSUE-ID> --body TEXT   Comment on an issue
 lineark comments update <COMMENT-UUID>           Update a comment
@@ -151,6 +154,10 @@ lineark comments update <COMMENT-UUID>           Update a comment
 lineark comments resolve <COMMENT-UUID>          Resolve a comment thread
 lineark comments unresolve <COMMENT-UUID>        Unresolve a comment thread
 lineark comments delete <ID>                     Delete a comment
+lineark reactions add <EMOJI>                    React to a comment/issue (idempotent)
+  --comment ID | --issue ID                      Exactly one target
+lineark reactions remove <EMOJI>                 Remove your own reaction (no-op if absent)
+  --comment ID | --issue ID
 lineark relations create <ISSUE>                 Create an issue relation
   --blocks <ISSUE>                               Source blocks target
   --blocked-by <ISSUE>                           Source is blocked by target

@@ -246,6 +246,120 @@ fn reorder_output(
     .expect("issues reorder should list every issue (after retries)")
 }
 
+/// The reactions on a comment, read through the SDK (the CLI has no command that
+/// lists them).
+#[derive(Debug, Default, serde::Deserialize, lineark_sdk::GraphQLFields)]
+#[graphql(full_type = Comment)]
+#[serde(rename_all = "camelCase", default)]
+struct CommentReactionsProbe {
+    #[graphql(nested)]
+    reactions: Option<Vec<ReactionProbe>>,
+}
+
+#[derive(Debug, Default, serde::Deserialize, lineark_sdk::GraphQLFields)]
+#[graphql(full_type = lineark_sdk::generated::types::Reaction)]
+#[serde(rename_all = "camelCase", default)]
+struct ReactionProbe {
+    id: Option<String>,
+    emoji: Option<String>,
+}
+
+/// The ids of the reactions on `comment_id`.
+fn comment_reaction_ids(token: &str, comment_id: &str) -> Result<Vec<String>, String> {
+    let client = Client::from_token(token).unwrap();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let comment = rt
+        .block_on(
+            client
+                .comment::<CommentReactionsProbe>()
+                .id(comment_id.to_string())
+                .send(),
+        )
+        .map_err(|e| format!("reading the comment's reactions: {e}"))?;
+    Ok(comment
+        .reactions
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|r| r.id)
+        .collect())
+}
+
+#[derive(Debug, Default, serde::Deserialize, lineark_sdk::GraphQLFields)]
+#[graphql(full_type = lineark_sdk::generated::types::Attachment)]
+#[serde(rename_all = "camelCase", default)]
+struct AttachmentProbe {
+    id: Option<String>,
+    url: Option<String>,
+}
+
+/// Wait until the issue's attachments with `url` are exactly `ids` (in any order), so
+/// a command that reads them right after a link or unlink sees the change.
+fn wait_for_url_attachments(token: &str, issue_id: &str, url: &str, ids: &[&str]) {
+    let client = Client::from_token(token).unwrap();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let mut want: Vec<&str> = ids.to_vec();
+    want.sort_unstable();
+    retry_with_backoff(8, || {
+        let conn = rt
+            .block_on(
+                client
+                    .attachments_of_issue::<AttachmentProbe>(issue_id)
+                    .first(250)
+                    .send(),
+            )
+            .map_err(|e| format!("issue attachments: {e}"))?;
+        let mut got: Vec<String> = conn
+            .nodes
+            .into_iter()
+            .filter(|a| a.url.as_deref() == Some(url))
+            .filter_map(|a| a.id)
+            .collect();
+        got.sort_unstable();
+        if got == want {
+            Ok(())
+        } else {
+            Err(format!(
+                "attachmentsForURL({url}) lists {got:?}, want {want:?}"
+            ))
+        }
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// Run `lineark --api-token TOKEN --format json ARGS` once.
+fn run_json(token: &str, args: &[&str]) -> std::process::Output {
+    lineark()
+        .args(["--api-token", token, "--format", "json"])
+        .args(args)
+        .output()
+        .expect("failed to execute lineark")
+}
+
+/// The attachments with `url` in `issues read ISSUE`'s output.
+fn issue_attachments_with_url(
+    token: &str,
+    issue_id: &str,
+    url: &str,
+) -> Result<Vec<serde_json::Value>, String> {
+    let output = run_json(token, &["issues", "read", issue_id]);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    if !output.status.success() {
+        return Err(format!(
+            "issues read failed.\nstdout: {stdout}\nstderr: {stderr}"
+        ));
+    }
+    let detail: serde_json::Value =
+        serde_json::from_str(&stdout).map_err(|e| format!("{e}: {stdout}"))?;
+    Ok(detail["attachments"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|a| a["url"].as_str() == Some(url))
+        .collect())
+}
+
 fn main() {
     let mut args = libtest_with::Arguments::from_args();
     // Online tests share free-plan workspaces: serial unless the caller asks otherwise.
@@ -7077,5 +7191,290 @@ mod online {
         assert_eq!(sort_order, -1234.5);
         assert_eq!(priority_sort_order, -4242.25);
         assert_eq!(sub_issue_sort_order, Some(777.0));
+    }
+
+    // ── Reactions and issue links ────────────────────────────────────────────
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn reactions_add_remove_on_comment() {
+        let token = test_token();
+        let team = create_test_team();
+        let title = format!(
+            "[test] CLI reactions {}",
+            &uuid::Uuid::new_v4().to_string()[..8]
+        );
+        let (issue_id, identifier, _issue_guard) =
+            create_test_issue(&token, &team.key, &title, &[]);
+
+        // The comment goes away with the issue (and the team), with its reactions.
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "comments",
+            "create",
+            &issue_id,
+            "--body",
+            &format!("Reaction target {}", &uuid::Uuid::new_v4().to_string()[..8]),
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "comment create failed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let comment: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let comment_id = comment["id"].as_str().unwrap().to_string();
+
+        // add 👍: creates the reaction and prints the form Linear stores.
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "reactions",
+            "add",
+            "👍",
+            "--comment",
+            &comment_id,
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "reactions add failed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let first: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let reaction_id = first["id"].as_str().expect("reaction id").to_string();
+        let stored = first["emoji"].as_str().expect("stored emoji").to_string();
+        // Recorded for `reactions add --help` (run with --nocapture to see it).
+        println!("Linear stores 👍 as {stored:?}");
+        // `reactions add --help` says so.
+        assert_eq!(stored, "+1", "{stdout}");
+        assert_eq!(first["target"]["type"], "comment", "{stdout}");
+        assert_eq!(first["target"]["id"], comment_id.as_str(), "{stdout}");
+
+        // Once the comment shows the reaction, add 👍 again: the CLI finds the viewer's
+        // reaction (stored as `+1`) and sends nothing; still one reaction.
+        let ids = retry_with_backoff(8, || {
+            let ids = comment_reaction_ids(&token, &comment_id)?;
+            if ids.is_empty() {
+                return Err("the reaction isn't visible yet".into());
+            }
+            Ok(ids)
+        })
+        .expect("the comment should show the reaction");
+        assert_eq!(ids, std::slice::from_ref(&reaction_id), "one reaction");
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "reactions",
+            "add",
+            "👍",
+            "--comment",
+            &comment_id,
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "second reactions add failed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let second: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(second["id"], reaction_id.as_str(), "{stdout}\n{stderr}");
+        assert!(stderr.contains("already reacted"), "stderr: {stderr}");
+        assert_eq!(
+            comment_reaction_ids(&token, &comment_id).unwrap(),
+            std::slice::from_ref(&reaction_id),
+            "one reaction after two adds"
+        );
+
+        // remove 👍: matches the stored form and deletes the reaction.
+        let output = run_json(
+            &token,
+            &["reactions", "remove", "👍", "--comment", &comment_id],
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "reactions remove failed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let removed: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(removed["id"], reaction_id.as_str(), "{stdout}");
+
+        // remove 👍 again: a no-op with the note, exit 0, nothing on stdout.
+        let output = run_json(
+            &token,
+            &["reactions", "remove", "👍", "--comment", &comment_id],
+        );
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(0), "stderr: {stderr}");
+        assert!(
+            output.stdout.is_empty(),
+            "stdout: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(
+            stderr.contains("Note: no 👍 reaction of yours on comment"),
+            "stderr: {stderr}"
+        );
+        retry_with_backoff(8, || {
+            let ids = comment_reaction_ids(&token, &comment_id)?;
+            if ids.is_empty() {
+                Ok(())
+            } else {
+                Err(format!("reactions left: {ids:?}"))
+            }
+        })
+        .expect("no reaction should be left");
+
+        // --issue takes an identifier: add `eyes`, then remove it as 👀.
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "reactions",
+            "add",
+            "eyes",
+            "--issue",
+            &identifier,
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "reactions add --issue failed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let on_issue: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let issue_reaction_id = on_issue["id"].as_str().expect("reaction id").to_string();
+        println!("Linear stores eyes as {:?}", on_issue["emoji"]);
+        assert_eq!(on_issue["target"]["type"], "issue", "{stdout}");
+        assert_eq!(on_issue["target"]["id"], issue_id.as_str(), "{stdout}");
+        // Retried while the issue doesn't show the new reaction yet (a no-op prints
+        // nothing on stdout).
+        let removed = retry_with_backoff(8, || {
+            let output = run_json(
+                &token,
+                &["reactions", "remove", "👀", "--issue", &identifier],
+            );
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(
+                output.status.success(),
+                "reactions remove --issue failed.\nstdout: {stdout}\nstderr: {stderr}"
+            );
+            if stdout.trim().is_empty() {
+                return Err(format!("nothing removed yet: {stderr}"));
+            }
+            Ok(serde_json::from_str::<serde_json::Value>(&stdout).unwrap())
+        })
+        .expect("remove 👀 --issue should delete the eyes reaction");
+        assert_eq!(removed["id"], issue_reaction_id.as_str(), "{removed}");
+    }
+
+    #[test_with::runtime_ignore_if(no_online_test_token)]
+    fn issues_link_and_unlink_url() {
+        let token = test_token();
+        let team = create_test_team();
+        let suffix = &uuid::Uuid::new_v4().to_string()[..8];
+        let title = format!("[test] CLI issues link {suffix}");
+        let (issue_id, _, _issue_guard) = create_test_issue(&token, &team.key, &title, &[]);
+        // The attachment goes away with the issue (and the team).
+        let url = format!("https://example.com/lineark-test-{suffix}");
+
+        // link --title A: creates the attachment.
+        let (output, _) = run_lineark_with_retry(&[
+            "--api-token",
+            &token,
+            "--format",
+            "json",
+            "issues",
+            "link",
+            &issue_id,
+            &url,
+            "--title",
+            "A",
+        ]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues link failed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let first: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        let attachment_id = first["id"].as_str().expect("attachment id").to_string();
+        assert_eq!(first["url"], url.as_str(), "{stdout}");
+        assert_eq!(first["title"], "A", "{stdout}");
+
+        // link --title B: updates the same attachment, once the issue shows it.
+        wait_for_url_attachments(&token, &issue_id, &url, &[attachment_id.as_str()]);
+        let output = run_json(&token, &["issues", "link", &issue_id, &url, "--title", "B"]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "second issues link failed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let second: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(
+            second["id"],
+            attachment_id.as_str(),
+            "the second link must reuse the attachment: {stdout}"
+        );
+        assert_eq!(second["title"], "B");
+
+        // issues read shows exactly one attachment for the URL, titled B.
+        retry_with_backoff(8, || {
+            let found = issue_attachments_with_url(&token, &issue_id, &url)?;
+            match found.as_slice() {
+                [a] if a["title"] == "B" => Ok(()),
+                _ => Err(format!("attachments with {url}: {found:?}")),
+            }
+        })
+        .expect("issues read should show the linked URL");
+
+        // unlink: removes it.
+        let output = run_json(&token, &["issues", "unlink", &issue_id, &url]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success(),
+            "issues unlink failed.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        let removed: Vec<serde_json::Value> = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(removed.len(), 1, "{stdout}");
+        assert_eq!(removed[0]["id"], attachment_id.as_str(), "{stdout}");
+
+        // unlink again, once the issue drops it: a no-op with the note, exit 0, and
+        // nothing on stdout.
+        wait_for_url_attachments(&token, &issue_id, &url, &[]);
+        let output = run_json(&token, &["issues", "unlink", &issue_id, &url]);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "second unlink.\nstdout: {stdout}\nstderr: {stderr}"
+        );
+        assert!(
+            stdout.trim().is_empty(),
+            "stdout: {stdout}\nstderr: {stderr}"
+        );
+        assert!(stderr.contains("is not linked to"), "stderr: {stderr}");
+
+        retry_with_backoff(8, || {
+            let found = issue_attachments_with_url(&token, &issue_id, &url)?;
+            if found.is_empty() {
+                Ok(())
+            } else {
+                Err(format!("still linked: {found:?}"))
+            }
+        })
+        .expect("issues read should no longer show the URL");
     }
 }
