@@ -31,6 +31,7 @@ semver = "1"
 uuid = { version = "1", features = ["v4"] }
 percent-encoding = "2"
 home = "0.5"
+emojis = "0.9.1"
 
 [dev-dependencies]
 wiremock = "0.6"

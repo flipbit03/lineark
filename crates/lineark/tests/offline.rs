@@ -2804,3 +2804,21 @@ fn usage_includes_reactions_and_links() {
         ))
         .stdout(predicate::str::contains("[--title T]"));
 }
+
+#[test]
+fn issues_link_rejects_empty_title() {
+    lineark()
+        .args([
+            "--api-token",
+            "fake",
+            "issues",
+            "link",
+            "ENG-1",
+            "https://example.com",
+            "--title",
+            "",
+        ])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("--title"));
+}

@@ -192,6 +192,7 @@ Issue tracking for lineark development happens in GitHub Issues, not in Linear. 
 | CLI framework | `clap` (derive) |
 | Table output | `tabled` |
 | Terminal colors | `colored` |
+| Emoji names for reaction matching | `emojis` (CLI only) |
 | Derive macro | `lineark-derive` (workspace crate) |
 | Schema parsing | `apollo-parser` (in codegen only) |
 | Code formatting | `prettyplease` (in codegen only) |

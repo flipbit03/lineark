@@ -22,11 +22,11 @@ pub enum ReactionsAction {
     /// prints your existing reaction, sends nothing, and says so on stderr. Otherwise
     /// it creates the reaction.
     ///
-    /// EMOJI is sent as given: a standard emoji name or alias (+1, eyes), a Unicode
-    /// emoji, or the name of a custom workspace emoji. Linear may store a name or the
-    /// Unicode emoji; `add` prints the stored form ("emoji"), and `add` and `remove`
-    /// compare EMOJI with the stored form exactly. When nothing matches, the note on
-    /// stderr lists the names of your reactions there.
+    /// EMOJI is sent as given: a Unicode emoji, a standard name or shortcode (+1,
+    /// eyes, :thumbsup:), or the name of a custom workspace emoji. Standard emoji are
+    /// stored by canonical name (👍 → `+1`); 👍, `+1` and `:thumbsup:` all match it.
+    /// Custom emoji match by exact name. `add` prints the stored form ("emoji").
+    /// When nothing matches, the note on stderr lists your reactions there.
     ///
     /// Output: {id, emoji, target: {type: "comment"|"issue", id}}.
     ///
@@ -35,7 +35,7 @@ pub enum ReactionsAction {
     ///   lineark reactions add eyes --issue ENG-123
     #[command(verbatim_doc_comment)]
     Add {
-        /// The emoji: a name or alias (+1, eyes), a Unicode emoji, or a custom emoji's name.
+        /// The emoji: Unicode, a standard name or shortcode, or a custom emoji's name.
         emoji: String,
         #[command(flatten)]
         target: Target,
@@ -43,9 +43,12 @@ pub enum ReactionsAction {
     /// Remove your emoji reaction from a comment or an issue (idempotent)
     ///
     /// Only your own reaction is ever removed. If you have no reaction with that emoji
-    /// there, it prints a note on stderr, prints nothing on stdout, and exits 0: the
-    /// requested end state already holds. The note lists the stored names of your
-    /// other reactions there, if any (see `reactions add --help` on emoji forms).
+    /// there, it prints a note on stderr and exits 0, with nothing on stdout when
+    /// there was nothing to remove: the requested end state already holds. The note
+    /// lists the stored names of your other reactions there, if any.
+    ///
+    /// Standard emoji are stored by canonical name (👍 → `+1`); 👍, `+1` and
+    /// `:thumbsup:` all match it. Custom emoji match by exact name.
     ///
     /// Output: the removed reaction, {id, emoji, target: {type, id}}.
     ///
@@ -54,7 +57,7 @@ pub enum ReactionsAction {
     ///   lineark reactions remove eyes --issue ENG-123
     #[command(verbatim_doc_comment)]
     Remove {
-        /// The emoji, compared exactly with the stored form.
+        /// The emoji: Unicode, a standard name or shortcode, or a custom emoji's name.
         emoji: String,
         #[command(flatten)]
         target: Target,
@@ -190,6 +193,25 @@ fn print_reaction(r: &ReactionRef, target: &TargetOut, verb: &str, format: Forma
     }
 }
 
+/// Whether the EMOJI argument `given` names the stored reaction emoji `stored`.
+/// Linear stores standard emoji by canonical name (👍 as `+1`), so a Unicode emoji
+/// matches its shortcodes, and a shortcode (`thumbsup`, `:thumbsup:`) matches the
+/// emoji's other shortcodes and its Unicode form. Custom workspace emoji, unknown to
+/// the emoji table, match only exactly.
+fn emoji_matches(given: &str, stored: &str) -> bool {
+    if given == stored {
+        return true;
+    }
+    let code = given
+        .strip_prefix(':')
+        .and_then(|g| g.strip_suffix(':'))
+        .unwrap_or(given);
+    [emojis::get(given), emojis::get_by_shortcode(code)]
+        .into_iter()
+        .flatten()
+        .any(|e| e.as_str() == stored || e.shortcodes().any(|name| name == stored))
+}
+
 /// The stored emoji of `reactions`, for notes: `+1, eyes`.
 fn emoji_list(reactions: &[&ReactionRef]) -> String {
     let mut names: Vec<&str> = reactions
@@ -219,7 +241,7 @@ pub async fn run(cmd: ReactionsCmd, client: &Client, format: Format) -> anyhow::
     let matching: Vec<&ReactionRef> = mine
         .iter()
         .copied()
-        .filter(|r| r.emoji.as_deref() == Some(emoji.as_str()))
+        .filter(|r| r.emoji.as_deref().is_some_and(|e| emoji_matches(&emoji, e)))
         .collect();
 
     if adding {
@@ -243,8 +265,8 @@ pub async fn run(cmd: ReactionsCmd, client: &Client, format: Format) -> anyhow::
             .reaction_create::<ReactionRef>(input)
             .await
             .map_err(anyhow::Error::from)?;
-        // Linear returns the existing reaction when the emoji is stored in another
-        // form (e.g. a name for a Unicode emoji).
+        // Linear returns your existing reaction when it stores EMOJI under a name the
+        // emoji table doesn't know (e.g. an alias of its own).
         if created.id.is_some() && mine.iter().any(|r| r.id == created.id) {
             eprintln!(
                 "Note: you already reacted {emoji} on {} (stored as {}).",
@@ -279,4 +301,27 @@ pub async fn run(cmd: ReactionsCmd, client: &Client, format: Format) -> anyhow::
     }
     print_reaction(matching[0], &state.target, "Removed", format);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::emoji_matches;
+
+    #[test]
+    fn standard_emoji_match_their_canonical_name() {
+        for given in ["+1", "👍", ":thumbsup:", "thumbsup", ":+1:"] {
+            assert!(emoji_matches(given, "+1"), "{given}");
+        }
+        assert!(emoji_matches("👀", "eyes"));
+        assert!(emoji_matches(":eyes:", "👀"));
+        assert!(!emoji_matches("👀", "+1"));
+        assert!(!emoji_matches("eyes", "+1"));
+    }
+
+    #[test]
+    fn custom_emoji_match_exactly() {
+        assert!(emoji_matches("partyparrot", "partyparrot"));
+        assert!(!emoji_matches(":partyparrot:", "partyparrot"));
+        assert!(!emoji_matches("partyparrot", "parrot"));
+    }
 }
