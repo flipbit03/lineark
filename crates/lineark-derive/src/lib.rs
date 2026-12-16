@@ -155,8 +155,9 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 ///
 /// A generic struct gets a generic impl (its parameters and where clause; lifetimes
 /// and const parameters pass through). A type parameter used in a nested field's
-/// leaf is bounded by `GraphQLFields` in the impl, and with `full_type` it must pin
-/// its full type, or the derive refuses it:
+/// leaf is bounded by `GraphQLFields` in the impl, and must pin its full type, or
+/// the derive refuses it (with or without `full_type`: `Connection<C>` itself needs
+/// `C`'s full type):
 ///
 /// ```ignore
 /// #[derive(GraphQLFields, Deserialize)]
@@ -175,7 +176,8 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 /// parameter: the checks read its fields. A generic struct's variables are scoped
 /// by its instantiation (`IssueWith<RowA>` and `IssueWith<RowB>` name their own),
 /// so `args(first = N)` with a const parameter may differ between instantiations
-/// in one request.
+/// in one request. A plain (not nested) field can't have a type parameter as its
+/// type: its check needs `FieldCompatible<T>` of the schema field for any `T`.
 ///
 /// `#[graphql(transparent)]` on a struct with one field (tuple or named) takes that
 /// field's `FullType`, selection and arguments, with the where clause
@@ -538,10 +540,10 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
             let inner_ty = unwrap_type(&field.ty);
             for (param, _) in mentioned_params(quote!(#inner_ty), &type_params) {
                 // The nested check compares the field's schema type with the leaf's
-                // full type, which a generic impl knows only through a pinned bound.
-                if full_type_path.is_some() {
-                    require_pinned(generics, param, &format!("nested field `{rust_name}`"))?;
-                }
+                // full type, which a generic impl knows only through a pinned bound;
+                // so do the leaf's own impls (`Connection<C>` needs
+                // `C::FullType: ConnectionOf`), with or without `full_type`.
+                require_pinned(generics, param, &format!("nested field `{rust_name}`"))?;
                 if !nested_params.contains(&param) {
                     nested_params.push(param);
                 }
@@ -664,13 +666,14 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     // generics, so a pinned parameter's full type is known there.
     let bounded = with_graphql_bounds(generics, &nested_params);
     let (impl_generics, ty_generics, where_clause) = bounded.split_for_impl();
+    let fn_where = where_without_self(where_clause, quote!(#name #ty_generics));
 
     let mut validators = Vec::new();
     if !validation_checks.is_empty() {
         let full_type = full_type_path.as_ref().unwrap();
         validators.push(quote! {
             #[allow(unused)]
-            fn __graphql_validate #impl_generics (__v: &#full_type) #where_clause {
+            fn __graphql_validate #impl_generics (__v: &#full_type) #fn_where {
                 #(#validation_checks)*
             }
         });
@@ -679,7 +682,7 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         let validator = format_ident!("__graphql_validate_on_{}", i);
         validators.push(quote! {
             #[allow(unused)]
-            fn #validator #impl_generics (__v: &#on) #where_clause {
+            fn #validator #impl_generics (__v: &#on) #fn_where {
                 #(#checks)*
             }
         });
@@ -821,7 +824,8 @@ fn expand_transparent(
 }
 
 /// The parameters of `params` that `tokens` mentions, with where: an identifier
-/// equal to one, not after `::` (`C`, `Connection<C>`, `C::X`, not `m::C`).
+/// equal to one, not after `::` or `'` (`C`, `Connection<C>`, `C::X`, not `m::C`
+/// or the lifetime `'C`).
 fn mentioned_params<'a>(
     tokens: proc_macro2::TokenStream,
     params: &[&'a Ident],
@@ -844,12 +848,55 @@ fn mentioned_params<'a>(
                 proc_macro2::TokenTree::Group(group) => walk(group.stream(), params, out),
                 _ => {}
             }
-            after_colon = matches!(&tree, proc_macro2::TokenTree::Punct(p) if p.as_char() == ':');
+            after_colon = matches!(&tree, proc_macro2::TokenTree::Punct(p) if matches!(p.as_char(), ':' | '\''));
         }
     }
     let mut out = Vec::new();
     walk(tokens, params, &mut out);
     out
+}
+
+/// Whether `tokens` mention one of `lifetimes` (`'a`: a `'` then the identifier).
+fn mentions_lifetime(tokens: proc_macro2::TokenStream, lifetimes: &[&Ident]) -> bool {
+    let mut after_quote = false;
+    tokens.into_iter().any(|tree| {
+        let found = match &tree {
+            proc_macro2::TokenTree::Ident(ident) => after_quote && lifetimes.contains(&ident),
+            proc_macro2::TokenTree::Group(group) => mentions_lifetime(group.stream(), lifetimes),
+            _ => false,
+        };
+        after_quote = matches!(&tree, proc_macro2::TokenTree::Punct(p) if p.as_char() == '\'');
+        found
+    })
+}
+
+/// `where_clause` for a free function next to the impl of `self_ty`, with each
+/// `Self` replaced by `self_ty` (a free function has no `Self`).
+fn where_without_self(
+    where_clause: Option<&syn::WhereClause>,
+    self_ty: proc_macro2::TokenStream,
+) -> proc_macro2::TokenStream {
+    fn replace(
+        tokens: proc_macro2::TokenStream,
+        self_ty: &proc_macro2::TokenStream,
+    ) -> proc_macro2::TokenStream {
+        tokens
+            .into_iter()
+            .map(|tree| match tree {
+                proc_macro2::TokenTree::Ident(ident) if ident == "Self" => self_ty.clone(),
+                proc_macro2::TokenTree::Group(group) => {
+                    let mut out = proc_macro2::Group::new(
+                        group.delimiter(),
+                        replace(group.stream(), self_ty),
+                    );
+                    out.set_span(group.span());
+                    quote!(#out)
+                }
+                other => quote!(#other),
+            })
+            .collect()
+    }
+    replace(quote!(#where_clause), &self_ty)
 }
 
 /// The type `param`'s bounds (inline or in the where clause) bind `FullType` to,
@@ -1089,10 +1136,10 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
 
     // Type parameters a variant's lean type mentions: bounded by `GraphQLFields` in
     // the impl, and pinned to a full type by the user (the possible-type check and
-    // the fragment's name need it). Such a variant's tag and `__typename` checks
-    // can't run in a `const _` item (no generics there): they're an associated const
-    // the selection evaluates, so a mismatch is a compile error where the enum is
-    // used with that parameter.
+    // the fragment's name need it). The tag and `__typename` checks of a variant
+    // that mentions any parameter (type, const or lifetime) can't run in a `const _`
+    // item (no generics there): they're an associated const the selection
+    // evaluates, so a mismatch is a compile error where the enum is used.
     let type_params: Vec<&Ident> = generics.type_params().map(|p| &p.ident).collect();
     let mut variant_params: Vec<&Ident> = Vec::new();
     // Per variant: whether its lean type mentions a parameter, and the pinned full
@@ -1100,8 +1147,15 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
     // against that type right away, in the `const _` item.
     let mut generic_variant = Vec::new();
     let mut pinned_full: Vec<Option<Type>> = Vec::new();
+    let const_params: Vec<&Ident> = generics.const_params().map(|p| &p.ident).collect();
+    let lifetimes: Vec<&Ident> = generics.lifetimes().map(|l| &l.lifetime.ident).collect();
     for (ident, ty, _) in &variants {
         let mentioned = mentioned_params(quote!(#ty), &type_params);
+        // A const parameter or a lifetime doesn't need a pin, but its checks still
+        // can't run in the non-generic `const _` item.
+        let generic = !mentioned.is_empty()
+            || !mentioned_params(quote!(#ty), &const_params).is_empty()
+            || mentions_lifetime(quote!(#ty), &lifetimes);
         let mut bare = None;
         for (param, _) in &mentioned {
             let pinned = require_pinned(generics, param, &format!("variant `{ident}`"))?;
@@ -1113,11 +1167,12 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
                 variant_params.push(param);
             }
         }
-        generic_variant.push(!mentioned.is_empty());
+        generic_variant.push(generic);
         pinned_full.push(bare);
     }
     let bounded = with_graphql_bounds(generics, &variant_params);
     let (impl_generics, ty_generics, where_clause) = bounded.split_for_impl();
+    let fn_where = where_without_self(where_clause, quote!(#name #ty_generics));
 
     let tys: Vec<&Type> = variants.iter().map(|(_, ty, _)| *ty).collect();
     // One expression is both the possible-type check (a compile error when the lean
@@ -1244,7 +1299,7 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
             #[allow(dead_code)]
             fn __object<T: ::lineark_sdk::field_selection::ObjectType + ?::core::marker::Sized>() {}
             #[allow(dead_code)]
-            fn __objects #impl_generics () #where_clause {
+            fn __objects #impl_generics () #fn_where {
                 #(#object_checks)*
             }
         };
@@ -2164,6 +2219,13 @@ mod tests {
                 "type parameter `C` is used in nested field `parent`",
             ),
             (
+                // Without `full_type` too: `Connection<C>` needs `C`'s full type.
+                syn::parse_quote! {
+                    struct S<C> { #[graphql(nested)] comments: Connection<C> }
+                },
+                "type parameter `C` is used in nested field `comments`",
+            ),
+            (
                 syn::parse_quote! {
                     #[graphql(full_type = Wrap<T>)]
                     struct S<T> { id: Option<String> }
@@ -2198,7 +2260,9 @@ mod tests {
                 }
             },
             syn::parse_quote! {
-                struct S<C> { #[graphql(nested)] comments: Connection<C> }
+                struct S<C: GraphQLFields<FullType = Comment>> {
+                    #[graphql(nested)] comments: Connection<C>
+                }
             },
             // A path that ends in a parameter's name isn't the parameter.
             syn::parse_quote! {

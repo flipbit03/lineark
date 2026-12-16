@@ -2754,3 +2754,134 @@ fn generic_enum_selects_like_concrete() {
     .unwrap();
     assert!(matches!(issue, InboxOf::IssueNotification(r) if r.id == "n-1"));
 }
+
+/// A pinned generic without `full_type` (no checks, but `Connection<C>` still
+/// needs `C`'s full type).
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[allow(dead_code)]
+struct CommentsOf<C: GraphQLFields<FullType = Comment>> {
+    #[graphql(nested)]
+    comments: Connection<C>,
+}
+
+#[test]
+fn generic_lean_type_without_full_type() {
+    assert_eq!(
+        <CommentsOf<CommentRow> as GraphQLFields>::selection(),
+        format!(
+            "comments {{ {} }}",
+            <Connection<CommentRow> as GraphQLFields>::selection()
+        )
+    );
+}
+
+/// A struct where clause naming `Self`: the derive's check functions (free
+/// functions, which have no `Self`) get the struct's type in its place.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct IssueWithSelfBound<C>
+where
+    Self: Sized,
+    C: GraphQLFields<FullType = Comment>,
+{
+    #[graphql(nested)]
+    comments: Connection<C>,
+}
+
+#[test]
+fn generic_where_clause_may_name_self() {
+    assert!(
+        <IssueWithSelfBound<CommentRow> as GraphQLFields>::selection()
+            .starts_with("comments { nodes { body } ")
+    );
+}
+
+/// A variant holding another lean type built from the parameter: its checks are
+/// deferred to the instantiation, and pass there.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(transparent)]
+struct Wrapped<I>(I);
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+#[serde(tag = "__typename")]
+#[allow(dead_code)]
+enum InboxWrapped<I: GraphQLFields<FullType = IssueNotification>> {
+    IssueNotification(Wrapped<I>),
+    #[serde(other)]
+    Other,
+}
+
+#[test]
+fn generic_enum_wrapped_variant_selects() {
+    assert_eq!(
+        <InboxWrapped<IssueNotifRow> as GraphQLFields>::selection(),
+        format!(
+            "__typename ... on IssueNotification {{ {} }}",
+            <IssueNotifRow as GraphQLFields>::selection()
+        )
+    );
+}
+
+/// Const parameters and lifetimes in variants need no pin; their variants'
+/// checks are deferred like a type parameter's.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = ProjectNotification)]
+#[allow(dead_code)]
+struct ProjectNotifOf<const N: i64> {
+    id: String,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+#[serde(tag = "__typename")]
+#[allow(dead_code)]
+enum InboxN<const N: i64> {
+    ProjectNotification(ProjectNotifOf<N>),
+    #[serde(other)]
+    Other,
+}
+
+/// A lean type borrowing from the response (hand-written: no schema field has a
+/// borrowed Rust type).
+#[derive(Debug, serde::Deserialize)]
+#[allow(dead_code)]
+struct IssueNotifRef<'a> {
+    id: &'a str,
+}
+
+impl GraphQLFields for IssueNotifRef<'_> {
+    type FullType = IssueNotification;
+    fn selection() -> String {
+        "id".into()
+    }
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+#[serde(tag = "__typename")]
+#[allow(dead_code)]
+enum InboxRef<'a> {
+    #[serde(borrow)]
+    IssueNotification(IssueNotifRef<'a>),
+    #[serde(other)]
+    Other,
+}
+
+#[test]
+fn generic_enum_const_and_lifetime_params() {
+    assert_eq!(
+        <InboxN<3> as GraphQLFields>::selection(),
+        "__typename ... on ProjectNotification { id }"
+    );
+    let project: InboxN<3> = serde_json::from_value(serde_json::json!({
+        "__typename": "ProjectNotification", "id": "n-2"
+    }))
+    .unwrap();
+    assert!(matches!(project, InboxN::ProjectNotification(r) if r.id == "n-2"));
+    assert_eq!(
+        <InboxRef<'static> as GraphQLFields>::selection(),
+        "__typename ... on IssueNotification { id }"
+    );
+}
