@@ -180,7 +180,7 @@ clap = { version = "4", features = ["derive"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs"] }
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
-tabled = "0.17"       # Human-readable table output
+tabled = "0.22"       # Human-readable table output
 colored = "2"          # Terminal colors
 anyhow = "1"
 uuid = "1"

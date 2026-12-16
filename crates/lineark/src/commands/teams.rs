@@ -226,13 +226,13 @@ fn truncation_notes(team: &TeamDetail) -> Vec<String> {
 #[graphql(full_type = lineark_sdk::generated::types::WorkflowState)]
 #[serde(rename_all = "camelCase", default)]
 struct StateDetail {
-    #[tabled(display_with = "output::display_opt")]
+    #[tabled(display = "output::display_opt")]
     id: Option<String>,
-    #[tabled(display_with = "output::display_opt")]
+    #[tabled(display = "output::display_opt")]
     name: Option<String>,
-    #[tabled(rename = "type", display_with = "output::display_opt")]
+    #[tabled(rename = "type", display = "output::display_opt")]
     r#type: Option<String>,
-    #[tabled(display_with = "output::display_opt")]
+    #[tabled(display = "output::display_opt")]
     position: Option<f64>,
 }
 

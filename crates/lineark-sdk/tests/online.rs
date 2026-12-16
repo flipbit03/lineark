@@ -14,11 +14,11 @@ fn test_client() -> Client {
 }
 
 fn main() {
-    let mut args = libtest_with::Arguments::from_args();
+    let mut args = test_with::Arguments::from_args();
     // Online tests share free-plan workspaces: serial unless the caller asks otherwise.
     args.test_threads.get_or_insert(1);
     let (_env, tests) = online::_runtime_tests();
-    libtest_with::run(&args, tests).exit();
+    test_with::run(&args, tests).exit();
 }
 
 #[test_with::module]

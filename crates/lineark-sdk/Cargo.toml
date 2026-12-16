@@ -27,8 +27,7 @@ wiremock = "0.6"
 # `signal`: Ctrl-C in examples/app_service.rs.
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util", "signal"] }
 tempfile = "3"
-test-with = { version = "0.15", default-features = false, features = ["runtime"] }
-libtest-with = "0.8.1-13"
+test-with = { version = "0.17", default-features = false, features = ["runtime"] }
 # `v5`: the deterministic reply ids of examples/app_service.rs.
 uuid = { version = "1", features = ["v4", "v5"] }
 lineark-test-utils = { path = "../lineark-test-utils" }

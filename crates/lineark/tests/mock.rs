@@ -177,6 +177,54 @@ async fn teams_list_prints_nodes() {
     assert_eq!(rows[1]["name"], "Operations");
 }
 
+/// `teams list --format human` prints a borderless table, pinned byte for byte.
+#[tokio::test]
+async fn teams_list_human_table() {
+    let server = mock_linear().await;
+    answer(
+        &server,
+        "teams",
+        graphql_ok(
+            "teams",
+            json!({
+                "nodes": [
+                    { "id": TEAM_ID, "key": "ENG", "name": "Engineering" },
+                    { "id": "t-2", "key": "OPS", "name": "Opérations 🚀" }
+                ],
+                "pageInfo": { "hasNextPage": false, "endCursor": null }
+            }),
+        ),
+    )
+    .await;
+
+    #[allow(deprecated)]
+    let output = Command::cargo_bin("lineark")
+        .unwrap()
+        .env("LINEARK_TEST_API_BASE", server.uri())
+        .env("LINEARK_MAX_RETRIES", "0")
+        .env_remove("LINEAR_API_TOKEN")
+        .args([
+            "--api-token",
+            "test-token",
+            "--format",
+            "human",
+            "teams",
+            "list",
+        ])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "stdout: {stdout}");
+    assert_eq!(
+        stdout,
+        concat!(
+            " id                                     key   name          \n",
+            " 6a3e4f41-6f8e-4b38-9d4e-2f4c3cf3c7a1   ENG   Engineering   \n",
+            " t-2                                    OPS   Opérations 🚀 \n",
+        )
+    );
+}
+
 #[tokio::test]
 async fn issue_read_not_found_exits_nonzero() {
     let server = mock_linear().await;

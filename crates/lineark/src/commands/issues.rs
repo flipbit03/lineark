@@ -2217,18 +2217,18 @@ fn random_fraction() -> f64 {
 pub struct IssueOrder {
     #[tabled(skip)]
     pub id: Option<String>,
-    #[tabled(display_with = "output::display_opt")]
+    #[tabled(display = "output::display_opt")]
     pub identifier: Option<String>,
-    #[tabled(display_with = "output::display_opt")]
+    #[tabled(display = "output::display_opt")]
     pub title: Option<String>,
     #[serde(rename(serialize = "priority"))]
-    #[tabled(rename = "priority", display_with = "output::display_opt")]
+    #[tabled(rename = "priority", display = "output::display_opt")]
     pub priority_label: Option<String>,
-    #[tabled(rename = "sortOrder", display_with = "output::display_opt")]
+    #[tabled(rename = "sortOrder", display = "output::display_opt")]
     pub sort_order: Option<f64>,
-    #[tabled(rename = "prioritySortOrder", display_with = "output::display_opt")]
+    #[tabled(rename = "prioritySortOrder", display = "output::display_opt")]
     pub priority_sort_order: Option<f64>,
-    #[tabled(rename = "subIssueSortOrder", display_with = "output::display_opt")]
+    #[tabled(rename = "subIssueSortOrder", display = "output::display_opt")]
     pub sub_issue_sort_order: Option<f64>,
     #[serde(skip_serializing)]
     #[tabled(skip)]
