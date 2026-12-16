@@ -404,6 +404,42 @@ This selects `openChildren: children(filter: $openChildren_<hash>_filter) { … 
 - Variables are named after the response key (`openChildren_<hash>_filter`), so two aliases of one field get their own.
 - Keys aren't compared across the variants of a derived enum (below). Linear refuses `... on A { x: foo } ... on B { x: bar }` when the two fields differ in type, so give such fields different names.
 
+### Generic and wrapper types
+
+A lean type can be generic, so one shape serves several rows. A service that reads "an issue with its comments" in several places, each with its own comment row, writes it once:
+
+```rust
+use lineark_sdk::generated::types::{Comment, Issue};
+
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct IssueWith<C: GraphQLFields<FullType = Comment>> {
+    identifier: Option<String>,
+    #[graphql(nested, args(first = 100))]
+    comments: Connection<C>,
+}
+
+let issue = client.issue::<IssueWith<CommentRow>>("ENG-1".into()).await?;
+```
+
+`IssueWith<CommentRow>` selects and is checked like the same struct written with `Connection<CommentRow>`.
+
+- **A type parameter used in a nested field pins its schema type**: `C: GraphQLFields<FullType = Comment>`, inline or in a `where` clause. The derive checks a nested field by comparing its schema type with the leaf's full type; with the pin, `Connection<C>`'s full type is known to be `CommentConnection` in generic code, so the check stays as strict as for a concrete row (`FullType = User` is ``field type `UserConnection` does not match the schema type `Option<CommentConnection>` ``). Without a pin it's a compile error at the parameter: ``type parameter `C` is used in nested field `comments`; pin its schema type``. The derive can't infer the pin: it doesn't know which schema type `C` stands for.
+- **`full_type` can't mention a type parameter** (`full_type = F` is a compile error): the checks read the full type's fields. A wrapper whose full type is its field's uses `transparent` (below).
+- Lifetimes and const parameters pass through. Each instantiation names its own variables, so `IssueWith<RowA>` and `IssueWith<RowB>` can share one request, and so can `Page<3>` and `Page<5>` with `args(first = N)`.
+- **Serde.** Holding a plain `Connection<C>` needs no `#[serde(bound)]`. A struct-level `#[serde(default)]` does: serde then needs `IssueWith<C>: Default`, and a derived `Default` asks for `C: Default`. Prefer `#[serde(default)]` on the fields that need it.
+- A derived enum (below) follows the same rule: `enum InboxOf<I: GraphQLFields<FullType = IssueNotification>> { IssueNotification(I), … }`. A variant holding the bare parameter has its serde tag checked against the pinned type as usual. The checks that need the concrete lean type (that `I` doesn't read `__typename`, or the tag of a variant like `V(Wrapper<I>)`) run when the enum's selection is instantiated with it: a compile error in `cargo build` or `cargo test`, not reported by `cargo check`.
+
+`#[graphql(transparent)]` derives a wrapper around one other lean type: its full type, selection and arguments are that field's type's. For a connection printed as its node array:
+
+```rust
+#[derive(Deserialize, GraphQLFields)]
+#[graphql(transparent)]
+struct Nodes<T>(Connection<T>);
+```
+
+The struct has exactly one field (tuple or named), no `full_type` and no field attributes; it does no checks of its own, since the field type's impl did them. A named field also needs `#[serde(transparent)]`, so serde reads the JSON the selection asks for (a tuple struct with one field already reads its field's JSON).
+
 ## Interfaces and unions
 
 Linear's schema has interfaces (`Notification`, `NotificationSubscription`, `Entity`, `Node`, `ArchivePayload`) and unions (`AgentActivityContent`, `ExternalEntityInfoMetadata`, `OrganizationInviteDetailsPayload`). A notification, for example, is one of 15 concrete types (`IssueNotification`, `ProjectNotification`, …) behind the `Notification` interface.

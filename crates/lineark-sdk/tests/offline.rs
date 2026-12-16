@@ -2538,3 +2538,219 @@ fn derive_needs_no_trait_import() {
         "__typename ... on IssueNotification { id }"
     );
 }
+
+// ── Generic lean types and transparent wrappers (#218) ──────────────────────────
+
+/// "An issue with its comments", the comment row left to the caller. `C` pins its
+/// full type, so the nested check runs in generic code. No `#[serde(bound)]`.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct IssueWith<C: GraphQLFields<FullType = Comment>> {
+    identifier: Option<String>,
+    #[graphql(nested, args(first = 100))]
+    comments: Connection<C>,
+}
+
+/// `IssueWith<CommentRow>` written out.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct IssueWithCommentRows {
+    identifier: Option<String>,
+    #[graphql(nested, args(first = 100))]
+    comments: Connection<CommentRow>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Comment)]
+#[allow(dead_code)]
+struct CommentUrlRow {
+    url: Option<String>,
+}
+
+/// `text` with each variable's hash (`comments_1a2b3c4d_first`) replaced by `H`:
+/// a variable's name hashes the lean type that declares it.
+fn unhashed(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        let hash = bytes.get(i + 1..i + 9);
+        if bytes[i] == b'_'
+            && bytes.get(i + 9) == Some(&b'_')
+            && hash.is_some_and(|h| h.iter().all(u8::is_ascii_hexdigit))
+        {
+            out.push_str("_H_");
+            i += 10;
+        } else {
+            out.push(bytes[i] as char);
+            i += 1;
+        }
+    }
+    out
+}
+
+#[test]
+fn generic_lean_type_selects_like_concrete() {
+    // Compile-time: the generic struct's full type is the pinned one.
+    fn issue<T: GraphQLFields<FullType = Issue>>() {}
+    issue::<IssueWith<CommentRow>>();
+
+    let generic = <IssueWith<CommentRow> as GraphQLFields>::selection();
+    let concrete = <IssueWithCommentRows as GraphQLFields>::selection();
+    assert!(generic.contains("comments(first: $comments_"), "{generic}");
+    assert_eq!(unhashed(&generic), unhashed(&concrete));
+
+    let generic = <IssueWith<CommentRow> as GraphQLFields>::arguments();
+    let concrete = <IssueWithCommentRows as GraphQLFields>::arguments();
+    let shape = |args: &[lineark_sdk::Argument]| -> Vec<(String, &'static str, Value)> {
+        args.iter()
+            .map(|a| (unhashed(&a.name), a.gql_type, a.value.clone()))
+            .collect()
+    };
+    assert_eq!(shape(&generic), shape(&concrete));
+    assert_eq!(generic[0].value, 100);
+
+    // Another row type selects that row.
+    let urls = <IssueWith<CommentUrlRow> as GraphQLFields>::selection();
+    assert!(urls.contains("nodes { url }"), "{urls}");
+}
+
+/// One generic lean type twice in one tree, and a const parameter in `args(…)`.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct IssuePage<const N: i64> {
+    #[graphql(nested, args(first = N))]
+    comments: Connection<CommentRow>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+#[allow(dead_code)]
+struct IssueTree {
+    #[graphql(nested)]
+    parent: Option<Box<IssueWith<CommentRow>>>,
+    #[graphql(nested)]
+    children: Connection<IssueWith<CommentUrlRow>>,
+    #[graphql(nested, field = "parent")]
+    parent_page: Option<IssuePage<3>>,
+    #[graphql(nested, field = "children")]
+    child_pages: Connection<IssuePage<5>>,
+}
+
+#[test]
+fn generic_lean_type_twice_in_one_tree() {
+    // Each instantiation names its own variables: `IssuePage<3>` and
+    // `IssuePage<5>` send different values for one field.
+    let mut variables = serde_json::Map::new();
+    let declared = lineark_sdk::field_selection::declare(
+        <IssueTree as GraphQLFields>::arguments(),
+        &mut variables,
+    );
+    assert_eq!(declared.len(), 4, "{declared:?}");
+    let mut firsts: Vec<i64> = variables.values().map(|v| v.as_i64().unwrap()).collect();
+    firsts.sort();
+    assert_eq!(firsts, [3, 5, 100, 100]);
+}
+
+#[tokio::test]
+async fn generic_lean_type_deserializes() {
+    let (server, client) = answering(serde_json::json!({ "data": { "issue": {
+        "identifier": "ENG-1",
+        "comments": {
+            "nodes": [{ "body": "first" }, { "body": "second" }],
+            "pageInfo": { "hasNextPage": false, "endCursor": null }
+        }
+    } } }))
+    .await;
+    let issue = client
+        .issue::<IssueWith<CommentRow>>("ENG-1".to_string())
+        .await
+        .unwrap();
+    assert_eq!(issue.identifier.as_deref(), Some("ENG-1"));
+    let bodies: Vec<_> = issue
+        .comments
+        .nodes
+        .iter()
+        .map(|c| c.body.as_deref().unwrap())
+        .collect();
+    assert_eq!(bodies, ["first", "second"]);
+
+    let body = sent_body(&server).await;
+    let query = body["query"].as_str().unwrap();
+    let first = nested_var(&body["variables"], "comments", "first");
+    assert!(header(query).contains(&format!("${first}: Int")), "{query}");
+    assert_eq!(body["variables"][&first], 100);
+}
+
+/// A connection printed as its node array (the CLI's `Nodes<T>`).
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(transparent)]
+struct Nodes<T>(Connection<T>);
+
+/// The same with a named field, which needs `#[serde(transparent)]`.
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(transparent)]
+#[serde(transparent)]
+struct NamedNodes<T> {
+    inner: Connection<T>,
+}
+
+#[test]
+fn transparent_delegates() {
+    fn comments<T: GraphQLFields<FullType = CommentConnection>>() {}
+    comments::<Nodes<CommentRow>>();
+    comments::<NamedNodes<CommentRow>>();
+    fn issues<T: GraphQLFields<FullType = IssueConnection>>() {}
+    issues::<Nodes<ReadIssue>>();
+
+    assert_eq!(
+        <Nodes<ReadIssue> as GraphQLFields>::selection(),
+        <Connection<ReadIssue> as GraphQLFields>::selection()
+    );
+    assert_eq!(
+        <NamedNodes<ReadIssue> as GraphQLFields>::selection(),
+        <Connection<ReadIssue> as GraphQLFields>::selection()
+    );
+    let args = <Nodes<ReadIssue> as GraphQLFields>::arguments();
+    assert!(!args.is_empty());
+    assert_eq!(args, <Connection<ReadIssue> as GraphQLFields>::arguments());
+    assert_eq!(<NamedNodes<ReadIssue> as GraphQLFields>::arguments(), args);
+
+    let json = serde_json::json!({
+        "nodes": [{ "body": "hi" }],
+        "pageInfo": { "hasNextPage": true, "endCursor": "c-1" }
+    });
+    let nodes: Nodes<CommentRow> = serde_json::from_value(json.clone()).unwrap();
+    assert_eq!(nodes.0.nodes[0].body.as_deref(), Some("hi"));
+    assert!(nodes.0.page_info.has_next_page);
+    let named: NamedNodes<CommentRow> = serde_json::from_value(json).unwrap();
+    assert_eq!(named.inner.page_info.end_cursor.as_deref(), Some("c-1"));
+}
+
+/// A generic enum: the variant's parameter pins its full type.
+#[allow(dead_code)]
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Notification)]
+#[serde(tag = "__typename")]
+enum InboxOf<I: GraphQLFields<FullType = IssueNotification>> {
+    IssueNotification(I),
+    #[serde(rename = "ProjectNotification")]
+    Project(ProjectNotifRow),
+    #[serde(other)]
+    Other,
+}
+
+#[test]
+fn generic_enum_selects_like_concrete() {
+    assert_eq!(
+        <InboxOf<IssueNotifRow> as GraphQLFields>::selection(),
+        <Inbox as GraphQLFields>::selection()
+    );
+    let issue: InboxOf<IssueNotifRow> = serde_json::from_value(serde_json::json!({
+        "__typename": "IssueNotification", "id": "n-1", "issue": null
+    }))
+    .unwrap();
+    assert!(matches!(issue, InboxOf::IssueNotification(r) if r.id == "n-1"));
+}

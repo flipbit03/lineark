@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: variant `Issue` has serde tag `Issue`, which must equal the GraphQL type name of `I`'s full_type (name the variant after the type, or add #[serde(rename = "<TypeName>")])
+  --> tests/compile_fail/generic_enum_tag_mismatch.rs:10:5
+   |
+10 |     Issue(I),
+   |     ^^^^^ evaluation of `_` failed here

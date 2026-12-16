@@ -1,0 +1,5 @@
+error: `#[graphql(transparent)]` needs exactly one field, the type it delegates to; `Nodes` has 2
+ --> tests/compile_fail/transparent_two_fields.rs:5:11
+  |
+5 | #[graphql(transparent)]
+  |           ^^^^^^^^^^^

@@ -83,10 +83,11 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 ///   the specified generated type. Without this, `FullType = Self` and no
 ///   validation is performed (used by codegen for full types). Required for
 ///   `args(…)`.
+/// - `#[graphql(transparent)]` — see "Generics and wrappers".
 ///
-/// It's the only struct-level key; a field takes `nested`, `args(…)`, `on = …`,
-/// `typename` and `field = "…"`. Any other key, a repeated one, or a malformed
-/// value is a compile error at its tokens.
+/// A field takes `nested`, `args(…)`, `on = …`, `typename` and `field = "…"`.
+/// Any other key, a repeated one, or a malformed value is a compile error at its
+/// tokens.
 ///
 /// # Checks against the full type
 ///
@@ -150,6 +151,39 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 /// derived enum aren't compared: Linear refuses `... on A { x: foo } ... on B { x:
 /// bar }` when the two differ in type, so give such fields different names.
 ///
+/// # Generics and wrappers
+///
+/// A generic struct gets a generic impl (its parameters and where clause; lifetimes
+/// and const parameters pass through). A type parameter used in a nested field's
+/// leaf is bounded by `GraphQLFields` in the impl, and with `full_type` it must pin
+/// its full type, or the derive refuses it:
+///
+/// ```ignore
+/// #[derive(GraphQLFields, Deserialize)]
+/// #[graphql(full_type = Issue)]
+/// struct IssueWith<C: GraphQLFields<FullType = Comment>> {
+///     identifier: Option<String>,
+///     #[graphql(nested, args(first = 100))]
+///     comments: Connection<C>,
+/// }
+/// ```
+///
+/// The nested check compares the field's schema type with the leaf's `FullType`;
+/// with the pinned bound, `<Connection<C> as GraphQLFields>::FullType` is
+/// `CommentConnection` in generic code, so the check runs (in a function with the
+/// struct's generics) as for a concrete row. `full_type` can't mention a type
+/// parameter: the checks read its fields. A generic struct's variables are scoped
+/// by its instantiation (`IssueWith<RowA>` and `IssueWith<RowB>` name their own),
+/// so `args(first = N)` with a const parameter may differ between instantiations
+/// in one request.
+///
+/// `#[graphql(transparent)]` on a struct with one field (tuple or named) takes that
+/// field's `FullType`, selection and arguments, with the where clause
+/// `FieldType: GraphQLFields`: `struct Nodes<T>(Connection<T>);`. It takes no
+/// `full_type` and no field attributes, and does no checks (the field type's impl
+/// did them). A named field also needs `#[serde(transparent)]`, so serde reads the
+/// JSON the selection asks for (a tuple newtype already does).
+///
 /// # Interfaces and unions
 ///
 /// - `#[graphql(on = X)]`: the field is selected in `... on X { … }`; fields with
@@ -183,8 +217,16 @@ use syn::{parse_macro_input, Data, DeriveInput, Expr, Fields, Ident, Type};
 /// object type (`ObjectType`), and the lean type can't read `__typename` (the
 /// enum's tag consumes it): both are compile errors. So are other variant shapes,
 /// `untagged`/`skip`/`skip_deserializing` variants, attributes on a variant's
-/// field, generics, a missing or different serde `tag`, `untagged`, `content`, and
-/// a `rename_all` other than `PascalCase` (it would change the tags).
+/// field, a missing or different serde `tag`, `untagged`, `content`, and a
+/// `rename_all` other than `PascalCase` (it would change the tags).
+///
+/// A generic enum follows the struct rules: a type parameter used in a variant
+/// pins its full type (`I: GraphQLFields<FullType = IssueNotification>`). A
+/// variant holding the bare parameter (`IssueNotification(I)`) has its tag checked
+/// against the pinned type at once. The other checks of a generic variant (`I`
+/// reading `__typename`, the tag of `V(Wrapper<I>)`) need the concrete lean type:
+/// they're evaluated when the enum's selection is instantiated, a compile error in
+/// `cargo build` or `cargo test` that `cargo check` doesn't report.
 #[proc_macro_derive(GraphQLFields, attributes(graphql))]
 pub fn derive_graphql_fields(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
@@ -230,6 +272,8 @@ struct SerdeAttrs {
     other: bool,
     /// Variant: `skip` or `skip_deserializing`, as written.
     skip: Option<syn::Path>,
+    /// Struct: `transparent`.
+    transparent: bool,
 }
 
 /// One entry of the selection: a field, or an inline fragment holding the fields
@@ -250,9 +294,37 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     }
     let name = &input.ident;
 
-    // The optional #[graphql(full_type = Path)], the only struct-level key.
-    let full_type_path = parse_struct_attrs(&input.attrs)?;
+    let struct_attrs = parse_struct_attrs(&input.attrs)?;
     let struct_serde = parse_serde_attrs(&input.attrs);
+    if let Some(span) = struct_attrs.transparent {
+        return expand_transparent(input, span, &struct_attrs, &struct_serde);
+    }
+    let full_type_path = struct_attrs.full_type;
+
+    // The struct's type parameters (const ones too: neither may appear in
+    // `full_type`; only type parameters are bounded for nested fields).
+    let generics = &input.generics;
+    let type_params: Vec<&Ident> = generics.type_params().map(|p| &p.ident).collect();
+    let all_params: Vec<&Ident> = generics
+        .type_params()
+        .map(|p| &p.ident)
+        .chain(generics.const_params().map(|p| &p.ident))
+        .collect();
+    if let Some(full_type) = &full_type_path {
+        if let Some((param, span)) = mentioned_params(quote!(#full_type), &all_params).first() {
+            return Err(syn::Error::new(
+                *span,
+                format!(
+                    "`full_type` can't mention type parameter `{param}`: the field checks read the \
+                     full type's fields, which generic code can't see through a parameter. For \
+                     a wrapper whose full type is its field's, use `#[graphql(transparent)]`"
+                ),
+            ));
+        }
+    }
+    // Type parameters used in a nested field's leaf, each bounded by
+    // `GraphQLFields` in the impl (and pinned to a full type by the user).
+    let mut nested_params: Vec<&Ident> = Vec::new();
 
     let fields = match &input.data {
         Data::Struct(data) => match &data.fields {
@@ -260,7 +332,8 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
             _ => {
                 return Err(syn::Error::new_spanned(
                     input,
-                    "GraphQLFields can only be derived on structs with named fields",
+                    "GraphQLFields can only be derived on structs with named fields, or on a \
+                     one-field struct with `#[graphql(transparent)]`",
                 ));
             }
         },
@@ -435,9 +508,17 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
                 let prefix =
                     variable_prefix(name, full_type, attrs.on.as_ref(), &key, &schema_name, args);
                 // Scoped by the module at runtime too, so two lean types with one name in
-                // different modules (whose `args` may evaluate differently) never share a name.
+                // different modules (whose `args` may evaluate differently) never share a
+                // name. A generic struct is scoped by its instantiation instead (its type
+                // name, which includes the module): `args(first = N)` may differ between
+                // `Page<3>` and `Page<5>` in one request.
+                let scope = if all_params.is_empty() {
+                    quote! { ::core::module_path!() }
+                } else {
+                    quote! { ::core::any::type_name::<Self>() }
+                };
                 let prefix = quote! {
-                    &::lineark_sdk::field_selection::scoped_prefix(#prefix, ::core::module_path!())
+                    &::lineark_sdk::field_selection::scoped_prefix(#prefix, #scope)
                 };
                 argument_parts.push(quote! {
                     ::core::iter::Extend::extend(
@@ -455,6 +536,16 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         let (part, expected_ty) = if attrs.nested {
             // Extract the inner type (unwrap Option<T>, Vec<T>, Box<T>).
             let inner_ty = unwrap_type(&field.ty);
+            for (param, _) in mentioned_params(quote!(#inner_ty), &type_params) {
+                // The nested check compares the field's schema type with the leaf's
+                // full type, which a generic impl knows only through a pinned bound.
+                if full_type_path.is_some() {
+                    require_pinned(generics, param, &format!("nested field `{rust_name}`"))?;
+                }
+                if !nested_params.contains(&param) {
+                    nested_params.push(param);
+                }
+            }
             argument_parts.push(quote! {
                 ::core::iter::Extend::extend(
                     &mut __args,
@@ -568,12 +659,18 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         quote! { type FullType = Self; }
     };
 
+    // The impl's generics: the struct's, plus `P: GraphQLFields` for each type
+    // parameter in a nested leaf. The checks run in functions with the same
+    // generics, so a pinned parameter's full type is known there.
+    let bounded = with_graphql_bounds(generics, &nested_params);
+    let (impl_generics, ty_generics, where_clause) = bounded.split_for_impl();
+
     let mut validators = Vec::new();
     if !validation_checks.is_empty() {
         let full_type = full_type_path.as_ref().unwrap();
         validators.push(quote! {
             #[allow(unused)]
-            fn __graphql_validate(__v: &#full_type) {
+            fn __graphql_validate #impl_generics (__v: &#full_type) #where_clause {
                 #(#validation_checks)*
             }
         });
@@ -582,7 +679,7 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         let validator = format_ident!("__graphql_validate_on_{}", i);
         validators.push(quote! {
             #[allow(unused)]
-            fn #validator(__v: &#on) {
+            fn #validator #impl_generics (__v: &#on) #where_clause {
                 #(#checks)*
             }
         });
@@ -614,7 +711,7 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         quote! {}
     } else {
         quote! {
-            impl #name {
+            impl #impl_generics #name #ty_generics #where_clause {
                 #(#args_helpers)*
             }
         }
@@ -628,7 +725,7 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     };
 
     Ok(quote! {
-        impl ::lineark_sdk::GraphQLFields for #name {
+        impl #impl_generics ::lineark_sdk::GraphQLFields for #name #ty_generics #where_clause {
             #full_type_assoc
             #reads_typename_const
 
@@ -648,6 +745,173 @@ fn expand(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     })
 }
 
+/// The derive on a `#[graphql(transparent)]` struct: one field, whose type's
+/// `FullType`, selection, arguments and `READS_TYPENAME` the struct takes over.
+/// That type's own impl did the checks, so there are none here.
+fn expand_transparent(
+    input: &DeriveInput,
+    span: Span,
+    attrs: &StructAttrs,
+    serde: &SerdeAttrs,
+) -> syn::Result<proc_macro2::TokenStream> {
+    let name = &input.ident;
+    if let Some(full_type) = &attrs.full_type {
+        return Err(syn::Error::new_spanned(
+            full_type,
+            "a `transparent` struct takes its full type from its field: remove `full_type`",
+        ));
+    }
+    let Data::Struct(data) = &input.data else {
+        return Err(syn::Error::new(
+            span,
+            "`#[graphql(transparent)]` goes on a struct with one field",
+        ));
+    };
+    let fields: Vec<&syn::Field> = data.fields.iter().collect();
+    let [field] = fields[..] else {
+        return Err(syn::Error::new(
+            span,
+            format!(
+                "`#[graphql(transparent)]` needs exactly one field, the type it delegates to; \
+                 `{name}` has {}",
+                fields.len()
+            ),
+        ));
+    };
+    if let Some(attr) = field.attrs.iter().find(|a| a.path().is_ident("graphql")) {
+        return Err(syn::Error::new_spanned(
+            attr,
+            "a `transparent` struct's field takes no `#[graphql(…)]`: its type's own impl \
+             says what to select",
+        ));
+    }
+    if let Some(ident) = &field.ident {
+        if !serde.transparent {
+            return Err(syn::Error::new_spanned(
+                ident,
+                format!(
+                    "`#[graphql(transparent)]` selects field `{ident}`'s type in place of \
+                     `{name}`, so serde must read it the same way: add `#[serde(transparent)]` \
+                     to the struct (a tuple struct `{name}(T)` needs nothing)"
+                ),
+            ));
+        }
+    }
+    let ty = &field.ty;
+    let mut generics = input.generics.clone();
+    generics
+        .make_where_clause()
+        .predicates
+        .push(syn::parse_quote!(#ty: ::lineark_sdk::GraphQLFields));
+    let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
+    Ok(quote! {
+        impl #impl_generics ::lineark_sdk::GraphQLFields for #name #ty_generics #where_clause {
+            type FullType = <#ty as ::lineark_sdk::GraphQLFields>::FullType;
+            const READS_TYPENAME: bool = <#ty as ::lineark_sdk::GraphQLFields>::READS_TYPENAME;
+
+            fn selection() -> ::std::string::String {
+                <#ty as ::lineark_sdk::GraphQLFields>::selection()
+            }
+
+            fn arguments() -> ::std::vec::Vec<::lineark_sdk::field_selection::Argument> {
+                <#ty as ::lineark_sdk::GraphQLFields>::arguments()
+            }
+        }
+    })
+}
+
+/// The parameters of `params` that `tokens` mentions, with where: an identifier
+/// equal to one, not after `::` (`C`, `Connection<C>`, `C::X`, not `m::C`).
+fn mentioned_params<'a>(
+    tokens: proc_macro2::TokenStream,
+    params: &[&'a Ident],
+) -> Vec<(&'a Ident, Span)> {
+    fn walk<'a>(
+        tokens: proc_macro2::TokenStream,
+        params: &[&'a Ident],
+        out: &mut Vec<(&'a Ident, Span)>,
+    ) {
+        let mut after_colon = false;
+        for tree in tokens {
+            match &tree {
+                proc_macro2::TokenTree::Ident(ident) if !after_colon => {
+                    if let Some(param) = params.iter().find(|p| **p == ident) {
+                        if !out.iter().any(|(p, _)| p == param) {
+                            out.push((param, ident.span()));
+                        }
+                    }
+                }
+                proc_macro2::TokenTree::Group(group) => walk(group.stream(), params, out),
+                _ => {}
+            }
+            after_colon = matches!(&tree, proc_macro2::TokenTree::Punct(p) if p.as_char() == ':');
+        }
+    }
+    let mut out = Vec::new();
+    walk(tokens, params, &mut out);
+    out
+}
+
+/// The type `param`'s bounds (inline or in the where clause) bind `FullType` to,
+/// or an error at its declaration. `used_in` says where it's used
+/// (`nested field `comments``).
+fn require_pinned(generics: &syn::Generics, param: &Ident, used_in: &str) -> syn::Result<Type> {
+    let pin = |bounds: &syn::punctuated::Punctuated<syn::TypeParamBound, syn::Token![+]>| {
+        bounds.iter().find_map(|bound| {
+            let syn::TypeParamBound::Trait(t) = bound else {
+                return None;
+            };
+            match &t.path.segments.last()?.arguments {
+                syn::PathArguments::AngleBracketed(a) => a.args.iter().find_map(|g| match g {
+                    syn::GenericArgument::AssocType(at) if at.ident == "FullType" => {
+                        Some(at.ty.clone())
+                    }
+                    _ => None,
+                }),
+                _ => None,
+            }
+        })
+    };
+    let declared = generics.type_params().find(|p| p.ident == *param);
+    let inline = declared.and_then(|p| pin(&p.bounds));
+    let in_where = || {
+        generics.where_clause.as_ref()?.predicates.iter().find_map(|pred| match pred {
+            syn::WherePredicate::Type(pt)
+                if matches!(peel(&pt.bounded_ty), Type::Path(tp) if tp.qself.is_none() && tp.path.is_ident(param)) =>
+            {
+                pin(&pt.bounds)
+            }
+            _ => None,
+        })
+    };
+    inline.or_else(in_where).ok_or_else(|| {
+        syn::Error::new_spanned(
+            declared.map_or(param, |p| &p.ident),
+            format!(
+                "type parameter `{param}` is used in {used_in}; pin its schema type: \
+                 `{param}: GraphQLFields<FullType = …>`"
+            ),
+        )
+    })
+}
+
+/// `generics` with `P: ::lineark_sdk::GraphQLFields` added to the where clause for
+/// each of `params`. The parameter is named at the derive's span: with the user's,
+/// clippy would take the predicate for theirs (`multiple_bound_locations`).
+fn with_graphql_bounds(generics: &syn::Generics, params: &[&Ident]) -> syn::Generics {
+    let mut out = generics.clone();
+    if !params.is_empty() {
+        let where_clause = out.make_where_clause();
+        for param in params {
+            let param = Ident::new(&param.to_string(), Span::call_site());
+            where_clause
+                .predicates
+                .push(syn::parse_quote!(#param: ::lineark_sdk::GraphQLFields));
+        }
+    }
+    out
+}
+
 /// The variant shapes a `GraphQLFields` enum accepts, for its compile errors.
 const ENUM_SHAPES: &str = "a variant of a GraphQLFields enum is either a one-field tuple variant \
      holding a lean type (`IssueNotification(IssueRow)`), or one unit variant marked \
@@ -659,13 +923,22 @@ const ENUM_SHAPES: &str = "a variant of a GraphQLFields enum is either a one-fie
 /// per variant), the arguments, and the compile-time checks.
 fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_macro2::TokenStream> {
     let name = &input.ident;
-    if !input.generics.params.is_empty() {
-        return Err(syn::Error::new_spanned(
-            &input.generics,
-            "generic GraphQLFields enums aren't supported yet (#218)",
+    let full_type = parse_enum_full_type(input)?;
+    let generics = &input.generics;
+    let all_params: Vec<&Ident> = generics
+        .type_params()
+        .map(|p| &p.ident)
+        .chain(generics.const_params().map(|p| &p.ident))
+        .collect();
+    if let Some((param, span)) = mentioned_params(quote!(#full_type), &all_params).first() {
+        return Err(syn::Error::new(
+            *span,
+            format!(
+                "`full_type` can't mention type parameter `{param}`: it names the interface or \
+                 union the variants are possible types of"
+            ),
         ));
     }
-    let full_type = parse_enum_full_type(input)?;
     let serde = parse_serde_attrs(&input.attrs);
 
     if let Some(span) = serde.untagged {
@@ -814,6 +1087,38 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
         }
     }
 
+    // Type parameters a variant's lean type mentions: bounded by `GraphQLFields` in
+    // the impl, and pinned to a full type by the user (the possible-type check and
+    // the fragment's name need it). Such a variant's tag and `__typename` checks
+    // can't run in a `const _` item (no generics there): they're an associated const
+    // the selection evaluates, so a mismatch is a compile error where the enum is
+    // used with that parameter.
+    let type_params: Vec<&Ident> = generics.type_params().map(|p| &p.ident).collect();
+    let mut variant_params: Vec<&Ident> = Vec::new();
+    // Per variant: whether its lean type mentions a parameter, and the pinned full
+    // type when the lean type is a bare parameter (`V(I)`): then the tag is checked
+    // against that type right away, in the `const _` item.
+    let mut generic_variant = Vec::new();
+    let mut pinned_full: Vec<Option<Type>> = Vec::new();
+    for (ident, ty, _) in &variants {
+        let mentioned = mentioned_params(quote!(#ty), &type_params);
+        let mut bare = None;
+        for (param, _) in &mentioned {
+            let pinned = require_pinned(generics, param, &format!("variant `{ident}`"))?;
+            if matches!(peel(ty), Type::Path(tp) if tp.qself.is_none() && tp.path.is_ident(*param))
+            {
+                bare = Some(pinned);
+            }
+            if !variant_params.contains(param) {
+                variant_params.push(param);
+            }
+        }
+        generic_variant.push(!mentioned.is_empty());
+        pinned_full.push(bare);
+    }
+    let bounded = with_graphql_bounds(generics, &variant_params);
+    let (impl_generics, ty_generics, where_clause) = bounded.split_for_impl();
+
     let tys: Vec<&Type> = variants.iter().map(|(_, ty, _)| *ty).collect();
     // One expression is both the possible-type check (a compile error when the lean
     // type's full type isn't one) and the name to write after `... on`.
@@ -826,10 +1131,17 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
             }
         })
         .collect();
-    let tag_checks = variants
+    let tag_checks: Vec<proc_macro2::TokenStream> = variants
         .iter()
         .zip(&type_names)
-        .map(|((ident, ty, tag), type_name)| {
+        .zip(&pinned_full)
+        .map(|(((ident, ty, tag), type_name), pinned)| {
+            let type_name = match pinned {
+                Some(full) => quote_spanned! {ty.span()=>
+                    <#full as ::lineark_sdk::field_selection::PossibleType<#full_type>>::TYPE_NAME
+                },
+                None => type_name.clone(),
+            };
             let lean = quote!(#ty).to_string().replace(' ', "");
             let message = format!(
                 "variant `{ident}` has serde tag `{tag}`, which must equal the GraphQL type name \
@@ -839,17 +1151,52 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
             quote_spanned! {ident.span()=>
                 ::lineark_sdk::field_selection::__private::assert_tag(#type_name, #tag, #message);
             }
-        });
+        })
+        .collect();
     // The enum's tag consumes `__typename`, so a variant's lean type can't read it.
-    let typename_checks = variants.iter().map(|(ident, ty, _)| {
-        let message = format!(
+    let typename_checks: Vec<proc_macro2::TokenStream> = variants
+        .iter()
+        .map(|(ident, ty, _)| {
+            let message = format!(
             "variant `{ident}`: a variant's lean type can't read `__typename`, the enum's serde \
              tag consumes it; drop the `typename` field"
         );
-        quote_spanned! {ty.span()=>
-            ::core::assert!(!<#ty as ::lineark_sdk::GraphQLFields>::READS_TYPENAME, #message);
+            quote_spanned! {ty.span()=>
+                ::core::assert!(!<#ty as ::lineark_sdk::GraphQLFields>::READS_TYPENAME, #message);
+            }
+        })
+        .collect();
+    let (mut const_checks, mut deferred_checks) = (Vec::new(), Vec::new());
+    for (((tag, typename), generic), pinned) in tag_checks
+        .into_iter()
+        .zip(typename_checks)
+        .zip(&generic_variant)
+        .zip(&pinned_full)
+    {
+        if !*generic {
+            const_checks.extend([tag, typename]);
+        } else if pinned.is_some() {
+            const_checks.push(tag);
+            deferred_checks.push(typename);
+        } else {
+            deferred_checks.extend([tag, typename]);
         }
-    });
+    }
+    let (deferred_const, deferred_use) = if deferred_checks.is_empty() {
+        (quote! {}, quote! {})
+    } else {
+        (
+            quote! {
+                impl #impl_generics #name #ty_generics #where_clause {
+                    #[doc(hidden)]
+                    const __LINEARK_VARIANT_CHECKS: () = {
+                        #(#deferred_checks)*
+                    };
+                }
+            },
+            quote! { let () = Self::__LINEARK_VARIANT_CHECKS; },
+        )
+    };
     // `__typename` always names a concrete type: an interface variant never matches.
     let object_checks = tys.iter().map(|ty| {
         quote_spanned! {ty.span()=>
@@ -858,11 +1205,12 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
     });
 
     Ok(quote! {
-        impl ::lineark_sdk::GraphQLFields for #name {
+        impl #impl_generics ::lineark_sdk::GraphQLFields for #name #ty_generics #where_clause {
             type FullType = #full_type;
             const READS_TYPENAME: bool = true;
 
             fn selection() -> ::std::string::String {
+                #deferred_use
                 let mut __parts: ::std::vec::Vec<::std::string::String> =
                     ::std::vec![::std::string::ToString::to_string("__typename")];
                 #(
@@ -889,13 +1237,14 @@ fn expand_enum(input: &DeriveInput, data: &syn::DataEnum) -> syn::Result<proc_ma
             }
         }
 
+        #deferred_const
+
         const _: () = {
-            #(#tag_checks)*
-            #(#typename_checks)*
+            #(#const_checks)*
             #[allow(dead_code)]
             fn __object<T: ::lineark_sdk::field_selection::ObjectType + ?::core::marker::Sized>() {}
             #[allow(dead_code)]
-            fn __objects() {
+            fn __objects #impl_generics () #where_clause {
                 #(#object_checks)*
             }
         };
@@ -934,7 +1283,10 @@ fn parse_enum_full_type(input: &DeriveInput) -> syn::Result<syn::Path> {
 
 /// The keys `#[graphql(…)]` takes on a struct, with how each is written (for
 /// error messages). Anything else is a compile error.
-const STRUCT_KEYS: &[(&str, &str)] = &[("full_type", "`full_type = …`")];
+const STRUCT_KEYS: &[(&str, &str)] = &[
+    ("full_type", "`full_type = …`"),
+    ("transparent", "`transparent`"),
+];
 
 /// The keys `#[graphql(…)]` takes on a struct's field, with how each is written.
 /// Anything else is a compile error.
@@ -979,25 +1331,44 @@ fn known_key<'a>(
     allowed.iter().map(|(key, _)| *key).find(|key| ident == key)
 }
 
-/// A struct's `#[graphql(full_type = Path)]`, the only struct-level key.
-fn parse_struct_attrs(attrs: &[syn::Attribute]) -> syn::Result<Option<syn::Path>> {
-    let mut full_type: Option<syn::Path> = None;
+/// What `#[graphql(…)]` says about a struct.
+#[derive(Default)]
+struct StructAttrs {
+    /// `full_type = Path`.
+    full_type: Option<syn::Path>,
+    /// `transparent`: the span of `transparent`.
+    transparent: Option<Span>,
+}
+
+/// A struct's `#[graphql(full_type = Path, transparent)]`.
+fn parse_struct_attrs(attrs: &[syn::Attribute]) -> syn::Result<StructAttrs> {
+    let mut out = StructAttrs::default();
     for attr in attrs {
         if !attr.path().is_ident("graphql") {
             continue;
         }
         attr.parse_nested_meta(|meta| match known_key(&meta, STRUCT_KEYS) {
             Some("full_type") => {
-                if full_type.is_some() {
+                if out.full_type.is_some() {
                     return Err(meta.error("`full_type` is repeated on this struct: give it once"));
                 }
-                full_type = Some(meta.value()?.parse()?);
+                out.full_type = Some(meta.value()?.parse()?);
+                Ok(())
+            }
+            Some("transparent") => {
+                if out.transparent.is_some() {
+                    return Err(
+                        meta.error("`transparent` is repeated on this struct: give it once")
+                    );
+                }
+                reject_value(&meta, "transparent")?;
+                out.transparent = Some(meta.path.span());
                 Ok(())
             }
             _ => Err(unknown_key(&meta, "struct", STRUCT_KEYS)),
         })?;
     }
-    Ok(full_type)
+    Ok(out)
 }
 
 /// Parse a field's `#[graphql(nested, args(name = value, …), on = X, typename,
@@ -1126,6 +1497,8 @@ fn parse_serde_attrs(attrs: &[syn::Attribute]) -> SerdeAttrs {
                 out.untagged = Some(meta.path.span());
             } else if meta.path.is_ident("other") {
                 out.other = true;
+            } else if meta.path.is_ident("transparent") {
+                out.transparent = true;
             } else if meta.path.is_ident("skip") || meta.path.is_ident("skip_deserializing") {
                 out.skip = Some(meta.path.clone());
             } else {
@@ -1770,6 +2143,140 @@ mod tests {
     }
 
     #[test]
+    fn generics_are_checked() {
+        let cases: Vec<(DeriveInput, &str)> = vec![
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Issue)]
+                    struct S<C: GraphQLFields> { #[graphql(nested)] comments: Connection<C> }
+                },
+                "type parameter `C` is used in nested field `comments`; pin its schema type: \
+                 `C: GraphQLFields<FullType = …>`",
+            ),
+            (
+                // A bound on another parameter doesn't pin this one.
+                syn::parse_quote! {
+                    #[graphql(full_type = Issue)]
+                    struct S<C, D> where D: GraphQLFields<FullType = Comment> {
+                        #[graphql(nested)] parent: Option<Box<Wrap<C>>>
+                    }
+                },
+                "type parameter `C` is used in nested field `parent`",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Wrap<T>)]
+                    struct S<T> { id: Option<String> }
+                },
+                "`full_type` can't mention type parameter `T`",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Page<N>)]
+                    struct S<const N: usize> { id: Option<String> }
+                },
+                "`full_type` can't mention type parameter `N`",
+            ),
+        ];
+        for (input, expected) in cases {
+            let err = expand_error(input);
+            assert!(err.contains(expected), "{expected:?} not in {err:?}");
+        }
+        for input in [
+            // Pinned inline, in the where clause, or not needed without `full_type`.
+            syn::parse_quote! {
+                #[graphql(full_type = Issue)]
+                struct S<'a, C: GraphQLFields<FullType = Comment>, const N: i64> {
+                    #[graphql(nested, args(first = N))] comments: Connection<C>,
+                    title: Option<std::borrow::Cow<'a, str>>,
+                }
+            },
+            syn::parse_quote! {
+                #[graphql(full_type = Issue)]
+                struct S<C> where C: lineark_sdk::GraphQLFields<FullType = Comment> {
+                    #[graphql(nested)] comments: Connection<C>
+                }
+            },
+            syn::parse_quote! {
+                struct S<C> { #[graphql(nested)] comments: Connection<C> }
+            },
+            // A path that ends in a parameter's name isn't the parameter.
+            syn::parse_quote! {
+                #[graphql(full_type = types::C)]
+                struct S<C> { id: Option<String>, other: Option<C> }
+            },
+        ] {
+            let input: DeriveInput = input;
+            if let Err(err) = expand(&input) {
+                panic!("{err}");
+            }
+        }
+    }
+
+    #[test]
+    fn transparent_is_checked() {
+        let cases: Vec<(DeriveInput, &str)> = vec![
+            (
+                syn::parse_quote! { #[graphql(transparent)] struct S<T>(Connection<T>, u8); },
+                "needs exactly one field, the type it delegates to; `S` has 2",
+            ),
+            (
+                syn::parse_quote! { #[graphql(transparent)] struct S; },
+                "`S` has 0",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(transparent, full_type = IssueConnection)]
+                    struct S<T>(Connection<T>);
+                },
+                "remove `full_type`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(transparent)] struct S<T>(#[graphql(nested)] Connection<T>); },
+                "a `transparent` struct's field takes no `#[graphql(…)]`",
+            ),
+            (
+                syn::parse_quote! { #[graphql(transparent)] struct S<T> { inner: Connection<T> } },
+                "add `#[serde(transparent)]` to the struct",
+            ),
+            (
+                syn::parse_quote! { #[graphql(transparent = true)] struct S<T>(Connection<T>); },
+                "`transparent` takes no value",
+            ),
+            (
+                syn::parse_quote! { #[graphql(transparent, transparent)] struct S<T>(Connection<T>); },
+                "`transparent` is repeated on this struct",
+            ),
+            (
+                syn::parse_quote! { #[graphql(transparent)] enum E { A(Ar) } },
+                "a GraphQLFields enum takes only `#[graphql(full_type = …)]`",
+            ),
+            (
+                syn::parse_quote! { struct S<T>(Connection<T>); },
+                "or on a one-field struct with `#[graphql(transparent)]`",
+            ),
+        ];
+        for (input, expected) in cases {
+            let err = expand_error(input);
+            assert!(err.contains(expected), "{expected:?} not in {err:?}");
+        }
+        let named: DeriveInput = syn::parse_quote! {
+            #[graphql(transparent)]
+            #[serde(transparent)]
+            struct S<T> { inner: Connection<T> }
+        };
+        let out = expand(&named).unwrap().to_string().replace(' ', "");
+        assert!(
+            out.contains("whereConnection<T>:::lineark_sdk::GraphQLFields"),
+            "{out}"
+        );
+        assert!(
+            out.contains("typeFullType=<Connection<T>as::lineark_sdk::GraphQLFields>::FullType"),
+            "{out}"
+        );
+    }
+
+    #[test]
     fn nested_type_is_rebuilt_with_the_leaf_full_type() {
         let rebuilt = |ty: Type| {
             let out = rebuild_with_full_type(&ty);
@@ -2000,9 +2507,18 @@ mod tests {
                 syn::parse_quote! {
                     #[graphql(full_type = Notification)]
                     #[serde(tag = "__typename")]
-                    enum E<T> { A(T) }
+                    enum E<T: GraphQLFields> { A(T) }
                 },
-                "generic GraphQLFields enums aren't supported yet (#218)",
+                "type parameter `T` is used in variant `A`; pin its schema type: \
+                 `T: GraphQLFields<FullType = …>`",
+            ),
+            (
+                syn::parse_quote! {
+                    #[graphql(full_type = Wrapper<T>)]
+                    #[serde(tag = "__typename")]
+                    enum E<T> { A(Ar) }
+                },
+                "`full_type` can't mention type parameter `T`",
             ),
         ];
         for (input, expected) in cases {
