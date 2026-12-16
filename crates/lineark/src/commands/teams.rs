@@ -1,14 +1,14 @@
 use clap::Args;
 use lineark_sdk::generated::inputs::{TeamCreateInput, TeamMembershipCreateInput, TeamUpdateInput};
-use lineark_sdk::generated::types::{Team, TeamMembership, User, UserConnection};
-use lineark_sdk::{Client, GraphQLFields, LinearError};
+use lineark_sdk::generated::types::{Team, TeamMembership, User};
+use lineark_sdk::{Client, Connection, GraphQLFields, LinearError};
 use serde::{Deserialize, Serialize};
 use tabled::Tabled;
 
 use super::helpers::{
     read_text_arg, resolve_team_id, resolve_team_id_exact, resolve_user_id_or_me, StateRef,
 };
-use crate::output::{self, Format};
+use crate::output::{self, Format, Nodes};
 
 /// Manage teams.
 #[derive(Debug, Args)]
@@ -194,25 +194,14 @@ struct TeamDetail {
     triage_enabled: Option<bool>,
     timezone: Option<String>,
     #[graphql(nested)]
-    members: Option<TeamMembersConnection>,
+    members: Option<Nodes<TeamMemberRef>>,
     #[graphql(nested)]
     default_issue_state: Option<StateRef>,
     #[graphql(nested)]
     triage_issue_state: Option<StateRef>,
     #[graphql(nested)]
-    states: Option<StatesList>,
+    states: Option<Nodes<StateDetail>>,
 }
-
-/// A team's workflow states, serialized as a flat array (not `{nodes}`).
-#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::WorkflowStateConnection)]
-#[serde(rename_all = "camelCase", default)]
-struct StatesList {
-    #[graphql(nested)]
-    nodes: Vec<StateDetail>,
-}
-
-crate::output::serialize_as_nodes!(StatesList);
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields, Tabled)]
 #[graphql(full_type = lineark_sdk::generated::types::WorkflowState)]
@@ -256,14 +245,6 @@ fn sort_states(states: &mut [StateDetail]) {
                     .total_cmp(&b.position.unwrap_or(f64::MAX)),
             )
     });
-}
-
-#[derive(Debug, Clone, Default, Deserialize, GraphQLFields)]
-#[graphql(full_type = UserConnection)]
-#[serde(rename_all = "camelCase", default)]
-struct TeamMembersConnection {
-    #[graphql(nested)]
-    nodes: Vec<TeamMemberRef>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
@@ -314,12 +295,12 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 .await
                 .map_err(anyhow::Error::from)?;
             if let Some(states) = team.states.as_mut() {
-                sort_states(&mut states.nodes);
+                sort_states(&mut states.0.nodes);
             }
             match format {
                 Format::Json => output::print_one(&team, format),
                 Format::Human => {
-                    let states = team.states.take().map(|s| s.nodes).unwrap_or_default();
+                    let states = team.states.take().map(|s| s.0.nodes).unwrap_or_default();
                     output::print_one(&team, format);
                     println!("\nStates:");
                     output::print_table(&states, format);
@@ -529,7 +510,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 let member_nodes = team_detail
                     .members
                     .as_ref()
-                    .map(|m| &m.nodes)
+                    .map(|m| &m.0.nodes)
                     .unwrap_or(&empty);
                 let found_member = member_nodes
                     .iter()
@@ -588,15 +569,7 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
 struct TeamMembershipLookup {
     id: Option<String>,
     #[graphql(nested)]
-    memberships: Option<TeamMembershipsConnection>,
-}
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
-#[graphql(full_type = lineark_sdk::generated::types::TeamMembershipConnection)]
-#[serde(rename_all = "camelCase", default)]
-struct TeamMembershipsConnection {
-    #[graphql(nested)]
-    nodes: Vec<TeamMembershipNode>,
+    memberships: Option<Connection<TeamMembershipNode>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, GraphQLFields)]
@@ -681,5 +654,3 @@ mod state_tests {
         );
     }
 }
-
-crate::output::serialize_as_nodes!(TeamMembersConnection);

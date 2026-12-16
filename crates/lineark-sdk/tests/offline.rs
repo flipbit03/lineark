@@ -1132,3 +1132,88 @@ async fn upload_file_selects_headers() {
     assert_eq!(body["variables"]["size"], 3);
     assert_eq!(body["variables"]["makePublic"], true);
 }
+
+// ── Connection<T> and PageInfo as selections (#212) ─────────────────────────────
+
+/// The `query` text of the only request `server` received.
+async fn sent_query(server: &MockServer) -> String {
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1, "expected exactly one request");
+    let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    body["query"].as_str().unwrap().to_string()
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = IssueLabel)]
+struct LabelRow {
+    name: Option<String>,
+}
+
+#[derive(Debug, serde::Deserialize, GraphQLFields)]
+#[graphql(full_type = Issue)]
+struct IssueWithLabels {
+    id: Option<String>,
+    #[graphql(nested)]
+    labels: lineark_sdk::Connection<LabelRow>,
+}
+
+#[tokio::test]
+async fn nested_connection_deserializes_nodes_and_page_info() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "data": { "issue": {
+                "id": "i-1",
+                "labels": {
+                    "nodes": [{ "name": "Bug" }, { "name": "Backend" }],
+                    "pageInfo": {
+                        "hasNextPage": true, "endCursor": "c-2",
+                        "hasPreviousPage": false, "startCursor": "c-1"
+                    }
+                }
+            } }
+        })))
+        .mount(&server)
+        .await;
+    let client = Client::from_token("test-token")
+        .unwrap()
+        .with_api_base(&server.uri())
+        .unwrap();
+
+    let issue = client
+        .issue::<IssueWithLabels>("i-1".to_string())
+        .await
+        .unwrap();
+
+    let query = sent_query(&server).await;
+    assert!(
+        query.contains(
+            "labels { nodes { name } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } }"
+        ),
+        "{query}"
+    );
+    assert_eq!(issue.id.as_deref(), Some("i-1"));
+    let names: Vec<_> = issue
+        .labels
+        .nodes
+        .iter()
+        .map(|l| l.name.as_deref().unwrap())
+        .collect();
+    assert_eq!(names, ["Bug", "Backend"]);
+    let page = &issue.labels.page_info;
+    assert!(page.has_next_page);
+    assert_eq!(page.end_cursor.as_deref(), Some("c-2"));
+    assert_eq!(page.has_previous_page, Some(false));
+    assert_eq!(page.start_cursor.as_deref(), Some("c-1"));
+}
+
+#[tokio::test]
+async fn root_connection_selects_full_page_info() {
+    let (server, client) = setup("teams").await;
+    client.teams::<Team>().send().await.unwrap();
+    let query = sent_query(&server).await;
+    assert!(
+        query.contains("pageInfo { hasNextPage endCursor hasPreviousPage startCursor }"),
+        "{query}"
+    );
+}

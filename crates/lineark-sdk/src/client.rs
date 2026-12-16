@@ -290,8 +290,7 @@ impl Client {
     ///
     /// The clone is cheap (the HTTP client is shared). A long-lived clone names
     /// everything it sends the same. Hand-written documents passed to
-    /// [`execute`](Self::execute) keep their own name, and [`query`](Self::query) /
-    /// [`query_connection`](Self::query_connection) stay anonymous.
+    /// [`execute`](Self::execute) keep their own name.
     pub fn with_operation_name(&self, name: impl AsRef<str>) -> Client {
         let mut client = self.clone();
         client.operation_name = Some(sanitize(name.as_ref()).into());
@@ -681,48 +680,6 @@ impl Client {
         data_path: &str,
     ) -> Result<Connection<T>, LinearError> {
         self.execute::<Connection<T>>(query, variables, data_path)
-            .await
-    }
-
-    /// Execute a typed query using the type's [`GraphQLFields`](crate::GraphQLFields) implementation.
-    ///
-    /// Builds the query from `T::selection()` — define a struct with only
-    /// the fields you need for zero-overfetch queries.
-    ///
-    /// ```ignore
-    /// #[derive(Deserialize)]
-    /// struct MyViewer { name: Option<String>, email: Option<String> }
-    ///
-    /// impl GraphQLFields for MyViewer {
-    ///     fn selection() -> String { "name email".into() }
-    /// }
-    ///
-    /// let me: MyViewer = client.query::<MyViewer>("viewer").await?;
-    /// ```
-    pub async fn query<T: DeserializeOwned + crate::GraphQLFields>(
-        &self,
-        field: &str,
-    ) -> Result<T, LinearError> {
-        let selection = T::selection();
-        let query = format!("query {{ {} {{ {} }} }}", field, selection);
-        self.execute::<T>(&query, serde_json::json!({}), field)
-            .await
-    }
-
-    /// Execute a typed connection query using the node type's
-    /// [`GraphQLFields`](crate::GraphQLFields) implementation.
-    ///
-    /// Builds `{ field { nodes { <T::selection()> } pageInfo { ... } } }`.
-    pub async fn query_connection<T: DeserializeOwned + crate::GraphQLFields>(
-        &self,
-        field: &str,
-    ) -> Result<Connection<T>, LinearError> {
-        let selection = T::selection();
-        let query = format!(
-            "query {{ {} {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}",
-            field, selection
-        );
-        self.execute_connection::<T>(&query, serde_json::json!({}), field)
             .await
     }
 
@@ -1192,7 +1149,7 @@ mod tests {
             .execute_at(
                 OperationKind::Query,
                 Some("History"),
-                "query History { issue(id: \"x\") { history { nodes { id } pageInfo { hasNextPage endCursor } } } }",
+                "query History { issue(id: \"x\") { history { nodes { id } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } } }",
                 serde_json::json!({}),
                 &["issue", "history"],
             )
@@ -1701,7 +1658,7 @@ mod tests {
 
         let conn: Connection<serde_json::Value> = client
             .execute_connection(
-                "query { teams { nodes { id } pageInfo { hasNextPage endCursor } } }",
+                "query { teams { nodes { id } pageInfo { hasNextPage endCursor hasPreviousPage startCursor } } }",
                 serde_json::json!({}),
                 "teams",
             )
@@ -1828,7 +1785,7 @@ mod auth_tests {
         (provider, client)
     }
 
-    async fn query(client: &Client) -> Result<serde_json::Value, LinearError> {
+    async fn query_viewer(client: &Client) -> Result<serde_json::Value, LinearError> {
         client
             .execute::<serde_json::Value>(
                 "query { viewer { id } }",
@@ -1854,7 +1811,7 @@ mod auth_tests {
             .unwrap()
             .with_api_base(&server.uri())
             .unwrap();
-        query(&client).await.unwrap();
+        query_viewer(&client).await.unwrap();
     }
 
     #[test]
@@ -1871,7 +1828,7 @@ mod auth_tests {
     async fn auth_error_renews_and_retries_once() {
         let server = server(unauthorized(), ok()).await;
         let (provider, client) = rotating(&server);
-        query(&client).await.unwrap();
+        query_viewer(&client).await.unwrap();
         assert_eq!(requests(&server).await, 2);
         assert_eq!(provider.renewals.load(Ordering::SeqCst), 1);
     }
@@ -1895,7 +1852,7 @@ mod auth_tests {
     async fn second_auth_error_is_returned() {
         let server = server(unauthorized(), unauthorized()).await;
         let (_, client) = rotating(&server);
-        let err = query(&client).await.unwrap_err();
+        let err = query_viewer(&client).await.unwrap_err();
         assert!(matches!(err, LinearError::Authentication { .. }), "{err:?}");
         assert_eq!(requests(&server).await, 2);
     }
@@ -1911,7 +1868,7 @@ mod auth_tests {
             .unwrap()
             .with_api_base(&server.uri())
             .unwrap();
-        let err = query(&client).await.unwrap_err();
+        let err = query_viewer(&client).await.unwrap_err();
         assert!(matches!(err, LinearError::Authentication { .. }), "{err:?}");
         assert_eq!(requests(&server).await, 1);
     }
@@ -1921,7 +1878,7 @@ mod auth_tests {
         let server = server(unauthorized(), ok()).await;
         let (provider, client) = rotating(&server);
         let other = client.clone();
-        let (a, b) = tokio::join!(query(&client), query(&other));
+        let (a, b) = tokio::join!(query_viewer(&client), query_viewer(&other));
         a.unwrap();
         b.unwrap();
         // Both went out with t1 (4 requests, 2 refusals), yet one renewal.
@@ -1937,7 +1894,7 @@ mod auth_tests {
         }));
         let server = server(coded, ok()).await;
         let (provider, client) = rotating(&server);
-        query(&client).await.unwrap();
+        query_viewer(&client).await.unwrap();
         assert_eq!(provider.renewals.load(Ordering::SeqCst), 1);
     }
 
@@ -1948,7 +1905,7 @@ mod auth_tests {
         }));
         let server = server(uncoded, ok()).await;
         let (provider, client) = rotating(&server);
-        let err = query(&client).await.unwrap_err();
+        let err = query_viewer(&client).await.unwrap_err();
         assert!(matches!(err, LinearError::GraphQL { .. }), "{err:?}");
         assert_eq!(provider.refused_calls.load(Ordering::SeqCst), 0);
     }
@@ -1957,7 +1914,7 @@ mod auth_tests {
     async fn forbidden_is_not_renewed() {
         let server = server(ResponseTemplate::new(403).set_body_string("no"), ok()).await;
         let (provider, client) = rotating(&server);
-        let err = query(&client).await.unwrap_err();
+        let err = query_viewer(&client).await.unwrap_err();
         assert!(matches!(err, LinearError::Forbidden { .. }), "{err:?}");
         assert_eq!(requests(&server).await, 1);
         assert_eq!(provider.refused_calls.load(Ordering::SeqCst), 0);
@@ -2010,7 +1967,7 @@ mod auth_tests {
             .unwrap()
             .with_api_base(&server.uri())
             .unwrap();
-        let err = query(&client).await.unwrap_err();
+        let err = query_viewer(&client).await.unwrap_err();
         assert!(matches!(err, LinearError::AuthConfig(_)), "{err:?}");
         assert_eq!(requests(&server).await, 0);
     }

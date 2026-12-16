@@ -12259,3 +12259,189 @@ impl GraphQLFields for WorkspaceAnnouncementNotification {
             .into()
     }
 }
+impl crate::field_selection::ConnectionOf for AgentActivity {
+    type Connection = AgentActivityConnection;
+}
+impl crate::field_selection::ConnectionOf for AgentSession {
+    type Connection = AgentSessionConnection;
+}
+impl crate::field_selection::ConnectionOf for AgentSkill {
+    type Connection = AgentSkillConnection;
+}
+impl crate::field_selection::ConnectionOf for Attachment {
+    type Connection = AttachmentConnection;
+}
+impl crate::field_selection::ConnectionOf for AuditEntry {
+    type Connection = AuditEntryConnection;
+}
+impl crate::field_selection::ConnectionOf for Comment {
+    type Connection = CommentConnection;
+}
+impl crate::field_selection::ConnectionOf for CustomView {
+    type Connection = CustomViewConnection;
+}
+impl crate::field_selection::ConnectionOf for Customer {
+    type Connection = CustomerConnection;
+}
+impl crate::field_selection::ConnectionOf for CustomerNeed {
+    type Connection = CustomerNeedConnection;
+}
+impl crate::field_selection::ConnectionOf for CustomerStatus {
+    type Connection = CustomerStatusConnection;
+}
+impl crate::field_selection::ConnectionOf for CustomerTier {
+    type Connection = CustomerTierConnection;
+}
+impl crate::field_selection::ConnectionOf for Cycle {
+    type Connection = CycleConnection;
+}
+impl crate::field_selection::ConnectionOf for Document {
+    type Connection = DocumentConnection;
+}
+impl crate::field_selection::ConnectionOf for Draft {
+    type Connection = DraftConnection;
+}
+impl crate::field_selection::ConnectionOf for EmailIntakeAddress {
+    type Connection = EmailIntakeAddressConnection;
+}
+impl crate::field_selection::ConnectionOf for Emoji {
+    type Connection = EmojiConnection;
+}
+impl crate::field_selection::ConnectionOf for EntityExternalLink {
+    type Connection = EntityExternalLinkConnection;
+}
+impl crate::field_selection::ConnectionOf for ExternalUser {
+    type Connection = ExternalUserConnection;
+}
+impl crate::field_selection::ConnectionOf for Favorite {
+    type Connection = FavoriteConnection;
+}
+impl crate::field_selection::ConnectionOf for GitAutomationState {
+    type Connection = GitAutomationStateConnection;
+}
+impl crate::field_selection::ConnectionOf for Initiative {
+    type Connection = InitiativeConnection;
+}
+impl crate::field_selection::ConnectionOf for InitiativeHistory {
+    type Connection = InitiativeHistoryConnection;
+}
+impl crate::field_selection::ConnectionOf for InitiativeLabel {
+    type Connection = InitiativeLabelConnection;
+}
+impl crate::field_selection::ConnectionOf for InitiativeRelation {
+    type Connection = InitiativeRelationConnection;
+}
+impl crate::field_selection::ConnectionOf for InitiativeToProject {
+    type Connection = InitiativeToProjectConnection;
+}
+impl crate::field_selection::ConnectionOf for InitiativeUpdate {
+    type Connection = InitiativeUpdateConnection;
+}
+impl crate::field_selection::ConnectionOf for Integration {
+    type Connection = IntegrationConnection;
+}
+impl crate::field_selection::ConnectionOf for IntegrationTemplate {
+    type Connection = IntegrationTemplateConnection;
+}
+impl crate::field_selection::ConnectionOf for Issue {
+    type Connection = IssueConnection;
+}
+impl crate::field_selection::ConnectionOf for IssueHistory {
+    type Connection = IssueHistoryConnection;
+}
+impl crate::field_selection::ConnectionOf for IssueLabel {
+    type Connection = IssueLabelConnection;
+}
+impl crate::field_selection::ConnectionOf for IssueRelation {
+    type Connection = IssueRelationConnection;
+}
+impl crate::field_selection::ConnectionOf for IssueStateSpan {
+    type Connection = IssueStateSpanConnection;
+}
+impl crate::field_selection::ConnectionOf for IssueToRelease {
+    type Connection = IssueToReleaseConnection;
+}
+impl crate::field_selection::ConnectionOf for JiraProject {
+    type Connection = JiraProjectConnection;
+}
+impl crate::field_selection::ConnectionOf for OrganizationInvite {
+    type Connection = OrganizationInviteConnection;
+}
+impl crate::field_selection::ConnectionOf for OrganizationQuota {
+    type Connection = OrganizationQuotaConnection;
+}
+impl crate::field_selection::ConnectionOf for ProjectAttachment {
+    type Connection = ProjectAttachmentConnection;
+}
+impl crate::field_selection::ConnectionOf for Project {
+    type Connection = ProjectConnection;
+}
+impl crate::field_selection::ConnectionOf for ProjectHistory {
+    type Connection = ProjectHistoryConnection;
+}
+impl crate::field_selection::ConnectionOf for ProjectLabel {
+    type Connection = ProjectLabelConnection;
+}
+impl crate::field_selection::ConnectionOf for ProjectMilestone {
+    type Connection = ProjectMilestoneConnection;
+}
+impl crate::field_selection::ConnectionOf for ProjectRelation {
+    type Connection = ProjectRelationConnection;
+}
+impl crate::field_selection::ConnectionOf for ProjectStatus {
+    type Connection = ProjectStatusConnection;
+}
+impl crate::field_selection::ConnectionOf for ProjectUpdate {
+    type Connection = ProjectUpdateConnection;
+}
+impl crate::field_selection::ConnectionOf for Release {
+    type Connection = ReleaseConnection;
+}
+impl crate::field_selection::ConnectionOf for ReleaseHistory {
+    type Connection = ReleaseHistoryConnection;
+}
+impl crate::field_selection::ConnectionOf for ReleaseNote {
+    type Connection = ReleaseNoteConnection;
+}
+impl crate::field_selection::ConnectionOf for ReleasePipeline {
+    type Connection = ReleasePipelineConnection;
+}
+impl crate::field_selection::ConnectionOf for ReleaseStage {
+    type Connection = ReleaseStageConnection;
+}
+impl crate::field_selection::ConnectionOf for Roadmap {
+    type Connection = RoadmapConnection;
+}
+impl crate::field_selection::ConnectionOf for RoadmapToProject {
+    type Connection = RoadmapToProjectConnection;
+}
+impl crate::field_selection::ConnectionOf for Team {
+    type Connection = TeamConnection;
+}
+impl crate::field_selection::ConnectionOf for TeamMembership {
+    type Connection = TeamMembershipConnection;
+}
+impl crate::field_selection::ConnectionOf for Template {
+    type Connection = TemplateConnection;
+}
+impl crate::field_selection::ConnectionOf for TimeSchedule {
+    type Connection = TimeScheduleConnection;
+}
+impl crate::field_selection::ConnectionOf for TriageResponsibility {
+    type Connection = TriageResponsibilityConnection;
+}
+impl crate::field_selection::ConnectionOf for UsageAlert {
+    type Connection = UsageAlertConnection;
+}
+impl crate::field_selection::ConnectionOf for User {
+    type Connection = UserConnection;
+}
+impl crate::field_selection::ConnectionOf for Webhook {
+    type Connection = WebhookConnection;
+}
+impl crate::field_selection::ConnectionOf for WorkflowDefinition {
+    type Connection = WorkflowDefinitionConnection;
+}
+impl crate::field_selection::ConnectionOf for WorkflowState {
+    type Connection = WorkflowStateConnection;
+}

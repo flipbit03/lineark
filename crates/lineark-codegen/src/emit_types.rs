@@ -19,6 +19,7 @@ pub fn emit(objects: &[ObjectDef], type_kind_map: &HashMap<String, TypeKind>) ->
             quote! { #struct_tokens #trait_tokens }
         })
         .collect();
+    let connection_links = emit_connection_of_impls(objects, type_kind_map);
 
     quote! {
         //! GraphQL object types.
@@ -30,7 +31,45 @@ pub fn emit(objects: &[ObjectDef], type_kind_map: &HashMap<String, TypeKind>) ->
         use super::enums::*;
 
         #(#items)*
+
+        #(#connection_links)*
     }
+}
+
+/// `impl ConnectionOf for IssueLabel { type Connection = IssueLabelConnection; }`
+/// for every object type named `*Connection` whose `nodes` are an object type.
+/// This is what gives `Connection<T>` its `FullType`. Panics if a node type has
+/// two connection types, since the link must be unique.
+fn emit_connection_of_impls(
+    objects: &[ObjectDef],
+    type_kind_map: &HashMap<String, TypeKind>,
+) -> Vec<TokenStream> {
+    let mut seen: HashMap<&str, &str> = HashMap::new();
+    let mut impls = Vec::new();
+    for obj in objects.iter().filter(|o| o.name.ends_with("Connection")) {
+        let Some(nodes) = obj.fields.iter().find(|f| f.name == "nodes") else {
+            continue;
+        };
+        let node = nodes.ty.base_name();
+        if !matches!(type_kind_map.get(node), Some(TypeKind::Object)) {
+            continue;
+        }
+        if let Some(other) = seen.insert(node, obj.name.as_str()) {
+            panic!(
+                "node type '{node}' has two connection types, '{other}' and '{}'; \
+                 ConnectionOf needs a unique link",
+                obj.name
+            );
+        }
+        let node_ident = quote::format_ident!("{}", node);
+        let conn_ident = quote::format_ident!("{}", obj.name);
+        impls.push(quote! {
+            impl crate::field_selection::ConnectionOf for #node_ident {
+                type Connection = #conn_ident;
+            }
+        });
+    }
+    impls
 }
 
 /// Build the Object dependency graph (edges through direct, non-list field
@@ -582,6 +621,42 @@ mod tests {
         if let Err(e) = syn::parse_file(&pretty) {
             panic!("emitted code must be valid Rust: {e}\n\n{pretty}");
         }
+    }
+
+    #[test]
+    fn connection_of_links_node_type_to_its_connection() {
+        let schema = crate::parser::parse(
+            r#"
+            type PageInfo { hasNextPage: Boolean! endCursor: String }
+            type IssueLabel { id: ID! name: String! }
+            type IssueLabelConnection { nodes: [IssueLabel!]! pageInfo: PageInfo! }
+            type ArchiveConnection { count: Int! }
+            "#,
+        );
+        let output = emit(&schema.objects, &schema.type_kind_map).to_string();
+        syn::parse_file(&output).expect("emitted types parse");
+        let compact: String = output.split_whitespace().collect();
+        assert!(
+            compact.contains(
+                "implcrate::field_selection::ConnectionOfforIssueLabel{typeConnection=IssueLabelConnection;}"
+            ),
+            "{output}"
+        );
+        // `*Connection` without `nodes`: no link.
+        assert_eq!(compact.matches("ConnectionOffor").count(), 1, "{output}");
+    }
+
+    #[test]
+    #[should_panic(expected = "node type 'IssueLabel' has two connection types")]
+    fn connection_of_panics_on_two_connections_for_one_node() {
+        let schema = crate::parser::parse(
+            r#"
+            type IssueLabel { id: ID! }
+            type IssueLabelConnection { nodes: [IssueLabel!]! }
+            type OtherLabelConnection { nodes: [IssueLabel!]! }
+            "#,
+        );
+        emit(&schema.objects, &schema.type_kind_map);
     }
 
     #[test]

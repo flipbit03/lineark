@@ -295,20 +295,23 @@ fn query_build_tokens(
     let query_name = field.name.to_upper_camel_case();
     let data_path = &field.name;
     let (gql_args_str, gql_params_str) = emit_args::build_gql_strings(args);
+    // A connection selects `pageInfo { <PageInfo::selection()> }`: all four fields,
+    // the same selection as a nested `Connection<T>`.
     let format_str = match (shape.is_connection, gql_params_str.is_empty()) {
-        (true, true) => {
-            "query {} {{ {} {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}"
-        }
-        (true, false) => {
-            "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ hasNextPage endCursor }} }} }}"
-        }
+        (true, true) => "query {} {{ {} {{ nodes {{ {} }} pageInfo {{ {} }} }} }}",
+        (true, false) => "query {}({}) {{ {}({}) {{ nodes {{ {} }} pageInfo {{ {} }} }} }}",
         (false, true) => "query {} {{ {} {{ {} }} }}",
         (false, false) => "query {}({}) {{ {}({}) {{ {} }} }}",
     };
-    let format_args = if gql_params_str.is_empty() {
-        quote! { name, #data_path, selection }
+    let page_info_arg = if shape.is_connection {
+        quote! { , <crate::pagination::PageInfo as GraphQLFields>::selection() }
     } else {
-        quote! { name, #gql_params_str, #data_path, #gql_args_str, selection }
+        quote! {}
+    };
+    let format_args = if gql_params_str.is_empty() {
+        quote! { name, #data_path, selection #page_info_arg }
+    } else {
+        quote! { name, #gql_params_str, #data_path, #gql_args_str, selection #page_info_arg }
     };
     quote! {
         let name = #client.op_name::<T>(#query_name);
@@ -510,7 +513,11 @@ mod tests {
         assert!(is_connection_type("IssueSearchPayload", &map));
         assert!(is_connection_type("IssueConnection", &map));
         let code = emit_one("searchIssues");
-        assert!(code.contains("nodes {{ {} }} pageInfo"), "{code}");
+        assert!(code.contains("nodes {{ {} }} pageInfo {{ {} }}"), "{code}");
+        assert!(
+            code.contains("< crate :: pagination :: PageInfo as GraphQLFields > :: selection ()"),
+            "{code}"
+        );
         assert!(code.contains("Connection < T >"), "{code}");
         assert!(code.contains("FullType = super :: types :: IssueSearchResult"));
     }
