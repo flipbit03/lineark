@@ -38,7 +38,11 @@ impl Drop for IssueGuard {
         let _ = std::thread::spawn(move || {
             tokio::runtime::Runtime::new().unwrap().block_on(async {
                 if let Ok(client) = Client::from_token(token) {
-                    let _ = client.issue_delete::<Issue>(Some(true), id).await;
+                    let _ = client
+                        .issue_delete::<Issue>(id)
+                        .permanently_delete(true)
+                        .send()
+                        .await;
                 }
             });
         })
@@ -59,7 +63,7 @@ impl Drop for DocumentGuard {
         let _ = std::thread::spawn(move || {
             tokio::runtime::Runtime::new().unwrap().block_on(async {
                 if let Ok(client) = Client::from_token(token) {
-                    let _ = client.document_delete::<Document>(None, id).await;
+                    let _ = client.document_delete::<Document>(id).send().await;
                 }
             });
         })
@@ -122,7 +126,12 @@ pub fn delete_team(team_id: &str) {
 pub fn delete_issue(issue_id: &str) {
     let client = Client::from_token(test_token()).unwrap();
     let id = issue_id.to_string();
-    tokio::runtime::Runtime::new()
-        .unwrap()
-        .block_on(async { client.issue_delete::<Issue>(Some(true), id).await.unwrap() });
+    tokio::runtime::Runtime::new().unwrap().block_on(async {
+        client
+            .issue_delete::<Issue>(id)
+            .permanently_delete(true)
+            .send()
+            .await
+            .unwrap()
+    });
 }

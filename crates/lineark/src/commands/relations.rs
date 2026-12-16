@@ -107,7 +107,8 @@ pub async fn run(cmd: RelationsCmd, client: &Client, format: Format) -> anyhow::
             };
 
             let relation = client
-                .issue_relation_create::<RelationRef>(None, input)
+                .issue_relation_create::<RelationRef>(input)
+                .send()
                 .await
                 .map_err(anyhow::Error::from)?;
 

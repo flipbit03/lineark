@@ -351,7 +351,8 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             };
 
             let mut team = client
-                .team_create::<TeamRef>(None, input)
+                .team_create::<TeamRef>(input)
+                .send()
                 .await
                 .map_err(anyhow::Error::from)?;
 
@@ -372,7 +373,8 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                     ..Default::default()
                 };
                 match client
-                    .team_update::<TeamRef>(None, input, team_id.clone())
+                    .team_update::<TeamRef>(input, team_id.clone())
+                    .send()
                     .await
                 {
                     Ok(updated) => team = updated,
@@ -474,7 +476,8 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
             };
 
             let team = client
-                .team_update::<TeamRef>(None, input, team_id)
+                .team_update::<TeamRef>(input, team_id)
+                .send()
                 .await
                 .map_err(anyhow::Error::from)?;
 
@@ -489,7 +492,10 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                 .await
                 .map_err(anyhow::Error::from)?;
 
-            output::print_one(&result, format);
+            output::print_one(
+                &output::delete_result(result.success, result.entity_id),
+                format,
+            );
         }
         TeamsAction::Members { action } => match action {
             MembersAction::Add { team, user } => {
@@ -558,11 +564,15 @@ pub async fn run(cmd: TeamsCmd, client: &Client, format: Format) -> anyhow::Resu
                     })?;
 
                 let result = client
-                    .team_membership_delete(None, membership_id)
+                    .team_membership_delete(membership_id)
+                    .send()
                     .await
                     .map_err(anyhow::Error::from)?;
 
-                output::print_one(&result, format);
+                output::print_one(
+                    &output::delete_result(result.success, result.entity_id),
+                    format,
+                );
             }
         },
     }

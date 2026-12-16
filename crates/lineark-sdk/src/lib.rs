@@ -1,5 +1,8 @@
 #![recursion_limit = "256"]
 
+// `#[derive(GraphQLFields)]` names `::lineark_sdk`; this lets the SDK use it too.
+extern crate self as lineark_sdk;
+
 pub mod auth;
 pub mod client;
 mod document;

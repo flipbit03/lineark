@@ -422,6 +422,32 @@ async fn exit_1_on_mutation_failed() {
 }
 
 #[tokio::test]
+async fn delete_prints_success_and_entity_id() {
+    // The SDK returns the typed `DeletePayload` (with Linear's `lastSyncId`); the
+    // command prints only `success` and `entityId`, as it always has.
+    let server = mock_linear().await;
+    Mock::given(method("POST"))
+        .respond_with(graphql_ok(
+            "issueLabelDelete",
+            json!({ "lastSyncId": 1234.0, "success": true, "entityId": "label-1" }),
+        ))
+        .mount(&server)
+        .await;
+    let output = lineark_at(&server)
+        .args(["labels", "delete", "label-1"])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "stdout: {stdout}\nstderr: {stderr}"
+    );
+    let printed: Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(printed, json!({ "success": true, "entityId": "label-1" }));
+}
+
+#[tokio::test]
 async fn wrapped_download_error_keeps_text_and_class() {
     let server = mock_linear().await;
     Mock::given(method("GET"))

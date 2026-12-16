@@ -412,7 +412,8 @@ pub async fn run(cmd: ProjectsCmd, client: &Client, format: Format) -> anyhow::R
             };
 
             let project = client
-                .project_create::<ProjectRef>(None, None, None, input)
+                .project_create::<ProjectRef>(input)
+                .send()
                 .await
                 .map_err(anyhow::Error::from)?;
 

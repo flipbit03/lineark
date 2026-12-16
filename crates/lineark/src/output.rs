@@ -79,6 +79,12 @@ pub fn print_one<T: Serialize>(item: &T, format: Format) {
     }
 }
 
+/// What a delete command prints from a delete mutation's payload: its `success`
+/// and `entityId` (Linear's `lastSyncId` is left out).
+pub fn delete_result(success: Option<bool>, entity_id: Option<String>) -> serde_json::Value {
+    serde_json::json!({ "success": success, "entityId": entity_id })
+}
+
 /// Display helper for `Option<T>` fields in `#[derive(Tabled)]` structs.
 ///
 /// Usage: `#[tabled(display_with = "output::display_opt")]`
